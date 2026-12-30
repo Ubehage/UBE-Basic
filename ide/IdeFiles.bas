@@ -359,6 +359,45 @@ Public Function StateFolder() As String
     MakeFolder StateFolder
 End Function
 
+' The compiler's folder for its work, from the messages it has written so far.
+Public Function WorkOf(ByVal Messages As String) As String
+    If Left$(Messages, 5) = "work " Then WorkOf = Mid$(Replace(Left$(Messages, InStr(Messages & vbLf, vbLf) - 1), vbCr, ""), 6)
+End Function
+
+' At the start: what IDEs that were ended by force have left goes, but not the texts that nobody saved (Session.LeftBehind).
+Public Sub SweepLeftovers()
+    Dim f As String, w() As String, list As Collection, k As Long, enc As Long, base As String, job As String, id As Long
+    On Error Resume Next
+    base = StateFolder()
+    Set list = New Collection
+    f = Dir$(JoinPath(base, "*-*"), vbDirectory)
+    Do While f <> ""
+        w = Split(f, "-")
+        Select Case w(0)
+        Case "make", "live", "check", "picture"
+            id = Val(w(1))
+            If id > 0 Then If Not IsProcessThere(id) Then list.Add f
+        End Select
+        f = Dir$()
+    Loop
+    For k = 1 To list.Count
+        f = JoinPath(base, list(k))
+        If FolderExists(f) Then
+            job = WorkOf(LoadText(JoinPath(f, "log.txt"), enc))
+            Err.Clear
+            If job <> "" Then
+                If Not IsProcessThere(Val(Mid$(job, InStrRev(job, "-") + 1))) Then
+                    If FolderExists(JoinPath(job, "stub")) Then RemoveFolder JoinPath(job, "stub")
+                    If FolderExists(job) Then RemoveFolder job
+                End If
+            End If
+            RemoveFolder f
+        Else
+            Kill f
+        End If
+    Next
+End Sub
+
 ' ---------------------------------------------------------------- the head of a module's file
 
 ' How many letters of Text belong to the head that the editor does not show, and how many lines.

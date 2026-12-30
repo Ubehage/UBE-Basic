@@ -602,8 +602,16 @@ End Sub
 ' The own properties of the control Class (Project1.Meter) for the Properties window, as ControlBook.PutSheet takes them. Source: the text of its file, when it
 ' is one of the project. Those that can be read and written while the form is drawn, without arguments, and not hidden.
 Public Function SheetOf(ByVal Class As String, ByVal Source As String) As String
+    Dim was As Long
+    was = mM: mM = -1                ' (as the project sees it: the text asked about last may be the library's, which does not see the project's classes)
+    SheetOf = SheetRows(Class, Source)
+    mM = was
+End Function
+
+Private Function SheetRows(ByVal Class As String, ByVal Source As String) As String
     Dim ty As Long, cm As Long, j As Long, nm As String, p As Long, m As SourceModule, n As Long, s As String, v As String, page As String, flags As Long, rows As String, k As Long
     If c Is Nothing Then Exit Function
+
     ty = TypeNamed(Class)
     If Not c.IsClassType(ty) Then Exit Function
     cm = ty - TY_CLASS
@@ -632,7 +640,7 @@ Public Function SheetOf(ByVal Class As String, ByVal Source As String) As String
             End If
         End If
     Next
-    SheetOf = rows
+    SheetRows = rows
 End Function
 
 Private Function NoteIn(ByVal Source As String, ByVal M As SourceModule, ByVal Member As String, ByVal Name As String) As String

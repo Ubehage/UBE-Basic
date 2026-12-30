@@ -20,7 +20,7 @@
 <tr><td><code>ThreadPerObject=-1</code></td><td>Each requested object is created on a new thread. <code>MaxNumberOfThreads</code> then has no effect.</td></tr>
 </tbody>
 </table>
-<p>These lines have an effect only in projects with <code>Type=OleExe</code>. The number of processors limits how many threads can run at the same time; more threads than processors do not make calculations faster.</p>
+<p>In the IDE, choose <strong>Project &gt; Properties</strong> and select <strong>Thread per Object</strong> or <strong>Thread Pool</strong> under Threading Model. These lines have an effect only in projects with <code>Type=OleExe</code>. The number of processors limits how many threads can run at the same time; more threads than processors do not make calculations faster.</p>
 <h3>Which objects receive a thread</h3>
 <ul>
 <li>Objects that other programs create, with <code>New</code> or <a href="../reference/createobject.html">CreateObject</a>.</li>

@@ -158,6 +158,47 @@ Begin VB.Form ProjectBox
          Top             =   4320
          Width           =   3600
       End
+      Begin VB.Frame ThreadFrame 
+         Caption         =   "Threading Model"
+         Height          =   630
+         Left            =   180
+         TabIndex        =   100
+         Top             =   4680
+         Width           =   7140
+         Begin VB.OptionButton ThreadWay 
+            Caption         =   "Thread per Ob&ject"
+            Height          =   270
+            Index           =   0
+            Left            =   150
+            TabIndex        =   101
+            Top             =   270
+            Width           =   2400
+         End
+         Begin VB.OptionButton ThreadWay 
+            Caption         =   "Thread P&ool"
+            Height          =   270
+            Index           =   1
+            Left            =   2700
+            TabIndex        =   102
+            Top             =   270
+            Width           =   1500
+         End
+         Begin VB.TextBox ThreadText 
+            Height          =   300
+            Left            =   4260
+            TabIndex        =   103
+            Top             =   240
+            Width           =   750
+         End
+         Begin VB.Label ThreadLabel 
+            Caption         =   "threads"
+            Height          =   240
+            Left            =   5130
+            TabIndex        =   104
+            Top             =   285
+            Width           =   1500
+         End
+      End
    End
    Begin VB.Frame Page 
       BorderStyle     =   0  'None
@@ -405,6 +446,31 @@ Fault:
     Oops "Pages_Picked"
 End Sub
 
+' The threads belong to an ActiveX EXE; the lines of other projects are kept as they are.
+Private Sub ShowThreads()
+    Dim on1 As Boolean
+    on1 = (TypeList.ListIndex = 1)
+    ThreadWay(0).Enabled = on1: ThreadWay(1).Enabled = on1
+    ThreadText.Enabled = on1 And ThreadWay(1).Value
+    ThreadLabel.Enabled = ThreadText.Enabled
+End Sub
+
+Private Sub TypeList_Click()
+    On Error GoTo Fault
+    ShowThreads
+    Exit Sub
+Fault:
+    Oops "TypeList_Click"
+End Sub
+
+Private Sub ThreadWay_Click(Index As Integer)
+    On Error GoTo Fault
+    ShowThreads
+    Exit Sub
+Fault:
+    Oops "ThreadWay_Click"
+End Sub
+
 ' Ctrl+Tab, as in every window with tabs.
 Private Sub Form_KeyDown(KeyCode As Integer, Shift As Integer)
     On Error GoTo Fault
@@ -471,7 +537,10 @@ Public Function Ask(ByVal Project As ProjectDoc) As Boolean
     Set mProject = Project
     Set mPlan = New ManifestPlan
     mPlan.Take Project
-    IsQuiet.Value = Abs(Val(Project.Setting("Unattended")) <> 0)
+    IsQuiet.Value = Abs(mPlan.IsYes(Project.Setting("Unattended")))
+    ThreadWay(IIf(mPlan.IsYes(Project.Setting("ThreadPerObject")), 0, 1)).Value = True
+    ThreadText.Text = Project.Setting("MaxNumberOfThreads", "1")
+    ShowThreads
     For k = 0 To 5
         InfoList.AddItem Choose(k + 1, "Comments", "Company Name", "File Description", "Legal Copyright", "Legal Trademarks", "Product Name")
         mInfo(k) = Project.Setting(InfoKey(k))
@@ -497,8 +566,15 @@ Public Function Ask(ByVal Project As ProjectDoc) As Boolean
     was = LCase$(Project.Setting("Console")) = "yes"
     If was <> (IsConsole.Value = vbChecked) Then Project.PutSetting "Console", IIf(was, "No", "Yes"), False
     mPlan.PutInto Project
-    was = Val(Project.Setting("Unattended")) <> 0
+    was = mPlan.IsYes(Project.Setting("Unattended"))
     If was <> (IsQuiet.Value = vbChecked) Then Project.PutSetting "Unattended", IIf(was, "0", "-1"), False
+    If TypeList.ListIndex = 1 Then
+        was = mPlan.IsYes(Project.Setting("ThreadPerObject"))
+        If was <> ThreadWay(0).Value Then Project.PutSetting "ThreadPerObject", IIf(was, "0", "-1"), False
+        k = 1
+        If Val(ThreadText.Text) > 1 Then If Val(ThreadText.Text) < 32767 Then k = Val(ThreadText.Text) Else k = 32767
+        If ThreadWay(1).Value And k <> Val(Project.Setting("MaxNumberOfThreads", "1")) Then Project.PutSetting "MaxNumberOfThreads", CStr(k), False
+    End If
     Project.PutSetting "HelpFile", Trim$(HelpText.Text), True
     If Trim$(HelpIdText.Text) <> Project.Setting("HelpContextID", "0") Then Project.PutSetting "HelpContextID", CStr(Val(HelpIdText.Text)), True
     PutOrDrop Project, "Library", Trim$(LibraryText.Text)

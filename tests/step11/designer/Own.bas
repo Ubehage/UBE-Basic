@@ -56,7 +56,7 @@ End Sub
 
 ' meters/Meter.ctl
 Private Sub Sheets()
-    Dim p As ProjectDoc, missing As String, f As Compilation, m As CodeModel, d As ModuleDoc, s As String, info As PropInfo, said As String
+    Dim own As ModuleDoc, p As ProjectDoc, missing As String, f As Compilation, m As CodeModel, d As ModuleDoc, s As String, info As PropInfo, said As String
     Set p = New ProjectDoc
     Same "project", p.Load(FullPath(CurDir$, "tests/step11/designer/meters/Meters.ube"), missing), ""
     said = Analyse(p.PlaceForCompiler, PathSeparator() = "/", 4, f)
@@ -65,6 +65,14 @@ Private Sub Sheets()
     Set m.Compiled = f
     For Each d In p.Docs
         If d.Name = "Meter" Then Same "text", d.OpenText(), "": s = m.SheetOf("Meters.Meter", Replace(d.FileText(), vbCrLf, vbLf))
+    Next
+    ' the same after a text of the library was asked about, which does not see the project's classes
+    Set own = New ModuleDoc
+    own.Kind = "module": own.Name = "Interaction": own.FromLibrary = True: own.Path = FullPath(CurDir$, "std-lib/Interaction.bas")
+    Same "library text", own.OpenText(), ""
+    m.Stand own, 0
+    For Each d In p.Docs
+        If d.Name = "Meter" Then Same "from the library", IIf(m.SheetOf("Meters.Meter", Replace(d.FileText(), vbCrLf, vbLf)) = s, "same", "other"), "same"
     Next
     Same "Value", RowOf(s, "Value"), "Value;3;;MeterPage;Data;How far the bar goes, 0 to 100."
     Same "BarColor", RowOf(s, "BarColor"), "BarColor;6;;;;The colour of the bar."

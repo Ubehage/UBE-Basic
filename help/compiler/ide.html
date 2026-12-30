@@ -37,7 +37,7 @@
 <p>The source code of the <a href="../library/index.html">standard library</a> can be opened in the editor. The files themselves are never changed. If you start to edit one, the IDE offers two choices:</p>
 <ul>
 <li><strong>Copy the procedure into the project.</strong> The procedure at the cursor, and the private procedures that it requires, are copied to a file of the project. The code of the project then uses the copy; the library itself and other projects use the original. If the procedure cannot be copied, the dialog box states the reason.</li>
-<li><strong>Make a copy of the whole library for this project.</strong> The folder is copied beside the project, and the project uses the copy from then on. All files of the copy can be changed.</li>
+<li><strong>Make a copy of the whole library for this project.</strong> The dialog box shows the folder for the copy: <code>std-lib</code> in the folder of the project, unless you enter another one. The project uses the copy from then on, and all of its files can be changed. If the project already has its own library, this choice opens that library instead.</li>
 </ul>
 <p>The files with copied procedures are listed under "Library Copies" in the project list, and are saved with the project. The IDE writes the lines <code>LibraryCopy=</code> and <code>Library=</code>, which are described in <a href="../compiler/changing-library.html">Changing the standard library</a>.</p>
 <p>If a new version of UBE contains a changed version of a copied procedure, the IDE reports this when it opens the project. Project &gt; Compare with the Library displays both versions side by side, with the different lines highlighted. There you can keep your copy, or delete it and use the procedure of the library again.</p>

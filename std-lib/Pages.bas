@@ -4,6 +4,14 @@ Option Explicit
 
 Public PagesPlace(0 To 3) As Long            ' where the dialog comes up when no window waits for it: over this one of another program, in pixels
 
+Public PagesDress As LongLong                ' PagesDark.DressPages in the IDE's dark theme, else 0,
+Public PagesColor(0 To 4) As Long            ' and its colors: behind text, text, lines, the dialog, what is chosen
+
+' The dialog, one of its pages or the box for a picture's file is made: the dark theme.
+Public Sub DressPage(ByVal F As Form)
+    If PagesDress <> 0 Then ObjDefault PagesDress, ObjPtr(F), 0
+End Sub
+
 ' A new page of that name: one of the program's (in Runtime.ProjectClasses with "%" before the name), or a standard one; else Nothing.
 Public Function NewPage(ByVal Name As String) As PropertyPage
     Dim v As UserControl

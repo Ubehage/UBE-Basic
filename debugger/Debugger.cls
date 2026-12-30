@@ -41,7 +41,9 @@ End Enum
 Private Type Part
     Process As Long
     Pipe As LongPtr
-    Map As LongPtr
+    Map As LongPtr                   ' memory that both see, its size and name
+    Bytes As Long
+    MapName As String
     Card As String                   ' where it keeps what the other parts need to know
     First As Long                    ' its modules in mMods
     Count As Long
@@ -139,6 +141,8 @@ Private Sub CloseAll()
     Dim k As Long
     For k = 0 To mPartCount - 1
         PortClose mParts(k).Pipe
+        PortForget mParts(k).Map, mParts(k).Bytes, mParts(k).MapName
+        mParts(k).Map = 0
     Next
     PortClose mListener
     mListener = 0
@@ -146,7 +150,8 @@ Private Sub CloseAll()
     mModCount = 0
     mOuterCount = 0
     mLaterCount = 0
-    PortCleanUp
+    PortDone mName
+    mName = ""
 End Sub
 
 ' Looks once for what has happened, and raises the events. True: something had.
@@ -212,6 +217,8 @@ Private Sub Welcome(ByVal Pipe As LongPtr)
     mParts(p).Pipe = Pipe
     mParts(p).Process = id
     mParts(p).Map = PortMemory(bytes, name)
+    mParts(p).Bytes = bytes
+    mParts(p).MapName = name
     mParts(p).Card = w(3)
     mParts(p).First = mModCount
     mParts(p).Count = UBound(lines)

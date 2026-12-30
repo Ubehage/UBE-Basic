@@ -25,7 +25,7 @@ Private Const OWN_KEYS As String = "|console|bare|address|library|librarycopy|vi
     "highresolutionscrolling|printerdriverisolation|disablewindowfiltering|"
 Private Const VB_ORDER As String = "|type|reference|object|form|module|class|usercontrol|propertypage|userdocument|resfile32|iconform|startup|helpfile|title|exename32|path32|command32|name|helpcontextid|" & _
     "description|compatiblemode|majorver|minorver|revisionver|autoincrementver|serversupportfiles|versioncomments|versioncompanyname|versionfiledescription|versionlegalcopyright|" & _
-    "versionlegaltrademarks|versionproductname|condcomp|compilationtype|optimizationtype|startmode|unattended|"
+    "versionlegaltrademarks|versionproductname|condcomp|compilationtype|optimizationtype|startmode|unattended|retained|threadperobject|maxnumberofthreads|"
 
 Private Sub Class_Initialize()
     Set mLines = New TextBuffer

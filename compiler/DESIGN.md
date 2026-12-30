@@ -1278,7 +1278,11 @@ in `vb6-lang/23-components.md`.
   1 ("Properties..."). The hooks `CarryPages` and `ServePages` are set only with pages.
 - **Hosted controls** (`HostControl.ShowPropertyPages`): the control's own verb -7 first, then OleCreatePropertyFrame with the pages it names. On Linux the
   dialog of a control from an `.so` stands in the middle of the screen, as the other module does not know where the form is.
-- **Not yet:** the help of a page (HelpContextID, IPropertyPage.Help).
+- **Help:** the dialog has a Help button when a page has a HelpContextID and the program (or component) a help file. It and F1 show that topic. For other
+  containers `GetPageInfo` names the file and the topic, and `IPropertyPage.Help` shows it.
+- **Keyboard:** Tab goes through the tabs, the page and the buttons, in that order.
+- **Dark:** a program that sets `[@DarkPages]` (`PagesDark.bas`) gets the dialog and the library's pages in its own colours. The IDE does; nothing else
+  contains that module.
 - **Tested** in `tests/step9/pages`: in a program, inside an ActiveX DLL and EXE, and from other containers.
 
 ### Live controls
@@ -2227,7 +2231,9 @@ one part where it ends in another. What is asked about a frame is answered by th
 
 The debugger starts the program with `UBE_DEBUG=<name>` in its environment. Every part (the program, each DLL or control made with `-debug`)
 connects by itself at its first statement: a named pipe on Windows, a socket in a private folder on Linux. When the debugger is ended by force, the
-program ends too, as in VB6, where it runs inside the IDE (a job object on Windows, the parent-death signal on Linux; `DebugPort.PortStart`). The debugger refuses other processes than
+program ends too, as in VB6, where it runs inside the IDE (a job object on Windows, the parent-death signal on Linux; `DebugPort.PortStart`). What the program itself starts goes on,
+except with `Whole`, which the IDE uses for the compiler and LLVM's tools. The private folder on Linux is `/tmp/ube-debug-<process>-<letters>`; `PortDone` removes it, and `PortSweep`
+removes those of debuggers that no longer run. The debugger refuses other processes than
 the one it started and the ActiveX EXEs that one starts. Messages are a length (4 bytes) and UTF-16 text: lines, their fields separated by tabs (`\t`, `\n`, `\\` inside a field).
 
 | From the program | |

@@ -266,7 +266,10 @@ Private Sub LiveDo(ByVal Q As PropertyBag)
         Flush
         Set mPaged = s
         LiveApplied = AddressOf PagesApplied
+        [@DarkPages] Q.ReadProperty("dark", "")
+        If PagesDress <> 0 Then Styles.DarkProcess True
         s.Box.PagesOver Q.ReadProperty("owner", 0)
+        If PagesDress <> 0 Then Styles.DarkProcess False
         LiveApplied = 0
         Set mPaged = Nothing
         Answer s, what, True
@@ -280,6 +283,7 @@ Failed:
     a.WriteProperty "error", Err.Number
     a.WriteProperty "text", Err.Description
     If what = "new" Then Drop id
+    If what = "pages" And PagesDress <> 0 Then Styles.DarkProcess False
     Send a
 End Sub
 

@@ -1157,7 +1157,8 @@ Private Sub mDesk_Answered(ByVal Id As Long, ByVal A As PropertyBag, ByVal Look 
         PutBox k
         mOwn(k).Id = 0
         mDesk.GiveUpOn Id, mOwn(k).Sign
-        RaiseEvent Said(mItem(k).FullName & ": " & A.ReadProperty("text", ""))
+        ' (without the project's own controls the reason is on the line already)
+        If mDesk.Missing = "" Then RaiseEvent Said(mItem(k).FullName & ": " & A.ReadProperty("text", ""))
         Exit Sub
     End If
     If Not Look Is Nothing Then
@@ -1234,8 +1235,13 @@ Public Function OpenPages(ByVal It As FormItem, ByVal X1 As Long, ByVal Y1 As Lo
     Dim k As Long, q As PropertyBag, a As PropertyBag
     k = PlaceOfItem(It)
     If k >= 0 And Not mDesk Is Nothing Then If mOwn(k).Id > 0 And mDesk.Runs Then Set q = Question("pages", k)
-    If q Is Nothing Then OpenPages = It.FullName & " is not alive: its property pages cannot be shown": Exit Function
+    If q Is Nothing Then
+        OpenPages = It.FullName & " is not alive: its property pages cannot be shown"
+        If Not mDesk Is Nothing Then If mDesk.Missing <> "" Then OpenPages = OpenPages & "." & vbCrLf & vbCrLf & mDesk.Missing
+        Exit Function
+    End If
     q.WriteProperty "owner", Owner
+    q.WriteProperty "dark", PageColors()
     q.WriteProperty "x1", X1: q.WriteProperty "y1", Y1: q.WriteProperty "x2", X2: q.WriteProperty "y2", Y2
     Set a = mDesk.AskPages(q)
     If a Is Nothing Then Exit Function
