@@ -3,7 +3,7 @@
 `FormatForm.frm` has controls bound to a UserControl with records of the program's own (`../data/Giver.ctl`), with data formats set in the
 `.frm`; `Plate.ctl` is a control with a property for a data format and the page StandardDataFormat. No database is needed.
 
-    ube Formats.vbp Formats.exe          (on Linux: -target linux, Formats)
+    ubec Formats.vbp Formats.exe          (on Linux: -target linux, Formats)
 
 The program sends keys to the property page, so it belongs on a test machine, with no other window in front. It writes what it found to
 `Formats.txt`. With `slow` after the name it leaves time to look, with `stay` the form stays open.

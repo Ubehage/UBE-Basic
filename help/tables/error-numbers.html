@@ -131,6 +131,19 @@
 <h3>Messages from the Error$ function</h3>
 <p>When a form, a control or one of the objects above raises an error, <code>Err.Description</code> contains the message shown here. If you pass the number to <code>Error$</code> instead, it returns a shorter message for 380, 381, 383, 387, 460, 461, 481 and 482, and "Application-defined or object-defined error" for the other numbers in these two tables.</p>
 </section>
+<section id="dde"><h2>DDE links</h2>
+<p>These errors are raised by the <a href="../forms/dde.html#errors">DDE members</a>, which describe the causes in detail.</p>
+<table>
+<tr><th>Number</th><th>Message</th><th>Usual cause </th></tr>
+<tr><td>282</td><td>No foreign application responded to a DDE initiate</td><td>The source program is not running, or the topic does not exist. On Linux, every attempt to establish a link.</td></tr>
+<tr><td>285</td><td>Foreign application won't perform DDE method or operation</td><td>The source does not have the item or refused the command.</td></tr>
+<tr><td>286</td><td>Timeout while waiting for DDE response</td><td>The source did not respond within <code>LinkTimeout</code>.</td></tr>
+<tr><td>288</td><td>Destination is busy</td><td>The source reports that it is busy.</td></tr>
+<tr><td>292</td><td>DDE conversation closed or changed</td><td>The source closed the link during the operation.</td></tr>
+<tr><td>293</td><td>DDE Method invoked with no channel open</td><td><code>LinkRequest</code>, <code>LinkPoke</code> or <code>LinkExecute</code> was called without a link.</td></tr>
+<tr><td>297</td><td>Can't set LinkMode; invalid LinkTopic</td><td><code>LinkMode</code> was set although <code>LinkTopic</code> is empty.</td></tr>
+</table>
+</section>
 <section id="others"><h2>Errors that UBE does not raise</h2>
 <p>These numbers have a message for the benefit of legacy programs and objects of other programs.</p>
 <table>

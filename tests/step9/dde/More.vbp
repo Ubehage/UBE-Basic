@@ -1,0 +1,9 @@
+Type=Exe
+Form=More.frm
+Form=Auto.frm
+Module=modSay; Say.bas
+Module=StartMore; StartMore.bas
+Startup="Sub Main"
+ExeName32="More.exe"
+Title="More title"
+Name="MoreProj"

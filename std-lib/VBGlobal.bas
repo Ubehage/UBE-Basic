@@ -46,10 +46,19 @@ Public Function LoadPicture(Optional FileName As Variant, Optional Size As Varia
     Set LoadPicture = PictureOf(VarPtr(b(0)), UBound(b) + 1, wide, high, deep)
 End Function
 
+' (As LoadPicture was once.)
+Public Function LoadPictureOld(Optional FileName As Variant) As StdPicture
+    Set LoadPictureOld = LoadPicture(FileName)
+End Function
+
 ' String id of the program's resources, in the language of the user.
 Public Function LoadResString(ByVal id As Long) As String
     If id < -32768 Or id > 65535 Then RaiseNumber 5
     LoadResString = StringOf(id And 65535)
+End Function
+
+Public Function LoadResStringOld(ByVal id As Integer) As String
+    LoadResStringOld = LoadResString(id)
 End Function
 
 ' A resource as it is, in a Byte array; of type 6 the String with the number id.

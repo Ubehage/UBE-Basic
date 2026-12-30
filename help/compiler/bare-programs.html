@@ -10,8 +10,8 @@
 <!-- body -->
 <section id="overview">
 <p>With the option <code>-bare</code>, the compiler builds a program that runs without an operating system, for example a boot loader, a kernel or firmware for a 64-bit PC. The program file contains only your code and data. <code>Main</code> is the first code that is executed; no part of the library runs before it.</p>
-<pre class="plain"><code>ube Hello.bas Hello.efi -bare                    a UEFI program
-ube Start.bas Start.bin -bare -address 0x7E00    a raw file</code></pre>
+<pre class="plain"><code>ubec Hello.bas Hello.efi -bare                    a UEFI program
+ubec Start.bas Start.bin -bare -address 0x7E00    a raw file</code></pre>
 <table>
 <tr><th>Output</th><th>File name</th><th>Started by</th></tr>
 <tr><td>UEFI program</td><td>Ends in <code>.efi</code></td><td>The firmware of the computer or another boot loader. The firmware loads it at any address.</td></tr>

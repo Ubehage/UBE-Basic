@@ -2988,7 +2988,7 @@ Private Function OleAlias(ByVal Name As String) As Long
     Name = LCase$(Name)
     If Left$(Name, 4) <> "ole_" Then Exit Function
     Select Case Mid$(Name, 5)
-    Case "color", "xpos_pixels", "ypos_pixels", "xsize_pixels", "ysize_pixels", "xpos_himetric", "ypos_himetric", "xsize_himetric", "ysize_himetric", "tristate"
+    Case "color", "xpos_pixels", "ypos_pixels", "xsize_pixels", "ysize_pixels", "xpos_himetric", "ypos_himetric", "xsize_himetric", "ysize_himetric"
         OleAlias = TY_LONG
     Case "handle": OleAlias = TY_LONGLONG
     Case "xpos_container", "ypos_container", "xsize_container", "ysize_container": OleAlias = TY_SINGLE
@@ -3015,10 +3015,12 @@ Public Function FindClass(ByVal Name As String, ByVal FromModule As Long) As Lon
             End If
         Next
     Next
-    ' the other names of stdole's classes
+    ' the other names of stdole's classes, and VB5's of two of VBRUN
     Select Case Name
     Case "picture", "ipicture", "ipicturedisp": FindClass = FindClass("StdPicture", FromModule)
     Case "font", "ifont", "ifontdisp": FindClass = FindClass("StdFont", FromModule)
+    Case "propertybag_vb5": FindClass = FindClass("PropertyBag", FromModule)
+    Case "asyncproperty_vb5": FindClass = FindClass("AsyncProperty", FromModule)
     End Select
 End Function
 

@@ -19,7 +19,7 @@ Name="Shop"
 ExeName32="Shop.exe"
 Console=Yes</code></pre>
 <p>To build the program, pass the project file to the compiler:</p>
-<pre class="plain"><code>ube Shop.ube</code></pre>
+<pre class="plain"><code>ubec Shop.ube</code></pre>
 <p>For a description of all lines, see <a href="../tables/project-lines.html">Project file lines</a>.</p>
 </section>
 <section><h2 id="lines">Required and common lines</h2>
@@ -77,12 +77,12 @@ Sub Main()
     Console.Show
     Console.WriteLine "Two melons cost " &amp; 2 * PriceOf("melon")
 End Sub</code></pre>
-<p><code>ube Shop.ube</code> builds <code>Shop.exe</code>, which writes:</p>
+<p><code>ubec Shop.ube</code> builds <code>Shop.exe</code>, which writes:</p>
 <pre class="output" data-output="shop"><code>Two melons cost 5.5</code></pre>
 <p>Do not use <code>Option Console</code> in a project. The line <code>Console=Yes</code> applies to the whole program.</p>
 </section>
 <section><h2 id="vb6">VB6 projects</h2>
-<p>A VB6 project file (<code>.vbp</code>) has the same format, and <code>ube Shop.vbp Shop.exe</code> reads it without conversion. These projects require changes:</p>
+<p>A VB6 project file (<code>.vbp</code>) has the same format, and <code>ubec Shop.vbp Shop.exe</code> reads it without conversion. These projects require changes:</p>
 <ul>
 <li><strong>Projects that start with a form.</strong> A UBE program always starts in <code>Main</code>. The compiler error describes the required change: "a program starts in Sub Main, not in Form1: write Startup="Sub Main" and, in a module, Sub Main with the lines Form1.Show and End Sub".</li>
 <li><strong>Projects with designers.</strong> A <code>Designer=</code> line, for example for a data environment or a data report, causes the error "Designer files are not supported yet".</li>

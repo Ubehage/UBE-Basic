@@ -13,7 +13,6 @@
 <aside class="callout"><strong>The most important changes</strong><ol>
 <li>Change handles and pointers to <code>LongPtr</code>.</li>
 <li>Start the program in <code>Sub Main</code>.</li>
-<li>Rename variables that have the name of a library function.</li>
 <li>Check code that converts numbers or dates to strings.</li>
 <li>Build the program and correct the errors that the compiler reports.</li>
 </ol></aside>
@@ -22,7 +21,6 @@
 <table>
 <tr><th>VB6</th><th>UBE</th><th>More information</th></tr>
 <tr><td>A form can be the startup object</td><td>The program starts in <code>Sub Main</code>, which shows the form</td><td><a href="../language/program-start.html">How a program starts and ends</a></td></tr>
-<tr><td><code>Dim Left As Long</code> hides the function <code>Left</code></td><td>Compiler error: a variable cannot have the name of a function</td><td><a href="../tables/reserved-words.html">Reserved words</a></td></tr>
 <tr><td>Handles and addresses have the type <code>Long</code></td><td>They have the type <code>LongPtr</code></td><td><a href="../migrate/declares.html">Declare statements in 64-bit programs</a></td></tr>
 <tr><td><code>GoTo</code> into a <code>With</code> or <code>For Each</code> block fails at run time</td><td>Compiler error</td><td><a href="../reference/goto.html">GoTo</a></td></tr>
 <tr><td>A variable that is not declared is created without a message</td><td>It is also created, but the compiler displays a warning</td><td><a href="../reference/option-explicit.html">Option Explicit</a></td></tr>
@@ -86,7 +84,7 @@
 </table>
 </section>
 <section id="missing"><h2>Not yet implemented</h2>
-<p>A few features of VB6 are not implemented, for example DDE, right-to-left display and the designers for databases and reports. For the complete list, see <a href="../about/status.html">Implementation status</a>.</p>
+<p>A few features of VB6 are not implemented, for example right-to-left display and the designers for databases and reports. For the complete list, see <a href="../about/status.html">Implementation status</a>.</p>
 <p>An OCX or DLL that was created with VB6 is a 32-bit file, which a 64-bit program cannot load. An ActiveX EXE runs in a process of its own, so you can use it by name with <a href="../reference/createobject.html">CreateObject</a>.</p>
 </section>
 <section id="example"><h2>Example</h2>

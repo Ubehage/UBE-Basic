@@ -12,7 +12,7 @@
 ## The raw file
 
 ```
-ube tests/step12/bare/Raw.ube Raw.bin
+ubec tests/step12/bare/Raw.ube Raw.bin
 clang --target=x86_64-pc-none-elf -c -Wa,--defsym,SECTORS=<size of Raw.bin / 512, rounded up> tests/step12/bare/start16.s -o start16.o
 ld.lld --image-base=0 -Ttext=0x7c00 -e _start --oformat=binary start16.o -o start16.bin
 ```
@@ -25,7 +25,7 @@ BIOS it must show "Failed: 0"; after a key it shows the key's scan code and, on 
 
 ## The UEFI program
 
-`ube tests/step12/bare/Efi.ube`, and `Efi.efi` as `EFI/BOOT/BOOTX64.EFI` on a disk with a FAT file system (on Linux: `mkfs.vfat`, `mmd`, `mcopy`).
+`ubec tests/step12/bare/Efi.ube`, and `Efi.efi` as `EFI/BOOT/BOOTX64.EFI` on a disk with a FAT file system (on Linux: `mkfs.vfat`, `mmd`, `mcopy`).
 Booted by UEFI it must show "Failed: 0" and wait for a key; then the firmware goes on. `llvm-readobj` shows no imports, resources or relocations.
 
 ## Errors and End

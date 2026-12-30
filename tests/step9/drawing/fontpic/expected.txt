@@ -1,0 +1,40 @@
+hFont True, again the same True, lives True
+Bold: another True, lives True
+the first one is gone True
+kept twice: lives True, not the font's True
+ReleaseHfont: lives True
+the font has ended: lives True
+ReleaseHfont of another font: gone True
+kept and let go while in use: lives True same True
+AddRefHfont 0   <-2147467261 Automation error>
+ReleaseHfont 0   <5 Invalid procedure call or argument>
+Clone True another True Arial True TrueFalse
+IsEqual True
+as a statement
+Bold: IsEqual False, the first one is not False
+Size: IsEqual False
+IsEqual Nothing   <91 Object variable or With block variable not set>
+FontChanged Size
+SetRatio 192, 2540: Size True another handle True
+the clone has the ratio: True
+FontChanged Size
+SetRatio 1, 1: as before True
+SetRatio 0, 2540, Size stays True   <-2147467259 Automation error>
+SetRatio 96, -1, Size stays True   <-2147467259 Automation error>
+rgb24.bmp: True, as SavePicture's True, begins 42 4D
+   KeepOriginalFormat: True, the file itself True
+rgb.jpg: True, as SavePicture's True, begins 42 4D
+   KeepOriginalFormat: True, the file itself True
+clear.gif: True, as SavePicture's True, begins 42 4D
+   KeepOriginalFormat: True, the file itself True
+icons.ico: True, as SavePicture's True, begins 0 0
+   KeepOriginalFormat: True, the file itself True
+shape.wmf: True, as SavePicture's True, begins D7 CD
+   KeepOriginalFormat: True, the file itself True
+New StdPicture: -7 written 0
+LoadPicture(): -7 written 0
+no stream: 0   <-2147467261 Automation error>
+a stream that is full: 0   <-2147286928 Automation error>
+Windows' stream: True
+SetHdc: CurDC True
+SetHdc 0: CurDC 0

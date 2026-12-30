@@ -36,7 +36,7 @@ short = Left$(Trim$(name), 10)</code></pre>
 <p>In the syntax descriptions, arguments in <code>[ ]</code> are optional. The other symbols are explained in <a href="../about/notation.html">Syntax notation</a>. To omit arguments in the middle of the list, use <a href="../reference/named-arguments.html">named arguments</a>.</p>
 </section>
 <section id="names"><h2>Name conflicts</h2>
-<p>A procedure in your program can have the same name as a library function. The name then refers to your procedure. To call the library function, use a <a href="../language/qualified-names.html">qualified name</a>. A variable cannot have the name of a library function, such as <code>Left</code> or <code>Year</code>.</p>
+<p>A procedure in your program can have the same name as a library function. The name then refers to your procedure. To call the library function, use a <a href="../language/qualified-names.html">qualified name</a>. A variable can also have the name of most library functions; see <a href="../language/names.html#taken">Reserved names</a>.</p>
 </section>
 <section id="errors"><h2>Common errors</h2>
 <p>If a function cannot process its arguments, it raises an error. The most common errors are:</p>

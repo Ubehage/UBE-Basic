@@ -27,61 +27,37 @@
 <tr><td><code>Do</code></td><td><code>For</code></td><td><code>Like</code></td><td><code>Or</code></td><td><code>Stop</code></td><td><code>Xor</code></td></tr>
 <tr><td><code>Each</code></td><td><code>Friend</code></td><td><code>Loop</code></td><td><code>ParamArray</code></td><td><code>Sub</code></td><td></td></tr>
 </table>
-<p>The following words are also reserved, because they have a special meaning at the start of a line: <code>Attribute</code>, <code>Debug</code>, <code>LSet</code>, <code>Print</code>, <code>Rem</code>, <code>RSet</code>.</p>
+<p>The following words are also reserved, because they have a special meaning at the start of a line: <code>Attribute</code>, <code>Debug</code>, <code>LSet</code>, <code>Rem</code>, <code>RSet</code>.</p>
 <p>The compiler reports, for example: <code>a variable, constant or parameter cannot be called Next, a word of the language</code>.</p>
 </section>
 <section id="functions"><h2>Function names</h2>
-<p>A variable, a constant or a member of an <a href="../reference/enum.html">Enum</a> cannot have the name of a function of the VB6 library. VB6 allows this in most cases and hides the function without a warning. UBE reports a compiler error, for example: <code>Year is a function; a variable cannot have the same name</code>.</p>
+<p>These 32 functions belong to the language. A variable, a constant or a member of an <a href="../reference/enum.html">Enum</a> cannot have their names, as in VB6. The compiler reports, for example: <code>Len is a function; a variable cannot have the same name</code>.</p>
 <table>
-<tr><td><code>Abs</code></td><td><code>DateDiff</code></td><td><code>Hex</code></td><td><code>MacID</code></td><td><code>SLN</code></td></tr>
-<tr><td><code>Array</code></td><td><code>DatePart</code></td><td><code>Hour</code></td><td><code>MacScript</code></td><td><code>Space</code></td></tr>
-<tr><td><code>Asc</code></td><td><code>DateSerial</code></td><td><code>IIf</code></td><td><code>Mid</code></td><td><code>Split</code></td></tr>
-<tr><td><code>AscB</code></td><td><code>DateValue</code></td><td><code>IMEStatus</code></td><td><code>MidB</code></td><td><code>Sqr</code></td></tr>
-<tr><td><code>AscW</code></td><td><code>Day</code></td><td><code>Input</code></td><td><code>Minute</code></td><td><code>Str</code></td></tr>
-<tr><td><code>Atn</code></td><td><code>DDB</code></td><td><code>InputB</code></td><td><code>MIRR</code></td><td><code>StrComp</code></td></tr>
-<tr><td><code>Calendar</code></td><td><code>Dir</code></td><td><code>InStr</code></td><td><code>Month</code></td><td><code>StrConv</code></td></tr>
-<tr><td><code>CallByName</code></td><td><code>DoEvents</code></td><td><code>InStrB</code></td><td><code>MonthName</code></td><td><code>String</code></td></tr>
-<tr><td><code>CBool</code></td><td><code>Environ</code></td><td><code>InStrRev</code></td><td><code>Now</code></td><td><code>StrPtr</code></td></tr>
-<tr><td><code>CByte</code></td><td><code>EOF</code></td><td><code>Int</code></td><td><code>NPer</code></td><td><code>StrReverse</code></td></tr>
-<tr><td><code>CCur</code></td><td><code>Erl</code></td><td><code>IPmt</code></td><td><code>NPV</code></td><td><code>Switch</code></td></tr>
-<tr><td><code>CDate</code></td><td><code>Err</code></td><td><code>IRR</code></td><td><code>ObjPtr</code></td><td><code>SYD</code></td></tr>
-<tr><td><code>CDbl</code></td><td><code>Error</code></td><td><code>IsArray</code></td><td><code>Oct</code></td><td><code>Tan</code></td></tr>
-<tr><td><code>CDec</code></td><td><code>Exp</code></td><td><code>IsDate</code></td><td><code>Partition</code></td><td><code>Time</code></td></tr>
-<tr><td><code>Choose</code></td><td><code>FileAttr</code></td><td><code>IsEmpty</code></td><td><code>Pmt</code></td><td><code>Timer</code></td></tr>
-<tr><td><code>Chr</code></td><td><code>FileDateTime</code></td><td><code>IsError</code></td><td><code>PPmt</code></td><td><code>TimeSerial</code></td></tr>
-<tr><td><code>ChrB</code></td><td><code>FileLen</code></td><td><code>IsMissing</code></td><td><code>PV</code></td><td><code>TimeValue</code></td></tr>
-<tr><td><code>ChrW</code></td><td><code>Filter</code></td><td><code>IsNull</code></td><td><code>QBColor</code></td><td><code>Trim</code></td></tr>
-<tr><td><code>CInt</code></td><td><code>Fix</code></td><td><code>IsNumeric</code></td><td><code>Rate</code></td><td><code>TypeName</code></td></tr>
-<tr><td><code>CLng</code></td><td><code>Format</code></td><td><code>IsObject</code></td><td><code>Replace</code></td><td><code>UBound</code></td></tr>
-<tr><td><code>Command</code></td><td><code>FormatCurrency</code></td><td><code>Join</code></td><td><code>RGB</code></td><td><code>UCase</code></td></tr>
-<tr><td><code>Cos</code></td><td><code>FormatDateTime</code></td><td><code>LBound</code></td><td><code>Right</code></td><td><code>Val</code></td></tr>
-<tr><td><code>CreateObject</code></td><td><code>FormatNumber</code></td><td><code>LCase</code></td><td><code>RightB</code></td><td><code>VarPtr</code></td></tr>
-<tr><td><code>CSng</code></td><td><code>FormatPercent</code></td><td><code>Left</code></td><td><code>Rnd</code></td><td><code>VarType</code></td></tr>
-<tr><td><code>CStr</code></td><td><code>Forms</code></td><td><code>LeftB</code></td><td><code>Round</code></td><td><code>Weekday</code></td></tr>
-<tr><td><code>CurDir</code></td><td><code>FreeFile</code></td><td><code>Len</code></td><td><code>RTrim</code></td><td><code>WeekdayName</code></td></tr>
-<tr><td><code>CVar</code></td><td><code>FV</code></td><td><code>LenB</code></td><td><code>Second</code></td><td><code>Year</code></td></tr>
-<tr><td><code>CVDate</code></td><td><code>GetAllSettings</code></td><td><code>Loc</code></td><td><code>Seek</code></td><td></td></tr>
-<tr><td><code>CVErr</code></td><td><code>GetAttr</code></td><td><code>LOF</code></td><td><code>Sgn</code></td><td></td></tr>
-<tr><td><code>Date</code></td><td><code>GetObject</code></td><td><code>Log</code></td><td><code>Shell</code></td><td></td></tr>
-<tr><td><code>DateAdd</code></td><td><code>GetSetting</code></td><td><code>LTrim</code></td><td><code>Sin</code></td><td></td></tr>
+<tr><td><code>Abs</code></td><td><code>CDbl</code></td><td><code>CVar</code></td><td><code>InputB</code></td><td><code>LenB</code></td><td><code>Tab</code></td></tr>
+<tr><td><code>Array</code></td><td><code>CDec</code></td><td><code>CVErr</code></td><td><code>InStr</code></td><td><code>Seek</code></td><td><code>UBound</code></td></tr>
+<tr><td><code>CBool</code></td><td><code>CInt</code></td><td><code>Date</code></td><td><code>InStrB</code></td><td><code>Sgn</code></td><td></td></tr>
+<tr><td><code>CByte</code></td><td><code>CLng</code></td><td><code>DoEvents</code></td><td><code>Int</code></td><td><code>Spc</code></td><td></td></tr>
+<tr><td><code>CCur</code></td><td><code>CSng</code></td><td><code>Fix</code></td><td><code>LBound</code></td><td><code>StrComp</code></td><td></td></tr>
+<tr><td><code>CDate</code></td><td><code>CStr</code></td><td><code>Input</code></td><td><code>Len</code></td><td><code>String</code></td><td></td></tr>
 </table>
-<p>The names of functions that UBE has added to the language, such as <code>LastError</code> and <code>AscA</code>, and the names <code>MsgBox</code> and <code>InputBox</code> are allowed. Within its scope, the variable then hides the function.</p>
-<p>To avoid the conflict, add a word to the name: <code>BirthYear</code>, <code>LeftSide</code>, <code>FileDate</code>.</p>
+<p>The names of all other library functions are allowed, such as <code>Left</code>, <code>Year</code>, <code>Format</code> or <code>LastError</code>. The name then refers to the variable, except where only the function is possible, as in <code>Left(Text, 2)</code>. See <a href="../language/names.html#taken">Reserved names</a>.</p>
+<p>The names of the functions of your own program are reserved in the same way wherever these functions can be called.</p>
 <p>A procedure can have the name of a library function. It then takes precedence over the library function, which is still available through its qualified name, such as <code>VBA.Left</code>. See <a href="../language/qualified-names.html">Qualified names</a>.</p>
 </section>
 <section id="allowed"><h2>Exceptions</h2>
 <ul>
 <li><strong>Fields of a <a href="../reference/type.html">Type</a></strong> can have any name, because they always follow a period: <code>Item.Left</code>, <code>Item.Next</code>, <code>Item.Year</code>.</li>
-<li><strong>Names in square brackets</strong> can be reserved keywords: <code>Dim [Next] As Long</code>. The brackets are not part of the name. Function names are not allowed in square brackets either.</li>
+<li><strong>Parameters</strong> can have the name of any function: <code>ByVal Len As Long</code>.</li>
+<li><strong>Names in square brackets</strong> can be reserved keywords: <code>Dim [Next] As Long</code>. The brackets are not part of the name. The 32 function names are not allowed in square brackets either.</li>
 </ul>
 </section>
 <section id="free"><h2>Keywords that are not reserved</h2>
 <p>These keywords have a special meaning only in certain positions, so they are allowed as names. Avoid them if they make the code harder to read.</p>
-<p><code>Access</code>, <code>Alias</code>, <code>Any</code>, <code>Append</code>, <code>Asm</code>, <code>Base</code>, <code>Beep</code>, <code>Binary</code>, <code>Boolean</code>, <code>Byte</code>, <code>Circle</code>, <code>Class</code>, <code>Close</code>, <code>Compare</code>, <code>Currency</code>, <code>Database</code>, <code>Decimal</code>, <code>Double</code>, <code>Explicit</code>, <code>Flush</code>, <code>Get</code>, <code>Go</code>, <code>Integer</code>, <code>Kill</code>, <code>Lib</code>, <code>Line</code>, <code>Load</code>, <code>Local</code>, <code>Lock</code>, <code>Long</code>, <code>LongLong</code>, <code>LongPtr</code>, <code>Long128</code>, <code>Module</code>, <code>Name</code>, <code>Object</code>, <code>Open</code>, <code>Output</code>, <code>PerThread</code>, <code>Property</code>, <code>PSet</code>, <code>Put</code>, <code>Random</code>, <code>Randomize</code>, <code>Read</code>, <code>Reset</code>, <code>Scale</code>, <code>Shared</code>, <code>Single</code>, <code>Step</code>, <code>Tab</code>, <code>Text</code>, <code>Unload</code>, <code>Unlock</code>, <code>Variant</code>, <code>Width</code>, <code>Write</code></p>
+<p><code>Access</code>, <code>Alias</code>, <code>Any</code>, <code>Append</code>, <code>Asm</code>, <code>Base</code>, <code>Beep</code>, <code>Binary</code>, <code>Boolean</code>, <code>Byte</code>, <code>Circle</code>, <code>Class</code>, <code>Close</code>, <code>Compare</code>, <code>Currency</code>, <code>Database</code>, <code>Decimal</code>, <code>Double</code>, <code>Explicit</code>, <code>Flush</code>, <code>Get</code>, <code>Go</code>, <code>Integer</code>, <code>Kill</code>, <code>Lib</code>, <code>Line</code>, <code>Load</code>, <code>Local</code>, <code>Lock</code>, <code>Long</code>, <code>LongLong</code>, <code>LongPtr</code>, <code>Long128</code>, <code>Module</code>, <code>Name</code>, <code>Object</code>, <code>Open</code>, <code>Output</code>, <code>PerThread</code>, <code>Print</code>, <code>Property</code>, <code>PSet</code>, <code>Put</code>, <code>Random</code>, <code>Randomize</code>, <code>Read</code>, <code>Reset</code>, <code>Scale</code>, <code>Shared</code>, <code>Single</code>, <code>Step</code>, <code>Text</code>, <code>Unload</code>, <code>Unlock</code>, <code>Variant</code>, <code>Width</code>, <code>Write</code></p>
 <p>The names of the objects <code>App</code>, <code>Console</code> and <code>Screen</code>, and of constants such as <code>vbRed</code>, are also allowed. Your declaration then hides the object or constant, which is no longer available by its short name. Avoid this where possible.</p>
 </section>
 <section id="vb6"><h2>Differences from VB6</h2>
-<p>The keywords that UBE has added, such as <code>CallNew</code>, <code>SyncLock</code> and <code>LongLong</code>, can still be used as names, so VB6 programs that contain them compile without changes. Conflicts with function names are more common; the compiler reports all of them in one build.</p>
+<p>The keywords that UBE has added, such as <code>CallNew</code>, <code>SyncLock</code> and <code>LongLong</code>, can still be used as names, so VB6 programs that contain them compile without changes.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../language/names.html">Names</a><a href="../language/qualified-names.html">Qualified names</a><a href="../reference/dim.html">Dim</a><a href="../tables/compiler-messages.html">Common compiler errors</a></div>
 </section>

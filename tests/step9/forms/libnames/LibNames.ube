@@ -1,0 +1,8 @@
+Type=Exe
+Form=F.frm
+Module=Main; Main.bas
+Module=Other; Other.bas
+Class=Own; Own.cls
+Startup="Sub Main"
+ExeName32="LibNames.exe"
+Name="LibNames"

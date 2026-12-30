@@ -32,7 +32,7 @@
 <h3>Program file</h3>
 <table>
 <tr><th>Name</th><th>Description</th></tr>
-<tr><td><code>EXENAME</code></td><td>The name of the program file, for example <code>"Shop.exe"</code>. The command line then needs no output name: <code>ube Shop.bas</code>. For Linux, the extension <code>.exe</code> is removed. The project line <code>ExeName32</code> is also accepted.</td></tr>
+<tr><td><code>EXENAME</code></td><td>The name of the program file, for example <code>"Shop.exe"</code>. The command line then needs no output name: <code>ubec Shop.bas</code>. For Linux, the extension <code>.exe</code> is removed. The project line <code>ExeName32</code> is also accepted.</td></tr>
 <tr><td><code>PATH32</code></td><td>The folder for the file in <code>EXENAME</code>. It must exist.</td></tr>
 <tr><td><code>ICON</code></td><td>A file with the icon of the program: <code>.ico</code>, <code>.cur</code>, <code>.png</code>, <code>.bmp</code> or <code>.icns</code>. See <a href="#icon">Program icon</a>.</td></tr>
 <tr><td><code>CONSOLE</code></td><td><code>Yes</code> builds a <a href="../compiler/program-kinds.html">console program</a>, as <a href="../reference/option-console.html">Option Console</a> does.</td></tr>
@@ -101,7 +101,7 @@ Sub Main()
     Console.WriteLine App.CompanyName
     Console.WriteLine App.LegalCopyright
 End Sub</code></pre>
-<p>The command <code>ube Shop.bas</code> builds <code>Shop.exe</code>, which writes:</p>
+<p>The command <code>ubec Shop.bas</code> builds <code>Shop.exe</code>, which writes:</p>
 <pre class="output" data-output="main"><code>Shop 2.5.7
 Green Garden
 (c) 2026 Green Garden</code></pre>

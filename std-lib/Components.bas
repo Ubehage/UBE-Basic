@@ -50,3 +50,25 @@ Private Sub TellAll(ByVal F As Form, ByVal Box As LongLong, ByVal Name As String
         If Box = 0 Or c.BoxAddress = Box Then c.AmbientChanged Name
     Next
 End Sub
+
+' Box, a UserControl or a container on one, is about to end: the UserControls that stand on it end before it does, the topmost first.
+Public Sub CloseContents(ByVal Box As Control)
+    Dim c As Control, all() As Control, h As LongLong, n As Long, i As Long
+    If Box.Handle = 0 Then Exit Sub
+    If Not Box.IsContainer Then Exit Sub
+    h = Win32.GetWindow(Box.Handle, 5)                            ' GW_CHILD
+    Do While h <> 0
+        For Each c In FormObject(Box.FormAddress).Items
+            If c.Handle = h Then
+                n = n + 1
+                ReDim Preserve all(1 To n)
+                Set all(n) = c
+            End If
+        Next
+        h = Win32.GetWindow(h, 2)                                 ' GW_HWNDNEXT
+    Loop
+    For i = 1 To n
+        If Not TypeOf all(i) Is VBControlExtender Then CloseContents all(i)
+        all(i).Closing
+    Next
+End Sub

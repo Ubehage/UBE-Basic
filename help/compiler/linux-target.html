@@ -10,13 +10,13 @@
 <!-- body -->
 <section id="overview">
 <p>The compiler can build programs for Windows and for Linux on either system. Specify the target system with the option <code>-target</code>:</p>
-<pre class="plain"><code>ube Hello.bas Hello -target linux         on Windows: a Linux program
-ube Hello.bas Hello.exe -target windows   on Linux: a Windows program</code></pre>
+<pre class="plain"><code>ubec Hello.bas Hello -target linux         on Windows: a Linux program
+ubec Hello.bas Hello.exe -target windows   on Linux: a Windows program</code></pre>
 <p>If <code>-target</code> is omitted, the compiler builds for the system it runs on. Building for the other system requires no additional tools or libraries, only LLVM, as every build does.</p>
 </section>
 <section><h2 id="run">Running the program on Linux</h2>
 <ol>
-<li>Build the program on Windows: <code>ube Hello.bas Hello -target linux</code>. Linux programs have no file name extension.</li>
+<li>Build the program on Windows: <code>ubec Hello.bas Hello -target linux</code>. Linux programs have no file name extension.</li>
 <li>Copy the file <code>Hello</code> to the Linux computer.</li>
 <li>Mark the file as executable, because this permission is lost when a file is copied from Windows. In a terminal, run <code>chmod +x Hello</code>. This is necessary only once.</li>
 <li>Start the program with <code>./Hello</code>. The prefix <code>./</code> is required because Linux does not search the current folder for programs.</li>

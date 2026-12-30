@@ -13,6 +13,7 @@ Inherits Visual
 Hides ScaleMode ScaleLeft ScaleTop ScaleWidth ScaleHeight ScaleX ScaleY Scale CurrentX CurrentY DrawMode DrawStyle DrawWidth FillStyle FillColor
 Hides FontTransparent AutoRedraw HasDC hDC Line Circle PSet Point Cls [@Print] TextWidth TextHeight Picture Image PaintPicture
 Hides DataSource DataField DataMember DataChanged DataFormat
+Hides LinkTopic LinkItem LinkMode LinkTimeout LinkExecute LinkPoke LinkRequest LinkSend
 
 Public Event Validate(Cancel As Boolean)
 
@@ -188,6 +189,9 @@ Friend Sub OleItems(ByVal L As LongLong, ByRef Held As Variant)
 End Sub
 
 Friend Property Get OlePicture() As StdPicture
+End Property
+
+Friend Property Get LinkPicture() As StdPicture
 End Property
 
 Friend Property Set OlePicture(ByVal NewPicture As StdPicture)
@@ -936,4 +940,10 @@ Public Sub Refresh()
     If Handle = 0 Then Exit Sub
     Win32.InvalidateRect Handle, 0, 1
     Win32.UpdateWindow Handle
+End Sub
+
+' ---- DDE
+
+' Its events: What 1 LinkOpen, 2 LinkClose, 3 LinkError, 4 LinkNotify.
+Friend Sub LinkSays(ByVal What As Long, ByVal Number As Integer, ByRef Cancel As Integer)
 End Sub

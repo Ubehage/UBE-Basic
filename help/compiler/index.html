@@ -9,15 +9,15 @@
 <p class="lede">How the compiler builds a program from source files.</p>
 <!-- body -->
 <section id="overview">
-<p>The compiler is the command <code>ube</code>. It compiles source files and builds a program that requires no other files at run time.</p>
-<pre class="plain"><code>ube Hello.bas Hello.exe          one source file
-ube Shop.ube                     a project of several files
-ube Shop.bas                     the name of the program is in a #Set line
-ube Shop.ube -debug              with Debug.Print and Debug.Assert
-ube Hello.bas Hello -target linux   a program for Linux</code></pre>
+<p>The compiler is the command <code>ubec</code>. It compiles source files and builds a program that requires no other files at run time.</p>
+<pre class="plain"><code>ubec Hello.bas Hello.exe          one source file
+ubec Shop.ube                     a project of several files
+ubec Shop.bas                     the name of the program is in a #Set line
+ubec Shop.ube -debug              with Debug.Print and Debug.Assert
+ubec Hello.bas Hello -target linux   a program for Linux</code></pre>
 <!-- children -->
 <ul class="topic-list">
-<li><a href="../compiler/command-line.html">Command line</a><small>The arguments, options and exit codes of the ube command.</small></li>
+<li><a href="../compiler/command-line.html">Command line</a><small>The arguments, options and exit codes of the ubec command.</small></li>
 <li><a href="../compiler/project-files.html">Project files</a><small>List the modules and settings of a program in a project file.</small></li>
 <li><a href="../tables/project-lines.html">Project file lines</a><small>All lines that a project file can contain, and their effect.</small></li>
 <li><a href="../compiler/program-kinds.html">Console and windowed programs</a><small>The two kinds of program, and how to choose one.</small></li>

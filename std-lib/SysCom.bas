@@ -1590,6 +1590,7 @@ Private ErrorTable(0 To 3) As LongLong
 Public LooksOut As LongLong                ' FarLooks.LookOut, LookCast (for Runtime.ObjCast) and LookFollow (for StdFont), from LooksReady on
 Public LooksCast As LongLong
 Public FontFollows As LongLong
+Public FontGivesBack As LongLong              ' FontHolds.HeldBack, once a font has kept a handle
 Public HostInside As LongLong              ' Hosts.InsideOfHost, FaceOfHost and TeTell, from the first ActiveX control on a form on
 Public HostFace As LongLong
 Public HostTells As LongLong

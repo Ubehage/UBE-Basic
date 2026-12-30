@@ -1,7 +1,7 @@
 # Drawing, fonts, pictures, containers, .frx files (step 9.3), control arrays and lists (9.4): compiles VB6's measuring projects with UBE and compares what they say
 # with expected/. The forms stay hidden, so it runs anywhere. Usage from the repository's root:
 #   bash tests/step9/drawing/run.sh [compiler] [new]        new: writes expected/ anew
-U=${1:-builds/ube.com}; D=tests/step9/drawing; T=temp/drawing; M=vb6-lang/measure
+U=${1:-builds/ubec.com}; D=tests/step9/drawing; T=temp/drawing; M=vb6-lang/measure
 mkdir -p $T/common && cp $M/common/Report.bas $T/common/ && cp -r $D/png $T/
 same() { if [ "$2" = new ]; then cp $T/$1.txt $D/expected/$1.txt; echo "$1 written"; else diff $D/expected/$1.txt $T/$1.txt > $T/$1.diff && echo "$1 same" || { echo "$1 DIFFERS"; head -20 $T/$1.diff; }; fi; }
 for m in m136-drawing m138-pictures m139-boxes m140-frx m141-fonts m144-control-arrays m145-frx-lists m146-lists; do

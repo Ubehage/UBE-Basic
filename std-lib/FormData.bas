@@ -30,6 +30,7 @@ Public CarryProc As LongLong              ' Carriers.CarryFocus, from the first 
 Public Carried As Long                    ' how many of those there are
 Public BindProc As LongLong               ' Feeds.BindTell, from the first control on that shows a field of a record
 Public NoteProc As LongLong               ' HostBinds.NoteEnd, from the first ActiveX control on that shows a field
+Public LinkProc As LongLong               ' Links.LinkTell, from the first DDE link on
 Public DataProc As LongLong               ' Feeds.DataTell, from the first Data control on
 Public HostProc As LongLong               ' Hosts.HostKey, from the first ActiveX control on a form on
 Public MenuFrame As LongLong              ' the form that has menus of the object of an OLE container now, and

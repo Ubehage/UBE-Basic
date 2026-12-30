@@ -645,7 +645,7 @@ Public Sub SelectPicture(ByVal hDCIn As LongPtr, ByRef phDCOut As LongPtr, ByRef
     mInDc = hDCIn
 End Sub
 
-' True: SavePicture writes the bytes of the file that it was loaded from.
+' True: SavePicture and SaveAsFile write the bytes of the file that it was loaded from.
 Public Property Get KeepOriginalFormat() As Boolean
     KeepOriginalFormat = mKeep
 End Property
@@ -667,3 +667,21 @@ Public Property Get Attributes() As Long
     Case 3: Attributes = 2
     End Select
 End Property
+
+' The container has the bitmap in this device context.
+Public Sub SetHdc(ByVal hDC As LongPtr)
+    mInDc = hDC
+End Sub
+
+' Writes the file that SavePicture would make to a stream: pstm is the address of an object with IStream (or ISequentialStream) of COM. pcbSize gets
+' its size in bytes; an empty picture writes nothing. fSaveMemCopy makes no difference, as in VB6.
+Public Sub SaveAsFile(ByVal pstm As LongPtr, ByVal fSaveMemCopy As Boolean, ByRef pcbSize As Long)
+    Dim b() As Byte, hr As Long, n As Long
+    If mKind <= 0 Then Exit Sub
+    pcbSize = 0
+    If pstm = 0 Then RaiseNumber &H80004003
+    FileBytes b
+    hr = ComCall(pstm, 4, VarPtr(b(0)), UBound(b) + 1, VarPtr(n))      ' Write
+    If hr < 0 Then RaiseNumber hr
+    pcbSize = n
+End Sub

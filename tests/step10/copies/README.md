@@ -10,7 +10,7 @@ What it is: `compiler/DESIGN.md`, "Changed copies of library procedures in a pro
 
 The answers are in `Texts.out`, `Kinds.out` and `Looks.out`. `Looks` writes its own into `Looks.txt` in its folder.
 
-    bash tests/step10/copies/check.sh ube.com folder
+    bash tests/step10/copies/check.sh ubec.com folder
 
 compiles the projects in `errors/` (what is refused, at the copy's own file and line; a copy older than the library; a file of one system) and asks `tool/CopyTool.ube`
 what the IDE asks of `compiler/LibraryCopies.bas`: what a procedure needs, the copy file's text, the comparison, keeping a copy. The answers are the `.txt` files there.

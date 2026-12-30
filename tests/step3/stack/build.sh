@@ -9,4 +9,4 @@ if [ "$1" = check ]; then
 fi
 P="Overflow Order LongChain Near Leak28 RecChain Threads28 Wild"; E=.exe
 if [ "$4" = linux ]; then P="$P WildThreadL"; E=; else P="$P WildThread RawOver Fibers"; fi
-for p in $P; do f=$D/$p.ube; [ -f $f ] || f=$D/$p.bas; "$1" $f "$T/$p$E" $3 $4 < /dev/null 2>&1 | grep -v "^ube: made" & done; wait
+for p in $P; do f=$D/$p.ube; [ -f $f ] || f=$D/$p.bas; "$1" $f "$T/$p$E" $3 $4 < /dev/null 2>&1 | grep -v "^ubec: made" & done; wait

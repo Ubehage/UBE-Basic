@@ -9,8 +9,8 @@ The nearest definition is meant, always: the program's, then the library's. The 
 - `FormNames` (a form): `Shape`, `TextBox`, `Font`, `Label` and `Frame` of the program beside the controls of those names. It
   writes `FormNames.txt`. To see: a text box with bold text, a red oval, a frame with a label.
 
-      ube OwnNames.ube OwnNames.com            (on Linux: -target linux, OwnNames)
-      ube FormNames.ube FormNames.exe
+      ubec OwnNames.ube OwnNames.com            (on Linux: -target linux, OwnNames)
+      ubec FormNames.ube FormNames.exe
 
 Expected on both systems: `OwnNames.expected` and `FormNames.expected`. What variables, constants and Enum members may not be
 called: `tests/step7/NameErr.bas`.

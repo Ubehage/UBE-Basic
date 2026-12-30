@@ -36,6 +36,7 @@
 <tr><td><code>Startup="Sub Main"</code></td><td>The procedure where execution starts. The only valid values are <code>"Sub Main"</code>, <code>"(None)"</code> and an empty string.</td><td><code>Main</code></td></tr>
 <tr><td><code>CondComp="DEMO = 1 : LEVEL = 3"</code></td><td><a href="../reference/conditional-const.html">Compiler constants</a> for all modules. The values must be whole numbers. The option <code>-d</code> overrides them.</td><td>None</td></tr>
 <tr><td><code>IconForm="FMain"</code></td><td>The name of a form of the project. The <code>Icon</code> of this form becomes the icon of the program file. See <a href="../compiler/project-files.html#icon">Program icon</a>.</td><td>None: the icon of UBE</td></tr>
+<tr><td><code>CompatibleEXE32="old\Shop.dll"</code>, <code>CompatibleMode="2"</code></td><td>The released file of a component with which the new one is to remain compatible. See <a href="../forms/component-projects.html#compatible">New versions of a component</a>.</td><td>No earlier component</td></tr>
 <tr><td><code>HelpFile="Shop.chm"</code></td><td><code>App.HelpFile</code></td><td>An empty string</td></tr>
 <tr><td><code>Description="Shop objects"</code></td><td>The description of a component in its type library.</td><td>The name of the project</td></tr>
 <tr><td><code>Library=MyLib</code></td><td>The folder of another <a href="../compiler/changing-library.html">standard library</a> for this project. This line does not exist in VB6.</td><td>The library of the compiler</td></tr>
@@ -62,7 +63,6 @@
 <table>
 <tr><th>Line</th><th>Result</th></tr>
 <tr><td><code>AutoIncrementVer=</code></td><td>The compiler never changes the project file. Increase <code>RevisionVer</code> manually.</td></tr>
-<tr><td><code>CompatibleMode=2</code></td><td>The identifiers (GUIDs) of an earlier component are not taken over, and the compiler issues a warning. UBE derives them from the names of the project and its classes, so they do not change from build to build.</td></tr>
 <tr><td><code>ThreadPerObject=</code>, <code>MaxNumberOfThreads=</code></td><td>The objects of an ActiveX EXE are created on one thread. The compiler issues a warning for other values.</td></tr>
 </table>
 <h2>Lines that cause an error</h2>

@@ -1,0 +1,7 @@
+Type=Exe
+Form=Show1.frm
+Module=Tests; Tests.bas
+Class=Watch; Watch.cls
+Startup="Sub Main"
+ExeName32="FontPic.exe"
+Name="FontPic"

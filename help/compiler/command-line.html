@@ -6,13 +6,13 @@
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
 <header class="page-head"><h1>Command line</h1><div class="metadata"><span class="badge ">Tool</span></div></header>
-<p class="lede">The arguments, options and exit codes of the ube command.</p>
+<p class="lede">The arguments, options and exit codes of the ubec command.</p>
 <!-- body -->
 <section id="overview">
 <h2>Syntax</h2>
-<pre class="syntax"><code>ube source [output] [-target windows | linux] [-d name=number[:name=number]...]
+<pre class="syntax"><code>ubec source [output] [-target windows | linux] [-d name=number[:name=number]...]
     [-library folder] [-debug] [-keep]
-ube source output -bare [-address number] [-d name=number[:name=number]...]
+ubec source output -bare [-address number] [-d name=number[:name=number]...]
     [-keep]</code></pre>
 <dl>
 <dt><code>source</code></dt><dd>The source to build: a <code>.bas</code> file or a <a href="../compiler/project-files.html">project file</a> (<code>.ube</code> or <code>.vbp</code>).</dd>
@@ -25,12 +25,12 @@ ube source output -bare [-address number] [-d name=number[:name=number]...]
 <dt><code>-bare</code></dt><dd>Builds a <a href="../compiler/bare-programs.html">program without an operating system</a>: a raw file, or a UEFI program if the name of the output ends in <code>.efi</code>.</dd>
 <dt><code>-address</code></dt><dd>The address at which a raw file is loaded, for example <code>0x7E00</code>.</dd>
 </dl>
-<p><code>ube</code> without arguments displays a summary of the syntax.</p>
+<p><code>ubec</code> without arguments displays a summary of the syntax.</p>
 </section>
 <section id="details"><h2>Details</h2>
 <ul>
 <li>Options can appear in any position on the command line and are case-insensitive.</li>
-<li>Enclose file names that contain spaces in quotation marks: <code>ube "My shop.ube"</code>.</li>
+<li>Enclose file names that contain spaces in quotation marks: <code>ubec "My shop.ube"</code>.</li>
 <li>The name of the output file is used exactly as specified. On Windows, include the extension <code>.exe</code>. Linux programs have no extension.</li>
 <li>Options take precedence over the lines of the project file and over <a href="../reference/set-directive.html">#Set</a> lines.</li>
 <li>An existing file with this name is overwritten. The folder must exist.</li>
@@ -52,13 +52,13 @@ ube source output -bare [-address number] [-d name=number[:name=number]...]
 </table>
 <h3>Object files</h3>
 <p>To make later builds faster, the compiler keeps the object files of compiled modules and uses them again when a module has not changed. On Windows they are in the folder <code>%TEMP%\ube-objects</code>, on Linux in <code>~/.cache/ube-objects</code>. Files that have not been used for more than three days are deleted automatically. You can delete the folder at any time; the next build only takes longer.</p>
-<h3>ube.com and ube.exe</h3>
-<p>On Windows, the compiler is provided as two files. The command <code>ube</code> starts <code>ube.com</code>, the console version. <code>ube.exe</code> does not open a console window and is intended for <a href="../compiler/other-tools.html">other programs</a> that start the compiler. On Linux there is only one file, <code>ube</code>.</p>
+<h3>ubec.com and ubec.exe</h3>
+<p>On Windows, the compiler is provided as two files. The command <code>ubec</code> starts <code>ubec.com</code>, the console version. <code>ubec.exe</code> does not open a console window and is intended for <a href="../compiler/other-tools.html">other programs</a> that start the compiler. On Linux there is only one file, <code>ubec</code>.</p>
 </section>
 <section id="example"><h2>Examples</h2>
 <p>These commands build a program and run it:</p>
-<pre class="plain"><code>C:\Work&gt;ube Hello.bas Hello.exe
-ube: made Hello.exe in 1.92 s
+<pre class="plain"><code>C:\Work&gt;ubec Hello.bas Hello.exe
+ubec: made Hello.exe in 1.92 s
 C:\Work&gt;Hello
 Hello</code></pre>
 <p>Compiler constants make it possible to build two editions of a program from one source file:</p>
@@ -73,17 +73,17 @@ Sub Main()
         Console.WriteLine "Full edition"
     #End If
 End Sub</code></pre>
-<p>If it is built with <code>ube Shop.bas Demo.exe -d DEMO=1</code>, the program writes:</p>
+<p>If it is built with <code>ubec Shop.bas Demo.exe -d DEMO=1</code>, the program writes:</p>
 <pre class="output" data-output="main"><code>Demo edition: three invoices a day</code></pre>
 <p>If <code>-d</code> is omitted, <code>DEMO</code> is 0 and the program writes "Full edition".</p>
 <p>These are examples of the messages for an invalid command line:</p>
-<pre class="plain"><code>ube: error: give a .ube, .vbp or .bas file
-ube: error: Nope.bas was not found
-ube: error: unknown option -quiet
-ube: error: unknown target mac
-ube: error: -d: the compiler constant DEMO has no "= value"
-ube: error: name the program to make, or give the project an ExeName32= line
-ube: error: name the program to make, or write #Set EXENAME="name" in the file</code></pre>
+<pre class="plain"><code>ubec: error: give a .ube, .vbp or .bas file
+ubec: error: Nope.bas was not found
+ubec: error: unknown option -quiet
+ubec: error: unknown target mac
+ubec: error: -d: the compiler constant DEMO has no "= value"
+ubec: error: name the program to make, or give the project an ExeName32= line
+ubec: error: name the program to make, or write #Set EXENAME="name" in the file</code></pre>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/project-files.html">Project files</a><a href="../reference/set-directive.html">#Set</a><a href="../compiler/linux-target.html">Building for Linux</a><a href="../tables/compiler-constants.html">Compiler constants</a></div></section>
 <!-- /body -->

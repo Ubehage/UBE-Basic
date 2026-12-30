@@ -4,11 +4,11 @@
 a toolbox), `Pair.ctl` (a Knob on another control) and `KnobLog.cls`, whose `Take()` tells which events came since the last call. The other files
 are containers made by others. Everything that runs it belongs on a test machine: registering writes to the registry.
 
-    ube UbeKnobs.vbp UbeKnobs.ocx
+    ubec UbeKnobs.vbp UbeKnobs.ocx
     regsvr32 /n /i:user UbeKnobs.ocx        (for the user; without /n /i:user for the PC, as administrator)
     csc -platform:x64 -r:System.Windows.Forms.dll -r:System.Drawing.dll AxUse.cs
     csc -platform:x64 -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Design.dll Direct.cs
-    ube late/Late.vbp Late.exe
+    ubec late/Late.vbp Late.exe
 
 | Program | What it does | Expected |
 |---|---|---|

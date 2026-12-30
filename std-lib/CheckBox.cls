@@ -61,6 +61,34 @@ Private Sub ShowValue()
     If Style = 1 Then Again Else Win32.SendMessageW Handle, 241, mValue, 0                 ' BM_SETCHECK
 End Sub
 
+#If Win32 Then
+' Windows' button leaves the box of a flat grayed one out (in VB6 too): it is drawn here, each time after Windows has drawn the rest.
+Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As LongPtr, ByRef Result As LongPtr) As Boolean
+    Dim dc As LongLong
+    OnMessage = ButtonMessage(Msg, W, L, Result)
+    If Handle = 0 Or mValue <> 2 Or OwnAppearance <> 0 Or OwnStyle = 1 Then Exit Function         ' (nothing here may load the form again: it can be ending)
+    Select Case Msg
+    Case 7, 8, 10, 12, 15, 241, 243, 513, 514, 533, 792       ' WM_SETFOCUS, KILLFOCUS, ENABLE, SETTEXT, PAINT, BM_SETCHECK, SETSTATE, the button, PRINTCLIENT
+        If Not OnMessage Then Result = Win32.CallWindowProcW(NativeProc, Handle, Msg, W, L): OnMessage = True
+        If Handle = 0 Then Exit Function
+        If Msg = 792 Then DrawGrayed W: Exit Function
+        dc = Win32.GetDC(Handle)
+        DrawGrayed dc
+        Win32.ReleaseDC Handle, dc
+    End Select
+End Function
+
+Private Sub DrawGrayed(ByVal Dc As LongLong)
+    Dim r(0 To 3) As Long, side As Long
+    Win32.GetClientRect Handle, VarPtr(r(0))
+    side = 13 * ScreenDpi() \ 96
+    If mSide = 1 Then r(0) = r(2) - side
+    r(1) = (r(3) - side) \ 2
+    r(2) = r(0) + side: r(3) = r(1) + side
+    Win32.DrawFrameControl Dc, VarPtr(r(0)), 4, &H4500        ' DFC_BUTTON: DFCS_BUTTONCHECK, DFCS_CHECKED, DFCS_INACTIVE, DFCS_FLAT
+End Sub
+#End If
+
 ' The user's click: a grayed one is off afterwards.
 Friend Sub Press()
     If mValue = 0 Then mValue = 1 Else mValue = 0

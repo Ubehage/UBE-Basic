@@ -24,9 +24,11 @@
 <p>The following cannot be used as the name of a variable, constant, parameter or member of an <a href="../reference/enum.html">Enum</a>:</p>
 <ul>
 <li><strong>Keywords</strong>, such as <code>If</code>, <code>Dim</code> and <code>Next</code>. <a href="../tables/reserved-words.html">Reserved words</a> lists all of them.</li>
-<li><strong>Names of functions</strong> of the VB6 library and of your own program. For <code>Dim Left As Long</code>, the compiler reports <code>Left is a function; a variable cannot have the same name</code>, because <code>Left</code> would otherwise be ambiguous. The names of functions that UBE has added, such as <code>LastError</code>, are allowed.</li>
+<li><strong>Names of functions</strong> of your own program, and 32 function names that belong to the language, such as <code>Len</code>, <code>Int</code> and <code>Date</code>. These are listed in <a href="../tables/reserved-words.html#functions">Reserved words</a>. For <code>Dim Len As Long</code>, the compiler reports <code>Len is a function; a variable cannot have the same name</code>. Only parameters can have these names.</li>
 </ul>
-<p>Parameters of a procedure can have the name of a function. Fields of a <a href="../reference/type.html">Type</a> can have all of these names, because they are always written after a period, as in <code>Box.Left</code>.</p>
+<p>All other names of library functions are allowed, such as <code>Left</code>, <code>Year</code> and <code>Format</code>. The name then refers to the variable. If it is followed by arguments and the variable cannot be indexed, it still refers to the function: after <code>Dim Left As Long</code>, <code>Left(Text, 2)</code> calls the function. <a href="../language/qualified-names.html"><code>VBA.Left</code></a> always refers to the function.</p>
+<p>A <a href="../reference/type.html">Type</a> or an <a href="../reference/enum.html">Enum</a> can have the same name as a procedure, variable or constant in its module, because its position after <code>As</code> identifies it.</p>
+<p>Fields of a <a href="../reference/type.html">Type</a> can have all of these names, because they are always written after a period, as in <code>Box.Left</code>.</p>
 <p>A procedure, class, Type or Enum of your own can have the same name as one in the library. A name always refers to the nearest definition: first in the procedure, then in the module, then in the program, and finally in the library. <code>Left</code> then refers to your procedure, and <a href="../language/qualified-names.html"><code>VBA.Left</code></a> refers to the library function.</p>
 </section>
 <section><h2 id="brackets">Names in square brackets</h2>
@@ -34,13 +36,12 @@
 <pre><code>Dim [Next] As Long, [unit price] As Currency
 [Next] = 5
 [unit price] = 12.5</code></pre>
-<p>New programs rarely need such names. They are intended for names that are defined elsewhere, such as <code>[_NewEnum]</code> in the <a href="../reference/collection.html">Collection</a> class. Brackets do not make it possible to use the name of a function for a variable.</p>
+<p>New programs rarely need such names. They are intended for names that are defined elsewhere, such as <code>[_NewEnum]</code> in the <a href="../reference/collection.html">Collection</a> class. Brackets do not make it possible to use a reserved function name for a variable.</p>
 </section>
 <section><h2 id="type-characters">Type characters</h2>
 <p>A <a href="../tables/type-characters.html">type character</a> at the end of a name specifies its data type, as in <code>Count%</code>, <code>Sum#</code> and <code>Text$</code>. It is not part of the name: <code>Sum#</code> and <code>Sum</code> are the same variable. If the type character does not match the declared type, the compiler reports an error.</p>
 <h3>Differences from VB6</h3>
 <p>In VB6, a name must begin with a letter and can have at most 255 characters. Do not begin a name with <code>_</code> in source code that must also compile with VB6.</p>
-<p>VB6 accepts a variable with the name of a function, such as <code>Dim Hex As String</code>. UBE does not, so such variables must be renamed. Parameters of a <a href="../reference/declare.html">Declare</a> statement and fields of a Type are exempt.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program calculates the length of a fence. It uses a name with a non-English letter, and refers to two variables in lowercase to show that names are case-insensitive.</p>

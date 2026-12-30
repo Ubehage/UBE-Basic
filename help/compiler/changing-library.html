@@ -106,7 +106,7 @@ CopyTool keep std-lib/Strings.bas sub Left Strings.bas</code></pre>
 <p>For changes that affect the entire program, copy the whole folder <code>std-lib</code>, change the copy and specify it in the project file:</p>
 <pre class="plain"><code>Library=MyLib</code></pre>
 <p>The folder is relative to the folder of the project file. If the folder or a file in it does not exist, the build fails. To use the library for a single build, specify it on the command line, where it is relative to the current folder:</p>
-<pre class="plain"><code>ube Shop.ube -library ..\MyLib</code></pre>
+<pre class="plain"><code>ubec Shop.ube -library ..\MyLib</code></pre>
 <p>The compiler and the library belong together. After an update of UBE, apply your changes to the new library.</p>
 </section>
 <section><h2 id="vb6">Projects for Visual Basic 6</h2>
