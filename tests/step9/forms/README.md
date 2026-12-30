@@ -14,3 +14,10 @@ All of these show windows and take the focus: run them in the virtual machine "U
 
 `toolbar/ToolBar.ube` shows four windows: the two tool windows with ShowInTaskbar (BorderStyle 4 and 5) and the plain one have a button in the taskbar,
 the tool window without it has none (look at the screen; Cinnamon groups them and shows 3 at the icon).
+
+`libnames/LibNames.ube` has names of its own like those that VB6's libraries give without a prefix (Default, Color, Checked, Gray ...), as variables,
+constants, procedures, parameters, controls, members and labels, and uses the library's in `Other.bas`. It writes `results.txt`: `libnames/expected.txt`.
+
+`graycheck/GrayCheck.ube` reads the pixels of flat and 3D check boxes from the screen: the frame and the mark are there with each value and after a new
+caption, Enabled, the focus, Visible, Refresh and the space bar (Windows' own button shows no box for a flat grayed one). It writes `results.txt`:
+`graycheck/expected.txt`, the same on both systems. It must end by itself. `show` on the command line leaves the window open.

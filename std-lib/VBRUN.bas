@@ -233,6 +233,12 @@ Public Enum DataEOFConstants
     vbAddNew = 2
 End Enum
 
+Public Enum RecordsetTypeConstants
+    vbRSTypeTable = 0
+    vbRSTypeDynaset = 1
+    vbRSTypeSnapShot = 2
+End Enum
+
 Public Enum DefaultCursorTypeConstants
     vbUseDefaultCursor = 0
     vbUseODBCCursor = 1
@@ -845,6 +851,20 @@ Public Enum LoadPictureColorConstants
     vbLPMonochrome = 1
     vbLPVGAColor = 2
     vbLPColor = 3
+End Enum
+
+' (Of stdole, whose names have no prefix: a program's own ones win.)
+Public Enum LoadPictureConstants
+    Default = 0
+    Monochrome = 1
+    VgaColor = 2
+    Color = 4
+End Enum
+
+Public Enum OLE_TRISTATE
+    Unchecked = 0
+    Checked = 1
+    Gray = 2
 End Enum
 
 Public Enum HitResultConstants

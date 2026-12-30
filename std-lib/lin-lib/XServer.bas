@@ -361,7 +361,7 @@ Private Sub AllHints(ByVal w As WinData, ByVal Quiet As Boolean)
         w.Input = NewInput(w.Handle)
     End If
     If Not w.Managed Then
-        a(0) = Atom(NetKindPopup): WriteLongs w.Handle, Atom(NetKind), 4, a, 1
+        WriteKind w.Handle, NetKindPopup
         Exit Sub
     End If
     XTitle w
@@ -392,8 +392,7 @@ Private Sub AllHints(ByVal w As WinData, ByVal Quiet As Boolean)
         XLib.XSetTransientForHint Dpy, w.Handle, OwnerThere
         OwnerThere = 0
     End If
-    a(0) = Atom(IIf(IsUtility(w.ExStyle), NetKindUtility, IIf((w.ExStyle And 1) <> 0, NetKindDialog, NetKindNormal)))
-    WriteLongs w.Handle, Atom(NetKind), 4, a, 1
+    WriteKind w.Handle, IIf(IsUtility(w.ExStyle), NetKindUtility, IIf((w.ExStyle And 1) <> 0, NetKindDialog, NetKindNormal))
     n = 0
     ReDim s(0 To 5) As LongLong
     If (w.Style And &H1000000) <> 0 Then s(0) = Atom(NetWide): s(1) = Atom(NetHigh): n = 2
@@ -413,6 +412,13 @@ Public Sub XTitle(ByVal w As WinData)
     XLib.XChangeProperty Dpy, w.Handle, Atom(NetName), Atom(Utf8Text), 8, 0, b, n
     XLib.XChangeProperty Dpy, w.Handle, 39, Atom(Utf8Text), 8, 0, b, n           ' WM_NAME
     MemFree b
+End Sub
+
+' What kind of window it is, for the window manager: one of the atoms NetKind...
+Private Sub WriteKind(ByVal Window As LongLong, ByVal Kind As Long)
+    Dim a(0 To 0) As LongLong
+    a(0) = Atom(Kind)
+    WriteLongs Window, Atom(NetKind), 4, a, 1
 End Sub
 
 ' A tool window; one that is to have a button in the taskbar (WS_EX_APPWINDOW) is an ordinary window: window managers never give a utility window one.
@@ -607,8 +613,7 @@ Private Sub AskFrame(ByVal K As Long, ByVal Style As LongLong, ByVal ExStyle As 
     a(9) = &H400000: a(12) = mColors
     h = XLib.XCreateWindow(Dpy, RootWnd, 0, 0, 200, 200, 0, mDepth, 1, mVisual, 8 Or 2048 Or 8192, VarPtr(a(0)))
     WriteMotif h, Style, ExStyle
-    a(0) = Atom(IIf(IsUtility(ExStyle), NetKindUtility, NetKindNormal))
-    WriteLongs h, Atom(NetKind), 4, a, 1
+    WriteKind h, IIf(IsUtility(ExStyle), NetKindUtility, NetKindNormal)
     Tell h, NetAskFrame, 0, 0, 0, 0
     ends = SysMilliseconds() + 300
     Do

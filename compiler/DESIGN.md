@@ -1184,6 +1184,8 @@ Type=Control: an ActiveX DLL named `.ocx` (`.so` on Linux) whose Public UserCont
   IViewObject2, IPersistStreamInit, IPersistStorage, IPersistPropertyBag, IQuickActivate; and IPropertyNotifySink as a connection point.
 - **What the container tells:** the ambient properties go through `Form.Told`, which a Carrier answers from the container's IDispatch. Colors and font
   become those of the carrier itself, where `Ambient` reads them.
+- **Font handles that a program keeps** (`FontHolds.bas`): one table for the whole program, with a lock. AddRefHfont sets the hook `FontGivesBack`, through
+  which `StdFont.GiveBack` asks before it deletes a handle, so programs without AddRefHfont have none of it.
 - **Fonts and pictures** (`FarLooks.bas`, hooks `LooksOut` and `LooksCast` in `SysCom`): a StdFont goes out as an object with IFontDisp and IFont over the StdFont,
   a picture as Windows' own. The type library names stdole's types.
 - **Saving:** a stream holds "UBE1", the size, and a PropertyBag's contents. `FarBag` is a PropertyBag over the container's IPropertyBag.

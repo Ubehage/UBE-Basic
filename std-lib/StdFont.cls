@@ -22,7 +22,7 @@ Private mCharset As Long
 Private mHandle As LongLong       ' Windows' font, made when it is needed; 0 after a change
 Private mReal As Double           ' its size, in points: whole pixels
 Private mFar As LongLong          ' the font of another program that this one is like, and changes with it (FarLooks.LookCast)
-Private mDpi As Long              ' of the printer it is for, 0: the screen's
+Private mDpi As Double            ' of what it is for (a printer, SetRatio), 0: the screen's
 
 Private Sub Class_Initialize()
     mName = "MS Sans Serif"
@@ -31,7 +31,7 @@ Private Sub Class_Initialize()
 End Sub
 
 Private Sub Class_Terminate()
-    Drop
+    GiveBack mHandle
     If mFar <> 0 Then ObjRelease mFar
 End Sub
 
@@ -40,9 +40,11 @@ Friend Sub Follow(ByVal Far As LongLong)
     mFar = Far
 End Sub
 
-Private Sub Drop()
-    If mHandle <> 0 Then Win32.DeleteObject mHandle
-    mHandle = 0
+' This font does not use the handle any more; AddRefHfont may keep it.
+Private Sub GiveBack(ByVal h As LongLong)
+    Dim k As Long
+    If h = 0 Then Exit Sub
+    If FontGivesBack = 0 Then Win32.DeleteObject h Else k = ComCall(FontGivesBack, -1, h)
 End Sub
 
 Private Sub Changed(ByVal What As String)
@@ -51,19 +53,23 @@ Private Sub Changed(ByVal What As String)
     old = mHandle                 ' in use until everybody has the new one
     mHandle = 0
     RaiseEvent FontChanged(What)
-    If old <> 0 Then Win32.DeleteObject old
+    GiveBack old
 End Sub
 
 ' For a printer.
-Friend Property Let Dpi(ByVal NewDpi As Long)
+Friend Property Let Dpi(ByVal NewDpi As Double)
     If NewDpi = mDpi Then Exit Property
     mDpi = NewDpi
     Changed "Size"
 End Property
 
+Friend Property Get Dpi() As Double
+    Dpi = mDpi
+End Property
+
 ' Windows' font.
 Friend Function Handle() As LongLong
-    Dim dc As LongLong, tm(0 To 14) As Long, old As LongLong, dpi As Long
+    Dim dc As LongLong, tm(0 To 14) As Long, old As LongLong, dpi As Double
     If mHandle = 0 Then
         dpi = mDpi
         If dpi = 0 Then dpi = ScreenDpi()
@@ -195,3 +201,45 @@ Public Property Let Charset(ByVal NewCharset As Integer)
     mCharset = NewCharset
     Changed "Charset"
 End Property
+
+' ---------------------------------------------------------------- what IFont has besides
+
+' Windows' font, for the functions that draw text; on Linux it is for UBE's own functions only. It is gone when the font changes or ends (AddRefHfont).
+Public Property Get hFont() As LongPtr
+    hFont = Handle()
+End Property
+
+' The font may change or end now: this handle stays until ReleaseHfont has come as often, of this font or of any other.
+Public Sub AddRefHfont(ByVal hFont As LongPtr)
+    If hFont = 0 Then RaiseNumber &H80004003
+    HoldFont hFont
+End Sub
+
+Public Sub ReleaseHfont(ByVal hFont As LongPtr)
+    If hFont = 0 Then RaiseNumber 5
+    LetFontGo hFont
+End Sub
+
+' A new font that is like this one.
+Public Sub Clone(ByRef ppfont As StdFont)
+    Dim f As StdFont
+    Set f = New StdFont
+    f.Take Me
+    f.Dpi = mDpi
+    Set ppfont = f
+End Sub
+
+' (In VB6 it is a Sub, and nobody hears the answer.)
+Public Function IsEqual(ByVal pfontOther As StdFont) As Boolean
+    If pfontOther Is Nothing Then RaiseNumber 91
+    If mName <> pfontOther.Name Or Size <> pfontOther.Size Or mWeight <> pfontOther.Weight Then Exit Function
+    If mItalic <> pfontOther.Italic Or mUnderline <> pfontOther.Underline Then Exit Function
+    IsEqual = (mStrike = pfontOther.Strikethrough And mCharset = pfontOther.Charset)
+End Function
+
+' How many units of a device context (cyLogical) are how many hundredths of a millimeter (cyHimetric): hFont becomes as large as that.
+' 1, 1: as on the screen.
+Public Sub SetRatio(ByVal cyLogical As Long, ByVal cyHimetric As Long)
+    If cyLogical <= 0 Or cyHimetric <= 0 Then RaiseNumber &H80004005
+    If cyLogical = 1 And cyHimetric = 1 Then Dpi = 0 Else Dpi = cyLogical * 2540# / cyHimetric
+End Sub
