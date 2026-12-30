@@ -161,6 +161,13 @@ Public Function Setting(ByVal Key As String, Optional ByVal Default As String) A
     If Len(Setting) >= 2 And Left$(Setting, 1) = """" And Right$(Setting, 1) = """" Then Setting = Replace(Mid$(Setting, 2, Len(Setting) - 2), """""", """")
 End Function
 
+' A line that is on or off (compiler/ProjectFile.cls TakeYes); Default when there is none.
+Public Function SettingOn(ByVal Key As String, ByVal Default As Boolean) As Boolean
+    Select Case LCase$(Setting(Key, IIf(Default, "1", "0")))
+    Case "1", "-1", "yes", "true": SettingOn = True
+    End Select
+End Function
+
 ' The values of all lines of Key, a line for each.
 Public Function Values(ByVal Key As String) As String
     Dim k As Long, value As String

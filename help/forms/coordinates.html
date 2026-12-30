@@ -37,7 +37,7 @@
 </tbody>
 </table>
 <p>Do not write a fixed value such as 15 in a program. Use <code>Screen.TwipsPerPixelX</code> and <code>Screen.TwipsPerPixelY</code>; see <a href="../forms/screen.html">Screen</a>.</p>
-<p>A UBE program reads the DPI when it starts, and displays everything sharp and in the correct size. It does not adjust to a change of the display scale while it is running, and it uses the same DPI on a second screen that has a different scale.</p>
+<p>By default, a program reads the DPI when it opens its first form, and displays everything sharp and in the correct size. It does not adjust to a change of the display scale while it is running, and it uses the same DPI on a second screen that has a different scale; Windows enlarges or reduces the windows there. The project line <a href="../compiler/manifest.html#dpi"><code>DpiAwareness</code></a> changes this behavior.</p>
 </section>
 <section id="units"><h2>Units of ScaleMode</h2>
 <p>The <code>ScaleMode</code> property sets the unit of a form, a <a href="../forms/picturebox.html">PictureBox</a> or the <a href="../forms/printer.html">Printer</a>.</p>

@@ -1640,7 +1640,7 @@ Private Sub PutDesign(ByVal Half As Long)
     Set p = mShown(Half).Project
     Set mLiveSays = LiveFor(p)
     Set Stage(Half).Desk = mLiveSays
-    If Not p Is Nothing Then Stage(Half).Classic = (Val(p.Setting("VisualStyles", "1")) = 0 Or LCase$(p.Setting("Manifest")) = "none")
+    If Not p Is Nothing Then Stage(Half).Classic = (Not p.SettingOn("VisualStyles", True) Or LCase$(p.Setting("Manifest")) = "none")
     Set Stage(Half).Design = mShown(Half).Design
 End Sub
 

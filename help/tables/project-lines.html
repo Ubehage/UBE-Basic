@@ -42,8 +42,24 @@
 <tr><td><code>Library=MyLib</code></td><td>The folder of another <a href="../compiler/changing-library.html">standard library</a> for this project. This line does not exist in VB6.</td><td>The library of the compiler</td></tr>
 <tr><td><code>Bare=Yes</code></td><td>Builds a <a href="../compiler/bare-programs.html">program without an operating system</a>. This line does not exist in VB6.</td><td><code>No</code></td></tr>
 <tr><td><code>Address=&amp;H7E00</code></td><td>The address at which a <code>Bare=Yes</code> program is loaded. This line does not exist in VB6.</td><td><code>&amp;H100000</code></td></tr>
-<tr><td><code>VisualStyles=1</code></td><td>Gives the controls the look of the current version of Windows; see <a href="../forms/visual-styles.html">Visual styles</a>. No effect on Linux. This line does not exist in VB6.</td><td>0: the classic look</td></tr>
 <tr><td><code>Unattended=1</code></td><td>The program displays no message boxes and writes their text to the system log instead. For programs that run without a user.</td><td>0: message boxes are displayed</td></tr>
+</table>
+<h2 id="manifest">Manifest</h2>
+<p>These lines determine how Windows runs the program. They do not exist in VB6 and have no effect on Linux. For descriptions, see <a href="../compiler/manifest.html">Application manifest</a>.</p>
+<table>
+<tr><th>Line</th><th>Values</th><th>Default</th></tr>
+<tr><td><code>VisualStyles=0</code></td><td>1: the controls have the look of current Windows programs. 0: the classic look. See <a href="../forms/visual-styles.html">Visual styles</a>.</td><td>1</td></tr>
+<tr><td><code>ExecutionLevel=requireAdministrator</code></td><td><code>asInvoker</code>, <code>highestAvailable</code>, <code>requireAdministrator</code></td><td><code>asInvoker</code></td></tr>
+<tr><td><code>UIAccess=1</code></td><td>0, 1</td><td>0</td></tr>
+<tr><td><code>DpiAwareness=perMonitorV2</code></td><td><code>unaware</code>, <code>system</code>, <code>perMonitor</code>, <code>perMonitorV2</code></td><td><code>system</code> in a program with forms</td></tr>
+<tr><td><code>GdiScaling=1</code></td><td>0, 1</td><td>0</td></tr>
+<tr><td><code>LongPathAware=1</code></td><td>0, 1</td><td>0</td></tr>
+<tr><td><code>ActiveCodePage=UTF-8</code></td><td><code>UTF-8</code>, <code>Legacy</code>, or the name of a language such as <code>da-DK</code></td><td>The code page of the computer</td></tr>
+<tr><td><code>HeapType=SegmentHeap</code></td><td><code>SegmentHeap</code></td><td>The standard heap of Windows</td></tr>
+<tr><td><code>HighResolutionScrolling=1</code></td><td>0, 1</td><td>0</td></tr>
+<tr><td><code>PrinterDriverIsolation=1</code></td><td>0, 1</td><td>0</td></tr>
+<tr><td><code>DisableWindowFiltering=1</code></td><td>0, 1</td><td>0</td></tr>
+<tr><td><code>Manifest="Shop.manifest"</code></td><td>A manifest file, which replaces the settings above, or <code>none</code></td><td>The manifest that the compiler creates</td></tr>
 </table>
 <h2 id="version">Version information</h2>
 <table>

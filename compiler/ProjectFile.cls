@@ -343,7 +343,7 @@ Private Function TakeLine(ByVal Path As String, ByVal Index As Long, ByVal Name 
             Console = (LCase$(Unquote(Value)) = "yes")
             If Not Console And LCase$(Unquote(Value)) <> "no" Then Fault Path, Index, "Console takes Yes (a console program) or No (a windowed one), not " & Unquote(Value)
         End If
-    Case "visualstyles": If Not IsLibrary Then VisualStyles = (Val(Value) <> 0): StylesAsked = True
+    Case "visualstyles": If Not IsLibrary Then VisualStyles = TakeYes(Path, Index, Name, Unquote(Value)): StylesAsked = True
     Case "manifest"
         If Not IsLibrary Then
             ManifestPath = Unquote(Value)
@@ -480,8 +480,8 @@ Private Sub TakeSetting(ByVal Path As String, ByVal Index As Long, ByVal Name As
         If Not IsWhole(Value) Then Fault Path, Index, Name & " takes a whole number": Exit Sub
     Case "y"
         ' (the project file has -1, 1 or 0 on these lines)
-        If LCase$(Value) = "yes" Then Value = "-1"
-        If LCase$(Value) = "no" Then Value = "0"
+        If LCase$(Value) = "yes" Or LCase$(Value) = "true" Then Value = "-1"
+        If LCase$(Value) = "no" Or LCase$(Value) = "false" Then Value = "0"
         If Not IsWhole(Value) Then Fault Path, Index, Name & " takes Yes or No": Exit Sub
     End Select
     line = Mid$(line, 2)
@@ -598,7 +598,7 @@ Private Sub TakeManifest(ByVal Path As String, ByVal Index As Long, ByVal Name A
         Next
         found = Value
     Case Else
-        If Val(Value) <> 0 Then found = "true" Else found = ""
+        If TakeYes(Path, Index, Name, Value) Then found = "true"
     End Select
     If allowed <> "" Then
         words = Split(allowed, "|")
@@ -614,6 +614,15 @@ Private Sub TakeManifest(ByVal Path As String, ByVal Index As Long, ByVal Name A
     mManValue(mManCount) = found
     mManCount = mManCount + 1
 End Sub
+
+' A line that is on or off.
+Private Function TakeYes(ByVal Path As String, ByVal Index As Long, ByVal Name As String, ByVal Value As String) As Boolean
+    Select Case LCase$(Value)
+    Case "1", "-1", "yes", "true": TakeYes = True
+    Case "0", "no", "false", ""
+    Case Else: Fault Path, Index, Name & " takes 0 or 1 (or No, Yes), not " & Value
+    End Select
+End Function
 
 ' What the project says for the line Name (small letters) of the manifest, as the manifest has it; "": nothing.
 Public Function ManifestSetting(ByVal Name As String) As String
