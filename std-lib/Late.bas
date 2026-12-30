@@ -37,7 +37,7 @@ Private Const LF_SUB As Long = 2             ' gives no value
 Private Const LF_FIELD As Long = 4           ' a Public variable
 Private Const LF_LIBRARY As Long = 8         ' a member of the library's, not of a class of the program
 Private Const LF_OBJECT As Long = 16         ' a Let that takes an object: it gets the object, any other the value of its default member
-Private Const LF_OWN As Long = 32            ' a property with an index of VB6's own forms and controls
+Private Const LF_OWN As Long = 32            ' a property of VB6's own forms, controls and objects
 
 ' What a call wants (VbCallType): a method and a Get may both be taken.
 Private Const LK_METHOD As Long = 1
@@ -330,7 +330,7 @@ Private Sub Invoke(ByVal P As LongLong, ByVal R As LongLong, ByVal Kind As Long,
         OnResult P, g, 0, 0, Kind, Args, Count, Names, NameCount, Out, Depth
         Exit Sub
     End If
-    Run P, d, Args, Count, Names, NameCount, Kind And (LK_LET Or LK_SET), Out
+    Run P, d, Args, Count, Names, NameCount, Kind, Out
 End Sub
 
 ' The value at V is an object, of which the Let D takes the value.
@@ -363,8 +363,9 @@ Private Sub Refuse(ByVal D As LongLong, ByVal Args As LongLong, ByVal Count As L
     Dim b As Box, fits As Boolean, n As Long, s As String
     Select Case MemLongLong(D + LD_REQUIRED)
     Case 1: fits = VarToBoolean(LateView(MemLongLong(Args + 8 * Count), VarPtr(b)), 0, 0)
-    Case 2: If Count = 0 Then RaiseNumber 385
+    Case 2: If Count = 0 Then NeedIndex Kind
     End Select
+    If Count > 0 And MemLongLong(D + LD_NAMES) <> 0 And MemLongLong(D + LD_REQUIRED) <> 2 Then NeedIndex Kind
     n = MemLongLong(D + LD_PARAMS)
     If (Kind And LK_BYNAME) = 0 And MemLongLong(D + LD_NAMES) <> 0 Then
         Select Case n
@@ -377,6 +378,12 @@ Private Sub Refuse(ByVal D As LongLong, ByVal Args As LongLong, ByVal Count As L
         RaisePending
     End If
     RaiseNumber n
+End Sub
+
+' An index for a property of VB6's own objects that has none, or none for one that needs it.
+Private Sub NeedIndex(ByVal Kind As Long)
+    If (Kind And LK_BYNAME) = 0 Then ErrSet 385, "", "Must specify index when using property array": RaisePending
+    RaiseNumber 385
 End Sub
 
 ' The member R cannot be used in this way: a Get of a method, a call of a property. In VB6 its own objects answer 438, those of the program 450.
@@ -420,7 +427,13 @@ Private Sub NoStore(ByVal P As LongLong, ByVal R As LongLong, ByVal G As LongLon
         If method Or MemLongLong(R + LR_SET) <> 0 Then RaiseNumber 450
         RaiseNumber 451
     End If
-    If (MemLongLong(G + LD_FLAGS) And LF_SUB) <> 0 Or MemLongLong(G + LD_REQUIRED) > Count Then RaiseNumber 450
+    If (MemLongLong(G + LD_FLAGS) And LF_SUB) <> 0 Then RaiseNumber 450
+    If MemLongLong(G + LD_REQUIRED) > Count Then RaiseNumber IIf(own, 438, 450)
+    If MemLongLong(G + LD_PARAMS) = 0 And Count > 0 Then
+        ' (the arguments are for what a member without any gives: o.Controls(1) = 5)
+        OnResult P, G, 0, 0, Kind, Args, Count, Names, NameCount, Out, Depth
+        Exit Sub
+    End If
     OnResult P, G, Args, Count, Kind, Args + 8 * Count, 0, Names, NameCount, Out, Depth
 End Sub
 
@@ -430,13 +443,14 @@ Private Sub OnResult(ByVal P As LongLong, ByVal G As LongLong, ByVal First As Lo
     ByVal Args As LongLong, ByVal Count As Long, ByVal Names As LongLong, ByVal NameCount As Long, ByVal Out As LongLong, ByVal Depth As Long)
     Dim t As Box, d As Long
     If FirstCount <> 0 Then d = NameCount: NameCount = 0
-    Run P, G, First, FirstCount, Names, d, 0, VarPtr(t)
+    Run P, G, First, FirstCount, Names, d, Kind And LK_BYNAME, VarPtr(t)
     On Error GoTo Failed
     If VtOf(VarPtr(t)) = VT_OBJECT Then
         UseDefault t.Value, Kind, Args, Count, Names, NameCount, Out, Depth + 1
     ElseIf VtOf(VarPtr(t)) >= VT_ARRAY And (Kind And LK_READ) <> 0 And NameCount = 0 Then
         ReadElement VarPtr(t), Args, Count, Out
     Else
+        If (MemLongLong(G + LD_FLAGS) And LF_OWN) <> 0 Then NeedIndex Kind
         RaiseNumber 451
     End If
     VarFree VarPtr(t)
@@ -475,9 +489,9 @@ Private Function LeftOut(ByVal A As LongLong) As Boolean
     LeftOut = (MemLong(A + 8) = MISSING)
 End Function
 
-' Calls the adapter of D with the arguments; Store: a value comes after them.
+' Calls the adapter of D with the arguments; Kind: with LK_LET or LK_SET a value comes after them.
 Private Sub Run(ByVal P As LongLong, ByVal D As LongLong, ByVal Args As LongLong, ByVal Count As Long, _
-    ByVal Names As LongLong, ByVal NameCount As Long, ByVal Store As Long, ByVal Out As LongLong)
+    ByVal Names As LongLong, ByVal NameCount As Long, ByVal Kind As Long, ByVal Out As LongLong)
     Dim k As Long
     If NameCount = 0 And Count = MemLongLong(D + LD_PARAMS) And (MemLongLong(D + LD_FLAGS) And LF_PARAMARRAY) = 0 Then
         For k = 0 To Count - 1
@@ -485,12 +499,12 @@ Private Sub Run(ByVal P As LongLong, ByVal D As LongLong, ByVal Args As LongLong
         Next
         If k >= Count Then ObjInvoke MemLongLong(D), P, Args, Out: Exit Sub
     End If
-    PlaceArgs P, D, Args, Count, Names, NameCount, Store, Out
+    PlaceArgs P, D, Args, Count, Names, NameCount, Kind, Out
 End Sub
 
 ' The same when some are named, left out or for a ParamArray: they are put in the order of the parameters first.
 Private Sub PlaceArgs(ByVal P As LongLong, ByVal D As LongLong, ByVal Args As LongLong, ByVal Count As Long, _
-    ByVal Names As LongLong, ByVal NameCount As Long, ByVal Store As Long, ByVal Out As LongLong)
+    ByVal Names As LongLong, ByVal NameCount As Long, ByVal Kind As Long, ByVal Out As LongLong)
     Dim s As Places, at As LongLong, big As LongLong, n As Long, fixed As Long, k As Long, j As Long, a As LongLong
     Dim need As Long, given As Long, list As LongLong, params As Boolean
     n = MemLongLong(D + LD_PARAMS)
@@ -529,13 +543,16 @@ Private Sub PlaceArgs(ByVal P As LongLong, ByVal D As LongLong, ByVal Args As Lo
         MemLongLong(at + 8 * k) = MemLongLong(Args + 8 * (Count - NameCount + j))
     Next
     For k = 0 To need - 1
-        If MemLongLong(at + 8 * k) = 0 Then RaiseNumber IIf((MemLongLong(D + LD_FLAGS) And LF_OWN) <> 0, 385, 449)
+        If MemLongLong(at + 8 * k) = 0 Then
+            If (MemLongLong(D + LD_FLAGS) And LF_OWN) <> 0 Then NeedIndex Kind
+            RaiseNumber IIf((MemLongLong(D + LD_FLAGS) And LF_LIBRARY) <> 0, 450, 449)
+        End If
     Next
     If params Then
         list = ListOf(Args + 8 * fixed, Count - fixed)
         MemLongLong(at + 8 * fixed) = VarPtr(list)
     End If
-    If Store <> 0 Then MemLongLong(at + 8 * n) = MemLongLong(Args + 8 * Count)
+    If (Kind And (LK_LET Or LK_SET)) <> 0 Then MemLongLong(at + 8 * n) = MemLongLong(Args + 8 * Count)
     ObjInvoke MemLongLong(D), P, at, Out
     If list <> 0 Then ArrFree list
     If big <> 0 Then MemFree big

@@ -980,17 +980,20 @@ m132), in std-lib's `Late.bas`.
   item's default member (438); For Each over something without items is 13, 91 or 438 (always 92); CallByName keeps the
   text and source of the error, and VbLet without a value is 449 (446).
 - **A member used in a way it does not have** (a Get of a method, a call of a property, a Set without one): 438 for the library's classes, 450 for
-  the program's, as in VB6 (vb6-lang's m184). `LF_LIBRARY` in the table says whose it is. A required argument left out stays 449 there too (VB6: 450).
+  the program's, as in VB6 (vb6-lang's m184). `LF_LIBRARY` in the table says whose it is. A required argument
+  left out is 450 and 449.
 - **Names that VB6's library lets be unknown** (vb6-lang's m186): `Form`, `MDIForm`, `Control`, `VBControlExtender`, `AmbientProperties`, `Collection`,
   `ErrObject`, `StdFont` and `StdPicture` (CodeGen.IsOpen): a member that they do not have is looked for when the program runs, else error 438. So are the hidden
   `AddItem`, `RemoveItem` and `Clear` of every control (IsForAll). `o.[_Default]` is the default member (Compilation.FindSlotFor), `VB.Global.X` is `VB.X`.
 - **Read-only properties of forms, controls, App, Screen and Printer** (vb6-lang's m185): 383, or 382 for one that only the design sets; one that gives an
-  object passes a Let on to that object. Read: 393 or 394 for what only the form file knows (`Timer.Left`, `ClientHeight`); 385 without its index.
+  object passes a Let on to that object (`o.Controls(1) = 5` sets the default property of a control; `x.Parent = 1` is 438). Read: 393 or 394 for what only the form file knows (`Timer.Left`, `ClientHeight`); 385 without its
+  index, or with one for a property that has none (`LF_OWN`; `Late.NeedIndex` has the two texts of VB6).
   A std-lib class says which with `Attribute VB_Ext_KEY = "Fixed", "Name Name ..."` (382, 393) and `"Unread"` (383, 394); the first also marks it and
   what extends it as such a class. `CodeGen.AddRefusals` puts one record per error and name (`Refusal`, without an adapter) where the use would be, only for the
   names that the program calls late. Differs from VB6 on purpose: `LinkMode` of a form and `Shortcut` of a menu can be set.
   The record of such a use holds the property's name, for VB6's message ("'hWnd' property is read-only"); CallByName gives the general text, as VB6.
-  Not the same: `x.Parent = value` is 438 or 450 (13), `Forms.Count = 1` 438 (380), an argument for a property without index 382, 383 or 451 (385).
+  Not the same: `Forms.Count = 1` is 438 (380), `Err.LastDllError = 1` 438 (450), `Controls(1, 2)` 450 (344), `Text1(1)` of a control that is in no array
+  385 (344), an index for a property of Forms, Controls or a picture 451 (450), `x.Icon(1) = 1` 438 (385), `x.Index(1)` 343 (385).
 - **A Let of an object by name** gives the member the object when its Let takes one (`LF_OBJECT`: `Image1.Picture = p`, a Variant of a class of the
   program), and else the value of its default member (`LetsObject`, `InvokeValue`). Another program's object gets the object, as from VB6.
 - **Not yet:** `CallNew` of a member found by name.
@@ -1698,7 +1701,8 @@ What a form does is fixed in vb6-lang `20` to `22`; what names mean inside a for
 - **Drawing:** `Line`, `Circle`, `PSet`, `Scale` and `Print` are statements of their own (`Parser`), which become calls of methods with VB6's
   `Flags` first (m137), so late calls look the same as VB6's. The items of a Print are laid down as for Print # (`ItemTexts` in `Files.bas`).
   `Canvas.cls` does the drawing: `Visual.Surface` makes one when a program first draws, prints, or sets a picture. It draws on the window, on
-  the context of WM_PAINT, or with AutoRedraw on a 32-bit bitmap in memory that WM_PAINT copies. Pens and brushes are made when needed and
+  the context of WM_PAINT, or with AutoRedraw on a 32-bit bitmap in memory that WM_PAINT copies (what waits is painted before AutoRedraw
+  goes off, so Cls and then `AutoRedraw = False` shows the cleared form, as VB6). Pens and brushes are made when needed and
   kept until a property changes. Places are kept in whole twips (`Scales.cls`), as VB6 does.
 - **Pictures:** `StdPicture.cls` holds a bitmap (32 bits, color times alpha), an icon or a metafile, and the bytes of its file.
   `Pictures.bas` tells the kind of a file and reads BMP and GIF, `PicPng.bas` PNG, `PicJpeg.bas` JPEG (also progressive and CMYK). JPEG is
@@ -2129,7 +2133,7 @@ VM. `Dialogs` is VB6's measuring program m46 in 64 bits.
 `VBA.`, `VB.`, `VBRUN.`, `stdole.` and the project's own name before another name go away once all declarations are known
 (`Compilation.DropQualifiers`), so nothing after it knows them. All four mean std-lib as a whole. When the program has something
 of the same name, the library's name gets a mark (`STD_MARK`) that the lookups understand: `VBA.Left$` in a program with its own
-Left. `VBA.Array` counts from 0 whatever Option Base says. A program that has something named VBA itself keeps it.
+Left. `VBA.Array` counts from 0 whatever Option Base says, and `VBA.Width f, 80` is the Width # statement (`FileSystem.[@Width]`; without VBA. the name is free, as in VB6). A program that has something named VBA itself keeps it.
 Tested with `tests/step7/qualifiers`, which VB6 compiles too (m125).
 
 std-lib's project is called UBECore (owner, 2026-12-28), and `UBECore.` before a name means the same as `VBA.`.
