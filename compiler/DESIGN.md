@@ -1271,10 +1271,13 @@ question is which thread that is.
   when a worker gave its recordset to a control. So `CarryAway` passes `Shape`, which arguments and results may be objects (only in programs that use COM), and `CarryCall` asks
   `CrossProc` to send the foreign ones as COM does, four steps: SEND and HAVE on the caller, TAKE and RETURN on the home. The first six such arguments count; objects inside arrays do not.
   While the home waits it also does the calls that COM brings it (`CROSS_WAIT`), and a worker that calls a foreign object lends its locks (`CarryAbroad`), as that object may live on the home.
-- **Members of an ActiveX control that is not UBE's own** are called on the thread that calls them, with the control's own address; only what the extender adds (`Left`, `Visible`) is carried.
-- **Records shown in controls:** `DoEvents` of another thread lets the Data controls look at their records too (`FormData.DataLook`). An ADO Recordset tells a thread that has windows of moves
-  by a message, after the move; so what a control had changed went into the next record. A thread without windows is told in the middle of the move. So the sink is given to
-  the Recordset on such a thread (`CROSS_HEAR`), and what it hears is carried to the home (`Feeds.FeInvoke`).
+- **Members of an ActiveX control that only the running program knows** (`Controls.Add`) are called through what COM gives the calling thread for it (`Hosts.InsideOfHost`, `Late.CallControl`); those that
+  the compiler knows are members of a class of its own and are carried like others.
+- **Records shown in controls:** `DoEvents` of another thread lets the Data controls look at their records too (`FormData.DataLook`). An ADO Recordset tells the home of what another
+  thread did by a message, so after the move, and what a control had changed would go into the wrong record. So the home remembers where the records stood when it showed them (their `Bookmark`,
+  `Feeds.MarkNow`). Before each carried call, and at such a message (`FormData.ByMessage`), it looks whether they still stand there (`Feed.CatchUp`): if not, a clone writes the
+  change where they stood, then the controls show the record of now. So a thread that moves the records and then reads a control sees the right one. Such a move cannot be stopped any more: a value that
+  the field refuses is lost.
 - **In a debug build** the home has the call stack of who waits while it works for that thread (`DebugTalk.DebugLend`): an event that a worker caused stands above the worker's procedures, and
   a step into the statement goes into the event, and out of it back to the worker. A step over that the home does itself does not end in what it does for another meanwhile.
   At a stop the home does only what the stopped thread asks (`CarryForDebugger`, `DebugAsks`), and never waits in the debugger's lock (`SysLockTry`). What the Immediate window calls may meet a
@@ -1282,7 +1285,7 @@ question is which thread that is.
 
 ### What remains, and how to go on
 
-- **Stages 1 to 3 are done** for ordinary programs: `tests/step9/threads`, `tests/step9/printer/PrintThreads.bas` and `tests/step10/debugger/carried.txt`; and the tests of MDI, menus, drags, OLE, data and
+- **Stages 1 to 3 are done** for ordinary programs: `tests/step9/threads` (`FormThreads`, `Breaks`, `Lanes`), `tests/step9/printer/PrintThreads.bas` and `tests/step10/debugger/carried.txt`; and the tests of MDI, menus, drags, OLE, data and
   controls with their `Sub Main` on a second thread, once with the home on the library's thread and once on Main in `DoEvents`.
 - **Next is stage 4**: components, `ThreadPerObject` and `-live` (`Compilation.Carries` leaves them out).
 - The lost server and the 2 GDI handles belong to stage 4 and are not explained yet.

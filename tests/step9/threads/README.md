@@ -33,3 +33,10 @@ error 364 is right there.
 | `mainends`, `own`, `close`, `modalend` | Main ends first; the home is the library's thread; the form is closed under the worker; the form of a worker's `Show vbModal` ends | 0 |
 | `unload` | the event of a carried call unloads the form | 0 |
 | `error`, `alone` | an error that nobody handles, in an event of a carried call and of Main's own: the same message | 1 |
+
+## MDI
+
+    ubec Lanes.vbp Lanes.exe
+
+A worker shows an MDI form; six threads make a child each and draw in it, while the worker opens and closes five more. `Lanes.txt` must say `good 17, wrong 0`. `Lanes main`: Main has the windows and is in
+`DoEvents`; else the library's thread has them. With `stay` the window stays eight seconds: six children in two columns, each with a fan of its own color and `N at 40`.
