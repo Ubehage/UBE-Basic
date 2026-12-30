@@ -3134,7 +3134,12 @@ Public Function AskChange(ByVal Reason As String) As Long
 End Function
 
 Public Sub TextsPutBack()
+    Dim h As Long
     Edited1
+    ' (the cursor may have been in a line that is gone)
+    For h = 0 To 1
+        If Not mShown(h) Is Nothing And Not mForm(h) Then Code(h).Hold: Code(h).Release
+    Next
     If Not mRunDoc Is Nothing Then PlaceRunning
 End Sub
 
