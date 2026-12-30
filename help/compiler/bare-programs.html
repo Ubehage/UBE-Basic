@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en" data-doc-path="compiler/bare-programs.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Programs without an operating system - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#compiler/bare-programs.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
+<header class="page-head"><h1>Programs without an operating system</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Build UEFI programs and raw files, for example boot loaders.</p>
+<!-- body -->
+<section id="overview">
+<p>With the option <code>-bare</code>, the compiler builds a program that runs without an operating system, for example a boot loader, a kernel or firmware for a 64-bit PC. The program file contains only your code and data. <code>Main</code> is the first code that is executed; no part of the library runs before it.</p>
+<pre class="plain"><code>ube Hello.bas Hello.efi -bare                    a UEFI program
+ube Start.bas Start.bin -bare -address 0x7E00    a raw file</code></pre>
+<table>
+<tr><th>Output</th><th>File name</th><th>Started by</th></tr>
+<tr><td>UEFI program</td><td>Ends in <code>.efi</code></td><td>The firmware of the computer or another boot loader. The firmware loads it at any address.</td></tr>
+<tr><td>Raw file: code and data without headers</td><td>Any other extension except <code>.exe</code></td><td>Your own loader, which copies the file to its <a href="#raw">address</a> and calls the first byte</td></tr>
+</table>
+<p>In a <a href="../compiler/project-files.html">project file</a>, write <code>Bare=Yes</code> and <code>Address=&amp;H7E00</code>; in a single <code>.bas</code> file, <a href="../reference/set-directive.html">#Set</a> <code>BARE = Yes</code>. The options <code>-target</code> and <code>-debug</code> cannot be combined with <code>-bare</code>.</p>
+<aside class="callout"><strong>Testing</strong><p>Test bare programs in a virtual machine. An error in a program that controls the hardware can make a computer unusable or destroy data.</p></aside>
+</section>
+<section><h2 id="uefi">UEFI programs</h2>
+<p><code>Main</code> receives the two arguments that the firmware passes to every UEFI program: the handle of the program and the address of the system table. Its result is the status that is returned to the firmware; 0 means success. <code>Main</code> can also have fewer parameters, and it can be a Sub.</p>
+<p class="file-name">Hello.bas</p>
+<pre data-example="uefi" data-flags="-bare" data-window><code>Option Explicit
+
+Function Main(ByVal Image As LongPtr, ByVal Table As LongPtr) As LongLong
+    Dim ConIn As LongPtr, ConOut As LongPtr, Key As Long
+
+    ConIn = MemLongLong(Table + 48)            ' EFI_SYSTEM_TABLE.ConIn
+    ConOut = MemLongLong(Table + 64)           ' EFI_SYSTEM_TABLE.ConOut
+    WriteText ConOut, StrPtr("Hello from UBE" &amp; vbCrLf)
+    WriteText ConOut, StrPtr("Press a key." &amp; vbCrLf)
+    Do                                         ' ReadKeyStroke: 0 = a key
+    Loop While CallFirmware(MemLongLong(ConIn + 8), ConIn, VarPtr(Key))
+    Main = 0                                   ' EFI_SUCCESS
+End Function
+
+Private Sub WriteText(ByVal ConOut As LongPtr, ByVal Text As LongPtr)
+    CallFirmware MemLongLong(ConOut + 8), ConOut, Text       ' OutputString
+End Sub
+
+' Calls a firmware function with two arguments (Microsoft x64 convention)
+Private Function CallFirmware(ByVal Address As LongPtr, _
+    ByVal First As LongPtr, ByVal Second As LongPtr) As LongLong
+    Dim Result As LongLong
+
+    Asm
+        mov rcx, First
+        mov rdx, Second
+        mov rax, Address
+        sub rsp, 32
+        call rax
+        add rsp, 32
+        mov Result, rax
+    End Asm
+    CallFirmware = Result
+End Function</code></pre>
+<p>The program displays two lines, waits for a key and returns to the firmware:</p>
+<pre class="output"><code>Hello from UBE
+Press a key.</code></pre>
+<p>To start it, copy it to a disk with a FAT file system as <code>EFI\BOOT\BOOTX64.EFI</code> and boot from this disk. The structures and functions of the firmware are described in the UEFI specification. Instead of using offsets, you can declare the system table as a <a href="../reference/type.html">Type</a> and write <code>Main(ByVal Image As LongPtr, ByRef Table As SystemTable)</code>.</p>
+</section>
+<section><h2 id="raw">Raw files</h2>
+<p>The file must be loaded at the address for which it was built. The address is specified with <code>-address</code> or <code>Address=</code>. It must be a multiple of 16. The default is <code>&amp;H100000</code> (1 MB).</p>
+<p>The loader must meet these conditions:</p>
+<ul>
+<li>The processor is in 64-bit mode. The 16-bit code that a BIOS starts must be written in assembly language.</li>
+<li>The stack pointer refers to valid memory. The loader calls <code>Main</code> with a <code>call</code> instruction, or jumps to it if <code>Main</code> never returns. In that case, the stack must be aligned as after a <code>call</code>.</li>
+<li>Arguments are passed according to the System V calling convention: whole numbers in <code>rdi</code>, <code>rsi</code>, <code>rdx</code>, <code>rcx</code>, <code>r8</code> and <code>r9</code>, floating-point numbers in <code>xmm0</code> and following. The result is returned in <code>rax</code>.</li>
+<li>If the program uses Single, Double or Date, SSE is enabled.</li>
+</ul>
+<p>Variables with the initial value 0 are included in the file, so the loader does not have to clear any memory. This also means that a large array makes the file large.</p>
+<p>This program writes text to the screen memory of a PC in text mode. The loader passes the number of the drive:</p>
+<p class="file-name">Start.bas</p>
+<pre data-example="raw" data-flags="-bare -address 0x7E00" data-window><code>Option Explicit
+
+Private Const TEXT_MEMORY As Long = &amp;HB8000    ' the screen in text mode
+Private mPosition As Long
+
+Function Main(ByVal Drive As Long) As Long
+    WriteText StrPtr("Started from drive ")
+    WriteNumber Drive
+    Main = mPosition
+End Function
+
+Private Sub WriteText(ByVal Text As LongPtr)
+    Do While MemInteger(Text) &lt;&gt; 0             ' a 0 ends the text
+        WriteCharacter MemInteger(Text)
+        Text = Text + 2                        ' UTF-16: two bytes each
+    Loop
+End Sub
+
+Private Sub WriteNumber(ByVal Number As Long)
+    If Number &gt; 9 Then WriteNumber Number \ 10
+    WriteCharacter Asc("0") + Number Mod 10
+End Sub
+
+Private Sub WriteCharacter(ByVal Code As Long)
+    MemInteger(TEXT_MEMORY + 2 * mPosition) = &amp;H1F00 + Code
+    mPosition = mPosition + 1
+End Sub</code></pre>
+<p>If the drive number is 128, the text "Started from drive 128" appears in the top left corner of the screen, and <code>Main</code> returns 22.</p>
+<p>A complete example with a boot sector is included in the source code of UBE, in the folder <code>tests/step12/bare</code>.</p>
+</section>
+<section><h2 id="memory">Memory and text</h2>
+<p>These functions and statements are available only in bare programs:</p>
+<table>
+<tr><th>Name</th><th>Description</th></tr>
+<tr><td><code>MemByte(address)</code>, <code>MemInteger(address)</code>, <code>MemLong(address)</code>, <code>MemLongLong(address)</code>, <code>MemLong128(address)</code></td><td>The value at an address. It can be read and assigned: <code>MemInteger(&amp;HB8000) = &amp;H1F41</code>. Every access is executed in the order in which it is written, so the functions can also be used for the registers of devices.</td></tr>
+<tr><td><code>MemCopy target, source, count</code></td><td>Copies bytes.</td></tr>
+<tr><td><code>MemZero target, count</code></td><td>Sets bytes to 0.</td></tr>
+</table>
+<p>Strings are available as constants. <code>StrPtr("text")</code> returns the address of the characters, encoded as UTF-16 and terminated by a character 0. This is the format that UEFI functions require. The functions <code>Asc</code> and <code>AscW</code> and the operator <code>&amp;</code> can be used with constants.</p>
+</section>
+<section><h2 id="language">Supported language features</h2>
+<table>
+<tr><th>Available</th><th>Not available (compiler error)</th></tr>
+<tr><td>Whole numbers, <code>Single</code>, <code>Double</code>, <code>Currency</code>, <code>Decimal</code>, <code>Boolean</code>, <code>Date</code></td><td>Variables of the types <code>String</code>, <code>Variant</code> and <code>Object</code></td></tr>
+<tr><td><code>Type</code>, <code>Enum</code>, constants, arrays with fixed bounds, <code>Static</code>, <code>Erase</code>, <code>LBound</code>, <code>UBound</code></td><td><code>ReDim</code> and arrays without bounds</td></tr>
+<tr><td>Procedures, all loops and conditions, <code>Select Case</code>, <code>GoTo</code></td><td><code>GoSub</code>, <code>On Error</code>, <code>Err</code></td></tr>
+<tr><td><code>Abs</code>, <code>Sgn</code>, <code>Int</code>, <code>Fix</code>, <code>Sqr</code>, <code>Round</code> to a whole number, conversions between numbers, <code>2 ^ n</code></td><td><code>^</code> with other bases, <code>Exp</code>, <code>Log</code>, <code>Sin</code>, <code>Cos</code>, <code>Tan</code>, <code>Atn</code>, <code>Rnd</code>. The bases 4, 8, 16, 64 and 256 are allowed.</td></tr>
+<tr><td><a href="../reference/asm.html">Asm</a>, <code>AddressOf</code>, <code>VarPtr</code>, <a href="../reference/atomic.html">Atomic functions</a></td><td><a href="../reference/declare.html">Declare</a>, threads, files, class modules, forms and all other library functions</td></tr>
+</table>
+<p>The compiler constant <code>Bare</code> is True in bare programs. <code>Win64</code> and <code>Linux</code> are not defined.</p>
+</section>
+<section><h2 id="errors">Run-time errors</h2>
+<p>The checks for overflow, array bounds and division by zero are also active in bare programs. Because there is no error handling, an error ends the program:</p>
+<table>
+<tr><th>Output</th><th>Effect of an error</th></tr>
+<tr><td>Raw file</td><td>The processor stops with interrupts disabled. The register <code>eax</code> contains the <a href="../tables/error-numbers.html">error number</a>, and the top of the stack the address where it occurred.</td></tr>
+<tr><td>UEFI program</td><td>The program returns to the firmware with the status <code>&amp;HC000000000000000</code> plus the error number. If the boot services are no longer available, the processor stops.</td></tr>
+</table>
+<p>The <a href="../reference/end.html">End</a> statement has the same effect, with the number 0.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../system/assembly.html">Assembly in UBE</a><a href="../compiler/command-line.html">Command line</a><a href="../tables/project-lines.html">Project file lines</a><a href="../tables/compiler-constants.html">Compiler constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/linux-target.html">&larr; Building for Linux</a><a class="next" href="../compiler/changing-library.html">Changing the standard library &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

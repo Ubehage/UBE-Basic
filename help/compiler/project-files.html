@@ -5,11 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#compiler/project-files.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
-<header class="page-head"><h1>Project files</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Project files</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">List the modules and settings of a program in a project file.</p>
 <!-- body -->
 <section id="overview">
-<p>A project file is a text file that lists the source files and settings of a program. It is required if the program consists of more than one source file. A program in a single <code>.bas</code> file does not need one. Project files have the extension <code>.ube</code>.</p>
+<p>A project file is a text file that lists the source files and settings of a program. It is required if the program consists of more than one source file. A program in a single <code>.bas</code> file does not need one; it can contain the settings as <a href="../reference/set-directive.html">#Set</a> lines. Project files have the extension <code>.ube</code>.</p>
 <pre class="plain"><code>Type=Exe
 Module=Main; Main.bas
 Module=Prices; Prices.bas
@@ -25,7 +25,9 @@ Console=Yes</code></pre>
 <section><h2 id="lines">Required and common lines</h2>
 <ul>
 <li><strong><code>Module=</code></strong> and <strong><code>Class=</code></strong> add a source file: the name of the module, a semicolon and the file name. Write one line for each file, in any order.</li>
-<li><strong><code>Form=</code></strong> adds the file of a <a href="../forms/form-files.html">form</a>. The module name is not specified. The pictures and other data in the <code>.frx</code> file of the form are included automatically. Windows only.</li>
+<li><strong><code>Form=</code></strong> adds the file of a <a href="../forms/form-files.html">form</a>. The module name is not specified. The pictures and other data in the <code>.frx</code> file of the form are included automatically.</li>
+<li><strong><code>UserControl=</code></strong>, <strong><code>PropertyPage=</code></strong> and <strong><code>UserDocument=</code></strong> add the files of <a href="../forms/own-controls.html">user controls</a> and other <a href="../forms/component-projects.html">components</a>.</li>
+<li><strong><code>Reference=</code></strong> adds a <a href="../objects/type-libraries.html">type library</a>, <strong><code>Object=</code></strong> an OCX file, and <strong><code>ResFile32=</code></strong> a <a href="../forms/resources.html">resource file</a>.</li>
 <li><strong><code>IconForm=</code></strong> selects the form whose icon becomes the icon of the program file. See <a href="#icon">Program icon</a>.</li>
 <li><strong><code>Console=Yes</code></strong> makes the program a console program. The default is a windowed program. See <a href="../compiler/program-kinds.html">Console and windowed programs</a>.</li>
 <li><strong><code>Name=</code></strong> sets the name of the project. It is also the source of the errors that the program raises.</li>
@@ -48,7 +50,7 @@ IconForm="FMain"</code></pre>
 <p>The icon is the <code>Icon</code> property in the form file. It refers to a <code>.frx</code> file, a binary file that Visual Basic 6 creates for the pictures and other data of a form:</p>
 <pre class="plain"><code>Begin VB.Form FMain
    Icon            =   "FMain.frx":0000</code></pre>
-<p>The number after the colon is the position of the icon in the <code>.frx</code> file. The file must be in the folder of the form file. If there is no <code>IconForm=</code> line, or the form has no icon, Windows displays its default icon for programs. An icon that is assigned at run time changes only the window. See <a href="../forms/form-files.html">Form files and form classes</a>.</p>
+<p>The number after the colon is the position of the icon in the <code>.frx</code> file. The file must be in the folder of the form file. If there is no <code>IconForm=</code> line, or the form has no icon, the program has the icon of UBE. A <a href="../forms/resources.html">resource file</a> that contains an icon takes precedence over the form. A program in a single <code>.bas</code> file sets its icon with <a href="../reference/set-directive.html#icon">#Set ICON</a>. An icon that is assigned at run time changes only the window. See <a href="../forms/form-files.html">Form files and form classes</a>.</p>
 </section>
 <section><h2 id="example">Example</h2>
 <p>This project consists of three files in one folder. The project file is <code>Shop.ube</code>:</p>
@@ -83,17 +85,20 @@ End Sub</code></pre>
 <p>A VB6 project file (<code>.vbp</code>) has the same format, and <code>ube Shop.vbp Shop.exe</code> reads it without conversion. These projects require changes:</p>
 <ul>
 <li><strong>Projects that start with a form.</strong> A UBE program always starts in <code>Main</code>. The compiler error describes the required change: "a program starts in Sub Main, not in Form1: write Startup="Sub Main" and, in a module, Sub Main with the lines Form1.Show and End Sub".</li>
-<li><strong>Projects with unsupported files.</strong> The lines <code>UserControl=</code>, <code>PropertyPage=</code>, <code>UserDocument=</code> and <code>Designer=</code> cause a compiler error, for example "UserControl files are not supported yet".</li>
+<li><strong>Projects with designers.</strong> A <code>Designer=</code> line, for example for a data environment or a data report, causes the error "Designer files are not supported yet".</li>
+<li><strong>Projects with OCX controls.</strong> UBE programs are 64-bit and can load only 64-bit OCX files.</li>
 </ul>
 <p>For more information, see <a href="../migrate/index.html">Coming from another BASIC</a>.</p>
 </section>
-<section><h2 id="missing">Lines not yet supported</h2>
-<p>The compiler ignores these lines <em>without a message</em>, so check a VB6 project for them:</p>
-<ul>
-<li><code>Reference=</code> and <code>Object=</code>: type libraries and additional controls. The compiler does not recognize the classes that they contain. Use <a href="../reference/createobject.html">CreateObject</a> instead where possible.</li>
-<li><code>ResFile32=</code>: the resources are not included in the program.</li>
-<li><code>Type=OleDll</code>, <code>Type=OleExe</code> and <code>Type=Control</code>: the compiler builds a standard program instead of a component.</li>
-</ul>
+<section><h2 id="ube">Lines that only UBE uses</h2>
+<p>VB6 refuses a <code>.vbp</code> file that contains a line it does not know, such as <code>Console=Yes</code>. If you want to open the project in both, write these lines at the end of the file, in a section named <code>[UBE]</code>. VB6 ignores the section, and UBE reads its lines like all others:</p>
+<pre class="plain"><code>Type=Exe
+Module=Main; Main.bas
+Startup="Sub Main"
+
+[UBE]
+Console=Yes</code></pre>
+<p>If a line with a single value appears in both places, the value in the section applies. All other sections are ignored. A misspelled line in this section causes a warning.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../tables/project-lines.html">Project file lines</a><a href="../learn/several-files.html">Lesson: Programs with several files</a><a href="../language/source-files.html">Source files</a><a href="../compiler/version-info.html">Version information</a></div></section>
 <!-- /body -->

@@ -135,7 +135,7 @@ End Sub</code></pre>
 <p>To create a debug build, add <code>-debug</code> to the end of the command:</p>
 <pre class="plain"><code>ube Shop.bas Shop.exe -debug</code></pre>
 <p>Without <code>-debug</code>, the compiler omits the assertions. You can therefore leave them in the source code: they do not affect the size or speed of the finished program. <a href="../compiler/debug-builds.html">Debug builds</a> describes this option and <code>Debug.Print</code>.</p>
-<aside class="callout"><strong>No debugger yet</strong><p>UBE does not yet have a debugger, a tool that suspends a program at a chosen line (a breakpoint) and displays its variables. Use a trace and <code>Debug.Assert</code> instead.</p></aside>
+<aside class="callout"><strong>Debugger</strong><p>A debugger suspends a program at a chosen line (a breakpoint) and displays its variables. UBE includes one that is controlled from the command line; see <a href="../compiler/debugger.html">Debugger</a>.</p></aside>
 </section>
 <section><h2 id="prevent">Preventing errors</h2>
 <ul>

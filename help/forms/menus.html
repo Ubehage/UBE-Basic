@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/menus.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Menus</p>
-<header class="page-head"><h1>Menus on a form</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Menus on a form</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Create menu bars, submenus and pop-up menus.</p>
 <!-- body -->
 <section id="overview">
@@ -20,7 +20,6 @@ End
 
 Private Sub itemName_Click()
 form.PopupMenu menu [, flags] [, x] [, y] [, defaultMenu]</code></pre>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="bar"><h2>Menu bar</h2>
 <p>The outer items form the menu bar at the top of the window. The nested items form the menus that open below them.</p>
@@ -82,7 +81,7 @@ End Sub</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program rolls two dice. It has a menu bar with two menus, shortcut keys, an item with a check mark, and a pop-up menu.</p>
 <p class="file-name">FDice.frm</p>
-<pre data-example="main" data-file="FDice.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FDice.frm" data-window><code>VERSION 5.00
 Begin VB.Form FDice
    Caption         =   "Dice"
    ClientHeight    =   1800

@@ -26,7 +26,7 @@ End Enum</code></pre>
 <li>The members are constants of the type <a href="../reference/long.html">Long</a>. A value outside the range of Long causes a compiler error. A fractional value is rounded.</li>
 <li>A variable declared with an Enum type, such as <code>As Size</code>, is a Long and accepts <strong>any</strong> Long value, not only those of the members. Include a <code>Case Else</code> in a <a href="../reference/select-case.html">Select Case</a> statement.</li>
 <li>A member can be used alone, <code>Medium</code>, or qualified with the name of the Enum, <code>Size.Medium</code>. The qualified form is useful if Enums in different modules have members of the same name. Within one module the member names must be unique.</li>
-<li>A member cannot have the <a href="../language/names.html#taken">name of a function</a>, such as <code>Left</code>. Use a name such as <code>AlignLeft</code> instead.</li>
+<li>A member cannot have the <a href="../language/names.html#taken">name of a function</a> of the VB6 library, such as <code>Left</code>. Use a name such as <code>AlignLeft</code> instead.</li>
 <li>When a member is converted to a string, the result is its number. To display its name, write a function as in the example.</li>
 <li>For values that can be combined, assign powers of 2: 1, 2, 4, 8. Combine them with <a href="../reference/or.html">Or</a> and test them with <a href="../reference/and.html">And</a>.</li>
 </ul>

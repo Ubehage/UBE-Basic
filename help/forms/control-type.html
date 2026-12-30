@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/control-type.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Using controls</p>
-<header class="page-head"><h1>Control</h1><div class="metadata"><span class="badge language">Data type</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Control</h1><div class="metadata"><span class="badge language">Data type</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">A variable that can refer to any control or form.</p>
 <!-- body -->
 <section id="overview">
@@ -16,7 +16,6 @@ Dim name As controlType</code></pre>
 <dl>
 <dt><code>controlType</code></dt><dd>A specific control type, for example <code>Label</code>, <code>TextBox</code> or <code>PictureBox</code>. The compiler knows all members of such a variable. <a href="../forms/controls.html">Controls</a> lists the types.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. The control types <a href="../forms/data.html">Data</a> and <a href="../forms/ole.html">OLE</a> are not yet implemented. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="details"><h2>Details</h2>
 <ul>
@@ -33,7 +32,7 @@ Dim name As controlType</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program contains two procedures that accept any control. One centers the control horizontally, the other changes its text.</p>
 <p class="file-name">FAny.frm</p>
-<pre data-example="main" data-file="FAny.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FAny.frm" data-window><code>VERSION 5.00
 Begin VB.Form FAny
    Caption         =   "Any control"
    ClientHeight    =   2400

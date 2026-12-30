@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/len.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Strings</p>
-<header class="page-head"><h1>Len</h1><div class="metadata"><span class="badge library">Function</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Len</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Returns the length of a string or the size of a variable.</p>
 <!-- body -->
 <section id="overview">
@@ -31,7 +31,6 @@ LenB(variable)</code></pre>
 <li>To determine the number of digits of a number, convert it to a string first: <code>Len(CStr(n))</code>.</li>
 <li>For a variable of a <code>Type</code>, <code>Len</code> returns the size of a record in a file and <code>LenB</code> the size in memory. <code>LenB</code> can be larger because of the unused bytes between the fields (<a href="../about/glossary.html#alignment">alignment</a>). A String field is counted as 4 bytes by <code>Len</code>, regardless of its contents.</li>
 </ul>
-<aside class="callout"><strong>Not yet implemented</strong><p><code>Len</code> and <code>LenB</code> do not yet support a Type that is stored in a Variant. They raise <a href="../tables/error-numbers.html">error 13</a> (Type mismatch). Use a variable declared as the Type instead.</p></aside>
 <h3>Differences from VB6</h3>
 <p>In VB6, the return value is a Long. <code>Len(i)</code> for a variable of a numeric type returns the size of the variable, as in VB6.</p>
 </section>

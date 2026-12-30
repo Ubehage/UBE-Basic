@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/dirlistbox.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
-<header class="page-head"><h1>DirListBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>DirListBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">A list of folders, displayed as a tree.</p>
 <!-- body -->
 <section id="overview">
 <p>A DirListBox displays a folder tree: the path from the root of the drive to the open folder, and the subfolders of the open folder. The user opens a folder by double-clicking it.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="#missing">Not yet implemented</a>. Forms are not yet implemented on Linux.</p></aside>
 <h3>Properties</h3>
 <table>
 <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
@@ -46,7 +45,7 @@
 <tr><td><code>Drag</code>, <code>DragMode</code>, <code>DragIcon</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>Drag the control within the program. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
 <tr><td><code>OLEDrag</code>, <code>OLEDragMode</code>, <code>OLEDropMode</code> and the OLE drag events</td><td>Drag data to and from other programs. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
 <tr><td><code>Refresh</code>, <code>ZOrder</code></td><td>Redraw the control immediately, or change its position in the <a href="../about/glossary.html#z-order">z-order</a>. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
-<tr><td><code>ToolTipText</code>, <code>HelpContextID</code>, <code>WhatsThisHelpID</code></td><td><code>ToolTipText</code> is displayed when the pointer rests on the control. The other two are the numbers of help topics; they are stored, but have no effect yet. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
+<tr><td><code>ToolTipText</code>, <code>HelpContextID</code>, <code>WhatsThisHelpID</code></td><td><code>ToolTipText</code> is displayed when the pointer rests on the control. The other two are the numbers of help topics that F1 and What's This help open. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
 </tbody>
 </table>
 </section>
@@ -73,14 +72,12 @@
 <li>The list is not updated automatically when folders are created or deleted. Call <code>Refresh</code> to read them again.</li>
 <li><code>Path</code> is the <a href="../about/glossary.html#default-member">default member</a>.</li>
 </ul>
-<p>Hidden folders are not displayed. On Linux, where forms are not yet implemented, a folder will be hidden if its name begins with a period, and paths will contain <code>/</code> instead of <code>\</code>.</p>
-<h3 id="missing">Not yet implemented</h3>
-<p><code>ShowWhatsThis</code>.</p>
+<p>Hidden folders are not displayed. On Linux, a folder is hidden if its name begins with a period, and paths contain <code>/</code> instead of <code>\</code>.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This dialog box lets the user select a folder. It displays the open folder and the selected folder, which are different after a single click. The buttons Open and Up make it possible to use the list with the keyboard.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="main" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="main" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FFolder.Show
@@ -144,7 +141,11 @@ Attribute VB_PredeclaredId = True
 Option Explicit
 
 Private Sub Form_Load()
-    dirAll.Path = Environ$("SystemRoot")
+    #If Linux Then
+        dirAll.Path = "/"
+    #Else
+        dirAll.Path = "C:\"
+    #End If
     ShowPaths
 End Sub
 
@@ -175,7 +176,7 @@ Private Sub ShowPaths()
     lblSelected.Caption = "Selected: " &amp; dirAll.List(dirAll.ListIndex)
     cmdUp.Enabled = dirAll.List(-2) &lt;&gt; ""       ' "": no parent folder
 End Sub</code></pre>
-<p>The list displays the Windows folder and its subfolders. Click a subfolder: only the line "Selected" changes. Double-click it, or click Open: the subfolder is opened, and the line "Open" displays its path and the number of its subfolders.</p>
+<p>The list displays the root folder of drive C and its subfolders, or on Linux the root folder of the file system. Click a subfolder: only the line "Selected" changes. Double-click it, or click Open: the subfolder is opened, and the line "Open" displays its path and the number of its subfolders.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/drivelistbox.html">DriveListBox</a><a href="../forms/filelistbox.html">FileListBox</a><a href="../reference/dir.html">Dir</a><a href="../reference/curdir.html">CurDir</a></div></section>
 <!-- /body -->

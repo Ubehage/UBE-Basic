@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/declare.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../system/index.html">System calls and memory</a></p>
-<header class="page-head"><h1>Declare</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Declare</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Declares a function of a shared library (DLL).</p>
 <!-- body -->
 <section id="overview">
@@ -53,7 +53,7 @@ CopyMemory Target, ByVal Address, 8       ' from the memory at Address</code></p
 <h3>Not yet implemented</h3>
 <ul>
 <li>An array parameter <code>As Any</code>: <code>(a() As Any)</code> causes the compiler error "an array parameter cannot be As Any". Declare the parameter <code>As Any</code> and pass the first element.</li>
-<li>The library <code>msvbvm60</code> of VB6, with <code>GetMem4</code> and <code>PutMem4</code>, is not available: a call raises error 53. For an alternative, see <a href="../system/memory.html#copy">Copying memory</a>.</li>
+<li>The memory functions of the VB6 library <code>msvbvm60</code>, such as <code>GetMem4</code>, <code>PutMem4</code> and <code>VarPtr</code>, are built into UBE and available on both systems. Any other function of this library raises error 453. See <a href="../system/memory.html#copy">Copying memory</a>.</li>
 </ul>
 <h3>Differences from VB6</h3>
 <ul>

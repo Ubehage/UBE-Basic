@@ -202,8 +202,10 @@ code does it:
   run program code (a default member) that changes the array (found by review, 2026-12-26). An
   element read is borrowed like a variable's value (the "Objects" rules for borrowed values apply).
   `F()(1)` and `Split(s)(0)` index the array a call gives.
-- **Locks:** an element passed ByRef (and the target of AtomicAdd and its kin) locks its array until the
-  statement ends (a temporary of kind SK_LOCK unlocks it, before the other temporaries are freed).
+- **Locks:** an element passed ByRef locks its array until the call is over, as in VB6: `f g(a(1))` may change `a` in f. The lock
+  is a temporary of kind SK_LOCK; `ReleaseLocks` gives back those of a call's arguments right after it (calls of procedures, Declares, late
+  calls, RaiseEvent). They become SK_UNLOCKED: only the statement's error block still looks at them, as an error in the call jumps there with the
+  lock held. The other locks (the target of AtomicAdd and its kin, a With) last until the statement or the block ends. Tested: `tests/step6/ArrLocks`.
   Meanwhile ReDim, Erase and assignment of that array give error 10, so the callee's pointer stays good.
 - **ReDim** frees the old array first; one that fails leaves the variable with no array (as VB6).
   `Preserve` may change only the upper bound of the last dimension (else error 9, and the array stays
@@ -969,7 +971,10 @@ m132), in std-lib's `Late.bas`.
 - **`v(1)`** (`VarElem`) looks at what the Variant holds. Whole numbers are passed as LongLongs with a byte for the type
   of each; other indices as a list of Variants (`VarElemAny`). What a default member gives is kept in a temporary. A store into an
   array inside such a temporary would be lost, so it is error 451 (`mInCopy`).
-- **ByRef between `Object` and a class** (`CastSlot`): the callee gets a slot of its own, and `ObjBack` puts back what it left there.
+- **ByRef between two object types** (`ObjectPair`, `CastSlot`): any two, as in VB6 (m173). The callee gets a slot of its own with the object as
+  the parameter's type (error 13 if it is not one), and `ObjBack` puts back what it left there: error 13 if that does not fit the variable, which
+  then keeps its object. After an error in the call nothing is put back. Tested: `tests/step6/byref`, the same lines as VB6 but `f((o))`, which
+  passes the object (VB6 asks for its default member: error 438).
 - **Differs from VB6 on purpose:** a ByRef parameter takes a Variant that holds a value of its type (VB6: error 13); a missing
   argument beside named ones is error 449 (450); `o.F(1)` takes an element of an array that F gives (451); `v(2) = x` reaches the
   item's default member (438); For Each over something without items is 13, 91 or 438 (always 92); CallByName keeps the
@@ -1107,8 +1112,16 @@ only small additions.
   implemented by `^=^Foo` itself through the thunks that Implements of a foreign interface has (`^+^Foo!@`). So a call from outside becomes an
   ordinary call of the class.
 - **GUIDs** follow from names (MD5, version 3): they are the same at every build, on every PC. That of an interface comes from its members and
-  their types: it changes whenever a caller would have to be compiled again. `BinaryCompatibility` lines need nothing.
-- **What COM has no form for** (fixed-length strings, Long128, arrays of classes, Types with members of the component's own classes) is a
+  their types, and from those of the component's classes and Types that they hand over: it changes whenever a caller would have to be compiled again.
+- **An older component** (`CompatibleEXE32=` with `CompatibleMode=` 1 or 2; `OldLibrary.cls`): `Driver.KeepOlder` describes the component twice, and the
+  second time with what the older file's type library says. The GUIDs of the library, its classes, Enums and Types stay in both modes, and so
+  does that of an interface with the same members, in whatever order the source has them. One with more members begins with the older members, at their
+  places and with their numbers, and gets a new GUID. In mode 2 it also answers to the older ones: the library names them as aliases (`Foo___v0`, as
+  VB6), `SysServe` gets them in its table (`KeepFormer`), and the version goes up (1.0, 1.1). A member that is gone or has other parameters breaks the interface, and
+  with it those that hand over its objects: a new GUID, a warning that says why, version 2.0. Clients of a broken class get error 430, those of the
+  other classes go on. In mode 1 a missing file is no warning: VB6 writes that mode into every new project.
+- **Across processes** both sides must go by one description: a client takes that of the EXE itself (`SysProxy.ProxiesFrom`), not the one it was compiled with.
+- **What COM has no form for** (fixed-length strings, Long128, classes that others do not see) is a
   warning, and that member is left out.
 - **Types** with texts, Variants, objects or dynamic arrays (`RK_RICH`): the members have the same places on both sides, only what they hold
   differs. `ComTypes.WriteTurners` writes two procedures for each, `^lib^@in_T` and `^lib^@out_T`, which take the members over one by one; a call
@@ -1147,8 +1160,14 @@ only small additions.
   what came. On Windows the thread's message queue does all that. A message box takes its keys (`XEvents.BoxKeys`) whoever takes the messages while it is
   open.
 - **Modal:** a modal form and a box hold the windows of all modules of the thread (`OthersAtModal`; on Windows by asking for the thread's windows).
-- **Not yet:** arrays of classes, taking over the GUIDs of an older component (CompatibleEXE32), which is a warning.
-- **Tested** in `tests/step8/component`: a DLL with clients in UBE, VBScript, JScript, PowerShell and C#, `Loader.cs`, which loads and
+- **Arrays of classes** are SAFEARRAYs of interfaces, which know the interface's GUID (`SafeArrayCreateEx`). `ComServer.ArrayTurners` writes two procedures
+  for each class, `[@atake_Foo]` and `[@agive_Foo]`: every element goes the way of a single object, with a stand-in for one that is not the
+  component's own. A Type with such a member, or with an object, goes through its turners. A program that hands an array of objects to a late-bound member
+  has no class to name: `ArgIn` marks the Variant with `LOOSE_ARRAY`, and `Late` makes it an array of the parameter's class, or gives error 13.
+  An ActiveX EXE with such arrays holds a second description of itself, TYPELIB resource 1000 (`ComServer.ToWireBytes`), by which both sides carry the
+  calls: there they are arrays of IDispatch. By the public one Windows' marshaller clears only half of the place for a ByRef array's address in the server,
+  and 1 to 80 calls of 200 failed in each run (arrays of Long, String, Object and Variant never did). The elements still say what they are.
+- **Tested** in `tests/step8/classarrays` (arrays of classes), `tests/step8/compatible` (four generations of one component, and clients made for the first) and `tests/step8/component`: a DLL with clients in UBE, VBScript, JScript, PowerShell and C#, `Loader.cs`, which loads and
   unloads it many times and uses it on eight threads, `Loader.c`, which does the latter on Linux, `more`, a second component that uses the first, and
   `host`, a program whose forms and boxes are open together with the component's.
 
@@ -1275,6 +1294,8 @@ exists any more: each document runs in a window of the program, the same on both
   PropertyBag. After PropertyChanged the document is saved, without a question, when the user leaves it or closes the window. A file that another program made
   (VB6's own `.vbd`) counts as none and is never written over: the user is told.
 - **Menus** of a document are in its window while it is seen: the frame answers `HasMenus`, `Shortcut` and `BarShown` with the document's.
+- **In a component** a document with VB_Exposed = True is a class like others, also when it is the only one: others see its own Public members and events, not its
+  controls nor what it has from UserDocument.
 - **Tested** in `tests/step9/documents`.
 
 ## Data binding
@@ -1808,10 +1829,10 @@ std-lib's project is called UBECore (owner, 2026-12-28), and `UBECore.` before a
   parameter gets `STD_MARK` after its name, in that procedure alone (`PM_BESIDE`), and so do all its other uses. The function keeps its
   name, so nothing that knows functions by name had to change. Callers and named arguments use the name as written. The Immediate window
   decides the same way (`DebugEval.Beside`). Tested in `tests/step7/paramnames` and `tests/step10/debugger/params.txt`.
-- **Variables with the name of a function that UBE added:** `VB_FUNCTIONS` lists VB6's functions; every other public function of the library is
-  UBE's, and `CheckNames` lets the program use its name. `Compilation.AddedNames` then marks (`STD_MARK` before the name) each use where only
-  the function can be meant, by the same test as for parameters. A function added to the library that VB6 does have goes into the
-  list. Tested in `tests/step7/addednames`.
+- **Variables with the name of a function:** `KEPT_NAMES` lists the functions whose names VB6 refuses as well (words of its language); `CheckNames` lets the
+  program use every other name of the library. `Compilation.AddedNames` then marks (`STD_MARK` before the name) each use where only
+  the function can be meant, by the same test as for parameters. `Mid(s, 2, 1) =` is the statement beside a variable Mid too
+  (`CodeGen.IsMidStatement`). Tested in `tests/step7/addednames`.
 - **Type characters:** `CodeGen.CheckSuffix` compares the character of a name that is read, called or assigned to with the
   type of what it names.
 - **Tested:** `NameErr` and `SuffixErr` (step 7) hold one error per procedure; their `.txt` files are the messages.
@@ -1846,7 +1867,9 @@ Large locals: the storage of a Type or `String * n` larger than 64 KB (a local, 
 temporary, a thread's result) is kept on the heap, not the stack, which is about 1 MB on Windows (a
 `String * 1000000` local stopped the program with a stack overflow, no message). `AllocUdt` lists it;
 the procedure makes it zeroed in its entry block before anything else (when that fails, what was made
-is freed and the procedure returns error 7 to its caller) and frees it on both ways out. Tested in
+is freed and the procedure returns error 7 to its caller) and frees it on both ways out. The failures share one row of frees
+(`HeapStart`): with rows of their own 1100 large locals gave clang half a million frees to work through, minutes and several GB
+of memory (seen by the owner 2026-12-30); now it takes 2.6 s. Tested in
 `tests/step4/fixstr/` BigLocal (40 calls deep with 2 MB each; flat memory over 5,000 rounds) and BigFail
 (error 7 under a memory limit, on Linux).
 

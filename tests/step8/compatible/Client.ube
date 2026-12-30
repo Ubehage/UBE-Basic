@@ -1,0 +1,8 @@
+Type=Exe
+Reference=*\G{AD46B45A-6CC4-3A3A-A500-BF24C755B08F}#1.0#0#v1\UbeKeep.dll#UbeKeep
+Module=ClientMain; ClientMain.bas
+Class=Listener; Listener.cls
+Startup="Sub Main"
+Name="Client"
+ExeName32="Client.exe"
+Console=Yes

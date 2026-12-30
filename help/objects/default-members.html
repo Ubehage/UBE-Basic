@@ -90,7 +90,7 @@ Meter and Double</code></pre>
 <li><code>v = Meter</code> stores the value in a Variant; <code>Set v = Meter</code> stores a reference to the object.</li>
 <li>If the class has no default member, the compiler reports "Meter has no default member, so it cannot be used as a value". If the class is known only at run time, error 438 is raised.</li>
 <li>If the variable is <code>Nothing</code>, error 91 is raised.</li>
-<li><code>VB_UserMemId = 0</code> can be used for a Sub, Function or Property. <code>VB_VarUserMemId</code>, which VB6 writes for a Public variable, is not yet supported. Use a property instead of the variable.</li>
+<li><code>VB_UserMemId = 0</code> can be used for a Sub, Function or Property. For a Public variable, VB6 writes <code>VB_VarUserMemId = 0</code>, which has the same effect.</li>
 </ul>
 </section>
 <section><h2 id="should">When to declare a default member</h2>

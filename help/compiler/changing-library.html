@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en" data-doc-path="compiler/changing-library.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Changing the standard library - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#compiler/changing-library.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
+<header class="page-head"><h1>Changing the standard library</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Use changed library procedures, or another library, in a project.</p>
+<!-- body -->
+<section id="overview">
+<p>The <a href="../library/index.html">standard library</a> is written in UBE and is compiled into every program. Its source code is in the folder <code>std-lib</code> beside the compiler. A project can use changed versions of library procedures without affecting other programs. There are two ways:</p>
+<table>
+<tr><th></th><th>Changed copies of procedures</th><th>Another library</th></tr>
+<tr><td>Project file</td><td><code>LibraryCopy=Strings.bas; Strings.bas</code></td><td><code>Library=MyLib</code></td></tr>
+<tr><td>Command line</td><td></td><td><code>-library MyLib</code></td></tr>
+<tr><td>Contains</td><td>Only the changed procedures</td><td>The complete library</td></tr>
+<tr><td>Applies to</td><td>Calls in the project</td><td>The whole program, including the library itself</td></tr>
+<tr><td>Can change</td><td>The code of procedures</td><td>Everything</td></tr>
+</table>
+<p>In most cases, a procedure of your own is sufficient. If a module contains <code>Public Function Left</code>, the project uses it instead of the function in the library. Copies are required for the members of library classes, such as <code>TextBox.Text</code>, and for procedures that are based on other parts of the library.</p>
+</section>
+<section><h2 id="copy">Changed copies of procedures</h2>
+<ol>
+<li>Create a file in the folder of the project. It should have the same name as the file of the library, here <code>Strings.bas</code>.</li>
+<li>Copy the procedure from the file of the library into it, including its <code>Attribute</code> lines.</li>
+<li>Change the code.</li>
+<li>Add a line to the project file: the file of the library, a semicolon and the file of the project.</li>
+</ol>
+<pre class="plain"><code>LibraryCopy=Strings.bas; Strings.bas</code></pre>
+<p>Use one file and one line for each file of the library. A file in a folder for one operating system is specified with this folder: <code>LibraryCopy=win-lib/Desktop.bas; DesktopWin.bas</code>. If the project is built for the other system, the compiler issues a warning, because the program then contains the original.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The library function <a href="../reference/left.html">Left</a> raises error 5 if the length is negative. In this project, a changed copy returns an empty string instead.</p>
+<p class="file-name">Shop.ube</p>
+<pre data-example="main" data-file="Shop.ube"><code>Type=Exe
+Module=Main; Main.bas
+LibraryCopy=Strings.bas; Strings.bas
+Startup="Sub Main"
+Name="Shop"
+Console=Yes</code></pre>
+<p class="file-name">Strings.bas</p>
+<pre data-example="main" data-file="Strings.bas"><code>Attribute VB_Name = "Strings"
+Option Explicit
+
+Public Function Left(Text As String, ByVal Length As LongLong) As String
+Attribute Left.UBE_CopyOf = "02bc437f5deea99c"
+Attribute Left.UBE_ArgNames = "String Length"
+    Dim s As LongLong, n As LongLong
+    If Length &lt; 0 Then Length = 0         ' changed: was error 5
+    s = StrPtr(Text)
+    n = StrLenB(s) \ 2
+    If Length &gt; n Then Length = n
+    Left = Piece(s, 0, Length)
+End Function</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Code As String
+
+    Console.Show
+    Code = "AB-1200"
+    Console.WriteLine "[" &amp; Left(Code, InStr(Code, "-") - 1) &amp; "]"
+    Code = "1200"                         ' no hyphen: InStr returns 0
+    Console.WriteLine "[" &amp; Left(Code, InStr(Code, "-") - 1) &amp; "]"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>[AB]
+[]</code></pre>
+<p>The function <code>Piece</code> is a private procedure of the library. The copy can call it, because it is compiled as a part of the library's module.</p>
+</section>
+<section><h2 id="rules">Rules</h2>
+<ul>
+<li><strong>Scope.</strong> The copy is used by all calls in the project and in the copies: <code>Left(s, 2)</code>, <code>VBA.Left</code>, <code>Strings.Left</code>, calls through <a href="../objects/binding.html">late binding</a> and <a href="../reference/callbyname.html">CallByName</a>. The library continues to use the original: <code>Environ$</code> calls <code>Left</code> and is not affected.</li>
+<li><strong>Private procedures.</strong> A private procedure of the library can be changed as well. The change applies to all calls that originate in the project. With a changed <code>Piece</code>, the functions <code>Left</code>, <code>Right</code>, <code>Mid</code> and <code>Trim</code> of the project use the new version.</li>
+<li><strong>Unchanged procedures</strong> in the file are ignored, and the program uses those of the library. Copy them if you want to have the whole context in one file.</li>
+<li><strong>Declaration.</strong> The first line must be the same as in the library. Parameters cannot be added.</li>
+<li><strong>New names.</strong> The file can contain new procedures, constants, types and variables. They are visible only in this file. The constants, types and variables of the library cannot be changed.</li>
+<li><strong>Names in the copy</strong> refer to the library first, then to the project. If a name exists in both, qualify it: <code>Module1.Log</code>.</li>
+<li><strong>Errors.</strong> Copies are always compiled, even if they are never called, so errors in them are always reported. The <a href="../compiler/debugger.html">debugger</a> can execute them step by step.</li>
+</ul>
+</section>
+<section><h2 id="version">New versions of UBE</h2>
+<p>If the original changes in a new version of UBE, the program still contains your copy. To be notified of such changes, add the attribute <code>UBE_CopyOf</code> below the first line of the copy, as in the example. Its value is a checksum of the original procedure, without comments and spaces. At each build, the compiler compares it with the procedure in the library:</p>
+<table>
+<tr><th>Library</th><th>Result</th></tr>
+<tr><td>The procedure is unchanged</td><td>No message</td></tr>
+<tr><td>The procedure was changed</td><td>A warning: <code>Left of the library has changed since this copy was made; the program uses the copy</code></td></tr>
+<tr><td>The procedure was removed</td><td>An error: <code>this library no longer has Left, which the copy was made with</code></td></tr>
+</table>
+<p>The program <code>CopyTool</code> writes the attribute. Its source code is included with UBE in the folder <code>tests/step10/copies/tool</code>:</p>
+<pre class="plain"><code>CopyTool make std-lib/Strings.bas Strings sub Left Strings.bas
+CopyTool keep std-lib/Strings.bas sub Left Strings.bas</code></pre>
+<p><code>make</code> adds the procedure <code>Left</code> of the module <code>Strings</code>, and everything in the file that it needs, to your file. <code>keep</code> updates the checksum after you have compared a new version of the original with your copy. The argument <code>sub</code> stands for any Sub or Function; for properties, write <code>get</code>, <code>let</code> or <code>set</code>.</p>
+<p>With or without the attribute, a copy whose declaration differs from the library, or that can no longer be compiled, causes an error.</p>
+</section>
+<section><h2 id="not">Procedures that cannot be copied</h2>
+<ul>
+<li>Functions for which the compiler generates the code itself: <code>Abs</code>, <code>Array</code>, <code>Filter</code>, <code>Fix</code>, <code>Hex</code>, <code>IIf</code>, <code>Int</code>, <code>Join</code>, <code>Len</code>, <code>LenB</code>, <code>Oct</code>, <code>Round</code>, <code>Sgn</code>, <code>Sqr</code> and <code>Str</code>. Write a function with the same name in a module instead.</li>
+<li><code>Class_Initialize</code> and <code>Class_Terminate</code> of library classes.</li>
+</ul>
+<p>Events cannot be added to library classes.</p>
+</section>
+<section><h2 id="library">Another library</h2>
+<p>For changes that affect the entire program, copy the whole folder <code>std-lib</code>, change the copy and specify it in the project file:</p>
+<pre class="plain"><code>Library=MyLib</code></pre>
+<p>The folder is relative to the folder of the project file. If the folder or a file in it does not exist, the build fails. To use the library for a single build, specify it on the command line, where it is relative to the current folder:</p>
+<pre class="plain"><code>ube Shop.ube -library ..\MyLib</code></pre>
+<p>The compiler and the library belong together. After an update of UBE, apply your changes to the new library.</p>
+</section>
+<section><h2 id="vb6">Projects for Visual Basic 6</h2>
+<p>Visual Basic 6 does not open a <code>.vbp</code> file that contains these lines. Write them in the <a href="../compiler/project-files.html#ube">section [UBE]</a> at the end of the file, which it ignores.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/index.html">Library</a><a href="../tables/project-lines.html">Project file lines</a><a href="../language/qualified-names.html">Qualified names</a><a href="../compiler/command-line.html">Command line</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/bare-programs.html">&larr; Programs without an operating system</a><a class="next" href="../compiler/other-tools.html">Using UBE from other tools &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

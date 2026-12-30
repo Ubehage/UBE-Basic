@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/drawing.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
-<header class="page-head"><h1>Drawing on forms</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Drawing on forms</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Draw lines, shapes, text and pictures on a form, a picture box or the printer.</p>
 <!-- body -->
 <section id="overview">
 <p>A program can draw lines, circles, points, text and pictures on a form. The same methods draw on a <a href="../forms/picturebox.html">PictureBox</a> and on the <a href="../forms/printer.html">Printer</a>.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="words"><h2>Drawing methods and properties</h2>
 <table>
@@ -28,7 +27,7 @@
 <tr><td><a href="../forms/autoredraw.html">AutoRedraw and ClipControls</a></td><td>Determine whether a drawing is preserved.</td></tr>
 </tbody>
 </table>
-<p>The Printer has no <code>Point</code>, <code>Cls</code> and <code>AutoRedraw</code>. An <a href="../forms/mdiform.html">MDI form</a> has no drawing methods. <a href="../forms/usercontrol.html">User controls</a>, which will have all of these members, are not yet implemented. For a line or a shape that is displayed without drawing code, use a <a href="../forms/line-control.html">Line control</a> or a <a href="../forms/shape.html">Shape</a>.</p>
+<p>The Printer has no <code>Point</code>, <code>Cls</code> and <code>AutoRedraw</code>. An <a href="../forms/mdiform.html">MDI form</a> has no drawing methods. A <a href="../forms/usercontrol.html">user control</a> has all of these members. For a line or a shape that is displayed without drawing code, use a <a href="../forms/line-control.html">Line control</a> or a <a href="../forms/shape.html">Shape</a>.</p>
 </section>
 <section id="where"><h2>Coordinates</h2>
 <p>A position is written as two numbers in parentheses, the horizontal coordinate followed by the vertical one. <code>(0, 0)</code> is the upper left corner of the inner area of the form. The default unit is the <a href="../about/glossary.html#twip">twip</a>, 1440 to an inch. <code>ScaleMode = vbPixels</code> selects pixels, and <a href="../forms/scale.html">Scale</a> defines your own units, for example 0 to 100. <a href="../forms/coordinates.html">Coordinates</a> explains the units.</p>
@@ -59,12 +58,12 @@
 <p>A drawing therefore never covers a button. If the controls must not cover the drawing either, use a separate <a href="../forms/picturebox.html">PictureBox</a> for it. If you draw outside <code>Paint</code> without <code>AutoRedraw</code>, the drawing covers labels, images, shapes and lines until these are redrawn.</p>
 </section>
 <section id="systems"><h2>Windows and Linux</h2>
-<p>When forms are implemented on Linux, a drawing will be identical on both systems, pixel by pixel, except for text, because different fonts are installed on Linux.</p>
+<p>A drawing is identical on Windows and Linux, except for text, because different fonts are installed on Linux.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program draws a house in <code>Form_Paint</code>. The coordinates are 0 to 100 in both directions, so the house always fills the window.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="house" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="house" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FHouse.Show
@@ -118,6 +117,6 @@ End Sub</code></pre>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/coordinates.html">Coordinates</a><a href="../forms/scale.html">Scale members</a><a href="../forms/line-method.html">Line method</a><a href="../forms/picturebox.html">PictureBox</a><a href="../forms/autoredraw.html">AutoRedraw and ClipControls</a><a href="../forms/printing.html">Printing</a></div></section>
 <!-- /body -->
-<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/system-events.html">&larr; Events beyond VB6</a><a class="next" href="../forms/coordinates.html">Coordinates &rarr;</a></nav>
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/sysinfo.html">&larr; SysInfo</a><a class="next" href="../forms/coordinates.html">Coordinates &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>
 </main></body></html>

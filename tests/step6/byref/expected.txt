@@ -1,0 +1,36 @@
+Nothing -1
+variable 42
+element 42
+member 42
+As New 42
+in brackets 42
+  end of CThing first
+ToSame 0 CThing new one
+  end of COther given back
+ToOther 13 CThing new one
+  end of CThing new one
+ToNothing 0 Nothing
+element ToSame 0 CThing new one
+member ToSame 0 CThing new one
+  end of CThing new one
+Raises 1234 CThing before the error
+  global is the same: True
+  still there: 42
+Global1 0 CThing global
+-- the other way
+  class: before the error
+Class1 0
+Class1 of another 13
+  end of COther 
+ClassNew 0 CThing
+  class: from class
+Object 42 0
+Object ToOther 0 COther
+-- end
+  end of CThing before the error
+  end of CThing from class
+  end of COther given back
+  end of CThing 
+  end of CThing new one
+  end of CThing new one
+  end of CThing global

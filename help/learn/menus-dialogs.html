@@ -5,13 +5,12 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/menus-dialogs.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Windows and controls</p>
-<header class="page-head"><h1>Menus and dialogs</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Menus and dialogs</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Add a menu and a dialog box to a program.</p>
 <!-- body -->
 <section id="overview">
 <p>A <b>menu</b> lists the commands of a program. A <b>dialog box</b> is a window that asks for input before the program can continue, for example "Delete everything?" or "What is the name?" In this lesson, you use the predefined dialog box of the <code>MsgBox</code> function, add a menu to a form, and create a dialog box of your own.</p>
 <p>This lesson requires <a href="../learn/controls.html">Buttons, labels and text boxes</a>.</p>
-<aside class="callout"><strong>Windows only</strong><p>Forms and message boxes are not yet implemented on Linux.</p></aside>
 </section>
 <section id="msgbox"><h2>Message boxes</h2>
 <p><a href="../reference/msgbox.html">MsgBox</a> displays a message with one or more buttons, and returns a value that identifies the button the user clicked:</p>
@@ -24,7 +23,7 @@ End If</code></pre>
 <section id="program"><h2>The program</h2>
 <p>This program manages a shopping list. It has a menu bar with the menus File, Edit and View. The command "Add..." opens a second form, in which the user enters an item. By convention, three dots at the end of a caption indicate that the command opens a dialog box. The items are stored in a <a href="../forms/listbox.html">ListBox</a>, a control that displays lines of text and lets the user select one.</p>
 <p class="file-name">FList.frm</p>
-<pre data-example="main" data-file="FList.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FList.frm" data-window><code>VERSION 5.00
 Begin VB.Form FList
    Caption         =   "Shopping list"
    ClientHeight    =   3600

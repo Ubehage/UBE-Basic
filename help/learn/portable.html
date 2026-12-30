@@ -75,7 +75,7 @@ This is Windows</code></pre>
 <section><h2 id="only">Features of one system</h2>
 <dl>
 <dt>COM objects</dt><dd><code>CreateObject</code> can create objects of other components, such as <code>Scripting.Dictionary</code>, only on Windows. Use a <a href="../reference/collection.html">Collection</a> or a class of your own instead.</dd>
-<dt>Forms and message boxes</dt><dd>Forms, <code>MsgBox</code> and <code>InputBox</code> are not yet implemented on Linux. Console programs work on both systems.</dd>
+<dt>Forms and message boxes</dt><dd>Forms, <code>MsgBox</code> and <code>InputBox</code> work on both systems. Text can have a slightly different width, because Linux has other fonts, so leave some space around it.</dd>
 <dt>System calls</dt><dd>Each operating system has its own functions.</dd>
 </dl>
 </section>
@@ -87,7 +87,7 @@ This is Windows</code></pre>
 <li>Build one of your earlier programs with <code>-target linux</code>. If the compiler reports an error, find the line that causes it.</li>
 <li>Search your programs for paths that contain backslashes, and replace these with <code>/</code>.</li>
 </ul>
-<p>The remaining lessons are about forms, which currently work only on Windows. To continue, read <a href="../learn/first-form.html">Your first window</a>. For larger programs, <a href="../platforms/portable-code.html">Writing for both systems</a> contains a checklist.</p>
+<p>The remaining lessons are about forms. To continue, read <a href="../learn/first-form.html">Your first window</a>. For larger programs, <a href="../platforms/portable-code.html">Writing for both systems</a> contains a checklist.</p>
 </section>
 <!-- /body -->
 <nav class="article-nav" aria-label="Previous and next page"><a href="../learn/speed.html">&larr; Optimizing a program</a><a class="next" href="../learn/first-form.html">Your first window &rarr;</a></nav>

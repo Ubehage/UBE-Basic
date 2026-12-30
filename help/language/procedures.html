@@ -47,7 +47,7 @@ Area 4, 5                   ' the value is not used</code></pre>
 <p>If a <code>Sub</code> or <code>Function</code> is declared with <a href="../reference/static.html">Static</a>, all its local variables keep their values between calls.</p>
 </section>
 <section id="recursion"><h2>Recursion</h2>
-<p>A procedure can call itself. Each call has its own local variables. The recursion must end at some point: a program that recurses without end exhausts its <a href="../about/glossary.html#stack">stack</a> and terminates without a message. A depth of 100,000 calls is possible. See <a href="../learn/recursion.html">Recursion</a>.</p>
+<p>A procedure can call itself. Each call has its own local variables. The recursion must end at some point: a program that recurses without end exhausts its <a href="../about/glossary.html#stack">stack</a>, which raises error 28 (Out of stack space). A depth of 100,000 calls is possible. See <a href="../learn/recursion.html">Recursion</a>.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program calculates areas with a Function, adds them to a total that is passed by reference, and prints the results. The Sub <code>Report</code> is called with positional arguments, with named arguments, and without its optional argument.</p>

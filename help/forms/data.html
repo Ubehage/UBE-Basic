@@ -2,14 +2,13 @@
 <html lang="en" data-doc-path="forms/data.html" data-doc-root="../">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Data - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
 <body><a class="skip-link" href="#content">Skip to content</a>
-<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/data.html" target="_top" class="search-link">Search</a></nav>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/data.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
-<header class="page-head"><h1>Data</h1><div class="metadata"><span class="badge library">Control</span><span class="badge planned">Not yet implemented</span></div></header>
+<header class="page-head"><h1>Data</h1><div class="metadata"><span class="badge library">Control</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Navigates through the records of a database.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>If a form file contains this control, the compiler reports the error <code>unknown type Data</code>. As an alternative, access a database through COM objects of Windows, such as ADO. See <a href="../reference/createobject.html">CreateObject</a> and <a href="../objects/com.html">Using COM objects</a>.</p></aside>
 <p>A Data control connects a form to a table in a database. It displays four buttons that move to the first, previous, next and last record. <a href="../forms/data-binding.html">Bound controls</a> on the same form display the fields of the current record and save the changes made by the user.</p>
 <h3>Connection properties</h3>
 <table>
@@ -71,7 +70,7 @@
 <tr><td><code>Index</code></td><td>The index of the control in a <a href="../forms/control-arrays.html">control array</a>. See <a href="../forms/index-property.html">Index</a>.</td></tr>
 <tr><td><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code>, <code>Move</code></td><td>Set the position and size of the control. See <a href="../forms/position.html">Position and size</a>.</td></tr>
 <tr><td><code>Visible</code>, <code>Enabled</code></td><td>Show or hide the control, and enable or disable it. See <a href="../forms/visible-enabled.html">Visible and Enabled</a>.</td></tr>
-<tr><td><code>BackColor</code>, <code>ForeColor</code>, <code>Appearance</code>, <code>RightToLeft</code></td><td>Set the colors, a flat or 3D border, and right-to-left text. See <a href="../forms/appearance.html">Colors and borders</a>.</td></tr>
+<tr><td><code>BackColor</code>, <code>ForeColor</code>, <code>Appearance</code>, <code>RightToLeft</code></td><td>Set the colors and a flat or 3D border. See <a href="../forms/appearance.html">Colors and borders</a>.</td></tr>
 <tr><td><code>Font</code>, <code>FontName</code>, <code>FontSize</code>, <code>FontBold</code>, <code>FontItalic</code>, <code>FontStrikethru</code>, <code>FontUnderline</code></td><td>Set the font of the text. See <a href="../forms/font-properties.html">Font properties</a>.</td></tr>
 <tr><td><code>MouseDown</code>, <code>MouseMove</code>, <code>MouseUp</code>, <code>MousePointer</code>, <code>MouseIcon</code></td><td>Report mouse actions and set the shape of the pointer. See <a href="../forms/mouse-events.html">Mouse events and pointer</a>.</td></tr>
 <tr><td><code>Drag</code>, <code>DragMode</code>, <code>DragIcon</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>Drag the control within the program. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
@@ -83,7 +82,7 @@
 </section>
 <section id="details"><h2>Details</h2>
 <h3>Requirements</h3>
-<p>The control uses DAO, a database engine for Windows. A 64-bit program requires the 64-bit version of the Access Database Engine, which is included in 64-bit Office and is also available separately from Microsoft. If it is not installed, opening the database raises <a href="../tables/error-numbers.html">error 429</a>, which is reported by the <code>Error</code> event like other errors.</p>
+<p>The control uses DAO, a database engine for Windows. A 64-bit program requires the 64-bit version of the Access Database Engine, which is included in 64-bit Office and is also available separately from Microsoft. No other feature of UBE depends on it. If it is not installed, opening the database raises <a href="../tables/error-numbers.html">error 429</a>, which is reported by the <code>Error</code> event like other errors.</p>
 <p>On Linux, the control is displayed and its properties can be set, but opening a database always raises error 429.</p>
 <h3>Opening the database</h3>
 <p>The control opens the database automatically, immediately after <code>Form_Load</code>. During <code>Form_Load</code>, its <code>Recordset</code> is still <a href="../about/glossary.html#nothing">Nothing</a>. Set <code>DatabaseName</code> in this procedure, for example to a file in the folder of the program:</p>
@@ -97,8 +96,86 @@
 <p>The values of <code>Action</code> are listed in <a href="../forms/data-constants.html">Data and DDE constants</a>. The <a href="../forms/focus-members.html">Validate</a> event of other controls is a different event with a different parameter.</p>
 <h3>Handling errors</h3>
 <p>The <code>Error</code> event occurs only if no code of the program is running, for example when the user clicks a button of the control. <code>Response</code> is initially 1, which displays the error message; set it to 0 to suppress the message. An error caused by your own code, such as <code>datStock.Refresh</code>, is an ordinary run-time error. See <a href="../language/errors.html">How errors work</a>.</p>
+<h3>Alternatives</h3>
+<p>A program that must run without a database engine or on Linux can use a <a href="../forms/databindings.html#source">data source class</a> of its own. ADO is part of Windows, but it requires a driver for most database formats.</p>
 <h3>Order of events</h3>
 <p>Each move to another record raises <code>Validate</code>, then <code>Change</code> of the bound controls, and then <code>Reposition</code>. When the form is closed, <code>Validate</code> occurs before <code>Form_QueryUnload</code>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program creates a small database if it does not exist yet, and displays its records. The event <code>Validate</code> prevents a negative number from being saved.</p>
+<p class="file-name">FStock.frm</p>
+<pre data-example="main" data-file="FStock.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FStock
+   Caption         =   "Stock"
+   ClientHeight    =   1860
+   ClientWidth     =   4200
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Data datStock
+      Caption         =   "Goods"
+      Height          =   345
+      Left            =   240
+      RecordSource    =   "Goods"
+      Top             =   1200
+      Width           =   3720
+   End
+   Begin VB.TextBox txtName
+      DataField       =   "Name"
+      DataSource      =   "datStock"
+      Height          =   315
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   3720
+   End
+   Begin VB.TextBox txtPieces
+      DataField       =   "Pieces"
+      DataSource      =   "datStock"
+      Height          =   315
+      Left            =   240
+      TabIndex        =   1
+      Top             =   660
+      Width           =   1200
+   End
+End
+Attribute VB_Name = "FStock"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    datStock.DatabaseName = App.Path &amp; "\stock.mdb"
+End Sub
+
+Private Sub datStock_Reposition()
+    datStock.Caption = "Record " &amp; datStock.Recordset.AbsolutePosition + 1
+End Sub
+
+Private Sub datStock_Validate(Action As Integer, Save As Integer)
+    If Val(txtPieces.Text) &lt; 0 Then
+        MsgBox "The number of pieces must not be negative."
+        Action = vbDataActionCancel
+    End If
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+Private Const General = ";LANGID=0x0409;CP=1252;COUNTRY=0"
+
+Sub Main()
+    If Dir$(App.Path &amp; "\stock.mdb") = "" Then CreateFile
+    FStock.Show
+End Sub
+
+Private Sub CreateFile()
+    Dim Db As Object
+
+    With CreateObject("DAO.DBEngine.120")
+        Set Db = .CreateDatabase(App.Path &amp; "\stock.mdb", General, 64)
+    End With
+    Db.Execute "CREATE TABLE Goods (Name TEXT(30), Pieces INTEGER)"
+    Db.Execute "INSERT INTO Goods VALUES ('Coffee', 30)"
+    Db.Execute "INSERT INTO Goods VALUES ('Tea', 12)"
+    Db.Close
+End Sub</code></pre>
+<p>The window displays "Coffee" and 30. Click the button for the next record: it displays "Tea" and 12, and the caption of the control changes to "Record 2". If you enter a negative number and click another button, a message is displayed, and the current record does not change.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/data-binding.html">Data binding</a><a href="../forms/data-members.html">Data binding members</a><a href="../forms/databindings.html">DataBindings</a><a href="../forms/data-constants.html">Data and DDE constants</a></div></section>
 <!-- /body -->

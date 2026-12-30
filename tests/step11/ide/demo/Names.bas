@@ -3,7 +3,7 @@ Option Explicit
 
 Private Declare Function GetTickCount Lib "kernel32" () As Long
 Private Const MOST As Long = 9
-Private mCount As Long
+Private mCount As Long, Trim As Long
 Public Type Pair
     First As Point
     Second1 As Long
@@ -30,3 +30,10 @@ Public Function Pick(ByVal Left As String, ByVal Size As Long, _
 TooLong:
     Pick = "": Resume Next
 End Function
+
+' Variables with the names of functions.
+Private Sub Sides()
+    Dim Right As Long
+    Right = Trim
+    Debug.Print Right(Trim("abc"), Right)
+End Sub

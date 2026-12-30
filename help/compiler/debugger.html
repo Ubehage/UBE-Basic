@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en" data-doc-path="compiler/debugger.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Debugger - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#compiler/debugger.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
+<header class="page-head"><h1>Debugger</h1><div class="metadata"><span class="badge ">Tool</span></div></header>
+<p class="lede">Stop a program at a statement and examine its variables.</p>
+<!-- body -->
+<section id="overview">
+<p>A debugger suspends a program at a statement of your choice and lets you examine and change its variables. The debugger of UBE is controlled by a script: a text file with one command per line. The program <code>DebugScript</code> executes the script and writes the results to the console. It works in the same way on Windows and Linux.</p>
+<p><code>DebugScript</code> is included as source code. Build it once, in the folder of UBE:</p>
+<pre class="plain"><code>ube debugger/DebugScript.ube DebugScript.exe</code></pre>
+<p>The program that you want to examine must be a <a href="../compiler/debug-builds.html">debug build</a>:</p>
+<pre class="plain"><code>ube Average.bas Average.exe -debug
+DebugScript average.txt prog=Average.exe</code></pre>
+<p>The first argument is the script. The other arguments define names for the script: <code>$prog</code> in the script is replaced by <code>Average.exe</code>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program should write the total 14.5, but writes 10.5:</p>
+<p class="file-name">Average.bas</p>
+<pre data-example="main" data-flags="-debug"><code>Option Console
+Option Explicit
+
+Function SumOf(Values() As Double) As Double
+    Dim i As Long
+
+    For i = 1 To UBound(Values)
+        SumOf = SumOf + Values(i)
+    Next i
+End Function
+
+Sub Main()
+    Dim Prices(0 To 2) As Double, Total As Double
+
+    Console.Show
+    Prices(0) = 4: Prices(1) = 2.5: Prices(2) = 8
+    Total = SumOf(Prices)
+    Console.WriteLine "Total: " &amp; Total
+End Sub</code></pre>
+<pre class="output" data-output="main"><code>Total: 10.5</code></pre>
+<p>The script stops the program at line 8, the statement in the loop, and displays the call stack and the variables. It then continues until the procedure returns:</p>
+<pre class="plain"><code>break Average 8
+start $prog
+stack
+locals
+? Values(0)
+clear Average 8
+out
+? Total
+over
+? Total
+go</code></pre>
+<p>Each command is written to the output, followed by its result:</p>
+<pre class="output"><code>&gt; break Average 8
+&gt; start $prog
+  [breakpoint] Average.SumOf, line 8
+&gt; stack
+  Average | SumOf | 8
+  Average | Main | 17
+&gt; locals
+  + Values =  : Double(0 to 2)
+    SumOf = 0 : Double
+    i = 1 : Long
+&gt; ? Values(0)
+  =  4 
+&gt; clear Average 8
+&gt; out
+  [step] Average.Main, line 18
+&gt; ? Total
+  =  10.5 
+&gt; over
+Total: 10.5
+  [step] Average.Main, line 19
+&gt; ? Total
+  =  10.5 
+&gt; go
+  [ended] exit code 0</code></pre>
+<p>At the first stop, <code>i</code> is 1 although the array begins with element 0, which contains 4. The loop must start with <code>LBound(Values)</code>.</p>
+</section>
+<section><h2 id="start">Starting and continuing</h2>
+<p>The commands of this section wait until the program stops again or terminates.</p>
+<table>
+<tr><th>Command</th><th>Description</th></tr>
+<tr><td><code>start file [arguments]</code></td><td>Starts the program and lets it run until the first breakpoint.</td></tr>
+<tr><td><code>startinto file [arguments]</code></td><td>Starts the program and stops at its first statement.</td></tr>
+<tr><td><code>go</code></td><td>Continues the program.</td></tr>
+<tr><td><code>into</code></td><td>Executes one statement. If it calls a procedure of the program, stops at the first line of this procedure.</td></tr>
+<tr><td><code>over</code></td><td>Executes one statement, including the procedures that it calls.</td></tr>
+<tr><td><code>out</code></td><td>Continues until the current procedure returns to its caller.</td></tr>
+<tr><td><code>runto module line</code></td><td>Continues until this line.</td></tr>
+<tr><td><code>pass</code></td><td>After a stop at an error: passes the error to the error handling of the program. <code>go</code> executes the statement again.</td></tr>
+<tr><td><code>end</code></td><td>Terminates the program.</td></tr>
+<tr><td><code>limit milliseconds</code></td><td>The time that these commands wait. The default is 20000. If it is exceeded, the script ends.</td></tr>
+</table>
+<p>These commands do not wait:</p>
+<table>
+<tr><th>Command</th><th>Description</th></tr>
+<tr><td><code>launch file</code>, <code>run</code></td><td>Start or continue the program without waiting.</td></tr>
+<tr><td><code>pause</code></td><td>Interrupts the running program at its next statement. A program with forms that is waiting for an event is interrupted as well.</td></tr>
+<tr><td><code>wait [milliseconds]</code></td><td>Waits until the program stops.</td></tr>
+<tr><td><code>next line [column]</code></td><td>Selects the statement of the current procedure at which the program continues. The statements in between are not executed.</td></tr>
+</table>
+</section>
+<section><h2 id="break">Breakpoints and errors</h2>
+<table>
+<tr><th>Command</th><th>Description</th></tr>
+<tr><td><code>break module line</code></td><td>Sets a breakpoint. The program stops before it executes the line. If the line contains no statement, the result is <code>that line is no statement</code>.</td></tr>
+<tr><td><code>clear module line</code>, <code>clearall</code></td><td>Removes one breakpoint or all breakpoints.</td></tr>
+<tr><td><code>errors unhandled</code></td><td>Stops at errors for which no error handler is active. This is the default. For an error in a class, the program stops at the statement that called the class.</td></tr>
+<tr><td><code>errors class</code></td><td>As <code>unhandled</code>, but stops within the class.</td></tr>
+<tr><td><code>errors all</code></td><td>Stops at every error, even if the program handles it.</td></tr>
+<tr><td><code>whentrue expression</code></td><td>Stops as soon as the expression is True.</td></tr>
+<tr><td><code>whenchanged expression</code></td><td>Stops as soon as the value of the expression changes.</td></tr>
+<tr><td><code>watch expression</code></td><td>Adds an expression to the list of <code>watches</code> without stopping.</td></tr>
+<tr><td><code>in module procedure</code></td><td>Limits the expressions that are added afterwards to one procedure. <code>in * *</code> removes the limit.</td></tr>
+<tr><td><code>watches</code>, <code>unwatch number</code></td><td>Displays the values of all these expressions; removes one of them.</td></tr>
+</table>
+<p>The program also stops at a <a href="../reference/stop.html">Stop</a> statement and at a failed <a href="../reference/debug.html">Debug.Assert</a>. The word in brackets states the reason: <code>[breakpoint]</code>, <code>[step]</code>, <code>[cursor]</code>, <code>[error]</code>, <code>[watch]</code>, <code>[stop]</code> or <code>[assert]</code>.</p>
+</section>
+<section><h2 id="values">Variables and expressions</h2>
+<table>
+<tr><th>Command</th><th>Description</th></tr>
+<tr><td><code>stack</code></td><td>The active procedures with their lines. The current procedure is the first.</td></tr>
+<tr><td><code>frame number</code></td><td>Selects the procedure to which the following commands apply. 0 is the current procedure, 1 its caller.</td></tr>
+<tr><td><code>locals</code></td><td>The variables of the procedure. A plus sign marks a value that has elements or fields.</td></tr>
+<tr><td><code>open expression</code></td><td>The elements of an array, the fields of a Type or the members of an object.</td></tr>
+<tr><td><code>value expression</code></td><td>The value and the type of an expression.</td></tr>
+<tr><td><code>? expression</code></td><td>Writes the value of an expression. It can call functions of the program and of the library.</td></tr>
+<tr><td><code>do statement</code></td><td>Executes a statement: an assignment such as <code>do Total = 14.5</code>, or a call of a procedure.</td></tr>
+<tr><td><code>modules</code>, <code>threads</code></td><td>The modules of the program; the number of its threads.</td></tr>
+<tr><td><code>say text</code></td><td>Writes the text to the output.</td></tr>
+</table>
+<p>Lines that begin with <code>#</code> are comments.</p>
+</section>
+<section><h2 id="details">Details</h2>
+<ul>
+<li>Text that the program writes with <code>Debug.Print</code> appears in the output as <code>Debug.Print: text</code>.</li>
+<li>The debugger does not enter procedures of the standard library, except <a href="../compiler/changing-library.html">changed copies</a>.</li>
+<li>If a program has several <a href="../threads/index.html">threads</a>, all of them wait while one is stopped. A step applies to the thread that was stopped.</li>
+<li>DLLs and controls that were built with <code>-debug</code> are examined together with the program. On Windows, this also applies to an ActiveX EXE in the folder of the program.</li>
+<li><code>If</code>, <code>For</code> and <code>Do</code> cannot be executed with <code>do</code>.</li>
+<li>A debug build is larger and slower than a normal build. Do not distribute it.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/debugging.html">Lesson: Debugging</a><a href="../compiler/debug-builds.html">Debug builds</a><a href="../reference/debug.html">Debug object</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/debug-builds.html">&larr; Debug builds</a><a class="next" href="../compiler/messages.html">Compiler errors and warnings &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

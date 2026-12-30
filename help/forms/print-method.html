@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/print-method.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
-<header class="page-head"><h1>Print method</h1><div class="metadata"><span class="badge library">Method</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Print method</h1><div class="metadata"><span class="badge library">Method</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Prints text on a form, a picture box or the printer.</p>
 <!-- body -->
 <section id="overview">
 <p>Prints text on a form, a picture box or the printer, starting at the current position.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 <h3>Syntax</h3>
 <pre class="syntax"><code>[object.]Print [items]</code></pre>
 <dl>
@@ -54,7 +53,7 @@ Print Title</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program prints a price list on a form. <code>Tab</code> aligns the names with the left margin, and <code>TextWidth</code> is used to align the prices on the right.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="prices" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="prices" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FPrices.Show

@@ -15,61 +15,44 @@
 <tr><td><a href="../language/index.html">The language</a>, <a href="../objects/index.html">classes and events</a></td><td>Implemented</td><td>Implemented</td></tr>
 <tr><td><a href="../library/index.html">The library</a>: strings, dates, mathematics, files, console, settings</td><td>Implemented</td><td>Implemented</td></tr>
 <tr><td><a href="../threads/index.html">Threads</a></td><td>Implemented</td><td>Implemented</td></tr>
-<tr><td><a href="../reference/declare.html">Declare</a>, <a href="../system/assembly.html">assembly</a></td><td>Implemented</td><td>Implemented</td></tr>
-<tr><td><a href="../objects/com.html">COM objects</a> through late binding</td><td>Implemented</td><td>Not available: COM is part of Windows</td></tr>
-<tr><td><a href="../reference/msgbox.html">MsgBox</a>, <a href="../reference/inputbox.html">InputBox</a>, <a href="../reference/sendkeys.html">SendKeys</a>, <a href="../reference/appactivate.html">AppActivate</a></td><td>Implemented</td><td>Not yet implemented</td></tr>
-<tr><td><a href="../forms/index.html">Forms and controls</a></td><td>Implemented, except for the controls Data and OLE</td><td>Not yet implemented</td></tr>
-<tr><td><a href="../forms/drawing.html">Drawing</a>, <a href="../forms/stdpicture.html">pictures</a>, <a href="../forms/printing.html">printing</a>, <a href="../forms/clipboard.html">Clipboard</a></td><td>Implemented</td><td>Not yet implemented</td></tr>
-<tr><td>Development environment and debugger</td><td>Not yet implemented</td><td>Not yet implemented</td></tr>
+<tr><td><a href="../reference/declare.html">Declare</a>, <a href="../system/assembly.html">assembly</a>, <a href="../compiler/bare-programs.html">bare programs</a></td><td>Implemented</td><td>Implemented</td></tr>
+<tr><td><a href="../forms/index.html">Forms and controls</a>, <a href="../forms/own-controls.html">user controls</a>, <a href="../forms/data-binding.html">data binding</a></td><td>Implemented</td><td>Implemented</td></tr>
+<tr><td><a href="../forms/drawing.html">Drawing</a>, <a href="../forms/stdpicture.html">pictures</a>, <a href="../forms/printing.html">printing</a>, <a href="../forms/clipboard.html">Clipboard</a></td><td>Implemented</td><td>Implemented</td></tr>
+<tr><td><a href="../reference/msgbox.html">MsgBox</a>, <a href="../reference/inputbox.html">InputBox</a>, <a href="../reference/sendkeys.html">SendKeys</a>, <a href="../reference/appactivate.html">AppActivate</a></td><td>Implemented</td><td>Implemented</td></tr>
+<tr><td><a href="../forms/component-projects.html">Components</a>: ActiveX DLL and OCX</td><td>Implemented</td><td>As shared libraries for UBE programs</td></tr>
+<tr><td>ActiveX EXE</td><td>Implemented</td><td>Built as an ordinary program</td></tr>
+<tr><td><a href="../objects/com.html">COM objects</a> of other programs, <a href="../forms/data.html">databases</a>, <a href="../forms/ole.html">OLE objects</a></td><td>Implemented</td><td>Not available: they are part of Windows</td></tr>
+<tr><td><a href="../compiler/debugger.html">Debugger</a></td><td>Implemented, controlled by a script</td><td>Implemented, controlled by a script</td></tr>
+<tr><td>Development environment with visual designer</td><td>In development</td><td>In development</td></tr>
 </table>
 <p>MacOS is not yet supported.</p>
 </section>
-<section><h2 id="language">Missing language features</h2>
-<p>Nearly the entire VB6 language is implemented. The following gaps are the most likely to affect a program:</p>
-<table>
-<tr><th>Not supported</th><th>Alternative</th></tr>
-<tr><td><code>EndIf</code> as one word</td><td><code>End If</code></td></tr>
-<tr><td><code>&gt;&lt;</code>, <code>=&lt;</code> and <code>=&gt;</code></td><td><code>&lt;&gt;</code>, <code>&lt;=</code> and <code>&gt;=</code></td></tr>
-<tr><td>The <code>^</code> operator directly after a name, without spaces: <code>n^2</code></td><td><code>n ^ 2</code></td></tr>
-<tr><td>Octal literals with <code>&amp;</code> alone, as in <code>&amp;17</code></td><td><code>&amp;O17</code></td></tr>
-<tr><td>A <a href="../reference/rem.html">comment</a> that is continued on the next line with <code> _</code></td><td>Start each line of the comment with <code>'</code></td></tr>
-<tr><td>Access to the fields of a <a href="../reference/type.html">Type</a> that is stored in a <a href="../reference/variant.html">Variant</a>: <code>v.Price</code> raises error 424. <code>TypeOf</code> and <code>LenB</code> do not support such a value either</td><td>Assign the value to a variable of that type first</td></tr>
-<tr><td><a href="../reference/callnew.html">CallNew</a> with a member of a variable declared <code>As Object</code></td><td>Declare the variable with its class</td></tr>
-<tr><td>A parameter such as <code>Optional Size As Long</code>, without <code>ByVal</code>, in a method that is called through <a href="../objects/binding.html#limits">late binding</a></td><td><code>Optional ByVal Size As Long</code></td></tr>
-<tr><td>Handling error 28 (Out of stack space): the program terminates without a message</td><td>Limit the depth of <a href="../learn/recursion.html">recursion</a></td></tr>
-<tr><td><code>GetMem4</code>, <code>PutMem4</code> and the other functions of <code>msvbvm60</code> in a <a href="../reference/declare.html">Declare</a> statement: error 53</td><td><a href="../system/memory.html#copy">CopyMemory</a></td></tr>
-<tr><td>A parameter <code>a() As Any</code> in a <a href="../reference/declare.html">Declare</a> statement</td><td>Declare the parameter <code>As Any</code> and pass the first element of the array</td></tr>
-<tr><td>A Public variable as the <a href="../objects/default-members.html">default member</a> of a class</td><td>A property</td></tr>
-<tr><td>An error message when the program uses an invalid memory address: the program terminates without a message</td><td>Check addresses and sizes before you use them</td></tr>
-<tr><td>A compiler error for a <a href="../reference/goto.html">GoTo</a> that jumps into a <code>For</code> loop</td><td>Do not use such a jump: the loop never ends</td></tr>
-</table>
+<section><h2 id="language">The language</h2>
+<p>All statements, operators, functions and declarations of VB6 are implemented. Where UBE gives a different result or requires a change to the source code, the difference is intentional: see <a href="../migrate/vb6-differences.html">Differences from VB6</a>.</p>
 </section>
-<section><h2 id="projects">Missing features of projects and components</h2>
+<section><h2 id="projects">Missing features of projects</h2>
 <table>
-<tr><th>Not yet implemented</th><th>Alternative</th></tr>
-<tr><td><a href="../objects/type-libraries.html">Type libraries</a>, the <code>Reference=</code> lines of a project</td><td>Use <a href="../reference/createobject.html">CreateObject</a> and <code>As Object</code>, and write the values of constants as numbers</td></tr>
-<tr><td>OCX controls, such as ListView or CommonDialog, and the <code>Object=</code> lines of a project</td><td>The <a href="../forms/controls.html">standard controls</a></td></tr>
+<tr><th>Not implemented</th><th>Alternative</th></tr>
 <tr><td>A form as the startup object</td><td>Write a <code>Sub Main</code> that <a href="../forms/startup.html">shows the form</a></td></tr>
-<tr><td><a href="../forms/component-projects.html">Building DLLs, COM servers and custom controls</a></td><td>None. The compiler builds such a project as an ordinary program, without a warning.</td></tr>
-<tr><td><a href="../forms/resources.html">Resource files</a>, <a href="../forms/loadresstring.html">LoadResString</a> and the related functions</td><td>Store the data in separate files in the folder of the program</td></tr>
+<tr><td>Designers: data environments, data reports and other <code>Designer=</code> lines. The compiler reports an error.</td><td><a href="../forms/data-binding.html">Data binding</a> with the Data control or a class of your own</td></tr>
+<tr><td>32-bit OCX and DLL files, which includes all files that were created with VB6</td><td>64-bit versions, or the <a href="../forms/controls.html">standard controls</a>. If you have the source code of a component, build it with UBE.</td></tr>
+<tr><td><code>ThreadPerObject</code> and <code>MaxNumberOfThreads</code> of an ActiveX EXE. The compiler issues a warning.</td><td>All objects are created on one thread</td></tr>
 </table>
 </section>
-<section><h2 id="forms">Forms and controls</h2>
-<p>On Windows, a program can display <a href="../forms/form.html">forms</a> from <code>.frm</code> files with <a href="../forms/commandbutton.html">command buttons</a>, <a href="../forms/label.html">labels</a>, <a href="../forms/textbox.html">text boxes</a>, <a href="../forms/listbox.html">lists</a> and all other standard controls except Data and OLE. <a href="../forms/control-arrays.html">Control arrays</a>, <a href="../forms/timer-control.html">timers</a>, <a href="../forms/menus.html">menus</a>, <a href="../forms/mdiform.html">MDI forms</a>, <a href="../forms/drawing.html">drawing</a>, <a href="../forms/stdpicture.html">pictures</a>, <a href="../forms/drag-and-drop.html">drag and drop</a>, the <a href="../forms/clipboard.html">Clipboard</a> and <a href="../forms/printing.html">printing</a> are implemented. <a href="../forms/controls.html">Overview of controls</a> shows the status of each control.</p>
-<p>On Linux, forms are not yet implemented at all. The compiler reports an error if a Linux program contains a form or uses the Clipboard, the printer or pictures.</p>
-<p>The following features are not yet implemented on any system:</p>
+<section><h2 id="forms">Missing features of forms and controls</h2>
 <table>
 <tr><th>Not yet implemented</th><th>Alternative</th></tr>
-<tr><td>The controls <a href="../forms/data.html">Data</a> and <a href="../forms/ole.html">OLE</a>, and <a href="../forms/data-binding.html">data binding</a></td><td>Access a database through <a href="../objects/com.html">COM objects</a> such as ADO, and assign the fields to the controls in code</td></tr>
-<tr><td><a href="../forms/usercontrol.html">User controls</a>, property pages and user documents</td><td><a href="../forms/control-arrays.html">Control arrays</a>, or a class that manages several controls</td></tr>
-<tr><td><a href="../forms/help-members.html">What's This help</a> and opening a help file</td><td><code>ToolTipText</code>, which is implemented</td></tr>
-<tr><td><a href="../forms/dde.html">DDE</a> for controls</td><td>COM objects or files</td></tr>
+<tr><td><a href="../forms/dde.html">DDE</a>: the members of controls that begin with <code>Link</code>, and links to forms</td><td>COM objects, <a href="../forms/sysinfo.html#data">SysInfo.SendData</a> or files</td></tr>
 <tr><td>Display from right to left: <code>RightToLeft</code> is stored but has no effect</td><td>None</td></tr>
+<tr><td>Objects in a <a href="../forms/propertybag.html">PropertyBag</a> (persistable classes of components): error 330</td><td>Write the properties of the object individually</td></tr>
+<tr><td>Some members of <a href="../forms/stdfont.html">IFont</a> and <a href="../forms/stdpicture.html">IPicture</a>, such as <code>Clone</code> and <code>SaveAsFile</code></td><td>The members of StdFont and <a href="../forms/savepicture.html">SavePicture</a></td></tr>
+<tr><td>The constants of some <a href="../forms/ole-types.html">OLE types</a></td><td>Write their values as numbers</td></tr>
+<tr><td>The license key of a third-party control in <a href="../forms/licenses.html">Licenses</a> is not passed to the control</td><td>None</td></tr>
 <tr><td>A visual designer</td><td>Write the <a href="../forms/form-files.html">form file</a> in a text editor, or use one that was created with Visual Basic 6</td></tr>
 </table>
 </section>
 <section><h2 id="use">Suitability for real projects</h2>
-<p>UBE is suitable for console programs, tools, calculations, file processing and learning. The compiler is still young, so test your programs thoroughly. The support for forms on Windows covers most of VB6, but it is new, so check each window carefully.</p>
+<p>UBE is suitable for console programs, tools, calculations and programs with forms on both systems. The compiler is still young, so test your programs thoroughly, especially the windows on each system for which you build them.</p>
 </section>
 <!-- /body -->
 <nav class="article-nav" aria-label="Previous and next page"><a href="../about/index.html">&larr; About UBE</a><a class="next" href="../about/help.html">How to use this help &rarr;</a></nav>

@@ -24,10 +24,10 @@
 <p>The following cannot be used as the name of a variable, constant, parameter or member of an <a href="../reference/enum.html">Enum</a>:</p>
 <ul>
 <li><strong>Keywords</strong>, such as <code>If</code>, <code>Dim</code> and <code>Next</code>. <a href="../tables/reserved-words.html">Reserved words</a> lists all of them.</li>
-<li><strong>Names of functions</strong>, both of the library and of your own program. For <code>Dim Left As Long</code>, the compiler reports <code>Left is a function; a variable cannot have the same name</code>, because <code>Left</code> would otherwise be ambiguous.</li>
+<li><strong>Names of functions</strong> of the VB6 library and of your own program. For <code>Dim Left As Long</code>, the compiler reports <code>Left is a function; a variable cannot have the same name</code>, because <code>Left</code> would otherwise be ambiguous. The names of functions that UBE has added, such as <code>LastError</code>, are allowed.</li>
 </ul>
-<p>Fields of a <a href="../reference/type.html">Type</a> can have these names, because they are always written after a period, as in <code>Box.Left</code>.</p>
-<p>A procedure of your own can have the same name as a library function. The name then refers to your procedure, and <a href="../language/qualified-names.html"><code>VBA.Left</code></a> refers to the library function.</p>
+<p>Parameters of a procedure can have the name of a function. Fields of a <a href="../reference/type.html">Type</a> can have all of these names, because they are always written after a period, as in <code>Box.Left</code>.</p>
+<p>A procedure, class, Type or Enum of your own can have the same name as one in the library. A name always refers to the nearest definition: first in the procedure, then in the module, then in the program, and finally in the library. <code>Left</code> then refers to your procedure, and <a href="../language/qualified-names.html"><code>VBA.Left</code></a> refers to the library function.</p>
 </section>
 <section><h2 id="brackets">Names in square brackets</h2>
 <p>A name in square brackets can contain spaces and other characters, or be a keyword. The brackets are required wherever the name is used:</p>

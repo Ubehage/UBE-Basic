@@ -41,6 +41,8 @@ Private ClassMade() As Boolean             ' whether others may make objects of 
 Private ClassOnce() As Boolean             ' whether each object gets a process of its own (an ActiveX EXE; Instancing SingleUse),
 Private SourceId() As LongLong             ' and the GUID of the interface of its events, 0: it has none
 Private ClassCount As Long
+Private Former() As LongLong               ' GUIDs that an interface had before it got more members: per one that (two halves), the one it has now
+Private FormerCount As Long                ' (two halves), and the number of its class when it is that of events, else -1
 Private Held As LongLong                   ' class factories alive, and their locks
 Private MainState As LongLong              ' of Sub Main: 0 not run, 1 running, 2 done
 Private MainThread As Long
@@ -66,12 +68,33 @@ Public Sub ServeReady(ByVal Make As LongPtr, ByVal Start As LongPtr, ByVal Halt 
         ClassMisc(k) = f(4): ClassImage(k) = f(5): ClassEvents(k) = f(6)
         ClassMade(k) = (f(2) <> "0"): ClassOnce(k) = (f(2) = "2")
         If f(3) <> "" Then ReadGuid f(3), VarPtr(SourceId(2 * k))
+        If UBound(f) > 6 Then KeepFormer f(8), f(7), -1: KeepFormer f(9), f(3), k
     Next
     ServeAsk = AddressOf AskMore
     ServeStand = Stand
     ServeGone = AddressOf SourceGone
     OleReady
 End Sub
+
+Private Sub KeepFormer(ByVal List As String, ByVal Current As String, ByVal K As Long)
+    Dim w() As String, i As Long
+    w = Split(List, ",")
+    For i = 0 To UBound(w)
+        ReDim Preserve Former(0 To 5 * FormerCount + 4)
+        ReadGuid w(i), VarPtr(Former(5 * FormerCount))
+        ReadGuid Current, VarPtr(Former(5 * FormerCount + 2))
+        Former(5 * FormerCount + 4) = K
+        FormerCount = FormerCount + 1
+    Next
+End Sub
+
+' Where the GUID is that the interface Iid has now, 0: it is none of those from before. K: the class whose events it has, -1: an interface.
+Private Function NowOf(ByVal Iid As LongLong, ByVal K As Long) As LongLong
+    Dim i As Long
+    For i = 0 To FormerCount - 1
+        If Former(5 * i) = MemLongLong(Iid) And Former(5 * i + 1) = MemLongLong(Iid + 8) And Former(5 * i + 4) = K Then NowOf = VarPtr(Former(5 * i + 2)): Exit Function
+    Next
+End Function
 
 ' The GUID Text (without braces) to the 16 bytes at At: its first three numbers are stored with the lowest byte first.
 Public Sub ReadGuid(ByVal Text As String, ByVal At As LongLong)
@@ -239,6 +262,8 @@ End Function
 Public Function AskMore(ByVal At As LongLong, ByVal Info As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
     AskMore = E_NOINTERFACE
     If Info = 0 Then Exit Function
+    ' (an interface that has more members now begins with the older one)
+    If FormerCount > 0 Then If NowOf(Iid, -1) <> 0 Then AskMore = ComQuery(At, NowOf(Iid, -1), Out): Exit Function
     If ServeControl <> 0 Then AskMore = ComCall(ServeControl, -1, At, Info, Iid, Out): If AskMore = 0 Then Exit Function Else AskMore = E_NOINTERFACE
     If MemLongLong(Iid) = IID_CONTAINER And MemLongLong(Iid + 8) = CP_TAIL And (MemLongLong(Info + 120) <> 0 Or IsControl(At)) Then
         PlaceTable(0) = AddressOf SideQuery: PlaceTable(1) = AddressOf EnumAddRef: PlaceTable(2) = AddressOf EnumRelease
@@ -319,7 +344,7 @@ Public Function PlaceFind(ByVal This As LongLong, ByVal Iid As LongLong, ByVal O
         Exit Function
     End If
     If MemLongLong(info + 120) = 0 Then Exit Function
-    If MemLongLong(Iid) <> MemLongLong(info + 120) Or MemLongLong(Iid + 8) <> MemLongLong(info + 128) Then Exit Function
+    If MemLongLong(Iid) <> MemLongLong(info + 120) Or MemLongLong(Iid + 8) <> MemLongLong(info + 128) Then If NowOf(Iid, MemLongLong(info + 112) - 1) = 0 Then Exit Function
     MemLongLong(Out) = PointNew(This)
     PlaceFind = 0
 End Function

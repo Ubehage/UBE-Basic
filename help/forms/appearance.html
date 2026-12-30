@@ -24,7 +24,7 @@ object.Alignment [= number]</code></pre>
 <dt><code>Appearance</code></dt><dd>1: a sunken 3D border. 0: a flat border. Default: 1.</dd>
 <dt><code>Alignment</code></dt><dd><code>vbLeftJustify</code> (0), <code>vbRightJustify</code> (1) or <code>vbCenter</code> (2).</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p><code>RightToLeft</code> and <code>PaletteMode</code> can be set and read but have no effect yet, and the compiler rejects <code>Palette</code>. Forms are supported on Windows only; they are not yet implemented on Linux.</p></aside>
+<aside class="callout"><strong>Partly implemented</strong><p><code>RightToLeft</code> can be set and read, but has no effect. The properties <code>Palette</code> and <code>PaletteMode</code> are accepted in form files and have no effect, because they applied only to screens with 256 colors.</p></aside>
 </section>
 <section id="who"><h2>Properties by control</h2>
 <table>
@@ -51,7 +51,7 @@ object.Alignment [= number]</code></pre>
 <li>A constant, such as <code>vbRed</code>, <code>vbYellow</code> or <code>vbWhite</code>. <a href="../tables/colors.html">Colors</a> lists them all.</li>
 <li>The function <a href="../reference/rgb.html">RGB</a>: <code>RGB(255, 200, 0)</code> combines red, green and blue, each from 0 to 255.</li>
 <li>A hexadecimal literal, <code>&amp;H00BBGGRR</code>, with two digits each for blue, green and red, in this order. <code>&amp;H0000FFFF&amp;</code> is yellow. Form files use this notation.</li>
-<li>A system color, such as <code>vbButtonFace</code> or <code>vbWindowText</code>. Its value is negative and stands for the color that Windows uses for this purpose, so it follows the user's settings.</li>
+<li>A system color, such as <code>vbButtonFace</code> or <code>vbWindowText</code>. Its value is negative and stands for the color that Windows uses for this purpose, so it follows the user's settings. On Linux, UBE uses the standard colors of Windows.</li>
 </ul>
 <p>The default colors of forms, labels, frames, picture boxes, buttons, check boxes and option buttons are <code>vbButtonFace</code> and <code>vbButtonText</code>. Those of text boxes and all lists are <code>vbWindowBackground</code> and <code>vbWindowText</code>.</p>
 <p>A value that is not a valid color raises error 380 (Invalid property value).</p>
@@ -69,7 +69,7 @@ object.Alignment [= number]</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program simulates a traffic light. The three lamps are labels, and a button switches to the next phase.</p>
 <p class="file-name">FLight.frm</p>
-<pre data-example="main" data-file="FLight.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FLight.frm" data-window><code>VERSION 5.00
 Begin VB.Form FLight
    BackColor       =   &amp;H00404040&amp;
    BorderStyle     =   1
