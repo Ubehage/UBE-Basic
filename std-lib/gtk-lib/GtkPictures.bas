@@ -2,6 +2,25 @@ Attribute VB_Name = "GtkPictures"
 ' Pictures of UBE as GTK's textures: what is drawn with the Canvas, and what a StdPicture shows.
 Option Explicit
 
+' GDK's name of a MousePointer from 1 to 15.
+Public Function PointerName(ByVal Pointer As Long) As String
+    Select Case Pointer
+    Case 2: PointerName = "crosshair"
+    Case 3: PointerName = "text"
+    Case 5, 15: PointerName = "all-scroll"
+    Case 6: PointerName = "nesw-resize"
+    Case 7: PointerName = "ns-resize"
+    Case 8: PointerName = "nwse-resize"
+    Case 9: PointerName = "ew-resize"
+    Case 10: PointerName = "n-resize"
+    Case 11: PointerName = "wait"
+    Case 12: PointerName = "not-allowed"
+    Case 13: PointerName = "progress"
+    Case 14: PointerName = "help"
+    Case Else: PointerName = "default"
+    End Select
+End Function
+
 Private mIcons(1 To 7) As LongLong
 
 ' The bits of a new bitmap of 32 bits a pixel, the lowest row first; Bitmap is its handle.

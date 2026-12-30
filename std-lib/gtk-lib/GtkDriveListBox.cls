@@ -10,6 +10,7 @@ Attribute VB_Exposed = False
 ' DriveListBox: the drives of the PC, each with its icon.
 Option Explicit
 Inherits GtkListBase
+Hides OLEDragMode
 Hides AddItem RemoveItem Clear ItemData NewIndex RightToLeft Click DblClick Scroll TopIndex Sorted
 
 Public Event Change()

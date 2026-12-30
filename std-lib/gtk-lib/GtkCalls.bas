@@ -6,6 +6,7 @@ Option Explicit
 Public Declare Function gtk_init_check Lib "~gtk" () As Long
 Public Declare Sub gdk_set_allowed_backends Lib "~gtk" (ByVal backends As LongPtr)
 Public Declare Function gdk_display_get_default Lib "~gtk" () As LongPtr
+Public Declare Sub g_object_set_property Lib "~gobject" (ByVal obj As LongPtr, ByVal name As LongPtr, ByVal value As LongPtr)
 Public Declare Function gtk_settings_get_default Lib "~gtk" () As LongPtr
 Public Declare Function gtk_css_provider_new Lib "~gtk" () As LongPtr
 Public Declare Sub gtk_css_provider_load_from_data Lib "~gtk" (ByVal provider As LongPtr, ByVal data As LongPtr, ByVal length As LongPtr)
@@ -77,6 +78,7 @@ Public Declare Function gtk_native_get_surface Lib "~gtk" (ByVal native As LongP
 Public Declare Function gtk_native_get_renderer Lib "~gtk" (ByVal native As LongPtr) As LongPtr
 Public Declare Function gdk_toplevel_get_state Lib "~gtk" (ByVal toplevel As LongPtr) As Long
 
+Public Declare Sub gtk_event_controller_reset Lib "~gtk" (ByVal controller As LongPtr)
 Public Declare Function gtk_gesture_click_new Lib "~gtk" () As LongPtr
 Public Declare Sub gtk_gesture_single_set_button Lib "~gtk" (ByVal gesture As LongPtr, ByVal button As Long)
 Public Declare Function gtk_gesture_single_get_current_button Lib "~gtk" (ByVal gesture As LongPtr) As Long
@@ -155,6 +157,14 @@ Public Declare Function gtk_text_buffer_get_insert Lib "~gtk" (ByVal buffer As L
 Public Declare Function gtk_text_buffer_delete_selection Lib "~gtk" (ByVal buffer As LongPtr, ByVal byUser As Long, ByVal isEditable As Long) As Long
 Public Declare Sub gtk_text_buffer_insert_at_cursor Lib "~gtk" (ByVal buffer As LongPtr, ByVal text As LongPtr, ByVal bytes As Long)
 Public Declare Function gtk_text_buffer_get_char_count Lib "~gtk" (ByVal buffer As LongPtr) As Long
+Public Declare Function gtk_text_view_get_iter_at_location Lib "~gtk" (ByVal view As LongPtr, ByVal iter As LongPtr, ByVal x As Long, ByVal y As Long) As Long
+Public Declare Function gtk_text_view_get_iter_at_position Lib "~gtk" (ByVal view As LongPtr, ByVal iter As LongPtr, ByVal trailing As LongPtr, ByVal x As Long, ByVal y As Long) As Long
+Public Declare Sub gtk_text_view_get_iter_location Lib "~gtk" (ByVal view As LongPtr, ByVal iter As LongPtr, ByVal place As LongPtr)
+Public Declare Sub gtk_text_view_window_to_buffer_coords Lib "~gtk" (ByVal view As LongPtr, ByVal win As Long, ByVal x As Long, ByVal y As Long, ByVal outX As LongPtr, ByVal outY As LongPtr)
+Public Declare Sub gtk_text_view_buffer_to_window_coords Lib "~gtk" (ByVal view As LongPtr, ByVal win As Long, ByVal x As Long, ByVal y As Long, ByVal outX As LongPtr, ByVal outY As LongPtr)
+Public Declare Sub gtk_text_compute_cursor_extents Lib "~gtk" (ByVal text As LongPtr, ByVal place As LongPtr, ByVal strong As LongPtr, ByVal weak As LongPtr)
+Public Declare Sub gtk_text_buffer_begin_user_action Lib "~gtk" (ByVal buffer As LongPtr)
+Public Declare Sub gtk_text_buffer_end_user_action Lib "~gtk" (ByVal buffer As LongPtr)
 Public Declare Function gtk_text_iter_get_offset Lib "~gtk" (ByVal iter As LongPtr) As Long
 
 Public Declare Function gtk_scrolled_window_new Lib "~gtk" () As LongPtr

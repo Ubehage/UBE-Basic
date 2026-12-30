@@ -36,6 +36,8 @@ Private Declare Function SearchPathW Lib "kernel32" (ByVal path As LongPtr, ByVa
 Private Declare Function gdk_win32_surface_get_handle Lib "~gtk" (ByVal surface As LongPtr) As LongPtr
 Private Declare Function g_setenv Lib "~glib" (ByVal name As LongPtr, ByVal value As LongPtr, ByVal overwrite As Long) As Long
 
+Private Declare Function RevokeDragDrop Lib "ole32" (ByVal hWnd As LongPtr) As Long
+
 Private Const WM_WORK As Long = 32845
 Private mTurn As LongLong
 Private mWin As LongLong
@@ -148,6 +150,26 @@ Public Sub WindowFrame(ByVal Handle As LongLong, F() As Long)
     F(0) = x: F(2) = x: F(3) = x: F(1) = a(3) - a(1) - c(3) - x
 End Sub
 
+' The icon of a window. (GDK could do it from textures, but never gives back the icons that it makes.) Mine: those that this one made, freed by DropIcons.
+Public Sub PutIcons(ByVal Window As LongLong, ByVal Handle As LongLong, ByVal Icon As StdPicture, Mine() As LongLong)
+    Dim old(0 To 1) As LongLong, i As Long, h As LongLong
+    For i = 0 To 1
+        old(i) = Mine(i)
+        Mine(i) = Icon.IconOf(Win32.GetSystemMetrics(IIf(i = 0, 49, 11)))           ' SM_CXSMICON, SM_CXICON
+        h = Mine(i)
+        If h = 0 And Not Icon.IsEmpty Then h = Icon.Handle
+        Win32.SendMessageW Handle, 128, i, h                                        ' WM_SETICON
+    Next
+    DropIcons old
+End Sub
+
+Public Sub DropIcons(Mine() As LongLong)
+    Dim i As Long
+    For i = 0 To 1
+        If Mine(i) <> 0 Then Win32.DestroyIcon Mine(i): Mine(i) = 0
+    Next
+End Sub
+
 Public Sub PutPlace(ByVal Handle As LongLong, ByVal X As Long, ByVal Y As Long)
     SetWindowPos Handle, 0, X, Y, 0, 0, 21                 ' SWP_NOSIZE, SWP_NOZORDER, SWP_NOACTIVATE
 End Sub
@@ -182,6 +204,45 @@ End Sub
 ' A window does not take part while another one is answered.
 Public Sub HoldWindow(ByVal Handle As LongLong, ByVal Held As Boolean)
     If Handle <> 0 Then EnableWindow Handle, IIf(Held, 0, 1)
+End Sub
+
+' ---- OLE drag and drop (GtkOle.bas)
+
+' GDK's own is not to be asked about this window.
+Public Sub NoDrops(ByVal Handle As LongLong)
+    RevokeDragDrop Handle
+End Sub
+
+' The mouse button that is held: MK_..., or 0.
+Public Function HeldButton() As Long
+    If Win32.GetKeyState(1) < 0 Then
+        HeldButton = 1
+    ElseIf Win32.GetKeyState(2) < 0 Then
+        HeldButton = 2
+    ElseIf Win32.GetKeyState(4) < 0 Then
+        HeldButton = 16
+    End If
+End Function
+
+' While Windows dragged, the button went up: GDK hears that now, far from everything. True: GTK will tell it.
+Public Function ButtonLost(ByVal Handle As LongLong, ByVal Button As Long) As Long
+    PostMessageW Handle, IIf(Button = 1, 514, IIf(Button = 2, 517, 520)), 0, &H80008000^
+    ButtonLost = 1
+End Function
+
+' The window at a place of the screen, in pixels.
+Public Function TopWindowAt(ByVal X As Long, ByVal Y As Long) As LongLong
+    Dim p(0 To 1) As Long
+    p(0) = X: p(1) = Y
+    TopWindowAt = Win32.WindowFromPoint(MemLongLong(VarPtr(p(0))))
+End Function
+
+' A place of the screen becomes one in the window.
+Public Sub ToClient(ByVal Handle As LongLong, ByRef X As Long, ByRef Y As Long)
+    Dim p(0 To 1) As Long
+    p(0) = X: p(1) = Y
+    Win32.ScreenToClient Handle, VarPtr(p(0))
+    X = p(0): Y = p(1)
 End Sub
 
 ' ---------------------------------------------------------------- the loop

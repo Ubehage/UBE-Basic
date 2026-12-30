@@ -67,6 +67,18 @@ Friend Property Get Units() As Scales
     Set Units = mScales
 End Property
 
+Friend Property Get OleKind() As Long
+    OleKind = 4
+End Property
+
+Friend Property Get OlePicture() As StdPicture
+    Set OlePicture = Picture
+End Property
+
+Friend Property Set OlePicture(ByVal NewPicture As StdPicture)
+    Set Picture = NewPicture
+End Property
+
 Friend Property Get ClicksItself() As Boolean
     ClicksItself = True
 End Property

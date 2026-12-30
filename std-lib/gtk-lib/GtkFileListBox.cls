@@ -36,12 +36,26 @@ Friend Property Get KindsNow() As Long
     KindsNow = mKinds
 End Property
 
+' Dragged are the files.
+Friend Sub HoldItems(Texts() As String, ByRef Held As Variant)
+    Dim i As Long, p As String
+    p = mPath
+    If Right$(p, 1) <> SysPathMark() Then p = p & SysPathMark()
+    For i = 0 To UBound(Texts): Texts(i) = p & Texts(i): Next
+    Held = Texts
+End Sub
+
 Friend Sub Build()
     Sorted = True
     PutWidget MakeView(), True
+    FitRows
     mPath = FolderFrom("", SysFullPath("."))
     ReadFiles
 End Sub
+
+Friend Property Get WholeRows() As Boolean
+    WholeRows = True
+End Property
 
 Friend Property Get FocusWidget() As LongLong
     FocusWidget = View

@@ -38,6 +38,15 @@ Private mGone As Boolean          ' and unloaded again
 Private mTip As String
 Private mDrag As Integer          ' DragMode
 Private mDragIcon As StdPicture
+Private mOleDrags As Boolean      ' OLEDragMode
+Private mPend As Boolean          ' the left button went down on what can be dragged: a drag when the mouse moves, else a click
+Private mPendHeld As Variant
+Private mPendMay As Long
+Private mPendState As LongLong
+Private mPendX As Double          ' the place that the press told, and the mouse then
+Private mPendY As Double
+Private mPendAtX As Double
+Private mPendAtY As Double
 
 ' ---------------------------------------------------------------- for std-lib
 
@@ -49,7 +58,7 @@ Friend Sub Attach(ByVal Box As GtkVisual, ByVal ControlName As String)
     OwnName = ControlName
     mX = 0: mY = 0: mW = 0: mH = 0
     mShown = True: mStop = True: mValidates = True: mAsking = False: mTopic = 0: mGone = False: mTip = ""
-    mDrag = 0
+    mDrag = 0: mOleDrags = False: mPend = False
     Set mDragIcon = Nothing
     Reset
     GtkFormAt(mForm).AddControl Me
@@ -111,6 +120,8 @@ End Sub
 
 ' Its form is unloaded: the widgets go with the window, and what the program made is gone.
 Friend Sub FormGone()
+    GtkMarkGoes mCell
+    mPend = False: mPendHeld = Empty
     Widget = 0
     mCell = 0
     GtkDragLeaves ObjPtr(Me)
@@ -187,6 +198,7 @@ Friend Sub CopyControl(ByVal Other As GtkControl)
     mStop = Other.TabStop: mValidates = Other.CausesValidation: mTopic = Other.WhatsThisHelpID: mTip = Other.ToolTipText
     mDrag = Other.DragMode
     Set mDragIcon = Other.DragPicture
+    mOleDrags = (Other.OLEDragMode = 1)
     mShown = False
     If Not Other.Bound Is Nothing Then MakeBound.CopyOf Other.Bound
 End Sub
@@ -240,6 +252,11 @@ Friend Sub PutSize(ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As
     If X = mX And Y = mY And W = mW And H = mH Then Exit Sub
     mX = X: mY = Y: mW = W: mH = H
     If Not mRaw Then PlaceChanged
+End Sub
+
+' Its height becomes what it can use.
+Friend Sub PutHigh(ByVal H As Long)
+    mH = H
 End Sub
 
 Friend Property Get Place() As LongLong
@@ -408,6 +425,122 @@ Public Sub Drag(Optional ByVal Action As Integer = 1)
     End Select
 End Sub
 
+' ---- OLE drag and drop. What it can be the source or target of without events: 0 nothing, 1 its text, 2 the items of a list, 3 the text part of a ComboBox, 4 a picture
+
+Friend Property Get OleKind() As Long
+End Property
+
+Friend Property Get DropsAlone() As Boolean
+    DropsAlone = (OleKind = 1 Or OleKind = 4)
+End Property
+
+Friend Property Get OlePicture() As StdPicture
+End Property
+
+Friend Property Set OlePicture(ByVal NewPicture As StdPicture)
+End Property
+
+' What the user can drag at a place on it; Empty: nothing.
+Friend Sub OleHeld(ByVal X As Double, ByVal Y As Double, ByRef Held As Variant, ByRef Effects As Long)
+    Dim p As StdPicture
+    If OleKind <> 4 Then Exit Sub
+    Set p = OlePicture
+    If p Is Nothing Then Exit Sub
+    If p.IsEmpty Then Exit Sub
+    If p.Type = vbPicTypeIcon Then Exit Sub
+    Set Held = p
+    Effects = 3
+End Sub
+
+' It was only a click there: what the press would have done.
+Friend Sub OleClicked(ByVal X As Double, ByVal Y As Double)
+End Sub
+
+' What was dragged from it is somewhere else now.
+Friend Sub OleTaken()
+    If OleKind = 4 Then Set OlePicture = Nothing
+End Sub
+
+' OLEDropMode 2: what would be done with it, or is done.
+Friend Function OleAutomatic(ByVal D As DataObject, ByVal X As Double, ByVal Y As Double, ByVal Keys As Long, ByVal May As Long, ByVal Drops As Boolean, _
+        ByVal SelfDragged As Boolean, ByRef Moved As Boolean) As Long
+    Dim k As Long
+    If Not SelfDragged Then k = PictureThere(D)
+    If k <> 0 Then OleAutomatic = EffectFor(Keys, May)
+    If OleAutomatic = 0 Then GtkHideMark: Exit Function
+    If Not Drops Then
+        GtkShowMark mCell, 0, 0, gtk_widget_get_width(mCell), gtk_widget_get_height(mCell), True
+    Else
+        GtkHideMark
+        Set OlePicture = D.GetData(k)
+    End If
+End Function
+
+Private Function Pends(ByVal State As LongLong, ByVal X As Double, ByVal Y As Double) As Boolean
+    Dim px As Double, py As Double, on1 As Boolean
+    px = X: py = Y
+    FromPlace px, py
+    mPendHeld = Empty
+    OleHeld px, py, mPendHeld, mPendMay
+    If IsEmpty(mPendHeld) Then Exit Function
+    mPend = True
+    mPendX = X: mPendY = Y: mPendState = State
+    on1 = OnWidget(Widget, mPendAtX, mPendAtY)
+    GtkPressed = ObjPtr(Me)
+    Pends = True
+End Function
+
+Friend Property Get IsPending() As Boolean
+    IsPending = mPend
+End Property
+
+' The button went up, and the mouse has not moved.
+Friend Sub EndPend()
+    Dim x As Double, y As Double
+    mPend = False
+    mPendHeld = Empty
+    PressNow mPendState, mPendX, mPendY
+    If Widget = 0 Or GtkCarrying Or GtkDragging <> 0 Then Exit Sub
+    x = mPendX: y = mPendY
+    FromPlace x, y
+    OleClicked x, y
+End Sub
+
+Friend Sub TakePend(ByRef Held As Variant, ByRef May As Long)
+    If IsObject(mPendHeld) Then Set Held = mPendHeld Else Held = mPendHeld
+    May = mPendMay
+    mPendHeld = Empty
+End Sub
+
+Private Sub PendMoves()
+    Dim x As Double, y As Double, on1 As Boolean, r As Long
+    on1 = OnWidget(Widget, x, y)
+    If Abs(x - mPendAtX) < 4 And Abs(y - mPendAtY) < 4 Then Exit Sub
+    mPend = False
+    r = ComCall(GtkOleProc, -1, 2, ObjPtr(Me))
+End Sub
+
+' 1: what it holds can be dragged away with the left mouse button.
+Public Property Get OLEDragMode() As Integer
+    Ready
+    OLEDragMode = -CLng(mOleDrags)
+End Property
+
+Public Property Let OLEDragMode(ByVal NewMode As Integer)
+    Ready
+    If NewMode < 0 Or NewMode > 1 Then RaiseNumber 380
+    mOleDrags = (NewMode = 1)
+    If mOleDrags Then GtkOleProc = AddressOf GtkOleWork
+End Property
+
+Friend Property Get DragsOle() As Boolean
+    DragsOle = mOleDrags
+End Property
+
+Friend Property Get Cell() As LongLong
+    Cell = mCell
+End Property
+
 Friend Function ControlSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
     Dim old As GtkControl
     Select Case What
@@ -424,6 +557,15 @@ Friend Function ControlSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByV
     Case sgBlur
         ' (LostFocus comes when another one has it, as the form keeps its control while another program is used)
     Case Else
+        If mPend Then
+            Select Case What
+            Case sgRelease: If A = 1 Then EndPend
+            Case sgMove, sgDragMove: PendMoves: ControlSignal = 1: Exit Function
+            Case sgPress: mPend = False
+            End Select
+        ElseIf What = sgPress And A = 1 And mOleDrags Then
+            If (B And 1) = 1 And mDrag = 0 And GtkDragging = 0 Then If Pends(C, X, Y) Then GtkCarried = 0: ControlSignal = 1: Exit Function
+        End If
         ControlSignal = SharedSignal(What, A, B, C, X, Y)
     End Select
 End Function

@@ -11,6 +11,7 @@ Attribute VB_Exposed = False
 ' stands at the bottom then, the picture in the middle of what is left. A picture that has no room there is made smaller.
 Option Explicit
 Inherits GtkControl
+Hides OLEDragMode
 
 Private mText As String
 Private mLabel As LongLong

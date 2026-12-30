@@ -10,6 +10,7 @@ Attribute VB_Exposed = False
 ' What GtkHScrollBar and GtkVScrollBar share. GTK's bar counts from 0; Max may lie below Min. It has no arrows, and takes no keys by itself.
 Option Explicit
 Inherits GtkControl
+Hides OLEDragMode OLEDropMode OLEDrag OLEStartDrag OLEDragOver OLEDragDrop OLEGiveFeedback OLESetData OLECompleteDrag
 Hides BackColor ForeColor Font FontName FontSize FontBold FontItalic FontUnderline FontStrikethru
 Hides Click DblClick MouseDown MouseMove MouseUp MouseWheel MouseTilt MouseEnter MouseLeave
 

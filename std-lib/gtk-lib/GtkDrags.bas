@@ -4,6 +4,14 @@ Attribute VB_Name = "GtkDrags"
 Option Explicit
 
 Public GtkDragging As LongLong    ' the control that is dragged, 0: none
+Public GtkOleProc As LongLong     ' GtkOle.GtkOleWork, from the first use of OLE drag and drop on
+Public GtkCarrying As Boolean     ' OLE drag and drop has the mouse: one of GTK's controls is the source
+Public GtkCarried As Long         ' it is over, but the button's going up is still to come this often: that means nothing any more
+Public GtkCarries As Long         ' how often that was
+Public GtkEscaped As Boolean      ' Esc went down meanwhile
+Private mMark As LongLong         ' a widget that shows where something would go, the cell that it is in, and its place there
+Private mMarkCell As LongLong
+Private mMarkAt(0 To 3) As Long
 Private mTarget As LongLong       ' what the mouse is over, or 0
 Private mHeld As LongLong         ' what shows the pointer: that has the mouse
 Private mX As Single              ' the place there that its last event told
@@ -32,6 +40,36 @@ Public Sub GtkDragEnd()
     If Not v Is Nothing Then v.PutPointer
 End Sub
 
+' ---- the mark of OLE drag and drop: a bar in a text, a frame round a picture
+
+Public Sub GtkShowMark(ByVal Cell As LongLong, ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Long, ByVal Frame As Boolean)
+    If Cell = mMarkCell And X = mMarkAt(0) And Y = mMarkAt(1) And W = mMarkAt(2) And H = mMarkAt(3) Then Exit Sub
+    GtkHideMark
+    If Cell = 0 Then Exit Sub
+    mMark = gtk_box_new(0, 0)
+    gtk_widget_add_css_class mMark, U(IIf(Frame, "ubeframe", "ubebar"))
+    gtk_widget_set_can_target mMark, 0
+    mMarkCell = Cell
+    mMarkAt(0) = X: mMarkAt(1) = Y: mMarkAt(2) = W: mMarkAt(3) = H
+    gtk_widget_insert_before mMark, Cell, 0
+    gtk_widget_queue_allocate Cell
+End Sub
+
+Public Sub GtkHideMark()
+    If mMark = 0 Then Exit Sub
+    gtk_widget_unparent mMark
+    mMark = 0: mMarkCell = 0
+End Sub
+
+' The children of Cell get their places. / Cell goes.
+Public Sub GtkPutMark(ByVal Cell As LongLong)
+    If Cell = mMarkCell And Cell <> 0 Then PutAt mMark, mMarkAt(0), mMarkAt(1), mMarkAt(2), mMarkAt(3)
+End Sub
+
+Public Sub GtkMarkGoes(ByVal Cell As LongLong)
+    If Cell = mMarkCell And Cell <> 0 Then GtkHideMark
+End Sub
+
 ' A control or a form goes.
 Public Sub GtkDragLeaves(ByVal Address As LongLong)
     If GtkDragging = 0 Then Exit Sub
@@ -47,7 +85,7 @@ Public Sub GtkDragMouse(ByVal What As GtkSignals)
 End Sub
 
 ' Where the mouse is on the widget; False: not on it.
-Private Function OnWidget(ByVal Widget As LongLong, ByRef X As Double, ByRef Y As Double) As Boolean
+Public Function OnWidget(ByVal Widget As LongLong, ByRef X As Double, ByRef Y As Double) As Boolean
     Dim n As LongLong, a As Double, b As Double, k As Long
     n = gtk_widget_get_native(Widget)
     If n = 0 Then Exit Function

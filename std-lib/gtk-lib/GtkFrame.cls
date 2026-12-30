@@ -10,6 +10,7 @@ Attribute VB_Exposed = False
 ' Frame: a box with a caption that others stand on. Their places count from its corner.
 Option Explicit
 Inherits GtkControl
+Hides OLEDragMode
 Hides GotFocus LostFocus KeyDown KeyPress KeyUp Validate CausesValidation SetFocus TabStop
 
 Private mText As String
@@ -59,7 +60,6 @@ Friend Sub Build()
     w = gtk_box_new(0, 0)
     MakeArea w, ObjPtr(Me), sgPlaces
     mLine = gtk_frame_new(0)
-    mLabel = gtk_label_new(0)
     gtk_widget_set_can_target mLine, 0
     gtk_box_append w, mLine
     PutWidget w, False
@@ -74,10 +74,10 @@ End Sub
 Private Sub PutText()
     If mLine = 0 Then Exit Sub
     If mText <> "" And mBorder = 1 Then
-        If gtk_widget_get_parent(mLabel) = 0 Then gtk_frame_set_label_widget mLine, mLabel
+        If mLabel = 0 Then mLabel = gtk_label_new(0): gtk_frame_set_label_widget mLine, mLabel
         gtk_label_set_text_with_mnemonic mLabel, U(Underlined(mText))
     End If
-    gtk_widget_set_visible mLabel, IIf(mText = "", 0, 1)
+    If mLabel <> 0 Then gtk_widget_set_visible mLabel, IIf(mText = "", 0, 1)
     gtk_widget_set_visible mLine, mBorder
 End Sub
 

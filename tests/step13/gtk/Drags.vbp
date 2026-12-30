@@ -1,0 +1,7 @@
+Type=Exe
+Module=Drags; Drags.bas
+Form=GDrags.frm
+Form=FDrags.frm
+Startup="Sub Main"
+Name="Drags"
+GtkControls=1

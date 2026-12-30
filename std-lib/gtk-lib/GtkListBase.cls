@@ -37,7 +37,9 @@ Private mBlock As LongLong
 Private mTopSeen As Long
 Private mHushed As Long           ' above 0: what GTK tells now comes from the program's own doing
 Private mWasOn As Boolean         ' the mouse went down on the item that was chosen already
+Private mAtPress As Boolean       ' and that was chosen at once, as in VB6: Click comes when it goes up
 Private mOnItem As Boolean        ' it went down on an item, once
+Private mHigh As Long             ' the height of a row, in GTK's units; 0: to be asked for
 Private mUp As Long               ' GLib's timer for its MouseUp, and what that is told with
 Private mUpBlock As LongLong
 Private mUpState As LongLong
@@ -47,6 +49,7 @@ Private mUpY As Double
 Friend Sub ResetList()
     ResetShared vbWindowText, vbWindowBackground
     mNew = -1: mSorted = False: mFirst = 0: mFirstData = 0: mKind = 0: mColumns = 0
+    mHigh = 0
     mCount = 0: mNow = -1: mTopAsked = 0: mTopSeen = 0: mHushed = 0: mSeen = -1: mThere = 0
     ReDim mText(0 To 15): ReDim mData(0 To 15): ReDim mCheck(0 To 15)
 End Sub
@@ -197,9 +200,52 @@ Private Sub ColumnsAgain()
 End Sub
 
 Friend Sub PlaceChanged()
+    FitRows
     PlaceIsNew
     ColumnsAgain
 End Sub
+
+Friend Sub InkChanged()
+    mHigh = 0
+    PlaceChanged
+End Sub
+
+' It is only so high that no row is seen in part (IntegralHeight).
+Friend Property Get WholeRows() As Boolean
+End Property
+
+' What stands above its rows, in GTK's units.
+Friend Property Get AboveRows() As Long
+End Property
+
+' (In more columns GTK gives the rows all of the height.)
+Friend Sub FitRows()
+    Dim n As Long, rest As Long
+    If mView = 0 Or mColumns > 0 Or Not WholeRows Then Exit Sub
+    If mHigh = 0 Then mHigh = RowNeeds()
+    If mHigh < 1 Then Exit Sub
+    n = UnitsOf(TwipsHeight) - 2 - AboveRows                                   ' (its edges)
+    If n <= mHigh Then Exit Sub
+    rest = n Mod mHigh
+    If rest > 0 Then PutHigh TwipsOf(n - rest + 2 + AboveRows)
+End Sub
+
+' What a row asks for. A list without items gets one for that.
+Private Function RowNeeds() As Long
+    Dim w As LongLong, none As Boolean, p(0 To 1) As LongLong
+    w = gtk_widget_get_first_child(mView)
+    none = w = 0
+    mHushed = mHushed + 1
+    If none Then
+        p(0) = U("x")
+        gtk_string_list_splice mModel, 0, 0, VarPtr(p(0))
+        w = gtk_widget_get_first_child(mView)
+    End If
+    If w <> 0 Then gtk_widget_measure w, 1, -1, 0, VarPtr(RowNeeds), 0, 0
+    p(0) = 0
+    If none Then gtk_string_list_splice mModel, 0, 1, VarPtr(p(0))
+    mHushed = mHushed - 1
+End Function
 
 ' How many items stand in a column; 0: that is not known yet. (GTK gives them all of the height.)
 Private Function PerColumn() As Long
@@ -334,6 +380,66 @@ End Sub
 
 Friend Property Get CountNow() As Long
     CountNow = mCount
+End Property
+
+' ---- OLE drag and drop: the chosen items
+
+Friend Property Get OleKind() As Long
+    OleKind = 2
+End Property
+
+Private Function ItemAt(ByVal X As Double, ByVal Y As Double) As Long
+    Dim k As Long
+    ItemAt = -1
+    If mView = 0 Then Exit Function
+    k = gtk_widget_translate_coordinates(Place, PickedFrom, X, Y, VarPtr(X), VarPtr(Y))
+    ItemAt = RowOf(gtk_widget_pick(PickedFrom, X, Y, 0))
+End Function
+
+Friend Sub OleHeld(ByVal X As Double, ByVal Y As Double, ByRef Held As Variant, ByRef Effects As Long)
+    Dim i As Long, n As Long, t() As String
+    i = ItemAt(X, Y)
+    If i < 0 Then Exit Sub
+    If HasChecks And X < 24 Then Exit Sub                       ' (on the box)
+    If Not IsChosen(i) Then Exit Sub
+    ReDim t(0 To mCount - 1)
+    For i = 0 To mCount - 1
+        If IsChosen(i) Then t(n) = mText(i): n = n + 1
+    Next
+    ReDim Preserve t(0 To n - 1)
+    HoldItems t, Held
+    Effects = 1
+End Sub
+
+' As one text, an item to a line.
+Friend Sub HoldItems(Texts() As String, ByRef Held As Variant)
+    Held = Join(Texts, vbCrLf)
+End Sub
+
+Friend Sub OleClicked(ByVal X As Double, ByVal Y As Double)
+    Dim i As Long
+    i = ItemAt(X, Y)
+    If i < 0 Then Exit Sub
+    If mKind = 1 Then Choose1 i, Not IsChosen(i): mNow = i Else ChooseOnly i
+    If GtkFocus <> ObjPtr(Me) Then TakeFocus
+    FocusRow i
+    mWasOn = True: mAtPress = True: mOnItem = True
+End Sub
+
+' It is the only one that is chosen.
+Private Sub ChooseOnly(ByVal At As Long)
+    Dim k As Long
+    If mKind = 0 Then MakeCurrent At: Exit Sub
+    Flush
+    mHushed = mHushed + 1
+    k = gtk_selection_model_select_item(mChoice, At, 1)
+    mNow = At
+    mHushed = mHushed - 1
+End Sub
+
+' The left button chooses an item when it goes down (not where GTK's own way is needed: a list that opens, check boxes).
+Friend Property Get PicksAtPress() As Boolean
+    PicksAtPress = Not HasChecks
 End Property
 
 Friend Function ItemText(ByVal At As Long) As String
@@ -558,7 +664,7 @@ Friend Function ListSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal 
         If mTopAsked >= 0 Then i = mTopAsked: mTopAsked = -1: mTopSeen = i: PutTop i
         If mSeen >= 0 Then i = mSeen: mSeen = -1: FocusRow i
     Case sgPress
-        mWasOn = False: mOnItem = False
+        mWasOn = False: mOnItem = False: mAtPress = False
         ListSignal = ControlSignal(What, A, B, C, X, Y)
         If ListSignal <> 0 Or A <> 1 Or mView = 0 Or Widget = 0 Then Exit Function
         i = RowOf(gtk_widget_pick(PickedFrom, X, Y, 0))
@@ -574,9 +680,22 @@ Friend Function ListSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal 
             ListSignal = 1
         Else
             If (B And 1) = 0 Then Exit Function
-            If mKind = 0 Then mWasOn = i = Current() Else mWasOn = ShiftIn(C) = 0 And IsOnlyOne(i)
+            If PicksAtPress And (mKind = 0 Or ShiftIn(C) = 0) Then
+                ChooseOnly i
+                mWasOn = True: mAtPress = True
+            ElseIf mKind = 0 Then
+                mWasOn = i = Current()
+            Else
+                mWasOn = ShiftIn(C) = 0 And IsOnlyOne(i)
+            End If
         End If
     Case sgRelease
+        If GtkCarrying Or GtkCarried > 0 Then
+            mWasOn = False: mOnItem = False
+            ListSignal = ControlSignal(What, A, B, C, X, Y)
+            Exit Function
+        End If
+        If IsPending And A = 1 Then EndPend: If Widget = 0 Then Exit Function
         If mOnItem And A = 1 And GtkDragging = 0 And Widget <> 0 And mUp = 0 Then
             ' (as in VB6 Click comes before MouseUp; GTK chooses the item only after this signal)
             mUpState = C: mUpX = X: mUpY = Y
@@ -589,7 +708,7 @@ Friend Function ListSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal 
         mWasOn = False
         If HasChecks Then Exit Function
         i = RowOf(gtk_widget_pick(PickedFrom, X, Y, 0))
-        If mKind = 1 Or (i = Current() And i >= 0) Then Picked      ' (GTK is silent about an item that is chosen again)
+        If mAtPress Or mKind = 1 Or (i = Current() And i >= 0) Then Picked      ' (GTK is silent about an item that is chosen again)
     Case sgReleased
         mUp = 0                                                     ' (it ends with this answer)
         SysFree mUpBlock

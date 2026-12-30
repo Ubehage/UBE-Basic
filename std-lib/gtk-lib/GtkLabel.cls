@@ -11,6 +11,7 @@ Attribute VB_Exposed = False
 Option Explicit
 Inherits GtkControl
 Shows DataSource DataField DataMember DataChanged DataFormat
+Hides OLEDragMode
 Hides KeyDown KeyPress KeyUp GotFocus LostFocus Validate CausesValidation SetFocus TabStop
 
 Public Event Change()

@@ -23,11 +23,22 @@ Friend Sub Reset()
     mPath = "": mAbove = 0
 End Sub
 
+' Dragged is the folder.
+Friend Sub HoldItems(Texts() As String, ByRef Held As Variant)
+    Texts(0) = PathOf(Current())
+    Held = Texts
+End Sub
+
 Friend Sub Build()
     PutWidget MakeView(), True
+    FitRows
     mPath = FolderFrom("", SysFullPath("."))
     ReadFolders
 End Sub
+
+Friend Property Get WholeRows() As Boolean
+    WholeRows = True
+End Property
 
 Friend Property Get FocusWidget() As LongLong
     FocusWidget = View

@@ -1,6 +1,6 @@
 # Controls drawn by GTK (`compiler/DESIGN.md`, "Controls drawn by GTK")
 
-Nine projects with `GtkControls=1`. Each needs GTK 4 at run time (on Windows its DLLs beside the program), and the keyboard and the mouse of the screen it is on: **run them
+Eleven projects with `GtkControls=1`. Each needs GTK 4 at run time (on Windows its DLLs beside the program), and the keyboard and the mouse of the screen it is on: **run them
 in a virtual machine only**, and start them so that their window comes to the front; else they write that the form is not the active window, and send no keys.
 Each writes a text file in the folder it is started in, the same on both systems. With an argument they stay open for a picture, which has to be looked at.
 
@@ -15,6 +15,8 @@ Each writes a text file in the folder it is started in, the same on both systems
 | `Files.vbp` | Drive, folder and file lists, shape and line | `files.txt` = `expected-files.txt` | `show` |
 | `Bound.vbp` | Data binding, and dragging with `DragMode` 1 and with `Drag` | `bound.txt` = `expected-bound.txt` | `show` |
 | `Faces.vbp` | Pictures on buttons (`Picture`, `DownPicture`, `DisabledPicture`, `MaskColor`), and `MousePointer` 99 with an icon and with a `.cur` file, which it makes from `picture.ico` | `faces.txt` = `expected-faces.txt` | `show`; `down`: a button is held down (the green disk) |
+| `Drags.vbp` | OLE drag and drop: text, files, pictures and promised data between controls of GTK, with a form of UBE's own (`FDrags.frm`) in the same program, and with a second program that has either set; `OLEDragMode` and `OLEDropMode` 1 and 2, Ctrl, Esc, `MaxLength`. A third copy of the program moves the mouse (`drive`) | `drags.txt` = `expected-drags.txt` (2 minutes) | `show`; `mark` (a bar where the text would go), `frame` (a picture box that would take a picture) |
+| `Many.vbp` | A form with every control opened and closed 200 times, controls and menus of control arrays that come and go 1000 times: memory and handles do not grow | `many.txt` = `expected-many.txt`; `manytime.txt`: the numbers | `show` |
 
 `Basics missing`, in a folder without GTK's DLLs, writes the error 53 that names the file that is not there: `gtk-4-1.dll`, or the first one that this needs in vain.
 On Linux `sh nogtk.sh ./Basics missing` runs it where GTK 4 is hidden from this one program (`libgtk-4.so.1`); nothing is changed outside it.

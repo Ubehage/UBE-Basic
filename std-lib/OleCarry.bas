@@ -186,7 +186,11 @@ End Function
 Public Sub DragCarry(ByVal From As Visual, ByVal Held As Variant, ByVal Allowed As Long)
     Dim d As DataObject, effect As Long, i As Long, v As Visual, own As Boolean
     If Not mFrom Is Nothing Then Exit Sub
+#If GtkControls Then
+    If From.IsAway Then Exit Sub
+#Else
     If From.FormOf() Is Nothing Then Exit Sub
+#End If
     Set d = New DataObject
     Set mData = d
     Set mFrom = From
@@ -199,7 +203,12 @@ Public Sub DragCarry(ByVal From As Visual, ByVal Held As Variant, ByVal Allowed 
     End If
     From.RaiseOleStart d, Allowed
     d.Mode = 0
+#If GtkControls Then
+    If d.FormatCount = 0 Or (Allowed And 7) = 0 Or From.IsAway Then LetGo: Exit Sub
+    If TypeOf From Is GtkOleFace Then CarryGtk From, d, own, Allowed: Exit Sub
+#Else
     If d.FormatCount = 0 Or (Allowed And 7) = 0 Or From.FormOf() Is Nothing Then LetGo: Exit Sub
+#End If
     ' whoever has the mouse now hears nothing of the button any more
     DragCount = DragCount + 1
     Set v = VisualOf(Win32.GetCapture())
@@ -220,6 +229,20 @@ Public Sub DragCarry(ByVal From As Visual, ByVal Held As Variant, ByVal Allowed 
     LetGo
     If Not From.FormOf() Is Nothing Then From.RaiseOleComplete effect
 End Sub
+
+#If GtkControls Then
+' The same for one that GTK draws.
+Private Sub CarryGtk(ByVal From As GtkOleFace, ByVal D As DataObject, ByVal Own As Boolean, ByVal Allowed As Long)
+    Dim effect As Long
+    mMovedItself = False
+    mHeldKey = GtkCarryBegins(From)
+    effect = OleDrag.CarryData(D, Allowed And 7)
+    GtkCarryEnds mHeldKey
+    If Own And effect = 2 And Not mMovedItself Then From.TakenAway
+    LetGo
+    If Not From.IsAway Then From.RaiseOleComplete effect
+End Sub
+#End If
 
 Private Sub LetGo()
     mData.Mode = 0
@@ -256,7 +279,11 @@ Public Function DragGoesOn(ByVal Escape As Boolean, ByVal Keys As Long) As Long
     b = Keys And 19                                       ' MK_LBUTTON, MK_RBUTTON, MK_MBUTTON
     DragGoesOn = 1
     If Escape Then Exit Function
+#If GtkControls Then
+    If mFrom.IsAway Then Exit Function
+#Else
     If mFrom.FormOf() Is Nothing Then Exit Function
+#End If
     If mHeldKey = 0 Then mHeldKey = b: DragGoesOn = 0: Exit Function
     If (b And Not mHeldKey) <> 0 Then Exit Function
     If b = 0 Then DragGoesOn = 2 Else DragGoesOn = 0
@@ -266,12 +293,22 @@ End Function
 Public Function DragShowsOwn(ByVal Effect As Long) As Boolean
     Dim usual As Boolean, p As Long, i As StdPicture
     usual = True
+#If GtkControls Then
+    If mFrom.IsAway Then Exit Function
+#Else
     If mFrom.FormOf() Is Nothing Then Exit Function
+#End If
     mFrom.RaiseOleFeed Effect, usual
     If usual Then Exit Function
     DragShowsOwn = True
     p = ScreenPointer: Set i = ScreenIcon
     If p = 0 Then p = mFrom.PointerNow: Set i = mFrom.IconNow
+#If GtkControls Then
+#If Win32 Then
+#Else
+    If GtkCarrying Then GtkOwnPointer p, i: Exit Function
+#End If
+#End If
     If p = 99 Then
         If Not i Is Nothing Then If Not i.IsEmpty Then Win32.SetCursor i.Handle
     ElseIf p = 0 Then
@@ -286,6 +323,10 @@ End Function
 ' The form or control at a place of the screen; none while its form cannot be used (another one is shown modally).
 Private Function TargetAt(P() As Long) As Visual
     Dim v As Visual
+#If GtkControls Then
+    Set TargetAt = GtkFaceAt(P(0), P(1))
+    If Not TargetAt Is Nothing Then Exit Function
+#End If
     Set v = Drags.Beneath(P)
     If v Is Nothing Then Exit Function
     If Win32.IsWindowEnabled(v.FormOf().TopForm.Handle) = 0 Then Exit Function
@@ -311,7 +352,11 @@ Public Sub DragHovers(ByVal Place As LongLong, ByVal Keys As Long, ByVal Effect 
     End If
     If v Is Nothing Then Exit Sub
     e = may
+#If GtkControls Then
+    Select Case v.DropMode
+#Else
     Select Case v.OLEDropMode
+#End If
     Case 0
         Exit Sub
     Case 1
@@ -333,7 +378,11 @@ Private Sub Leave()
     Set v = mOver
     Set mOver = Nothing
     If v Is Nothing Then Exit Sub
+#If GtkControls Then
+    If v.DropMode = 1 And Not v.IsAway Then v.RaiseOleOver mSeen, e, ButtonsOf(mKeys), ShiftOf(mKeys), 0, 0, 1
+#Else
     If v.OLEDropMode = 1 And Not v.FormOf() Is Nothing Then v.RaiseOleOver mSeen, e, ButtonsOf(mKeys), ShiftOf(mKeys), 0, 0, 1
+#End If
 End Sub
 
 ' The mouse comes with something: Data is the system's name for it.
@@ -369,6 +418,14 @@ End Function
 ' OLEDropMode 2: a text box takes text, a picture box and an image take a picture, without any event. What is done with it.
 Private Function Automatic(ByVal V As Visual, ByVal D As DataObject, P() As Long, ByVal Keys As Long, ByVal May As Long, ByVal Drops As Boolean) As Long
     Dim c As Control, h As LongLong, q(0 To 1) As Long, n As Long, k As Long
+#If GtkControls Then
+    Dim f As GtkOleFace
+    If TypeOf V Is GtkOleFace Then
+        Set f = V
+        Automatic = f.DropsItself(D, P, Keys, May, Drops, V Is mFrom, mMovedItself)
+        Exit Function
+    End If
+#End If
     Set c = V
     h = c.Handle
     If c.OleKind = 5 Then
@@ -471,6 +528,9 @@ End Sub
 
 Private Sub HideMark()
     Dim h As LongLong
+#If GtkControls Then
+    GtkHideMark
+#End If
     h = mMark
     If h = 0 Then Exit Sub
     mMark = 0

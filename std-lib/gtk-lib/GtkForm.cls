@@ -56,7 +56,9 @@ Private mHolds As Long            ' how many forms and boxes it waits for
 Private mFocused As LongLong      ' the control that has the focus, or gets it with the form
 Private mScales As Scales
 Private mIcon As StdPicture
+Private mIcons(0 To 1) As LongLong ' what GtkSys made of it
 Private mMenus As GtkMenuBar      ' or Nothing
+Private mTakes As Boolean         ' something of it has an OLEDropMode
 Private mDocks As Long            ' how many controls have been aligned
 Private mDocking As Boolean
 
@@ -162,6 +164,7 @@ Private Sub Reset()
     mStart = 0: mPlaced = False: mWinState = 0: mPreview = False
     mShown = False: mTold = False: mShowFirst = False: mBusy = 0
     mModal = False: mHolds = 0: mFocused = 0: mSeenW = -1: mSeenH = -1
+    mTakes = False
     Set mScales = New Scales
     Set mIcon = Nothing
     Set mMenus = Nothing
@@ -198,6 +201,20 @@ Private Sub MakeWindow()
     gtk_widget_add_controller mArea, c
     ListenTo mArea, False
     ShowShared
+End Sub
+
+' Things can be dropped on it or something of it from now on.
+Friend Sub TakesDrops()
+    If mTakes Then Exit Sub
+    mTakes = True
+    DropsNow
+End Sub
+
+' (GTK would take a text into any text box, which VB does not.)
+Private Sub DropsNow()
+    Dim r As Long
+    If Handle = 0 Then Exit Sub
+    If mTakes Then r = ComCall(GtkOleProc, -1, 1, Handle) Else GtkSys.NoDrops Handle
 End Sub
 
 Private Sub PutTitle()
@@ -295,12 +312,13 @@ Friend Sub TearDown()
         If GtkForms.At(i) Is Me Then GtkForms.TakeOut i: Exit For
     Next
     If w <> 0 Then gtk_window_destroy w
+    GtkSys.DropIcons mIcons
 End Sub
 
 ' ---------------------------------------------------------------- showing
 
 Friend Sub ShowNow()
-    Dim h As LongLong, r(0 To 3) As Long, f As GtkForm, o(0 To 3) As Long, x As Long, y As Long, w As Long, high As Long
+    Dim h As LongLong
     If mShown Then Exit Sub
     If GtkModal <> 0 And Not mModal Then FormError 401
     GtkSys.GuestLoop
@@ -309,24 +327,13 @@ Friend Sub ShowNow()
     gtk_widget_realize Widget
     h = Handle
     If mBorder <> 0 Then GtkSys.PutBoxes h, IIf(mBoxed, 1, 0) Or IIf(mMin And mBorder <= 2, 2, 0) Or IIf(mMax And mBorder <= 2, 4, 0), mBar And mBorder < 4
+    DropsNow
     GtkSys.PutBar Widget, mBar And mBorder < 4
-    PutIcon Widget, Icon
+    GtkSys.PutIcons Widget, h, Icon, mIcons
     If Not mTold Then PutSize
     If mWinState = 1 Then gtk_window_minimize Widget
     If mWinState = 2 Then gtk_window_maximize Widget
-    If Not mTold And Not mPlaced And (mStart = 1 Or mStart = 2) Then
-        ' (it has no size yet: that of its area counts)
-        GtkSys.ScreenOf o
-        Set f = GtkFormAt(GtkActive)
-        If mStart = 1 And Not f Is Nothing Then GtkSys.WindowPlace f.Handle, o
-        w = UnitsOf(mFirstW) * GtkSys.GtkScale(): high = (UnitsOf(mFirstH) + BarHeight()) * GtkSys.GtkScale()
-        mFirstX = ToTwips((o(0) + o(2) - w) \ 2): mFirstY = ToTwips((o(1) + o(3) - high) \ 2)
-        mPlaced = True
-    ElseIf Not mTold And mStart = 0 And Not mPlaced Then
-        GtkSys.WindowFrameGuess mBorder, r
-        mFirstX = mFirstX - ToTwips(r(0)): mFirstY = mFirstY - ToTwips(r(1))
-        mPlaced = True
-    End If
+    FirstPlace
     If mPlaced Then GtkSys.PutPlace h, ToPixels(mFirstX), ToPixels(mFirstY)
     If Not mTold Then FocusFirst
     GtkLast = ObjPtr(Me)                                          ' (Screen knows it at once, as in VB6)
@@ -337,6 +344,24 @@ Friend Sub ShowNow()
         AreaIs UnitsOf(mFirstW), UnitsOf(mFirstH)
     End If
     If mWinState <> 1 And Widget <> 0 Then Settle
+End Sub
+
+' Where its window will be: StartUpPosition, or ClientLeft and ClientTop less its frame.
+Private Sub FirstPlace()
+    Dim r(0 To 3) As Long, o(0 To 3) As Long, w As Long, high As Long, f As GtkForm
+    If mTold Or mPlaced Then Exit Sub
+    If mStart = 1 Or mStart = 2 Then
+        GtkSys.ScreenOf o
+        Set f = GtkFormAt(GtkActive)
+        If mStart = 1 And Not f Is Nothing Then GtkSys.WindowPlace f.Handle, o
+        w = UnitsOf(mFirstW) * GtkSys.GtkScale(): high = (UnitsOf(mFirstH) + BarHeight()) * GtkSys.GtkScale()
+        mFirstX = ToTwips((o(0) + o(2) - w) \ 2): mFirstY = ToTwips((o(1) + o(3) - high) \ 2)
+        mPlaced = True
+    ElseIf mStart = 0 Then
+        GtkSys.WindowFrameGuess mBorder, r
+        mFirstX = mFirstX - ToTwips(r(0)): mFirstY = mFirstY - ToTwips(r(1))
+        mPlaced = True
+    End If
 End Sub
 
 ' What GTK has to do for a window that was shown is done, as far as that goes in 0.3 s: Activate and GotFocus are over when Show returns, as in VB6. On Linux
@@ -669,6 +694,7 @@ End Function
 
 Private Function FormKey(ByVal Symbol As Long, ByVal Code As Long, ByVal State As Long) As Boolean
     Dim s As Integer, c As GtkControl, was As GtkControl
+    If GtkCarrying Then GtkEscaped = GtkEscaped Or Symbol = &HFF1B&: FormKey = True: Exit Function
     If mHolds > 0 Then FormKey = True: Exit Function
     s = ShiftIn(State)
     If Not mMenus Is Nothing Then If mMenus.IsOpen Then Exit Function
@@ -866,7 +892,7 @@ End Property
 
 Public Property Get hWnd() As LongPtr
     Ready
-    If Handle = 0 Then gtk_widget_realize Widget
+    If Handle = 0 Then gtk_widget_realize Widget: DropsNow
     hWnd = Handle
 End Property
 
@@ -894,6 +920,7 @@ End Sub
 
 Public Property Get Left() As Single
     Ready
+    FirstPlace
     ReadPlace
     Left = mFirstX
 End Property
@@ -904,6 +931,7 @@ End Property
 
 Public Property Get Top() As Single
     Ready
+    FirstPlace
     ReadPlace
     Top = mFirstY
 End Property
@@ -940,6 +968,7 @@ End Property
 Public Sub Move(ByVal Left As Single, Optional Top As Variant, Optional Width As Variant, Optional Height As Variant)
     Dim f(0 To 3) As Long, sized As Boolean
     Ready
+    FirstPlace
     ReadPlace
     If Left <> mFirstX Then mFirstX = Left: mPlaced = True
     If Not IsMissing(Top) Then mFirstY = Top: mPlaced = True
@@ -1053,7 +1082,7 @@ End Property
 Public Property Set Icon(ByVal NewIcon As StdPicture)
     Ready
     Set mIcon = IconOrNone(NewIcon)
-    If mShown Then PutIcon Widget, mIcon
+    If mShown Then GtkSys.PutIcons Widget, Handle, mIcon, mIcons
 End Property
 
 Public Property Let Icon(ByVal NewIcon As StdPicture)

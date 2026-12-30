@@ -11,6 +11,7 @@ Attribute VB_Exposed = False
 Option Explicit
 Inherits GtkControl
 Hides DragMode DragIcon Drag DragOver DragDrop
+Hides OLEDragMode OLEDropMode OLEDrag OLEStartDrag OLEDragOver OLEDragDrop OLEGiveFeedback OLESetData OLECompleteDrag
 Hides BackColor ForeColor Font FontName FontSize FontBold FontItalic FontUnderline FontStrikethru RightToLeft
 Hides Container Left Top Width Height Move TabIndex TabStop CausesValidation SetFocus ZOrder Refresh MousePointer MouseIcon
 Hides WhatsThisHelpID ToolTipText DblClick GotFocus LostFocus KeyDown KeyPress KeyUp MouseDown MouseMove MouseUp MouseWheel MouseTilt MouseEnter MouseLeave Validate

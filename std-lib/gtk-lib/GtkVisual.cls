@@ -19,6 +19,13 @@ Public Event KeyDown(KeyCode As Integer, Shift As Integer)
 ' Source: a control that is dragged is here; State 0 it comes, 1 it leaves, 2 it moves. Then it falls here.
 Public Event DragOver(Source As GtkControl, X As Single, Y As Single, State As Integer)
 Public Event DragDrop(Source As GtkControl, X As Single, Y As Single)
+' The same between programs, and with the forms of the other set: what is dragged is in Data. AllowedEffects and Effect: OLEDropEffectConstants.
+Public Event OLEStartDrag(Data As DataObject, AllowedEffects As Long)
+Public Event OLEDragOver(Data As DataObject, Effect As Long, Button As Integer, Shift As Integer, X As Single, Y As Single, State As Integer)
+Public Event OLEDragDrop(Data As DataObject, Effect As Long, Button As Integer, Shift As Integer, X As Single, Y As Single)
+Public Event OLEGiveFeedback(Effect As Long, DefaultCursors As Boolean)
+Public Event OLESetData(Data As DataObject, DataFormat As Integer)
+Public Event OLECompleteDrag(Effect As Long)
 Public Event KeyPress(KeyAscii As Integer)
 Public Event KeyUp(KeyCode As Integer, Shift As Integer)
 Public Event MouseDown(Button As Integer, Shift As Integer, X As Single, Y As Single)
@@ -50,11 +57,14 @@ Private mBound As GtkBinding      ' Nothing: it shows no field of a record
 Private mPutting As Boolean       ' its pointer is being set
 Private mAgain As Boolean         ' GTK changed it: at the next move of the mouse it is set again
 Private mTwice As Boolean         ' the button is down for the second time: no Click after DblClick
+Private mDrops As Long            ' OLEDropMode
+Private mFace As GtkOleFace       ' it, for OLE drag and drop
 Private mHeard As LongLong        ' the widget whose mouse it hears
 Private WithEvents mFont As StdFont
 Private mPainter As GtkPainter    ' what is drawn on it, from the first use on
 
 Private Sub Class_Terminate()
+    If Not mFace Is Nothing Then mFace.Start 0
     DropSheet
 End Sub
 
@@ -67,7 +77,7 @@ End Property
 Friend Property Let Widget(ByVal NewWidget As LongLong)
     If NewWidget = 0 And Not mPainter Is Nothing Then mPainter.Halt
     mWidget = NewWidget
-    mStyleName = ""
+    DropSheet
 End Property
 
 Friend Property Get OwnName() As String
@@ -84,7 +94,7 @@ Friend Sub ResetShared(ByVal ForeColor As Long, ByVal BackColor As Long)
     DropSheet
     Set mPainter = Nothing
     mFore = ForeColor: mBack = BackColor
-    mTag = "": mOn = True: mPointer = 0: mHelp = 0: mRight = False
+    mTag = "": mOn = True: mPointer = 0: mHelp = 0: mRight = False: mDrops = 0
     Set mMouseIcon = Nothing
     GtkFont name, points
     Set mFont = New StdFont
@@ -97,6 +107,7 @@ Friend Sub CopyShared(ByVal Other As GtkVisual)
     mFore = Other.ForeColor: mBack = Other.BackColor
     mTag = Other.Tag: mOn = Other.Enabled: mPointer = Other.MousePointer: mHelp = Other.HelpContextID: mRight = Other.RightToLeft
     Set mMouseIcon = Other.OwnIcon
+    mDrops = Other.OwnDrops
     mFont.Take Other.Font
     mFontSet = Other.HasOwn(1): mForeSet = Other.HasOwn(2): mBackSet = Other.HasOwn(3)
 End Sub
@@ -198,10 +209,17 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
 End Function
 
 Friend Function SharedSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
-    Dim d As Single
+    Dim d As Single, n As Long
     If What = sgPress Or What = sgRelease Or What = sgMove Then
         If What = sgPress Then GtkPressed = ObjPtr(Me) Else If What = sgRelease Then GtkPressed = 0
         If GtkDragging <> 0 Then GtkDragMouse What: SharedSignal = 1: Exit Function
+        ' OLE drag and drop has the mouse, or had it until the button went up
+        If What = sgPress Then GtkCarried = 0
+        If GtkCarrying Or GtkCarried > 0 Then
+            If What = sgRelease And GtkCarried > 0 Then GtkCarried = GtkCarried - 1
+            SharedSignal = 1
+            Exit Function
+        End If
         FromPlace X, Y
     End If
     Select Case What
@@ -209,8 +227,9 @@ Friend Function SharedSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVa
         mX = X: mY = Y
         If A = 1 And DragsSelf Then GtkDragStart GtkControlAt(ObjPtr(Me)), ObjPtr(Me): SharedSignal = 1: Exit Function
         mTwice = (B And 1) = 0                                       ' (as in VB6 the second press gives DblClick and no MouseDown)
+        n = GtkCarries
         If Not mTwice Then RaiseMouse 0, PressedButton(A), ShiftIn(C), X, Y
-        If GtkDragging <> 0 Then SharedSignal = 1: Exit Function                 ' (its MouseDown says Drag: it is not pressed)
+        If GtkDragging <> 0 Or n <> GtkCarries Then SharedSignal = 1: Exit Function                 ' (its MouseDown says Drag or OLEDrag: it is not pressed)
         If mTwice And mWidget <> 0 Then DoubleClicked
     Case sgRelease
         mX = X: mY = Y
@@ -247,7 +266,7 @@ Friend Function SharedSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVa
 End Function
 
 ' GTK counts the mouse from inside the padding of a widget, VB from the control's corner.
-Private Sub FromPlace(X As Double, Y As Double)
+Friend Sub FromPlace(X As Double, Y As Double)
     Dim k As Long
     If IsContainer Or mHeard = 0 Or Place = 0 Then Exit Sub
     k = gtk_widget_translate_coordinates(mHeard, Place, X, Y, VarPtr(X), VarPtr(Y))
@@ -320,6 +339,54 @@ Friend Sub RaiseDragDrop(ByVal Source As GtkControl, ByVal X As Single, ByVal Y 
     RaiseEvent DragDrop(Source, X, Y)
 End Sub
 
+' ---- OLE drag and drop (GtkOle.bas)
+
+Friend Function Face() As GtkOleFace
+    If mFace Is Nothing Then Set mFace = New GtkOleFace: mFace.Start ObjPtr(Me)
+    Set Face = mFace
+End Function
+
+Friend Property Get OwnDrops() As Long
+    OwnDrops = mDrops
+End Property
+
+' It can take what is dropped on it by itself (OLEDropMode 2).
+Friend Property Get DropsAlone() As Boolean
+End Property
+
+Friend Sub RaiseOleStart(ByVal Data As DataObject, ByRef AllowedEffects As Long)
+    RaiseEvent OLEStartDrag(Data, AllowedEffects)
+End Sub
+
+Friend Sub RaiseOleOver(ByVal Data As DataObject, ByRef Effect As Long, ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, _
+    ByVal Y As Single, ByVal State As Integer)
+    RaiseEvent OLEDragOver(Data, Effect, Button, Shift, X, Y, State)
+End Sub
+
+Friend Sub RaiseOleDrop(ByVal Data As DataObject, ByRef Effect As Long, ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    RaiseEvent OLEDragDrop(Data, Effect, Button, Shift, X, Y)
+End Sub
+
+Friend Sub RaiseOleFeed(ByVal Effect As Long, ByRef DefaultCursors As Boolean)
+    RaiseEvent OLEGiveFeedback(Effect, DefaultCursors)
+End Sub
+
+Friend Sub RaiseOleSet(ByVal Data As DataObject, ByVal DataFormat As Integer)
+    RaiseEvent OLESetData(Data, DataFormat)
+End Sub
+
+Friend Sub RaiseOleComplete(ByVal Effect As Long)
+    RaiseEvent OLECompleteDrag(Effect)
+End Sub
+
+' A press that waited, as it could have become a drag, is one now.
+Friend Sub PressNow(ByVal State As LongLong, ByVal X As Double, ByVal Y As Double)
+    FromPlace X, Y
+    mTwice = False
+    mX = X: mY = Y
+    RaiseMouse 0, 1, ShiftIn(State), X, Y
+End Sub
+
 ' DragMode is 1.
 Friend Property Get DragsSelf() As Boolean
 End Property
@@ -373,6 +440,11 @@ Friend Sub ListenTo(ByVal Target As LongLong, ByVal Keys As Boolean)
     Dim c As LongLong, own As LongLong, wheel As Boolean
     own = ObjPtr(Me)
     mHeard = Target
+    ' (GTK asks the last one first: this one hears of a press after the next one)
+    c = gtk_event_controller_legacy_new()
+    gtk_event_controller_set_propagation_phase c, IIf(IsContainer, 3, 1)
+    Listen c, "event", own, sgPressOver, 6
+    gtk_widget_add_controller Target, c
     c = gtk_gesture_click_new()
     gtk_gesture_single_set_button c, 0
     gtk_event_controller_set_propagation_phase c, IIf(IsContainer, 3, 1)        ' GTK_PHASE_TARGET for what others stand on: not what goes on on those; else GTK_PHASE_CAPTURE
@@ -509,6 +581,8 @@ Private Sub DropSheet()
     gtk_style_context_remove_provider_for_display gdk_display_get_default(), mSheet
     g_object_unref mSheet
     mSheet = 0
+    DropName mStyleName
+    mStyleName = ""
 End Sub
 
 ' The widget that font and colors are for, and the parts of it that have a background of their own (selectors, each beginning with a blank).
@@ -581,26 +655,13 @@ Friend Sub PutPointer()
         If ScreenPointer = 99 Then c = PointerOf(ScreenIcon) Else c = PointerOf(mMouseIcon)
         If c = 0 Then p = 0                                       ' (an empty picture: as if it were not set)
     End If
-    Select Case p
-    Case 0
+    If p = 0 Then
         gtk_widget_set_cursor mWidget, 0
         If ink = 0 Then Exit Sub
         n = "text": alone = True
-    Case 1: n = "default"
-    Case 2: n = "crosshair"
-    Case 3: n = "text"
-    Case 5, 15: n = "all-scroll"
-    Case 6: n = "nesw-resize"
-    Case 7: n = "ns-resize"
-    Case 8: n = "nwse-resize"
-    Case 9: n = "ew-resize"
-    Case 10: n = "n-resize"
-    Case 11: n = "wait"
-    Case 12: n = "not-allowed"
-    Case 13: n = "progress"
-    Case 14: n = "help"
-    Case Else: n = "default"
-    End Select
+    Else
+        n = PointerName(p)
+    End If
     If c = 0 Then c = gdk_cursor_new_from_name(U(n), 0)
     If Not alone Then gtk_widget_set_cursor mWidget, c
     mPutting = True
@@ -685,6 +746,28 @@ Public Property Let BackColor(ByVal NewColor As OLE_COLOR)
     LooksChanged
 End Property
 
+' What is dropped on it: 0 nothing, 1 its events say, 2 it takes text or a picture by itself.
+Public Property Get OLEDropMode() As Integer
+    Ready
+    OLEDropMode = mDrops
+End Property
+
+Public Property Let OLEDropMode(ByVal NewMode As Integer)
+    Ready
+    If NewMode < 0 Or NewMode > IIf(DropsAlone, 2, 1) Then RaiseNumber 380
+    mDrops = NewMode
+    If NewMode = 0 Then Exit Property
+    GtkOleProc = AddressOf GtkOleWork
+    If Not FormOf() Is Nothing Then FormOf().TakesDrops
+End Property
+
+' The mouse carries what OLEStartDrag puts in its Data, until it is dropped.
+Public Sub OLEDrag()
+    Ready
+    GtkOleProc = AddressOf GtkOleWork
+    GtkOleGo Me, Empty, 0
+End Sub
+
 Public Property Get MousePointer() As Integer
     Ready
     MousePointer = mPointer
@@ -695,6 +778,10 @@ Public Property Let MousePointer(ByVal NewPointer As Integer)
     If (NewPointer < 0 Or NewPointer > 15) And NewPointer <> 99 Then RaiseNumber 380
     mPointer = NewPointer
     PutPointer
+End Property
+
+Friend Property Get OwnPointer() As Long
+    OwnPointer = mPointer
 End Property
 
 Friend Property Get OwnIcon() As StdPicture

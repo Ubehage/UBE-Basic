@@ -45,8 +45,13 @@ End Sub
 Friend Sub Build()
     If mStyle = 1 Then OwnKind = 0
     PutWidget MakeView(), True
+    FitRows
     TakeFirst
 End Sub
+
+Friend Property Get WholeRows() As Boolean
+    WholeRows = mWhole
+End Property
 
 Friend Property Get FocusWidget() As LongLong
     FocusWidget = View
@@ -106,7 +111,6 @@ Friend Property Let MultiSelect(ByVal NewKind As Integer)
     OwnKind = NewKind
 End Property
 
-' It is kept, but the last row may always be seen in part: GTK's lists scroll by pixels, and how high a row is depends on the theme.
 Public Property Get IntegralHeight() As Boolean
     Ready
     IntegralHeight = mWhole

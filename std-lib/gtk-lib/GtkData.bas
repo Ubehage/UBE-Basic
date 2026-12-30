@@ -46,6 +46,7 @@ Public Enum GtkSignals
     sgLeft                ' a form of the other set is the active one now
     sgMenusStale          ' GtkMenuBar.Ask
     sgReleased            ' a list: the release that waited for the choice
+    sgPressOver           ' a press, after what heard it first
 End Enum
 
 Public GtkForms As Collection            ' the loaded forms, in the order of loading
@@ -54,10 +55,16 @@ Public GtkLast As LongLong               ' the active form or the one that was i
 Public GtkFocus As LongLong              ' the control with the focus, or 0
 Public GtkPressed As LongLong            ' where a mouse button went down that is still held
 Public GtkModal As LongLong              ' the newest form shown modally, or 0
+Public GtkAtePress As Boolean            ' the press that is answered now became a drag
+Public GtkHeard As LongLong              ' what heard the last press (GtkPressed has it)
+Public GtkFresh As Boolean               ' the next press is a first one: a drag was over since the last
+Private mSkip As Long                    ' the presses that GTK counted before that
 Public GtkThread As LongLong             ' the thread that called GTK first: only that one may
 Private mStarted As Boolean
 Private mCell As LongLong                ' the key under which a widget knows its object
 Private mNames As Long
+Private mUsed() As Long                  ' the numbers of those that are free again
+Private mUsedCount As Long
 Private mFonts As String                 ' GTK's own font: its name and its size in points
 Private mSize As Double
 Private mTyping As LongLong              ' puts characters together from dead keys, for KeyPress
@@ -70,7 +77,7 @@ Private mHoldWas As LongLong             ' Runtime.OthersAtModal before GTK
 ' ---------------------------------------------------------------- the start
 
 Public Sub GtkStart()
-    Dim css As LongLong
+    Dim css As LongLong, v(0 To 2) As LongLong
     If mStarted Then
         If GtkThread <> SysThreadId() Then RaiseNumber 5
         Exit Sub
@@ -79,6 +86,8 @@ Public Sub GtkStart()
     gdk_set_allowed_backends U(GtkSys.GtkBackend())
     If gtk_init_check() = 0 Then Err.Raise 5, , "GTK 4 finds no screen"
     mStarted = True
+    v(0) = 20                                               ' G_TYPE_BOOLEAN: a TextBox keeps its selection when it gets the focus
+    g_object_set_property gtk_settings_get_default(), U("gtk-entry-select-on-focus"), VarPtr(v(0))
     GtkThread = SysThreadId()
     Set GtkForms = New Collection
     css = gtk_css_provider_new()
@@ -86,7 +95,7 @@ Public Sub GtkStart()
     gtk_css_provider_load_from_data css, U(".ube button, .ube entry, .ube checkbutton, .ube scrolledwindow, .ube scrollbar, .ube dropdown > button { min-height: 0; min-width: 0; } " & _
         ".ube button { padding: 0 4px; } .ube entry { padding: 0 6px; } .ube checkbutton { padding: 0; } .ube frame > label { margin: 0 6px; } " & _
         ".ube .plain { border: none; box-shadow: none; outline: none; background: none; border-radius: 0; } " & _
-        ".ube listview > row { padding: 1px 4px; min-height: 0; } .ube listview > row:selected { background-color: @theme_selected_bg_color; color: @theme_selected_fg_color; } .ube gridview > child { padding: 1px 4px; margin: 0; min-height: 0; border-radius: 0; } .ube gridview > child:selected { background-color: @theme_selected_bg_color; color: @theme_selected_fg_color; } .ubelist > contents { padding: 0; } .ube textview { padding: 2px 4px; } .ube .edged { border: 1px solid alpha(currentColor, 0.4); }"), -1
+        ".ube listview > row { padding: 1px 4px; min-height: 0; } .ube listview > row:selected { background-color: @theme_selected_bg_color; color: @theme_selected_fg_color; } .ube gridview > child { padding: 1px 4px; margin: 0; min-height: 0; border-radius: 0; } .ube gridview > child:selected { background-color: @theme_selected_bg_color; color: @theme_selected_fg_color; } .ubelist > contents { padding: 0; } .ube .ubebar { background: currentColor; min-width: 0; min-height: 0; } .ube .ubeframe { border: 1px solid currentColor; min-width: 0; min-height: 0; } .ube textview { padding: 2px 4px; } .ube .edged { border: 1px solid alpha(currentColor, 0.4); }"), -1
     gtk_style_context_add_provider_for_display gdk_display_get_default(), css, 600
     If g_main_context_acquire(0) = 0 Then Err.Raise 5, , "GTK's work belongs to another thread"
     If FormMessage = 0 Then FormMessage = AddressOf PlainMessage
@@ -154,11 +163,23 @@ Public Function GtkControlAt(ByVal Address As LongLong) As GtkControl
     MemLongLong(VarPtr(c)) = 0
 End Function
 
-' A name for a widget in the style sheets.
+' A name for a widget in the style sheets. GTK keeps every name that it once saw, so they are used again.
 Public Function NewName() As String
-    mNames = mNames + 1
-    NewName = "ube" & mNames
+    If mUsedCount > 0 Then
+        mUsedCount = mUsedCount - 1
+        NewName = "ube" & mUsed(mUsedCount)
+    Else
+        mNames = mNames + 1
+        NewName = "ube" & mNames
+    End If
 End Function
+
+Public Sub DropName(ByRef Name As String)
+    If mUsedCount = 0 Then ReDim mUsed(0 To 15)
+    If mUsedCount > UBound(mUsed) Then ReDim Preserve mUsed(0 To mUsedCount * 2)
+    mUsed(mUsedCount) = Mid$(Name, 4)
+    mUsedCount = mUsedCount + 1
+End Sub
 
 ' ---------------------------------------------------------------- what GTK calls
 
@@ -208,6 +229,11 @@ Private Function OnOther(ByVal Widget As LongPtr, ByVal A As LongPtr, ByVal Data
 End Function
 
 Private Sub OnButton(ByVal Gesture As LongPtr, ByVal Times As Long, ByVal X As Double, ByVal Y As Double, ByVal Data As LongPtr)
+    GtkAtePress = False
+    GtkHeard = Gesture
+    If GtkFresh Then mSkip = Times - 1: GtkFresh = False
+    If Times <= mSkip Then mSkip = 0
+    Times = Times - mSkip
     If Tell(Data, gtk_gesture_single_get_current_button(Gesture), Times, gtk_event_controller_get_current_event_state(Gesture), X, Y) <> 0 Then
         Times = gtk_gesture_set_state(Gesture, 1)            ' GTK_EVENT_SEQUENCE_CLAIMED: nobody else gets it
     End If
@@ -224,7 +250,13 @@ End Function
 
 Private Function OnEvent(ByVal Controller As LongPtr, ByVal Ev As LongPtr, ByVal Data As LongPtr) As Long
     Dim x As Double, y As Double, a As Double, b As Double, w As LongLong, n As LongLong, k As Long
-    If gdk_event_get_event_type(Ev) <> 3 Then Exit Function                    ' GDK_BUTTON_RELEASE
+    k = gdk_event_get_event_type(Ev)
+    ' (OLEDrag in its MouseDown: the button has gone up again, the widget is not to be pressed)
+    If MemLongLong(Data + 8) = sgPressOver Then
+        If k = 2 And GtkAtePress Then GtkAtePress = False: OnEvent = 1             ' GDK_BUTTON_PRESS
+        Exit Function
+    End If
+    If k <> 3 Then Exit Function                                               ' GDK_BUTTON_RELEASE
     w = gtk_event_controller_get_widget(Controller)
     n = gtk_widget_get_native(w)
     k = gdk_event_get_position(Ev, VarPtr(x), VarPtr(y))
@@ -357,6 +389,7 @@ Private Sub OnAllocate(ByVal Widget As LongPtr, ByVal Wide As Long, ByVal High A
     p = g_object_get_data(Widget, mCell)
     Set v = GtkAt(p And -8)
     If v.Widget <> 0 Then v.PutPlaces p And 7, Wide, High
+    GtkPutMark Widget
 End Sub
 
 ' Widget gets a place in its area; no less than it can be drawn in.

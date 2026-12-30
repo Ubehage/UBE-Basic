@@ -17,6 +17,9 @@ Private mWnd As LongLong                          ' a window of its own, never s
 Private mOut As Boolean                           ' something is on its way
 Private mAllowed As Long
 Private mTo As LongLong                           ' the window under the mouse that takes things, or 0
+#If GtkControls Then
+Private mGtkKeys As Long                          ' the keys and buttons when a form that GTK draws was asked last
+#End If
 Private mToOwn As Boolean                         ' it is one of this program's
 Private mPost As LongLong                         ' the window that hears for it
 Private mVersion As Long
@@ -63,6 +66,18 @@ Public Function OleMessage(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As 
         PutList hWnd, "XdndAware", v, 1
     ElseIf Msg = 513 Then
         OleMessage = DragPressed(hWnd, W, L)
+#If GtkControls Then
+    ElseIf Msg = 3 Then
+        ' a window of GTK's: X gives its messages to GDK, so it says that mWnd hears for it (XdndProxy)
+        Start
+        v(0) = 5
+        PutList hWnd, "XdndAware", v, 1
+        PutList mWnd, "XdndAware", v, 1
+        v(0) = mWnd
+        XLib.XChangeProperty Dpy, hWnd, mSel.AtomOf("XdndProxy"), 33, 32, 0, VarPtr(v(0)), 1        ' (33: the type WINDOW)
+        XLib.XChangeProperty Dpy, mWnd, mSel.AtomOf("XdndProxy"), 33, 32, 0, VarPtr(v(0)), 1
+        XLib.XFlush Dpy
+#End If
     End If
 End Function
 
@@ -140,6 +155,9 @@ Public Function CarryData(ByVal D As DataObject, ByVal Allowed As Long) As Long
     If Not mSel.Own(LastTime) Then mSel.Own 0                    ' (another program may have given it up later than that: 0 is now)
     SayWhat D, Allowed
     mOut = True: mAllowed = Allowed: mTo = 0
+#If GtkControls Then
+    If GtkCarrying Then CarryData = FromGtk(): Exit Function
+#End If
     Win32.SetCapture MainWindow
     Win32.GetCursorPos VarPtr(p(0))
     goes = DragGoesOn(False, Held())
@@ -177,8 +195,50 @@ Public Function CarryData(ByVal D As DataObject, ByVal Allowed As Long) As Long
     If quits Then Win32.PostMessageW 0, 18, msg(2), 0
 End Function
 
+#If GtkControls Then
+' The same from a form that GTK draws: GDK has the mouse and hears all of it and of the keys, so X is asked where that is.
+Private Function FromGtk() As Long
+    Dim msg(0 To 5) As LongLong, goes As Long, again As LongLong, k As Long, p(0 To 1) As Long, quits As Boolean
+    mGtkKeys = KeysNow()
+    goes = DragGoesOn(False, mGtkKeys)
+    Do While goes = 0
+        Win32.GetCursorPos VarPtr(p(0))
+        k = KeysNow()
+        goes = DragGoesOn(GtkEscaped, k)
+        If goes <> 0 Then
+            If p(0) <> mX Or p(1) <> mY Then Point p(0), p(1)                   ' (still with the button that was down)
+            Exit Do
+        End If
+        If p(0) <> mX Or p(1) <> mY Or k <> mGtkKeys Or SysMilliseconds() >= again Then
+            mGtkKeys = k
+            Point p(0), p(1)
+            again = SysMilliseconds() + 100
+        End If
+        If Win32.PeekMessageW(VarPtr(msg(0)), 0, 0, 0, 1) = 0 Then
+            GtkSys.GuestTurn
+            WaitForX 10
+        ElseIf MemLong(VarPtr(msg(1))) = 18 Then                                                 ' WM_QUIT
+            quits = True: goes = 1
+        Else
+            MessageTaken 0, VarPtr(msg(0))
+        End If
+    Loop
+    mGtkKeys = k
+    If goes = 2 Then FromGtk = Drop() Else GoesOff
+    ' (GDK hears that the button went up while it still means nothing)
+    GtkSys.GuestTurn
+    mOut = False
+    Set mSel.Data = Nothing
+    mSel.Disown
+    If quits Then Win32.PostMessageW 0, 18, msg(2), 0
+End Function
+#End If
+
 ' The keys and buttons that are held: MK_...
 Private Function Held() As Long
+#If GtkControls Then
+    If GtkCarrying Then Held = mGtkKeys: Exit Function
+#End If
     If Win32.GetKeyState(1) < 0 Then Held = 1
     If Win32.GetKeyState(2) < 0 Then Held = Held Or 2
     If Win32.GetKeyState(16) < 0 Then Held = Held Or 4
@@ -209,6 +269,9 @@ Private Sub Point(ByVal X As Long, ByVal Y As Long)
         GoesOff
         mTo = w
         mToOwn = Not WinOf(w) Is Nothing
+#If GtkControls Then
+        If Not mToOwn Then mToOwn = Not GtkFormOfWindow(w) Is Nothing
+#End If
         If mTo <> 0 Then ComesTo
     End If
     If mTo = 0 Then
@@ -355,6 +418,9 @@ Private Sub Shows(ByVal Effect As Long)
     ElseIf (Effect And 4) <> 0 Then
         k = 3
     End If
+#If GtkControls Then
+    If GtkCarrying Then GtkOlePointer k: Exit Sub
+#End If
     If Not mMade(k) Then mMade(k) = True: MakePointer k
     Win32.SetCursor 40000 + k
 End Sub
@@ -422,7 +488,11 @@ Public Function OnX(ByVal Unused As LongPtr, ByVal Kind As Long, ByVal P As Long
         mWaits = False
         mEffect = EffectIn(MemLongLong(P + 64), MemLongLong(P + 88))
         mIsUbe = (MemLongLong(P + 64) And 16 * EXACT) <> 0
+#If GtkControls Then
+        If GtkCarrying Or Win32.GetCapture() = MainWindow Then Shows mEffect
+#Else
         If Win32.GetCapture() = MainWindow Then Shows mEffect
+#End If
     Case mSel.AtomOf("XdndFinished")
         If from <> mTo Or mToOwn Or Not mOut Then Exit Function
         If mVersion >= 5 Then mEffect = EffectIn(MemLongLong(P + 64), MemLongLong(P + 72))

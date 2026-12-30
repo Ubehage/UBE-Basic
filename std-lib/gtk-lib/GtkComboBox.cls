@@ -26,6 +26,8 @@ Private mList As LongLong
 Private mQuiet As Boolean
 Private mWhole As Boolean         ' IntegralHeight
 Private mInner As LongLong        ' Style 2: GTK's list in it, known from the first time that it opens
+Private mFirst As Long            ' the text that the user drags, in characters of GTK
+Private mLast As Long
 Private mWas As Long              ' and what was chosen when it opened
 
 Friend Property Get BoundValue() As Variant
@@ -104,6 +106,7 @@ Friend Sub Build()
     gtk_editable_set_text mEntry, U(mWords & "")
     mWords = ""
     PutLock
+    FitRows
     Listen mEntry, "changed", ObjPtr(Me), sgChanged
 End Sub
 
@@ -111,6 +114,60 @@ Friend Sub Ended()
     EndList
     mEntry = 0: mButton = 0: mList = 0: mInner = 0
 End Sub
+
+' ---- OLE drag and drop: the selected text
+
+Friend Property Get OleKind() As Long
+    OleKind = 3
+End Property
+
+Friend Property Get PicksAtPress() As Boolean
+    PicksAtPress = mStyle = 1
+End Property
+
+Private Function OnSelection(ByVal X As Double, ByVal Y As Double) As Boolean
+    Dim s As String, k As Long, a As Double, b As Double
+    If mEntry = 0 Then Exit Function
+    k = gtk_widget_translate_coordinates(Place, mEntry, X, Y, VarPtr(a), VarPtr(b))
+    If a < 0 Or b < 0 Or a >= gtk_widget_get_width(mEntry) Or b >= gtk_widget_get_height(mEntry) Then Exit Function
+    If gtk_editable_get_selection_bounds(mEntry, VarPtr(mFirst), VarPtr(mLast)) = 0 Then Exit Function
+    s = Words()
+    k = EntryAt(mEntry, Place, X, Y, CharactersAt(s, Len(s)), True)
+    OnSelection = k >= mFirst And k < mLast
+End Function
+
+Friend Sub OleHeld(ByVal X As Double, ByVal Y As Double, ByRef Held As Variant, ByRef Effects As Long)
+    Dim s As String, a As Long
+    If GtkFocus <> ObjPtr(Me) Or Not OnSelection(X, Y) Then Exit Sub
+    s = Words()
+    a = UnitsAt(s, mFirst)
+    Held = Mid$(s, a + 1, UnitsAt(s, mLast) - a)
+    Effects = IIf(mLocked, 1, 3)
+End Sub
+
+Friend Sub OleClicked(ByVal X As Double, ByVal Y As Double)
+    Dim s As String, k As Long
+    s = Words()
+    k = EntryAt(mEntry, Place, X, Y, CharactersAt(s, Len(s)), False)
+    If GtkFocus <> ObjPtr(Me) Then TakeFocus
+    gtk_editable_select_region mEntry, k, k
+End Sub
+
+Friend Sub OleTaken()
+    mQuiet = True
+    gtk_editable_delete_text mEntry, mFirst, mLast
+    mQuiet = False
+    Typed
+End Sub
+
+' (Only Style 1 has its list in it; the others are as high as an entry needs.)
+Friend Property Get WholeRows() As Boolean
+    WholeRows = mWhole And mStyle = 1
+End Property
+
+Friend Property Get AboveRows() As Long
+    gtk_widget_measure mEntry, 1, -1, 0, VarPtr(AboveRows), 0, 0
+End Property
 
 Friend Property Get FocusWidget() As LongLong
     FocusWidget = IIf(mStyle = 2, Widget, mEntry)
@@ -195,6 +252,11 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
             Reveal Current()
         End If
         RaiseEvent DropDown
+    Case sgFocus
+        k = GtkFocus <> ObjPtr(Me)
+        Signal = ControlSignal(What, A, B, C, X, Y)
+        ' (as in VB6 all of its text is selected then; a TextBox keeps its selection)
+        If k <> 0 And mEntry <> 0 And GtkFocus = ObjPtr(Me) Then gtk_editable_select_region mEntry, 0, -1
     Case sgActivated
         If B = mWas And B = Current() Then Picked                  ' (GTK is silent about an item that is chosen again)
     Case sgChanged
@@ -218,6 +280,9 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
         End If
     Case Else
         Signal = ListSignal(What, A, B, C, X, Y)
+        If What <> sgPress Or A <> 1 Or (B And 1) = 0 Or Signal <> 0 Or Widget = 0 Or ShiftIn(C) <> 0 Then Exit Function
+        FromPlace X, Y
+        If OnSelection(X, Y) Then OleClicked X, Y                    ' (as in a TextBox)
     End Select
 End Function
 

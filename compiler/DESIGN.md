@@ -2015,6 +2015,15 @@ that the program gives (an ADO Recordset, a class or a UserControl that is a dat
 **Drag and drop** inside the program (DragMode, Drag, DragOver, DragDrop) is in `GtkDrags.bas`; the pointer shows it (DragIcon, or a hand that holds), there is no outline.
 Once a gesture of GTK has taken a press, only that one hears of the mouse until the button is up: its signals `update` and `end` say where the dragged control is.
 
+**OLE drag and drop** (`GtkOle.bas`, `GtkOleFace.cls`) is the library's: `OleCarry.bas` and `OleDrag.bas` do for these controls what they do for the others, so data, order of events,
+effects and automatic modes are the same, in the program and between programs. A GtkOleFace stands for the control there. GTK's own drag and drop is not used: it gives the data only
+later, while VB's program reads it in the event. On Windows the form's window is registered in the place of GDK's; on Linux it says that UBE's window hears for it (XdndProxy), and a
+control that is dragged has no capture: GDK holds the mouse, `OleDrag.FromGtk` asks X where that is. A bar shows where text would go, a frame the picture box that would take a picture
+(`GtkPutMark`). A press on something that can be dragged waits until the mouse moves or the button goes up. The place in a line of text needs GTK 4.4 (`gtk_text_compute_cursor_extents`).
+
+**IntegralHeight:** the height of a list becomes that of whole rows, as in VB6 (`GtkListBase.FitRows`), also in GtkDirListBox and GtkFileListBox. How high a row is is the theme's: a
+list that is empty gets a row for a moment, to be asked. With Columns GTK gives the rows all of the height, so none is cut off.
+
 **Both sets in one program:** Screen.ActiveForm and ActiveControl are Objects in such a program, and give the form of either set that has the focus or had it last; Screen.MousePointer
 is for both. Show returns when GTK has done what a shown window brings with it (`GtkForm.Settle`, at most 0.3 s): Activate and GotFocus are over then, as in VB6, and on Linux GDK does not
 take the focus back from a form that is shown next.
@@ -2024,8 +2033,25 @@ A GtkForm gets Deactivate, and its control LostFocus, when a form of the other s
 carried to that one and answered from there. There is to be one mechanism for that, the one that forms of the other set get (section "Threads" when that work is merged), with GTK's
 thread the same as the thread of the forms; stage 8 makes it cover the classes of gtk-lib. **Until then a GtkForm is for one thread only.**
 
-**The designer** shows a picture: a process of its own loads the form, and gives `gtk_widget_paintable_new` of its area, drawn with `gsk_renderer_render_texture`,
-to the IDE. GTK is never loaded into the IDE. The set is in the toolbox when the project has the line and GTK is found.
+**The designer and the property window** (stage 7; nothing of it is in `ide/` yet). What they need:
+- *Is the set there?* The project has the line, and GTK is installed: the first file of `GtkSys.GtkFiles` loads. The IDE never loads it itself; the live program below says so, or how the file is
+  called that is missing (the text of error 53). Without the line the toolbox has nothing of the set. With the line and without GTK the forms can be opened and changed, with the drawings below.
+- *The toolbox*: Gtk + the names of the other set, in the same order, without Data and OLE. New controls are called as in the other set (`Command1`), a new form is `Begin VB.GtkForm`.
+  On a GtkForm only these can be put, and on the other forms none of them. Containers are GtkFrame and GtkPictureBox; GtkLabel, GtkImage, GtkShape and GtkLine lie below the others.
+- *Properties*: a control has those of the control of the other set, with the same types, values and defaults (`ide/ControlBook.bas`, `Sheet`), without these: `Appearance` and all `Link...`
+  everywhere; `ClipControls` of the form, frame and picture box; `Negotiate` of the picture box; of the form also `MDIChild`, `Moveable`, `NegotiateMenus`, `Palette`, `PaletteMode`,
+  `WhatsThisButton`, `WhatsThisHelp`. None is new. What differs in meaning: a control whose font or colors are not in the file has those of GTK's theme, so the property window shows such a font
+  as "(GTK's own)" and writes `Begin Font` and the colors only when they are set; the default size of a new control is that of the other set, but at least 420 twips high for GtkCommandButton, GtkTextBox,
+  GtkComboBox and GtkDriveListBox and 360 for GtkCheckBox and GtkOptionButton, which GTK's font needs.
+- *Heights that the control decides*: the lists (IntegralHeight) and the combo boxes. The designer writes the height that the user gave; the live program tells the one that it became.
+- *Events*: those of the other set, with the same arguments, and `GtkForm_` for the form's. The events of a link (`Link...`) are not there. A double click opens the same event as in the other set.
+- *Types* in the code editor: the classes of gtk-lib as the compiler reads them (Public members), once more than those of std-lib when the project has the line.
+- *The live picture*: `LiveDesk` (`-live`) starts one program that holds the forms of the set. The IDE sends it the lines of a form or control as they stand in the file, with a size, and gets
+  a picture and the size that it has. It makes a GtkForm with `StartUpPosition` 0 that is realized, but never shown (`GtkWidgetPaintable` of a control's cell, `gsk_renderer_render_texture`,
+  `gdk_texture_download` into the memory that both see). So GTK is never loaded into the IDE, a fault in it does not touch the IDE, and the picture is the control as it will be.
+- *Without GTK*, or until the first picture comes, the designer draws the control itself, with Canvas: a rectangle with round corners (4 dots) in the colors of the theme `Adwaita`, light: edge
+  #CDC7C2, face of a button #F6F5F4, paper #FFFFFF, form #F6F5F4, text #2E3436, chosen #3584E4; the caption or text in 11-point Sans (Linux) or 9-point Segoe UI (Windows); a circle or square of 14 dots for
+  option and check boxes, a triangle at the right of combo and drive boxes, bars of 14 dots; for everything else what the designer draws for the other set.
 
 **What an author ships.** On Linux nothing: GTK 4 is a package of the system (`libgtk-4-1`). On Windows the files beside the program: 29 DLLs of 36 MB with gvsbuild's GTK
 4.24, and Microsoft's `vcruntime140.dll` and `vcruntime140_1.dll`, which are not part of Windows (its redistributable package has them). The icons (7 MB) and the schemas are not needed by these
@@ -2045,13 +2071,12 @@ libraries, offer their source, and let the user replace the files, which is so w
 **Stages:** 1 the loop, form, label, buttons, check and option boxes, frame, text box, timer; 2 list and combo boxes; 3 scroll bars; 4 picture box and image; 5 menus; 6 drive, folder and
 file lists, shape and line, drag and drop, data binding; 7 the designer and the IDE; 8 calls from other threads. The tests are in `tests/step13/gtk`.
 
-**State (2026-12-30):** stages 1 to 6 are written and pass their tests on both systems. The owner still has to choose the names of the classes, the title bar and the font without a
+**State (2026-12-30):** stages 1 to 6 are written and pass their tests on both systems, with OLE drag and drop. The owner still has to choose the names of the classes, the title bar and the font without a
 setting; each is in one place: the names of the classes in `GtkKinds.bas` and `GtkLib.ube`, `GtkSys.BeforeStart` (`GTK_CSD`), and the style sheet in `GtkData.bas`.
 
 Known gaps:
-- Drag and drop between programs (OLEDrag...) is not there.
-- IntegralHeight is kept, but the last row of a list may be seen in part with True too: how high a row is depends on the theme.
-- WindowList of a menu is accepted and does nothing (GtkForm has no MDI).
+- WindowList of a menu does nothing: it lists the child forms of an MDI form, and a GtkForm can be neither (GTK 4 has no windows inside windows). VB6 too accepts it on a form outside
+  MDI and shows nothing, so it is no error here either.
 
 At each stage: programs without the set the same to the byte (`cmp`, both systems), the seed, the fixed point, the test programs.
 

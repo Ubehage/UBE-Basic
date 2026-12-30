@@ -34,6 +34,10 @@ Private Declare Function XSendEvent Lib "~x11" (ByVal dpy As LongPtr, ByVal wind
 Private Declare Function XFlush Lib "~x11" (ByVal dpy As LongPtr) As Long
 Private Declare Function XFree Lib "~x11" (ByVal data As LongPtr) As Long
 
+Private Declare Function XDeleteProperty Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal prop As LongPtr) As Long
+Private Declare Function XQueryPointer Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal root As LongPtr, ByVal child As LongPtr, ByVal rootX As LongPtr, ByVal rootY As LongPtr, _
+    ByVal x As LongPtr, ByVal y As LongPtr, ByVal state As LongPtr) As Long
+
 Private Const SETTLES As LongLong = 500    ' how long a window may be on its way to a new place, in ms
 Private mTurn As LongLong
 Private mForms As LongLong
@@ -153,6 +157,13 @@ Public Sub WindowFrame(ByVal Handle As LongLong, F() As Long)
     For i = 0 To 3: F(i) = now_(i): Next
 End Sub
 
+Public Sub PutIcons(ByVal Window As LongLong, ByVal Handle As LongLong, ByVal Icon As StdPicture, Mine() As LongLong)
+    PutIcon Window, Icon
+End Sub
+
+Public Sub DropIcons(Mine() As LongLong)
+End Sub
+
 Public Sub PutPlace(ByVal Handle As LongLong, ByVal X As Long, ByVal Y As Long)
     XMoveWindow Dpy, Handle, X, Y
     XFlush Dpy
@@ -184,6 +195,42 @@ End Sub
 
 ' A window does not take part while another one is answered. (GtkForm keeps the keys and the mouse from its controls; X has nothing for the window.)
 Public Sub HoldWindow(ByVal Handle As LongLong, ByVal Held As Boolean)
+End Sub
+
+' ---- OLE drag and drop (GtkOle.bas)
+
+' GDK's own is not to be asked about this window.
+Public Sub NoDrops(ByVal Handle As LongLong)
+    XDeleteProperty Dpy, Handle, AtomOf("XdndAware")
+End Sub
+
+' The mouse button that is held: MK_..., or 0.
+Public Function HeldButton() As Long
+    Dim r As LongLong, c As LongLong, x As Long, y As Long, a As Long, b As Long, s As Long
+    XQueryPointer Dpy, XDefaultRootWindow(Dpy), VarPtr(r), VarPtr(c), VarPtr(x), VarPtr(y), VarPtr(a), VarPtr(b), VarPtr(s)
+    If (s And 256) <> 0 Then HeldButton = 1 Else If (s And 1024) <> 0 Then HeldButton = 2 Else If (s And 512) <> 0 Then HeldButton = 16
+End Function
+
+' (GDK had the mouse all the time: it knows.)
+Public Function ButtonLost(ByVal Handle As LongLong, ByVal Button As Long) As Long
+End Function
+
+' The window of GTK at a place of the screen, in pixels: it stands in the one that the window manager made for it.
+Public Function TopWindowAt(ByVal X As Long, ByVal Y As Long) As LongLong
+    Dim w As LongLong, root As LongLong, child As LongLong, a As Long, b As Long
+    root = XDefaultRootWindow(Dpy)
+    w = root
+    Do
+        If XTranslateCoordinates(Dpy, root, w, X + OriginX, Y + OriginY, VarPtr(a), VarPtr(b), VarPtr(child)) = 0 Or child = 0 Then Exit Function
+        w = child
+        If Not GtkFormOfWindow(w) Is Nothing Then TopWindowAt = w: Exit Function
+    Loop
+End Function
+
+' A place of the screen becomes one in the window.
+Public Sub ToClient(ByVal Handle As LongLong, ByRef X As Long, ByRef Y As Long)
+    Dim child As LongLong, a As Long, b As Long
+    If XTranslateCoordinates(Dpy, XDefaultRootWindow(Dpy), Handle, X + OriginX, Y + OriginY, VarPtr(a), VarPtr(b), VarPtr(child)) <> 0 Then X = a: Y = b
 End Sub
 
 ' ---------------------------------------------------------------- the loop

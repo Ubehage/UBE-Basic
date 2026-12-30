@@ -592,6 +592,17 @@ Friend Sub RaiseOleComplete(ByVal Effect As Long)
     RaiseEvent OLECompleteDrag(Effect)
 End Sub
 
+#If GtkControls Then
+' For OleCarry (GtkOleFace says it for one that GTK draws): its form is gone; OLEDropMode.
+Friend Property Get IsAway() As Boolean
+    IsAway = FormOf() Is Nothing
+End Property
+
+Friend Property Get DropMode() As Long
+    DropMode = mDrops
+End Property
+#End If
+
 ' It can take what is dropped on it by itself (OLEDropMode 2).
 Friend Property Get DropsAlone() As Boolean
 End Property

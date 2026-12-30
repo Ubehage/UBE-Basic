@@ -30,6 +30,8 @@ Private mTyped As Boolean         ' a key of a character or Ctrl+V went down and
 Private mLength As LongLong       ' of the text at the last Change
 Private mOwed As Long             ' a Change that waits for what comes in place of the selected text: GLib's timer, and what it is told with
 Private mBlock As LongLong
+Private mFirst As Long            ' what the user drags: from here to there, in characters of GTK
+Private mLast As Long
 
 Friend Property Get BoundValue() As Variant
     BoundValue = TextNow()
@@ -180,6 +182,148 @@ Private Sub Insert(ByVal Text As String)
     End If
 End Sub
 
+' ---- OLE drag and drop: the selected text
+
+Friend Property Get OleKind() As Long
+    OleKind = 1
+End Property
+
+Private Function CountOf() As Long
+    Dim s As String
+    If mMulti Then CountOf = gtk_text_buffer_get_char_count(mBuffer) Else s = TextNow(): CountOf = CharactersAt(s, Len(s))
+End Function
+
+' The place between two characters that is nearest to one on the control; Whole: the character there, -1 for none.
+Private Function CharAt(ByVal X As Double, ByVal Y As Double, ByVal Whole As Boolean) As Long
+    Dim a(0 To 9) As LongLong, k As Long, bx As Long, by_ As Long, after As Long
+    If Not mMulti Then CharAt = EntryAt(Widget, Place, X, Y, CountOf(), Whole): Exit Function
+    k = gtk_widget_translate_coordinates(Place, mView, X, Y, VarPtr(X), VarPtr(Y))
+    gtk_text_view_window_to_buffer_coords mView, 1, X, Y, VarPtr(bx), VarPtr(by_)
+    If Whole Then
+        CharAt = -1
+        If gtk_text_view_get_iter_at_location(mView, VarPtr(a(0)), bx, by_) <> 0 Then CharAt = gtk_text_iter_get_offset(VarPtr(a(0)))
+    Else
+        k = gtk_text_view_get_iter_at_position(mView, VarPtr(a(0)), VarPtr(after), bx, by_)
+        CharAt = gtk_text_iter_get_offset(VarPtr(a(0)))
+        If after > 0 Then CharAt = CharAt + 1
+    End If
+End Function
+
+Private Function OnSelection(ByVal X As Double, ByVal Y As Double) As Boolean
+    Dim a As Long, b As Long, p As Long
+    Picked a, b
+    If a = b Then Exit Function
+    p = CharAt(X, Y, True)
+    OnSelection = p >= a And p < b
+End Function
+
+' (Nobody may see the text of a password. What is not shown as selected is not dragged.)
+Friend Sub OleHeld(ByVal X As Double, ByVal Y As Double, ByRef Held As Variant, ByRef Effects As Long)
+    If mSecret <> "" Then Exit Sub
+    If mHideSel And GtkFocus <> ObjPtr(Me) Then Exit Sub
+    If Not OnSelection(X, Y) Then Exit Sub
+    Picked mFirst, mLast
+    Held = SelText
+    Effects = IIf(mLocked, 1, 3)
+End Sub
+
+Friend Sub OleClicked(ByVal X As Double, ByVal Y As Double)
+    Dim p As Long
+    p = CharAt(X, Y, False)
+    If GtkFocus <> ObjPtr(Me) Then TakeFocus
+    Pick p, p
+End Sub
+
+' The second press of a double click after such a click: GTK has not seen the first one. The word there is selected.
+Private Sub PickWord(ByVal X As Double, ByVal Y As Double)
+    Dim s As String, a As Long, b As Long
+    s = TextNow()
+    If mMulti Then s = Replace(s, vbCrLf, vbLf)
+    a = UnitsAt(s, CharAt(X, Y, False)) + 1
+    b = a
+    Do While a > 1
+        If Not InWord(s, a - 1) Then Exit Do
+        a = a - 1
+    Loop
+    Do While InWord(s, b): b = b + 1: Loop
+    If b > a Then Pick CharactersAt(s, a - 1), CharactersAt(s, b - 1)
+End Sub
+
+Private Function InWord(ByVal Text As String, ByVal At As Long) As Boolean
+    Dim c As String
+    c = Mid$(Text, At, 1)
+    If c = "" Then Exit Function
+    InWord = UCase$(c) <> LCase$(c) Or (c >= "0" And c <= "9") Or c = "_"
+End Function
+
+' Text in the place of the characters from First to Last; it is selected then. One Change.
+Private Sub PutIn(ByVal First As Long, ByVal Last As Long, ByVal Text As String, ByVal PickFrom As Long, ByVal PickCount As Long)
+    mTyped = False
+    mQuiet = True
+    If mMulti Then gtk_text_buffer_begin_user_action mBuffer
+    Pick First, Last
+    Insert Text
+    If mMulti Then gtk_text_buffer_end_user_action mBuffer
+    Pick PickFrom, PickFrom + PickCount
+    mQuiet = False
+    mLength = Len(TextNow())
+    Altered
+    RaiseEvent Change
+End Sub
+
+Friend Sub OleTaken()
+    PutIn mFirst, mLast, "", mFirst, 0
+End Sub
+
+Friend Function OleAutomatic(ByVal D As DataObject, ByVal X As Double, ByVal Y As Double, ByVal Keys As Long, ByVal May As Long, ByVal Drops As Boolean, _
+        ByVal SelfDragged As Boolean, ByRef Moved As Boolean) As Long
+    Dim n As Long, s As String, g As String, k As Long
+    If D.Has(1) And Not mLocked Then OleAutomatic = EffectFor(Keys, May)
+    If OleAutomatic = 0 Then GtkHideMark: Exit Function
+    n = CharAt(X, Y, False)
+    If SelfDragged And n >= mFirst And n <= mLast Then                      ' (on itself)
+        If Drops Then OleAutomatic = 0
+        GtkHideMark
+        Exit Function
+    End If
+    If Not Drops Then ShowBar n: Exit Function
+    GtkHideMark
+    If FormOf().MayLeave(Me) Then TakeFocus
+    If Widget = 0 Then Exit Function
+    If SelfDragged And OleAutomatic = 2 Then
+        g = TextNow()
+        If mMulti Then g = Replace(g, vbCrLf, vbLf)
+        s = PartOf(g, mFirst, mLast): k = mLast - mFirst
+        Moved = True
+        If n < mFirst Then PutIn n, mLast, s & PartOf(g, n, mFirst), n, k Else PutIn mFirst, n, PartOf(g, mLast, n) & s, n - k, k
+        Exit Function
+    End If
+    s = D.GetData(1)
+    If mMax > 0 Then
+        k = mMax - Len(TextNow())
+        s = Strings.Left$(s, IIf(k > 0, k, 0))
+    End If
+    g = s
+    If mMulti Then g = Replace(s, vbCrLf, vbLf)
+    PutIn n, n, s, n, CharactersAt(g, Len(g))
+End Function
+
+Private Function PartOf(ByRef Text As String, ByVal First As Long, ByVal Last As Long) As String
+    Dim a As Long
+    a = UnitsAt(Text, First)
+    PartOf = Mid$(Text, a + 1, UnitsAt(Text, Last) - a)
+End Function
+
+Private Sub ShowBar(ByVal At As Long)
+    Dim a(0 To 9) As LongLong, r(0 To 3) As Long, wx As Long, wy As Long, x As Double, y As Double, k As Long
+    If Not mMulti Then MarkEntry Widget, Place, At: Exit Sub
+    gtk_text_buffer_get_iter_at_offset mBuffer, VarPtr(a(0)), At
+    gtk_text_view_get_iter_location mView, VarPtr(a(0)), VarPtr(r(0))
+    gtk_text_view_buffer_to_window_coords mView, 1, r(0), r(1), VarPtr(wx), VarPtr(wy)
+    k = gtk_widget_translate_coordinates(mView, Place, wx, wy, VarPtr(x), VarPtr(y))
+    GtkShowMark Place, x, y, 1, r(3), False
+End Sub
+
 Friend Sub ForgetKeys()
     If mMulti Then gtk_text_view_reset_im_context mView Else gtk_entry_reset_im_context Widget
 End Sub
@@ -231,6 +375,14 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
     Else
         If What = sgKeyDown Then mTyped = (A >= 32 And A < 65280) Or A > 65535
         Signal = ControlSignal(What, A, B, C, X, Y)
+        If What <> sgPress Or A <> 1 Or Signal <> 0 Or Widget = 0 Or ShiftIn(C) <> 0 Then Exit Function
+        FromPlace X, Y
+        If (B And 1) = 0 Then
+            If DragsOle Then PickWord X, Y: Signal = 1
+        ElseIf OnSelection(X, Y) Then
+            ' (GTK would drag it when the mouse moves: in VB the press takes the selection away)
+            OleClicked X, Y
+        End If
     End If
 End Function
 
