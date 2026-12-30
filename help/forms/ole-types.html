@@ -5,11 +5,10 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/ole-types.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
-<header class="page-head"><h1>OLE types</h1><div class="metadata"><span class="badge ">Table</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>OLE types</h1><div class="metadata"><span class="badge ">Table</span></div></header>
 <p class="lede">Types and constants that controls use.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout"><strong>Partly implemented</strong><p>The compiler does not recognize the constants of <code>OLE_TRISTATE</code> and <code>LoadPictureConstants</code> yet. Use their values.</p></aside>
 <p>VB6 programs and controls use these type names to indicate the purpose of a value. A property declared <code>As OLE_COLOR</code>, for example, is a Long, but the name causes a form designer to display a color picker for it.</p>
 </section>
 <section id="details"><h2>Details</h2>
@@ -19,7 +18,7 @@
 <tbody>
 <tr><td><code>OLE_COLOR</code></td><td>Long</td><td>A color, as returned by <a href="../reference/rgb.html">RGB</a>, or a <a href="../tables/colors.html">system color</a>.</td></tr>
 <tr><td><code>OLE_HANDLE</code></td><td>LongPtr</td><td>The <a href="../about/glossary.html#handle">handle</a> of a picture or a font.</td></tr>
-<tr><td><code>OLE_TRISTATE</code></td><td>Long</td><td>One of the three values below.</td></tr>
+<tr><td><code>OLE_TRISTATE</code></td><td>Enum</td><td>One of the three values below.</td></tr>
 <tr><td><code>OLE_OPTEXCLUSIVE</code></td><td>Boolean</td><td>The value of a control that behaves like an <a href="../forms/optionbutton.html">OptionButton</a>: when it is set to True for one control, it is set to False for the others in the group.</td></tr>
 <tr><td><code>OLE_CANCELBOOL</code></td><td>Boolean</td><td>An argument that cancels an operation when it is set to True.</td></tr>
 <tr><td><code>OLE_ENABLEDEFAULTBOOL</code></td><td>Boolean</td><td>Specifies whether the control can currently be the default button.</td></tr>
@@ -55,7 +54,8 @@
 <tr><td><code>Color</code></td><td>4</td><td>256 colors.</td></tr>
 </tbody>
 </table>
-<p>The names <code>Default</code> and <code>Color</code> can conflict with other names. Qualify them: <code>LoadPictureConstants.Default</code> and <code>LoadPictureConstants.Color</code>.</p>
+<h3>Names without a prefix</h3>
+<p>The constants of these two groups have no prefix such as <code>vb</code>. If your program declares a variable, procedure, constant or control with the same name, for example <code>Color</code> or <code>Checked</code>, the name refers to your declaration. To use the constant nevertheless, qualify it: <code>LoadPictureConstants.Color</code> or <code>stdole.Checked</code>.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/stdpicture.html">StdPicture</a><a href="../forms/stdfont.html">StdFont</a><a href="../forms/usercontrol.html">UserControl</a><a href="../tables/colors.html">Colors</a><a href="../language/data-types.html">Data types</a></div></section>
 <!-- /body -->

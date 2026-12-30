@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/stdpicture.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Pictures, fonts and resources</p>
-<header class="page-head"><h1>StdPicture</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>StdPicture</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">An object that contains a picture.</p>
 <!-- body -->
 <section id="overview">
 <p>Every <code>Picture</code>, <code>Image</code>, <code>Icon</code> and <code>MouseIcon</code> property refers to a <code>StdPicture</code>, which stores the picture in memory. <a href="../forms/loadpicture.html">LoadPicture</a>, the <a href="../forms/clipboard.html">Clipboard</a> and the <code>Image</code> property of a form return one.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>All features on this page work, except <code>SaveAsFile</code> and <code>SetHdc</code>.</p></aside>
 <table>
 <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
 <tbody>
@@ -56,12 +55,12 @@ HighPixels = ScaleY(Logo.Height, vbHimetric, vbPixels)</code></pre>
 <table>
 <thead><tr><th>Member</th><th>Description</th></tr></thead>
 <tbody>
-<tr><td><code>KeepOriginalFormat</code></td><td>Boolean: if True, <a href="../forms/savepicture.html">SavePicture</a> writes the bytes of the original file. If False (default), it writes a JPEG, GIF or PNG picture as a bitmap.</td></tr>
-<tr><td><code>SaveAsFile</code></td><td>Not implemented. Writes the picture to a stream, in the format of the file if its original bytes were kept.</td></tr>
+<tr><td><code>KeepOriginalFormat</code></td><td>Boolean: if True, <a href="../forms/savepicture.html">SavePicture</a> and <code>SaveAsFile</code> write the bytes of the original file. If False (default), they write a JPEG, GIF or PNG picture as a bitmap.</td></tr>
+<tr><td><code>SaveAsFile stream, saveCopy, size</code></td><td>Writes the same data as <code>SavePicture</code> to a stream. <code>stream</code> is a LongPtr, the address of an object with the COM interface <code>IStream</code>. The Long variable <code>size</code> receives the number of bytes. <code>saveCopy</code> has no effect. An empty picture writes nothing. If <code>stream</code> is 0, error -2147467261 is raised.</td></tr>
 <tr><td><code>Attributes</code></td><td>Long: the sum of 1 (can be scaled without loss) and 2 (has transparent areas).</td></tr>
 <tr><td><code>SelectPicture</code>, <code>CurDC</code></td><td><code>SelectPicture</code> selects the bitmap into a device context, which makes it the target of the Windows drawing functions. <code>CurDC</code> returns the <code>hDC</code> into which it is selected.</td></tr>
 <tr><td><code>PictureChanged</code></td><td>Notifies the object that other code has drawn on its bitmap. <code>SavePicture</code> then saves the changed pixels instead of the original file.</td></tr>
-<tr><td><code>SetHdc</code></td><td>Not implemented. Used by the container of the picture.</td></tr>
+<tr><td><code>SetHdc hdc</code></td><td>Sets the value that <code>CurDC</code> returns. Used by the container of the picture.</td></tr>
 </tbody>
 </table>
 <p>On Linux, <code>Handle</code> can be used only with the members of UBE, not with functions of the system.</p>
