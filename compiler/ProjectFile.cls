@@ -325,7 +325,7 @@ Private Function TakeLine(ByVal Path As String, ByVal Index As Long, ByVal Name 
             End Select
         End If
     Case "requirelicensekey"
-        If Not IsLibrary Then Licensed = (Val(Value) <> 0)
+        If Not IsLibrary Then Licensed = TakeYes(Path, Index, Name, Unquote(Value))
     Case "threadperobject"
         If Not IsLibrary Then If Val(Value) <> 0 Then Warning Path, Index, "ThreadPerObject is not possible yet: all objects are made on the program's first thread"
     Case "maxnumberofthreads"

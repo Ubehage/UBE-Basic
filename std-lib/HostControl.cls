@@ -98,6 +98,15 @@ End Sub
 
 ' ---------------------------------------------------------------- its life
 
+' (TypeName)
+Friend Function ClassText() As String
+    Dim p() As String
+    ClassText = "HostControl"
+    If mDisp <> 0 Then ClassText = SysComTypeName(mDisp)
+    p = Split(mClass, ".")
+    If UBound(p) > 0 And (ClassText = "Unknown" Or ClassText = "Object") Then ClassText = p(1)
+End Function
+
 ' The program has the control's license key in it.
 Friend Function HasKey() As Boolean
     HasKey = (AboutIt()(3) <> "")
@@ -145,6 +154,7 @@ End Function
 Friend Sub Build()
     Dim about() As String, id As Guid, hr As Long, seen As Boolean, r(0 To 3) As Long, size(0 To 1) As Long, box As LongLong
     HostsReady
+    If mClass <> "" Then HostTypeName = AddressOf Hosts.TypeNameOf
     about = AboutIt()
     If about(0) <> "" Then GuidOf about(0), VarPtr(id)
     If about(3) = "" Then about(3) = Licenses.KeyOf(about(2))

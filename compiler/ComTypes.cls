@@ -1021,7 +1021,7 @@ End Sub
 ' "|" and the license key that the program gives when it makes the control T; "": T needs none, or this PC has none.
 Private Function LicenseOf(ByVal T As Long) As String
     Dim path As String, name As String, s As String, k As Long
-    If (mType(T).Flags And 4) = 0 Then Exit Function                        ' TYPEFLAG_FLICENSED
+    If (mType(T).Flags And 4) = 0 Or mLibKind(mTypeLib(T)) = 32 Then Exit Function                        ' TYPEFLAG_FLICENSED
     path = mLib(mTypeLib(T)).FullName
     name = mLib(mTypeLib(T)).LibName
     k = InStrRev(path, ".")

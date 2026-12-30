@@ -21,6 +21,16 @@ Private AmbientTable(0 To 6) As LongLong    ' 4: IDispatch with the ambient prop
 Private BagTable(0 To 4) As LongLong
 Private TellTable(0 To 6) As LongLong
 
+' TypeName of a control that the compiler did not know (Controls.Add): that of its class.
+Public Function TypeNameOf(ByVal This As LongLong, ByVal Text As LongLong) As Long
+    Dim h As HostControl, s As String
+    MemLongLong(VarPtr(h)) = This                                           ' borrowed
+    s = h.ClassText()
+    MemLongLong(Text) = MemLongLong(VarPtr(s))                              ' (an empty String until now)
+    MemLongLong(VarPtr(s)) = 0
+    MemLongLong(VarPtr(h)) = 0
+End Function
+
 ' From the first control on.
 Public Sub HostsReady()
     Dim t As LongLong, k As Long

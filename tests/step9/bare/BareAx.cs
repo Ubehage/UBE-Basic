@@ -2,6 +2,7 @@
 using System;
 using System.Drawing;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 public class Ax : AxHost
@@ -13,6 +14,10 @@ public class Ax : AxHost
 
 public class BareAx : Form
 {
+    [DllImport("user32")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32")] static extern IntPtr WindowFromPoint(Point p);
+    [DllImport("user32")] static extern IntPtr GetAncestor(IntPtr h, int f);
+    [DllImport("user32")] static extern void mouse_event(int f, int x, int y, int d, IntPtr e);
     static int good, bad;
     static void Check(string what, object got, object want)
     {
@@ -31,7 +36,10 @@ public class BareAx : Form
         Wait(1);
         Check("a window", disc.Get("Handle").ToString() != "0", true);
         Check("shown", pad.Do("Notes", BindingFlags.InvokeMethod).ToString().Contains("show"), true);
-        pad.Focus(); Wait(0.3);
+        Point at = pad.PointToScreen(new Point(90, 30));
+        if (GetAncestor(WindowFromPoint(at), 2) != f.Handle) { Console.WriteLine("the form is not in front"); return; }
+        Cursor.Position = at; Wait(0.1); mouse_event(2, 0, 0, 0, IntPtr.Zero); mouse_event(4, 0, 0, 0, IntPtr.Zero); Wait(0.3);
+        if (GetForegroundWindow() != f.Handle) { Console.WriteLine("the form is not active: no keys are sent"); return; }
         SendKeys.SendWait("xy"); Wait(0.5);
         Check("typing", pad.Get("Text"), "xy");
         Bitmap b = new Bitmap(100, 100);
