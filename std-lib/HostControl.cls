@@ -79,7 +79,7 @@ Friend Function BindNames() As String
         If n <> "" Then mBindIds = mBindIds & NumberOf(mDisp, n) & "|"
     Next
     BindNames = mBindList
-    If mNote = 0 And mBindList <> "" Then mNote = NoteNew(ObjPtr(Me), mObj): NoteProc = AddressOf HostBinds.NoteEnd
+    If mNote = 0 And mBindList <> "" Then mNote = NoteNew(ObjPtr(Me), mObj, AddressOf HostBinds.HostHears): NoteProc = AddressOf HostBinds.NoteEnd
 End Function
 
 ' The control says that its property with that number has another value (-1: any may have).

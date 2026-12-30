@@ -33,6 +33,7 @@ Private Const IDISPATCH_ID As String = "00020400-0000-0000-C000-000000000046"
 Private Const IUNKNOWN_ID As String = "00000000-0000-0000-C000-000000000046"
 Private Const STDOLE_ID As String = "00020430-0000-0000-C000-000000000046"
 Private Const STDFMT_ID As String = "6B263850-900B-11D0-9484-00A0C91110ED"          ' MSSTDFMT.DLL: StdDataFormat
+Private Const BIND_ID As String = "56BF9020-7A2F-11D0-9482-00A0C91110ED"            ' MSBIND.DLL: BindingCollection
 Private Const SOME_OBJECT As Long = -2
 Private Const CELLS As Long = 10                   ' the LongLongs that one converted argument takes (std-lib's SysCom.ComArg)
 
@@ -229,7 +230,7 @@ Public Sub AddReference(ByVal Value As String, ByVal Place As String)
         Exit Sub
     End If
     guid = UCase$(Mid$(p(0), k + 1, 36))
-    If guid = STDOLE_ID Or guid = STDFMT_ID Then Exit Sub           ' (every project has the first; their classes are std-lib's)
+    If guid = STDOLE_ID Or guid = STDFMT_ID Or guid = BIND_ID Then Exit Sub           ' (every project has the first; their classes are std-lib's)
     v = Split(p(1) & ".0", ".")
     k = OpenLibrary(guid, HexNumber(v(0)), HexNumber(v(1)), HexNumber(p(2)), p(3), False)
     If k < 0 Then

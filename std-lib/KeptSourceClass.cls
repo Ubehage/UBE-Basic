@@ -11,3 +11,6 @@ Attribute VB_Exposed = False
 Option Explicit
 Inherits BoundClass
 Hides CanPropertyChange
+
+Friend Property Get TellsChanges() As Boolean
+End Property

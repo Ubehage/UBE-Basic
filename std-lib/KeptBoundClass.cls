@@ -11,3 +11,6 @@ Attribute VB_Exposed = False
 Option Explicit
 Inherits BoundClass
 Hides GetDataMember DataMembers DataMemberChanged
+
+Friend Property Get GivesData() As Boolean
+End Property

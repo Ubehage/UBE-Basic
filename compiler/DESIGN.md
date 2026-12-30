@@ -1325,8 +1325,19 @@ exists any more: each document runs in a window of the program, the same on both
   `DataClass`, and with Persistable = 1 as well `KeptSourceClass`, `KeptBoundClass` or `BoundClass` ("Persistable classes"); `SourcePart` keeps the DataMembers and what GetDataMember gave. A UserControl has the same through `UserControl.cls`.
 - **ActiveX controls** (`HostBinds.bas`): the type information names the bindable properties, IPropertyNotifySink tells of changes.
 - **What Feed asks by name** of the records (`Fields`, `Value`, `BOF`, `EOF` ...) is kept in the program's own classes by `Compilation.BoundNames`.
+- **For other programs** (`Givers.bas`, interfaces of Microsoft's MSDATSRC.TLB): a class or UserControl with DataSourceBehavior 1 has the interface
+  DataSource, a class with DataBindingBehavior a connection point for IPropertyNotifySink, also in a normal program, so
+  `Set rs.DataSource = MyObject` works with ADO. `SysCom.DataFace` is the hook; the first such object sets it. GetDataMember is raised once for each
+  name until DataMemberChanged. `Listeners.cls` holds who wants to be told.
+- **Sources of other programs:** `Feeds.FarFeed` asks their DataSource for an object with Fields and uses that itself, so everybody shares the
+  current record; only when they do not give one (VB6's do not) an ADO Recordset is made of the source. `FarSource.cls` listens for each DataBinding.
+- **BindingCollection.cls, Binding.cls:** the component MSBIND.DLL of VB6, which has no 64-bit version. A Binding extends DataBinding, with an object of
+  any class in place of the control. A reference to MSBIND.DLL is accepted, and `MSBind.` before a name taken away.
+- **Differences from VB6** (measured, m182 and m183): CanPropertyChange is True when nobody listens (VB6: False, but True in a UserControl); the
+  listener gets the member's number with OnRequestEdit (VB6: -1); a source gives more interfaces of its Recordset; BindingCollection raises Error when a
+  property refuses the value of a record that is moved to (VB6 says nothing), and a value of a wrong type is error 13 (VB6: 42002).
 - **Not yet:** OLE DB providers.
-- **Tested** in `tests/step9/data`.
+- **Tested** in `tests/step9/data`, and with other programs in `tests/step8/sources`.
 
 ## Persistable classes
 

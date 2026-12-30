@@ -12,17 +12,20 @@ Attribute VB_Exposed = False
 ' field has no object of this class.
 Option Explicit
 
-Private mOwner As LongLong        ' the control
+Private mOwner As LongLong        ' the control,
+Private mThing As Object          ' or (Binding.cls) an object of any class
 Private mName As String           ' of a UserControl or an ActiveX control: the property; "" for the value that a control of std-lib has for this
 Private mField As String
 Private mMember As String
 Private mSource As String         ' the name of the source in the .frm
 Private mGiven As Object          ' the source
+Private mFar As FarSource         ' what hears of its changes when it is another program's
 Private mFeed As Feed             ' its records
 Private mChanged As Boolean
 Private mShowing As Boolean       ' the record's value goes into it now
 Private mWas As Long              ' the type of the value shown last
 Private mKind As Long             ' the type of the field's values, 0: only Null was seen
+Private mLast As Variant          ' the field's value that it shows; Empty for a picture
 Private mFormat As StdDataFormat
 
 Friend Sub Start(ByVal Owner As LongLong, ByVal PropertyName As String)
@@ -39,12 +42,66 @@ End Sub
 Friend Sub Leave()
     mOwner = 0
     Set Feed = Nothing
-    Set mGiven = Nothing
+    TakeSource Nothing
+End Sub
+
+Private Sub TakeSource(ByVal NewSource As Object)
+    Set mFar = Nothing
+    Set mGiven = NewSource
+    Set mFar = Feeds.HearOf(NewSource, ObjPtr(Me))
+End Sub
+
+' What the source, another program's, gives by the name Member is another thing now.
+Friend Sub GivenAgain(ByVal Member As String)
+    Dim f As Feed
+    If mGiven Is Nothing Or StrComp(Member, mMember, vbTextCompare) <> 0 Then Exit Sub
+    Set f = Feeds.FeedOf(mGiven, mMember)
+    If f Is Nothing Then Exit Sub
+    Set Feed = f
+    ShowNow
 End Sub
 
 Private Function Owner() As Visual
     Set Owner = VisualAt(mOwner)
 End Function
+
+Private Function Target() As Object
+    If mThing Is Nothing Then Set Target = Owner() Else Set Target = mThing
+End Function
+
+' There is a property that can show something.
+Private Function IsReady() As Boolean
+    If mField = "" Then Exit Function
+    IsReady = (mOwner <> 0)
+    If Not mThing Is Nothing Then IsReady = (mName <> "")
+End Function
+
+' ---- of Binding.cls
+
+Friend Property Get Thing() As Object
+    Set Thing = mThing
+End Property
+
+Friend Property Set Thing(ByVal NewThing As Object)
+    Set mThing = NewThing
+End Property
+
+Friend Property Get OwnName() As String
+    OwnName = mName
+End Property
+
+Friend Sub Rename(ByVal NewName As String)
+    mName = NewName
+End Sub
+
+Friend Sub TakeFrom(ByVal Source As Object, ByVal Member As String)
+    mMember = Member
+    Set DataSource = Source
+End Sub
+
+Friend Sub ShowAgain()
+    ShowNow
+End Sub
 
 ' The same as Other's (Load of a control array's element, or what a .frm says).
 Friend Sub CopyOf(ByVal Other As DataBinding)
@@ -52,7 +109,7 @@ Friend Sub CopyOf(ByVal Other As DataBinding)
     mMember = Other.OwnMember
     mSource = Other.OwnSource
     If Not Other.OwnFormat Is Nothing Then Set mFormat = New StdDataFormat: mFormat.CopyOf Other.OwnFormat
-    Set mGiven = Other.Given
+    TakeSource Other.Given
     Set Feed = Other.Feed
     ShowNow
 End Sub
@@ -96,7 +153,7 @@ Friend Sub Join(ByVal On1 As Form)
     If c Is Nothing Then Exit Sub
     Set f = c.FeedFor(mMember)
     If f Is Nothing Then Exit Sub
-    Set mGiven = c
+    TakeSource c
     Set Feed = f
     ShowNow
 End Sub
@@ -119,25 +176,57 @@ Private Sub ShowNow()
     If mFeed.IsOpen Then ShowRecord mFeed.HasRecord, , True
 End Sub
 
+' The record moved, or (OnlyOther) a field may have changed.
+Friend Sub ShowMoved(ByVal Here As Boolean, ByVal Blank As Boolean, ByVal OnlyOther As Boolean)
+    If mThing Is Nothing Then ShowRecord Here, Blank, , OnlyOther: Exit Sub
+    On Error GoTo Failed
+    ShowRecord Here, Blank, , OnlyOther
+    Exit Sub
+Failed:
+    Trouble Err.Number, Err.Description
+End Sub
+
+' (Of Binding.cls: its object refused a value.)
+Friend Sub Trouble(ByVal Number As Long, ByVal What As String)
+End Sub
+
+Private Function IsLast(ByVal V As Variant) As Boolean
+    If IsArray(V) Or IsEmpty(V) Or VarType(V) <> VarType(mLast) Then Exit Function
+    If IsNull(V) Then IsLast = True Else IsLast = (V = mLast)
+End Function
+
+Private Sub Remember(ByVal V As Variant)
+    If IsArray(V) Then mLast = Empty Else mLast = V
+End Sub
+
 ' The value of the current record, or none (Here False). One that cannot have the control's format is not shown; Binding: it is error 545.
-Friend Sub ShowRecord(ByVal Here As Boolean, Optional ByVal Blank As Boolean, Optional ByVal Binding As Boolean)
+' OnlyOther: when the field has the value that is shown, nothing happens.
+Friend Sub ShowRecord(ByVal Here As Boolean, Optional ByVal Blank As Boolean, Optional ByVal Binding As Boolean, Optional ByVal OnlyOther As Boolean)
     Dim v As Variant, n As Long, from As String, what As String
-    If mField = "" Or mOwner = 0 Then Exit Sub
+    If Not IsReady Then Exit Sub
     On Error GoTo Failed
     If Here Then
         If Not mFeed.Take(mField, v) Then Exit Sub
         If Not (IsNull(v) Or IsEmpty(v)) Then mKind = VarType(v)
+        If OnlyOther Then If IsLast(v) Then Exit Sub
     End If
+    Remember v
 Known:
     mWas = VarType(v)
     If Here And Not mFormat Is Nothing Then
-        If Not mFormat.Shown(v, Owner()) Then
+        If Not mFormat.Shown(v, Target()) Then
             If Not Binding Then Exit Sub
             If Feeds.NoField(mField) Then Exit Sub
         End If
     End If
     mShowing = True
-    If mName = "" Then Owner.BoundValue = v Else Feeds.PutInside mOwner, mName, v
+    If Not mThing Is Nothing Then
+        Feeds.PutInto mThing, mName, v
+    ElseIf mName = "" Then
+        Owner.BoundValue = v
+    Else
+        Feeds.PutInside mOwner, mName, v
+    End If
     mShowing = False
     mChanged = False
     Exit Sub
@@ -145,6 +234,7 @@ Failed:
     n = Err.Number: from = Err.Source: what = Err.Description
     If n = 545 And Blank And Not mShowing Then Resume Known
     mShowing = False
+    If n = 545 And Not mThing Is Nothing Then n = 42000: what = "Invalid field name supplied"
     Err.Raise n, from, what
 End Sub
 
@@ -156,13 +246,20 @@ End Sub
 ' The control's value into the field.
 Friend Sub WriteRecord()
     Dim v As Variant
-    If mField = "" Or mOwner = 0 Then Exit Sub
-    If mName = "" Then v = Owner.BoundValue Else v = Feeds.InsideValue(mOwner, mName)
+    If Not IsReady Then Exit Sub
+    If Not mThing Is Nothing Then
+        v = CallByName(mThing, mName, vbGet)
+    ElseIf mName = "" Then
+        v = Owner.BoundValue
+    Else
+        v = Feeds.InsideValue(mOwner, mName)
+    End If
     If mWas = vbBoolean And VarType(v) = vbInteger Then v = (v = 1)          ' (a CheckBox)
-    If mFormat Is Nothing Then mFeed.Value(mField) = v: Exit Sub
+    If mFormat Is Nothing Then mFeed.Value(mField) = v: Remember v: Exit Sub
     If mKind = 0 Then mKind = mFeed.KindOf(mField)
-    v = mFormat.Unshown(v, Owner(), mKind)
+    v = mFormat.Unshown(v, Target(), mKind)
     mFeed.Value(mField) = v
+    Remember v
 End Sub
 
 ' ---------------------------------------------------------------- the members
@@ -204,7 +301,7 @@ Public Property Set DataSource(ByVal NewSource As Object)
         Set f = Feeds.FeedOf(NewSource, mMember)
         If f Is Nothing Then RaiseNumber 13
     End If
-    Set mGiven = NewSource
+    TakeSource NewSource
     Set Feed = f
     ShowNow
 End Property

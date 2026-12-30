@@ -1,0 +1,14 @@
+Type=Control
+UserControl=Tap.ctl
+Class=Store; Store.cls
+Class=Card; Card.cls
+Class=Rows; Rows.cls
+Class=Cell; Cell.cls
+Startup="(None)"
+ExeName32="UbeGive.ocx"
+Name="UbeGive"
+Title="UbeGive"
+Description="Data sources and consumers for UBE tests"
+MajorVer=1
+MinorVer=0
+RevisionVer=0

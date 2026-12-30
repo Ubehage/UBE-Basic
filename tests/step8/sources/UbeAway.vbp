@@ -1,0 +1,13 @@
+Type=OleExe
+Class=Store; Store.cls
+Class=Card; Card.cls
+Class=Rows; Rows.cls
+Class=Cell; Cell.cls
+Startup="(None)"
+ExeName32="UbeAway.exe"
+Name="UbeAway"
+Title="UbeAway"
+Description="Data sources and consumers for UBE tests, in a process of its own"
+MajorVer=1
+MinorVer=0
+RevisionVer=0
