@@ -256,7 +256,7 @@ Public Event LiveChanged(ByVal It As FormItem)                  ' a live control
 Public Event LetterAsked(ByVal Letter As String)                ' typed on the form: for the Properties window
 
 Public ShowsGrid As Boolean
-Private mClassic As Boolean                                     ' the program of the form has the looks of old Windows (no VisualStyles=1)
+Private mClassic As Boolean                                     ' the program of the form has the looks of old Windows (VisualStyles=0)
 
 Private WithEvents mDesign As Designer
 Private WithEvents mDesk As LiveDesk       ' where the controls live that are not VB's own; Nothing: they are shown as boxes

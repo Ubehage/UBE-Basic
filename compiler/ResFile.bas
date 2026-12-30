@@ -42,27 +42,74 @@ Public Sub AddOwnResources(ByVal List As ResourceList, ByVal Proj As ProjectFile
         n = ReadBytesFile(IconPath, b)
     End If
     If n > 0 Then AddIcon List, b, n
-    If Proj.VisualStyles Then
-        If Not List.HasManifest(False) Then AddManifest List, IIf(Proj.Component And Not Proj.OutOfProcess, 2, 1)
-    End If
+    AddManifest List, Proj
     If Proj.HasVersion Then
         MakeVersion v, Proj, ExeName
         List.Add 16, 1, 1033, v.B, v.Count
     End If
 End Sub
 
-' What makes Windows give the program its controls of today: number 1 in a program, 2 in a library.
-Private Sub AddManifest(ByVal List As ResourceList, ByVal Number As Long)
-    Dim s As String, b() As Byte, i As Long
-    s = "<?xml version=""1.0"" encoding=""UTF-8"" standalone=""yes""?><assembly xmlns=""urn:schemas-microsoft-com:asm.v1"" manifestVersion=""1.0""><dependency><dependentAssembly>" & _
-        "<assemblyIdentity type=""win32"" name=""Microsoft.Windows.Common-Controls"" version=""6.0.0.0"" processorArchitecture=""*"" publicKeyToken=""6595b64144ccf1df"" language=""*""/>" & _
-        "</dependentAssembly></dependency></assembly>"
-    ReDim b(0 To Len(s))
-    For i = 1 To Len(s)
-        b(i - 1) = Asc(Mid$(s, i, 1))
-    Next
-    List.Add 24, Number, 1033, b, Len(s)
+' The program's manifest, number 1 in a program and 2 in a library: that of the .res file, else the file that the project names, else one from the
+' project's lines (compiler/DESIGN.md "The manifest").
+Private Sub AddManifest(ByVal List As ResourceList, ByVal Proj As ProjectFile)
+    Dim s As String, b() As Byte, i As Long, n As Long, library As Boolean
+    library = Proj.Component And Not Proj.OutOfProcess
+    If List.HasManifest(False) Or LCase$(Proj.ManifestPath) = "none" Then Exit Sub
+    If Proj.ManifestPath <> "" Then
+        n = ReadBytesFile(Proj.ManifestPath, b)
+    Else
+        ' a library has the look of the program that uses it, unless its project asks
+        If library And Not (Proj.StylesAsked And Proj.VisualStyles) Then Exit Sub
+        s = ManifestText(Proj, library)
+        n = Len(s)
+        ReDim b(0 To n)
+        For i = 1 To n
+            b(i - 1) = Asc(Mid$(s, i, 1))
+        Next
+    End If
+    If n > 0 Then List.Add 24, IIf(library, 2, 1), 1033, b, n
 End Sub
+
+Private Function ManifestText(ByVal Proj As ProjectFile, ByVal IsLibrary As Boolean) As String
+    Dim s As String, w As String, level As String, k As Long, ids() As String
+    s = "<?xml version=""1.0"" encoding=""UTF-8"" standalone=""yes""?>" & vbCrLf & "<assembly xmlns=""urn:schemas-microsoft-com:asm.v1"" manifestVersion=""1.0"">" & vbCrLf
+    If Proj.VisualStyles Then
+        s = s & "<dependency><dependentAssembly><assemblyIdentity type=""win32"" name=""Microsoft.Windows.Common-Controls"" version=""6.0.0.0"" processorArchitecture=""*"" " & _
+            "publicKeyToken=""6595b64144ccf1df"" language=""*""/></dependentAssembly></dependency>" & vbCrLf
+    End If
+    If Not IsLibrary Then
+        level = Proj.ManifestSetting("executionlevel")
+        If level = "" Then level = "asInvoker"
+        s = s & "<trustInfo xmlns=""urn:schemas-microsoft-com:asm.v3""><security><requestedPrivileges><requestedExecutionLevel level=""" & level & """ uiAccess=""" & _
+            IIf(Proj.ManifestSetting("uiaccess") = "", "false", "true") & """/></requestedPrivileges></security></trustInfo>" & vbCrLf
+        ' Windows 7, 8, 8.1, and 10 with 11
+        s = s & "<compatibility xmlns=""urn:schemas-microsoft-com:compatibility.v1""><application>"
+        ids = Split("35138b9a-5d96-4fbd-8e2d-a2440225f93a 4a2f28e3-53b9-4441-ba9c-d69d4a4a6e38 1f676c76-80e1-4239-95bb-83d0f6d0da78 8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a", " ")
+        For k = 0 To UBound(ids)
+            s = s & "<supportedOS Id=""{" & ids(k) & "}""/>"
+        Next
+        s = s & "</application></compatibility>" & vbCrLf
+        Select Case Proj.ManifestSetting("dpiawareness")
+        Case "unaware": w = Element("dpiAware", "2005", "false") & Element("dpiAwareness", "2016", "unaware")
+        Case "system": w = Element("dpiAware", "2005", "true") & Element("dpiAwareness", "2016", "system")
+        Case "perMonitor": w = Element("dpiAware", "2005", "true/pm") & Element("dpiAwareness", "2016", "PerMonitor")
+        Case "perMonitorV2": w = Element("dpiAware", "2005", "true/pm") & Element("dpiAwareness", "2016", "PerMonitorV2, PerMonitor")
+        End Select
+        w = w & Element("gdiScaling", "2017", Proj.ManifestSetting("gdiscaling")) & Element("longPathAware", "2016", Proj.ManifestSetting("longpathaware")) & _
+            Element("activeCodePage", "2019", Proj.ManifestSetting("activecodepage")) & Element("heapType", "2020", Proj.ManifestSetting("heaptype")) & _
+            Element("highResolutionScrollingAware", "2013", Proj.ManifestSetting("highresolutionscrolling")) & _
+            Element("ultraHighResolutionScrollingAware", "2013", Proj.ManifestSetting("highresolutionscrolling")) & _
+            Element("printerDriverIsolation", "2011", Proj.ManifestSetting("printerdriverisolation")) & _
+            Element("disableWindowFiltering", "2011", Proj.ManifestSetting("disablewindowfiltering"))
+        If w <> "" Then s = s & "<application xmlns=""urn:schemas-microsoft-com:asm.v3""><windowsSettings>" & w & "</windowsSettings></application>" & vbCrLf
+    End If
+    ManifestText = s & "</assembly>" & vbCrLf
+End Function
+
+' One of Windows' settings; Year is that of its schema. "" when there is no value.
+Private Function Element(ByVal Name As String, ByVal Year As String, ByVal Value As String) As String
+    If Value <> "" Then Element = "<" & Name & " xmlns=""http://schemas.microsoft.com/SMI/" & Year & "/WindowsSettings"">" & Value & "</" & Name & ">"
+End Function
 
 ' The images of the icon file File, of K bytes (type 3, names 30001, 30002 ...), and the list of them (type 14, name 1), with the
 ' numbers and the language that VB6 gives them: files of resources number their own images from 1.
