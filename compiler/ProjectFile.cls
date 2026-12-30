@@ -23,6 +23,7 @@ Private mMostThreads As Long
 Private mOleExe As Boolean
 Public Component As Boolean      ' Type=OleDll: a library whose Public classes others use
 Public OffersControls As Boolean ' Type=Control: such a library, whose Public UserControls others put on their forms (Component too)
+Public Licensed As Boolean       ' RequireLicenseKey=1 with Type=Control: whoever makes one of its controls needs the key
 Public Description As String      ' what others see of it
 Public CondComp As String        ' CondComp="A = 1 : B = 2": the project's compiler constants
 Public Title As String           ' App.Title; the project's name when the file has none
@@ -333,6 +334,8 @@ Private Function TakeLine(ByVal Path As String, ByVal Index As Long, ByVal Name 
             Case Else: Warning Path, Index, "unknown Type " & Unquote(Value) & ": this makes an ordinary program"
             End Select
         End If
+    Case "requirelicensekey"
+        If Not IsLibrary Then Licensed = TakeYes(Path, Index, Name, Unquote(Value))
     Case "threadperobject"
         If Not IsLibrary Then If Val(Value) <> 0 Then mPerObject = True Else mPerObject = TakeYes(Path, Index, Name, Unquote(Value))
     Case "maxnumberofthreads"
@@ -536,7 +539,7 @@ Private Function SettingLine(ByVal Name As String) As String
     Case "exename": SettingLine = "texename32"
     Case "majorver", "minorver", "revisionver", "maxnumberofthreads", "compatiblemode": SettingLine = "n" & Name
     Case "major", "minor", "revision": SettingLine = "n" & Name & "ver"
-    Case "unattended", "threadperobject", "visualstyles", "uiaccess", "gdiscaling", "longpathaware", "highresolutionscrolling", "printerdriverisolation", "disablewindowfiltering"
+    Case "unattended", "requirelicensekey", "threadperobject", "visualstyles", "uiaccess", "gdiscaling", "longpathaware", "highresolutionscrolling", "printerdriverisolation", "disablewindowfiltering"
         SettingLine = "y" & Name
     Case "manifest", "executionlevel", "dpiawareness", "activecodepage", "heaptype": SettingLine = "t" & Name
     Case "version", "console", "bare", "address", "type": SettingLine = "a" & Name

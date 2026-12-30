@@ -30,6 +30,7 @@ Private Const LAST_SEGMENT As Long = 14
 Private Const NO_GUID As String = "00000000-0000-0000-0000-000000000000"
 
 Public FileName As String                       ' where it was read from, without the folder
+Public FullName As String                       ' and with it
 
 Private mB() As Byte
 Private mSize As Long

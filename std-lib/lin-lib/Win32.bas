@@ -497,8 +497,46 @@ End Function
 Public Function RedrawWindow(ByVal hWnd As LongPtr, ByVal lprcUpdate As LongPtr, ByVal hrgnUpdate As LongPtr, ByVal flags As Long) As Long
     Dim w As WinData
     Set w = WinOf(hWnd)
-    If Not w Is Nothing Then If (flags And 8) <> 0 Then Unspoil w Else SpoilRect w, lprcUpdate, True, True
+    Dim r() As Long, i As Long
     RedrawWindow = 1
+    If w Is Nothing Then Exit Function
+    If hrgnUpdate <> 0 Then
+        For i = 0 To Gdi.GdiRegionRects(hrgnUpdate, r) - 1
+            SpoilRect w, VarPtr(r(i * 4)), True, True
+        Next
+    ElseIf (flags And 8) <> 0 Then
+        Unspoil w
+    Else
+        SpoilRect w, lprcUpdate, True, True
+        If (flags And 1024) <> 0 And w.IsShown Then w.DirtyFrame = True: PaintsWait = True      ' RDW_FRAME
+    End If
+End Function
+
+' (What was covered is painted again by the caller: FormData.ShapeWindow.)
+Public Function SetWindowRgn(ByVal hWnd As LongPtr, ByVal hRgn As LongPtr, ByVal bRedraw As Long) As Long
+    Dim w As WinData, r() As Long, i As Long
+    Set w = WinOf(hWnd)
+    If w Is Nothing Then Exit Function
+    SetWindowRgn = 1
+    Set w.Shape = Nothing
+    If hRgn <> 0 Then
+        Set w.Shape = New RectList
+        For i = 0 To Gdi.GdiRegionRects(hRgn, r) - 1
+            w.Shape.Append r(i * 4), r(i * 4 + 1), r(i * 4 + 2), r(i * 4 + 3)
+        Next
+        DeleteObject hRgn
+    End If
+    FitDcs TopOf(w)
+    If w.Host <> 0 Then
+        ' (what it covers now may have been drawn before)
+        If w.Todo Is Nothing Then Set w.Todo = New RectList
+        w.Todo.Add 0, 0, w.AtW, w.AtH
+    End If
+    If bRedraw <> 0 Then SpoilRect w, 0, True, True
+End Function
+
+Public Function RegisterWindowMessageW(ByVal lpString As LongPtr) As Long
+    RegisterWindowMessageW = &HC0DE&                                         ' (the one that there is: UbeShape)
 End Function
 
 Public Function CreateRectRgn(ByVal x1 As Long, ByVal y1 As Long, ByVal x2 As Long, ByVal y2 As Long) As LongPtr

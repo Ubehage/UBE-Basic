@@ -216,24 +216,45 @@ Public Function AreaOf(ByVal w As WinData, ByVal Part As Long) As RectList
         a.Add x + w.InLeft, y + w.InTop, x + w.InLeft + w.ClientW, y + w.InTop + w.ClientH
         If Part = PART_CLIENT And (w.Style And &H2000000) <> 0 Then TakeKids a, w, x + w.InLeft, y + w.InTop, Nothing
     End Select
+    KeepShape a, w
     Do Until w Is sheet
         Set p = WinOf(w.Parent)
         PlaceOn p, x, y
         x = x + p.InLeft: y = y + p.InTop
         a.Keep x, y, x + p.ClientW, y + p.ClientH
+        KeepShape a, p
         If (w.Style And &H4000000) <> 0 Then TakeKids a, p, x, y, w
         Set w = p
     Loop
     a.Keep 0, 0, w.W - w.OutLeft - w.OutRight, w.H - w.OutTop - w.OutBottom
 End Function
 
+Private Sub KeepShape(ByVal a As RectList, ByVal w As WinData)
+    Dim s As RectList, x As Long, y As Long
+    If w.Shape Is Nothing Then Exit Sub
+    PlaceOn w, x, y
+    Set s = New RectList
+    s.CopyOf w.Shape
+    s.Shift x, y
+    a.KeepList s
+End Sub
+
 ' Without the children of w that can be seen, down to the one called Last. X, Y: the corner of w's client area.
 Private Sub TakeKids(ByVal a As RectList, ByVal w As WinData, ByVal X As Long, ByVal Y As Long, ByVal Last As WinData)
-    Dim k As WinData
+    Dim k As WinData, s As RectList
     Set k = w.FirstKid
     Do Until k Is Nothing Or k Is Last
         ' (WS_EX_TRANSPARENT: what is behind it is painted under it)
-        If k.IsShown And (k.ExStyle And 32) = 0 Then a.Remove X + k.X, Y + k.Y, X + k.X + k.W, Y + k.Y + k.H
+        If k.IsShown And (k.ExStyle And 32) = 0 Then
+            If k.Shape Is Nothing Then
+                a.Remove X + k.X, Y + k.Y, X + k.X + k.W, Y + k.Y + k.H
+            Else
+                Set s = New RectList
+                s.CopyOf k.Shape
+                s.Shift X + k.X, Y + k.Y
+                a.RemoveList s
+            End If
+        End If
         Set k = k.NextKid
     Loop
 End Sub
@@ -568,27 +589,31 @@ Public Function WindowAt(ByVal X As Long, ByVal Y As Long, ByVal Top As WinData)
     Set WindowAt = Top
     If (Top.Style And &H8000000) <> 0 Then Exit Function
     X = X - Top.X - Top.InLeft: Y = Y - Top.Y - Top.InTop
-    Do
-        If X < 0 Or Y < 0 Or X >= Top.ClientW Or Y >= Top.ClientH Then Exit Do
-        Set k = Top.FirstKid
-        Do Until k Is Nothing
-            If (k.Style And &H18000000) = &H10000000 Then
-                If IsOver(k, X, Y) Then
-                    ' (a window may say that it is not there for the mouse: a Frame, a label)
-                    If SendTo(k, 132, 0, PlaceParam(k, X, Y)) <> -1 Then Exit Do
-                End If
+    Set k = KidAt(Top, X, Y)
+    If Not k Is Nothing Then Set WindowAt = k
+End Function
+
+' What is at X, Y of the client area of w: what is in a window comes before that itself.
+Private Function KidAt(ByVal w As WinData, ByVal X As Long, ByVal Y As Long) As WinData
+    Dim k As WinData
+    If X < 0 Or Y < 0 Or X >= w.ClientW Or Y >= w.ClientH Then Exit Function
+    Set k = w.FirstKid
+    Do Until k Is Nothing
+        If (k.Style And &H18000000) = &H10000000 Then
+            If IsOver(k, X, Y) Then
+                Set KidAt = KidAt(k, X - k.X - k.InLeft, Y - k.Y - k.InTop)
+                If Not KidAt Is Nothing Then Exit Function
+                ' (a window may say that it is not there for the mouse: a Frame, a label)
+                If SendTo(k, 132, 0, PlaceParam(k, X, Y)) <> -1 Then Set KidAt = k: Exit Function
             End If
-            Set k = k.NextKid
-        Loop
-        If k Is Nothing Then Exit Do
-        Set WindowAt = k
-        Set Top = k
-        X = X - k.X - k.InLeft: Y = Y - k.Y - k.InTop
+        End If
+        Set k = k.NextKid
     Loop
 End Function
 
 Private Function IsOver(ByVal w As WinData, ByVal X As Long, ByVal Y As Long) As Boolean
     IsOver = X >= w.X + w.OutLeft And Y >= w.Y + w.OutTop And X < w.X + w.W - w.OutRight And Y < w.Y + w.H - w.OutBottom
+    If IsOver Then If Not w.Shape Is Nothing Then IsOver = w.Shape.Has(X - w.X, Y - w.Y)
 End Function
 
 ' X, Y in the parent of w as the place on the screen for a message.

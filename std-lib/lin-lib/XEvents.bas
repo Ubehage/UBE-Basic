@@ -64,6 +64,8 @@ Private PerThread mClickY As Long
 Private PerThread mOver As LongLong         ' the window that the mouse was over last
 Private PerThread mLeave As LongLong        ' the window that wants to know when the mouse leaves it
 Private PerThread mDpi As Long               ' the last that DpiSeen saw
+Private PerThread mAway As Boolean          ' it is on a guest here, where that has nothing: the module that the guest is in gets it,
+Private PerThread mAwayHeld As Long         ' and so many buttons went down there
 Private PerThread mMouseIn As Boolean       ' the mouse is over a window of the program
 Private PerThread mFocusMoved As Boolean    ' X told of the focus
 Private PerThread mAwaySince As LongLong    ' since when another program has had it, as far as is known; 0: it has not
@@ -665,6 +667,8 @@ Public Sub ReadX()
                     mFocusMoved = True
                 Case 12                                                    ' Expose
                     SheetAgain w, MemLong(p + 40), MemLong(p + 44), MemLong(p + 48), MemLong(p + 52)
+                    Set w = TopOf(w)
+                    If w.Host <> 0 Then If Not w.Shape Is Nothing Then AskOwner AskShow, w.Host
                 Case 18: If w.IsTop Then w.ToCheck = True                  ' UnmapNotify
                 Case 22: If w.IsTop Then PlaceEvent w                      ' ConfigureNotify
                 Case 21: If w.IsTop Then w.ToCheck = True
@@ -919,6 +923,7 @@ End Sub
 
 Private Sub MouseInput(ByVal P As LongLong, ByVal w As WinData, ByVal Msg As Long, ByVal Param As LongLong)
     Dim e As Entry
+    If w.Host <> 0 Then If Not w.Shape Is Nothing Or mAway Then If IsAway(P, w, Msg, Param) Then Exit Sub
     e.hWnd = w.Handle: e.Msg = Msg: e.State = MemLong(P + 80)
     If Msg = 675 Then e.State = 0
     e.W = Param
@@ -932,6 +937,46 @@ Private Sub MouseInput(ByVal P As LongLong, ByVal w As WinData, ByVal Msg As Lon
         If mInput(mInEnd - 1).Msg = 512 And mInput(mInEnd - 1).Raw And mInput(mInEnd - 1).State = e.State And mInput(mInEnd - 1).Stroke = e.Stroke Then mInput(mInEnd - 1) = e: Exit Sub
     End If
     Append mInput, mInFirst, mInEnd, e
+End Sub
+
+' The guest w has a shape (SetWindowRgn), and the mouse is where it has nothing, or does not want it: what it is in gets that. (For the X server a
+' guest is always a rectangle.)
+Private Function IsAway(ByVal P As LongLong, ByVal w As WinData, ByVal Msg As Long, ByVal Param As LongLong) As Boolean
+    Dim k As WinData, x As Long, y As Long, e As Entry
+    If Msg = 675 Then
+        IsAway = mAway
+    ElseIf mAwayHeld > 0 Then
+        IsAway = True
+    ElseIf CaptureWnd = 0 And Not w.Shape Is Nothing Then
+        x = MemLong(P + 72) - OriginX: y = MemLong(P + 76) - OriginY
+        Set k = WindowAt(x, y, w)
+        If k Is Nothing Then
+            IsAway = True
+        ElseIf k Is w Then
+            IsAway = (SendTo(w, 132, 0, TwoWords(x, y)) = -1)
+        End If
+    End If
+    If IsAway Then
+        If Not mAway And mMouseIn Then
+            mMouseIn = False
+            e.hWnd = w.Handle: e.Msg = 675: e.Raw = True
+            Append mInput, mInFirst, mInEnd, e
+        End If
+        mMouseIn = False
+        mAway = (Msg <> 675)
+        If Msg = 513 Or Msg = 516 Or Msg = 519 Or Msg = 523 Then mAwayHeld = mAwayHeld + 1
+        If (Msg = 514 Or Msg = 517 Or Msg = 520 Or Msg = 524) And mAwayHeld > 0 Then mAwayHeld = mAwayHeld - 1
+        AskOwner AskMouse, w.Host, P, Msg, Param
+    ElseIf mAway Then
+        mAway = False
+        AskOwner AskMouse, w.Host, P, 675
+    End If
+End Function
+
+' That for the top window w here.
+Public Sub MouseThrough(ByVal w As WinData, ByVal P As LongLong, ByVal Msg As Long, ByVal Param As LongLong)
+    mMouseIn = (Msg <> 675)
+    MouseInput P, w, Msg, Param
 End Sub
 
 ' The mouse left the top window w for one of another module in it. (For its own children it stays in it.)

@@ -20,12 +20,15 @@ End Function
 ' Gives the key. (The program's own controls need none.)
 Public Function Add(ByVal ProgID As String, Optional ByVal LicenseKey As Variant) As String
     Dim key As String, there As Boolean, i As LicenseInfo
+    If Find(ProgID) > 0 Then Err.Raise 732, , "The control '" & ProgID & "' already exists in the Licenses collection."
     If Not IsMissing(LicenseKey) Then key = LicenseKey
-    there = SysLicense(ProgID, key)
+    If KeyIsInProgram(ProgID) Then Err.Raise 733, , "The control '" & ProgID & "' cannot be added to the Licenses collection, because it is " & _
+        "already referenced by the project.  It is not necessary to add controls that are referenced by the project."
+    ' (as VB6: whether the key is right shows when the control is made)
+    there = SysComKey(ProgID, key)
     If Not there Then Err.Raise 711, , "Invalid class string." & vbCrLf & "Looking for object with ProgID: " & ProgID
     If key = "" Then Err.Raise 734, , "The control '" & ProgID & "' cannot be added to the Licenses collection, because it does not have a " & _
-        "license string. It is not necessary to add controls that are not licensed."
-    If Find(ProgID) > 0 Then Err.Raise 732, , "The license for '" & ProgID & "' is in the Licenses collection already"
+        "license string.  It is not necessary to add controls that are not licensed."
     Set i = New LicenseInfo
     i.Start ProgID, key
     All.Add i
@@ -40,8 +43,17 @@ Private Function Find(ByVal ProgID As String) As Long
     Next
 End Function
 
+' The key for a control, "" when there is none (HostControl.Build).
+Friend Function KeyOf(ByVal ProgID As String) As String
+    Dim k As Long
+    If mAll Is Nothing Then Exit Function
+    k = Find(ProgID)
+    If k > 0 Then KeyOf = Item(k - 1).LicenseKey
+End Function
+
+' (as VB6: the first is number 0)
 Private Function PlaceOf(ByVal Index As Variant) As Long
-    If VarType(Index) = vbString Then PlaceOf = Find(Index) Else PlaceOf = CLng(Index)
+    If VarType(Index) = vbString Then PlaceOf = Find(Index) Else PlaceOf = CLng(Index) + 1
     If PlaceOf < 1 Or PlaceOf > All.Count Then RaiseNumber 9
 End Function
 

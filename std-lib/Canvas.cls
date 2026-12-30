@@ -24,6 +24,7 @@ Private mFillColor As Long
 Private mClear As Boolean         ' FontTransparent
 Private mAuto As Boolean          ' AutoRedraw
 Private mOwn As Boolean           ' HasDC: the window keeps its device context
+Private mBare As Boolean          ' it has no window to keep one of
 Private mWinDc As LongLong        ' the window's, 0 when it is not held
 Private mPaintDc As LongLong      ' while Paint runs
 Private mMemDc As LongLong        ' of the picture in memory, 0 when there is none
@@ -186,12 +187,22 @@ End Function
 Private Sub Finish()
     If mAuto Then
         VisualAt(mOwner).Spoil 0, False
-    ElseIf Not mOwn And mWinDc <> 0 Then
-        Unhook mWinDc
-        VisualAt(mOwner).CloseContext mWinDc
-        mWinDc = 0: mSynced = 0
+    ElseIf (Not mOwn Or mBare) And mWinDc <> 0 Then
+        LetWindow
     End If
 End Sub
+
+Private Sub LetWindow()
+    Unhook mWinDc
+    VisualAt(mOwner).CloseContext mWinDc
+    mWinDc = 0: mSynced = 0
+End Sub
+
+' What it is on has no window of its own to draw on now (Wanted), or has one again: a context is kept for no longer than a drawing.
+Friend Property Let IsBare(ByVal Wanted As Boolean)
+    If mWinDc <> 0 Then LetWindow
+    mBare = Wanted
+End Property
 
 ' A pen of another color for one drawing.
 Private Function PenOf(ByVal Color As Long) As LongLong

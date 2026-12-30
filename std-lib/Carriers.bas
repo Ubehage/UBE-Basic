@@ -19,10 +19,10 @@ Private Const MARK_1 As Long = &H31454255          ' "UBE1": what a control writ
 
 Public CarryPages As LongLong     ' Ports.AskControl, in a component with property pages
 Private ObjectTable(0 To 23) As LongLong
-Private PlaceTable(0 To 8) As LongLong
+Private PlaceTable(0 To 10) As LongLong
 Private ActiveTable(0 To 9) As LongLong
 Private ControlTable(0 To 6) As LongLong
-Private ViewTable(0 To 9) As LongLong
+Private ViewTable(0 To 15) As LongLong
 Private StreamTable(0 To 8) As LongLong
 Private StorageTable(0 To 9) As LongLong
 Private BagTable(0 To 7) As LongLong
@@ -84,6 +84,8 @@ Public Function CarryAsk(ByVal At As LongLong, ByVal Info As LongLong, ByVal Iid
     Case &H13C72E2B00082DAE^: If lo = &H101B4E077FD52380^ Then t = VarPtr(StreamTable(0))
     Case &H51B84B00AA003581^: If lo = &H11CE42CB37D84F60^ Then t = VarPtr(BagTable(0))
     Case &H364803C9A00086BF^: If lo = &H11CF62FECF51ED10^ Then t = VarPtr(QuickTable(0))
+    Case &H293B3E00AA00C88B^: If lo = &H101B5EF41C2056CC^ Then If c.MayBeBare Then t = VarPtr(PlaceTable(0))      ' IOleInPlaceObjectWindowless
+    Case &HB80A6000AA00CFA0^: If lo = &H11CE0C963AF24292^ Then If c.MayBeBare Then t = VarPtr(ViewTable(0))       ' IViewObjectEx
     End Select
     If t = 0 Then
         If CarryPages <> 0 Then CarryAsk = ComCall(CarryPages, -1, At, Info, Iid, Out)
@@ -128,12 +130,14 @@ Private Sub FillTables()
     ObjectTable(17) = AddressOf ObSetExtent: ObjectTable(18) = AddressOf ObGetExtent: ObjectTable(19) = AddressOf ObAdvise
     ObjectTable(20) = AddressOf ObUnadvise: ObjectTable(21) = AddressOf ObNo1: ObjectTable(22) = AddressOf ObMisc: ObjectTable(23) = AddressOf ObNo1
     PlaceTable(3) = AddressOf PlWindow: PlaceTable(4) = AddressOf ObNo1: PlaceTable(5) = AddressOf PlLeave: PlaceTable(6) = AddressOf PlQuiet
-    PlaceTable(7) = AddressOf PlRects: PlaceTable(8) = AddressOf ObNo0
+    PlaceTable(7) = AddressOf PlRects: PlaceTable(8) = AddressOf ObNo0: PlaceTable(9) = AddressOf PlMessage: PlaceTable(10) = AddressOf ObNo1
     ActiveTable(3) = AddressOf PlWindow: ActiveTable(4) = AddressOf ObNo1: ActiveTable(5) = AddressOf AcKey: ActiveTable(6) = AddressOf ObFine1
     ActiveTable(7) = AddressOf ObFine1: ActiveTable(8) = AddressOf AcBorder: ActiveTable(9) = AddressOf ObFine1
     ControlTable(3) = AddressOf CoInfo: ControlTable(4) = AddressOf CoLetter: ControlTable(5) = AddressOf CoAmbient: ControlTable(6) = AddressOf CoFreeze
     ViewTable(3) = AddressOf ViDraw: ViewTable(4) = AddressOf ViColors: ViewTable(5) = AddressOf ViFreeze: ViewTable(6) = AddressOf ObNo1
     ViewTable(7) = AddressOf ViSetAdvise: ViewTable(8) = AddressOf ViGetAdvise: ViewTable(9) = AddressOf ViExtent
+    ViewTable(10) = AddressOf ViRect: ViewTable(11) = AddressOf ViStatus: ViewTable(12) = AddressOf ViHit: ViewTable(13) = AddressOf ViHitRect
+    ViewTable(14) = AddressOf ViNatural: ViewTable(15) = AddressOf ViPixels
     StreamTable(3) = AddressOf CarryClassId: StreamTable(4) = AddressOf PsDirty: StreamTable(5) = AddressOf PsLoad: StreamTable(6) = AddressOf PsSave
     StreamTable(7) = AddressOf PsSize: StreamTable(8) = AddressOf PsNew
     StorageTable(3) = AddressOf CarryClassId: StorageTable(4) = AddressOf PsDirty: StorageTable(5) = AddressOf StNew: StorageTable(6) = AddressOf StLoad
@@ -278,7 +282,7 @@ Public Function PlWindow(ByVal This As LongLong, ByVal Out As LongLong) As Long
     If Out = 0 Then PlWindow = E_POINTER: Exit Function
     Set c = Mine(This)
     MemLongLong(Out) = 0
-    If Not c.InPlace Or (c.Misc And &H400) <> 0 Then PlWindow = E_FAIL Else MemLongLong(Out) = c.Handle
+    If Not c.InPlace Or c.IsBare Or (c.Misc And &H400) <> 0 Then PlWindow = E_FAIL Else MemLongLong(Out) = c.Handle
 End Function
 
 Public Function PlLeave(ByVal This As LongLong) As Long
@@ -292,6 +296,14 @@ End Function
 Public Function PlRects(ByVal This As LongLong, ByVal Place As LongLong, ByVal Clip As LongLong) As Long
     If Place = 0 Then PlRects = E_POINTER: Exit Function
     Mine(This).TakePlace Place
+End Function
+
+' IOleInPlaceObjectWindowless
+Public Function PlMessage(ByVal This As LongLong, ByVal Msg As Long, ByVal W As LongLong, ByVal L As LongLong, ByVal Out As LongLong) As Long
+    Dim c As Carrier, r As LongLong
+    Set c = Mine(This)
+    PlMessage = c.BareMessage(Msg, W, L, r)
+    If Out <> 0 Then MemLongLong(Out) = r
 End Function
 
 Public Function AcKey(ByVal This As LongLong, ByVal Msg As LongLong) As Long
@@ -375,6 +387,57 @@ End Function
 
 Public Function ViExtent(ByVal This As LongLong, ByVal Aspect As Long, ByVal Index As Long, ByVal Device As LongLong, ByVal Size As LongLong) As Long
     ViExtent = ObGetExtent(This, Aspect, Size)
+End Function
+
+' ---- IViewObjectEx, of one that needs no window
+
+Public Function ViRect(ByVal This As LongLong, ByVal Aspect As Long, ByVal Out As LongLong) As Long
+    Dim c As Carrier
+    If Out = 0 Then ViRect = E_POINTER: Exit Function
+    If Aspect <> 1 Then ViRect = DV_E_DVASPECT: Exit Function
+    Set c = Mine(This)
+    MemLongLong(Out) = 0
+    MemLong(Out + 8) = Metric(c.PixelsWide): MemLong(Out + 12) = Metric(c.PixelsHigh)
+End Function
+
+Public Function ViStatus(ByVal This As LongLong, ByVal Out As LongLong) As Long
+    If Out = 0 Then ViStatus = E_POINTER: Exit Function
+    MemLong(Out) = IIf(Mine(This).IsSolid, 1, 0)                          ' VIEWSTATUS_OPAQUE
+End Function
+
+' Place: a POINT, by value, in the units of Bounds (a RECT, the control's own place).
+Public Function ViHit(ByVal This As LongLong, ByVal Aspect As Long, ByVal Bounds As LongLong, ByVal Place As LongLong, ByVal Close1 As Long, _
+    ByVal Out As LongLong) As Long
+    Dim c As Carrier, w As Long, h As Long, x As Long, y As Long
+    If Bounds = 0 Or Out = 0 Then ViHit = E_POINTER: Exit Function
+    If Aspect <> 1 Then ViHit = DV_E_DVASPECT: Exit Function
+    Set c = Mine(This)
+    MemLong(Out) = 0
+    x = MemLong(VarPtr(Place)) - MemLong(Bounds): y = MemLong(VarPtr(Place) + 4) - MemLong(Bounds + 4)
+    w = MemLong(Bounds + 8) - MemLong(Bounds): h = MemLong(Bounds + 12) - MemLong(Bounds + 4)
+    If w <= 0 Or h <= 0 Or x < 0 Or y < 0 Or x >= w Or y >= h Then Exit Function
+    If w <> c.PixelsWide Then x = Int(CDbl(x) * c.PixelsWide / w)
+    If h <> c.PixelsHigh Then y = Int(CDbl(y) * c.PixelsHigh / h)
+    MemLong(Out) = c.HitOf(x, y)
+End Function
+
+Public Function ViHitRect(ByVal This As LongLong, ByVal Aspect As Long, ByVal Bounds As LongLong, ByVal Area As LongLong, ByVal Close1 As Long, _
+    ByVal Out As LongLong) As Long
+    If Bounds = 0 Or Area = 0 Or Out = 0 Then ViHitRect = E_POINTER: Exit Function
+    If Aspect <> 1 Then ViHitRect = DV_E_DVASPECT: Exit Function
+    MemLong(Out) = 0
+    If MemLong(Area) < MemLong(Bounds + 8) And MemLong(Area + 8) > MemLong(Bounds) And MemLong(Area + 4) < MemLong(Bounds + 12) And _
+        MemLong(Area + 12) > MemLong(Bounds + 4) Then MemLong(Out) = 3
+End Function
+
+Public Function ViNatural(ByVal This As LongLong, ByVal Aspect As Long, ByVal Index As Long, ByVal Device As LongLong, ByVal Dc As LongLong, _
+    ByVal Info As LongLong, ByVal Size As LongLong) As Long
+    ViNatural = E_NOTIMPL
+End Function
+
+' Not one of OLE's: how UBE's own container on Linux has it drawn, where no context is known to more than one module.
+Public Function ViPixels(ByVal This As LongLong, ByVal Bits As LongLong, ByVal Wide As Long, ByVal High As Long) As Long
+    Mine(This).DrawPixels Bits, Wide, High
 End Function
 
 ' ---------------------------------------------------------------- IPersistStreamInit: "UBE1", the size, how many bytes the PropertyBag has, those

@@ -1,0 +1,6 @@
+Type=Exe
+Form=LateForm.frm
+Module=LateMain; LateMain.bas
+Startup="Sub Main"
+Name="Late"
+ExeName32="Late.exe"

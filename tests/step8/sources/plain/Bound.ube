@@ -1,0 +1,10 @@
+Type=Exe
+Module=FormsMain; Forms.bas
+Class=Men; Men.cls
+Class=Rows; ../Rows.cls
+Class=Cell; ../Cell.cls
+Class=Person; ../Person.cls
+Form=../Pair.frm
+Startup="Sub Main"
+Name="Bound"
+CondComp="TAP = 0"

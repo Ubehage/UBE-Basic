@@ -90,7 +90,7 @@ End Sub
 
 ' It gets the focus, from Tab with Shift: Back.
 Friend Sub Enter(ByVal Back As Boolean)
-    Win32.SetFocus Handle
+    GiveFocus Handle
 End Sub
 
 Friend Sub Gather(List() As LongLong, ByRef Count As Long)
@@ -228,7 +228,7 @@ End Sub
 
 ' It, or a part of it, has the focus.
 Friend Function HasFocus() As Boolean
-    HasFocus = (Win32.GetFocus() = Handle)
+    HasFocus = (FocusNow() = Handle)
 End Function
 
 Friend Property Get ElementIndex() As Long
@@ -366,6 +366,7 @@ Friend Sub MakeWindow(ByVal Class As String, ByVal Style As Long, ByVal ExStyle 
     If mShown Then Style = Style Or &H10000000                                   ' WS_VISIBLE
     If Not IsOn Then Style = Style Or &H8000000                                  ' WS_DISABLED
     If OwnRight Then Style = Style Or SideKind()
+    If [@Handled]("@CARRY", "") Then If Bares > 0 Then If Not BareFormOf(Me) Is Nothing Then FormError 724
     h = Win32.CreateWindowExW(ExStyle Or SideNow(), StrPtr(Class), StrPtr(Text), Style Or &H44000000, ToPixels(mX), ToPixels(mY), ToPixels(mW), ToPixels(mH), _
         VisualAt(mBox).Handle, 0, SysInstance(), 0)                               ' WS_CHILD, WS_CLIPSIBLINGS
     If h = 0 Then RaiseNumber 7
@@ -576,13 +577,13 @@ End Sub
 ' It, or something on it, cannot keep the focus: the next control gets it, else the form.
 Private Sub LeaveFocus()
     Dim f As Form, ok As Boolean, h As LongLong, v As Visual
-    h = Win32.GetFocus()
+    h = FocusNow()
     If h <> Handle Then If Win32.IsChild(Handle, h) = 0 Then Exit Sub
     Set v = VisualOf(h)
     If Not v Is Nothing Then If TypeOf v Is Control Then ok = ControlAt(ObjPtr(v)).RaiseValidate()
     Set f = FormOf()
     If f Is Nothing Then Exit Sub
-    If Not f.FocusNext(Me, False) Then Win32.SetFocus f.Handle
+    If Not f.FocusNext(Me, False) Then GiveFocus f.Handle
 End Sub
 
 ' It was moved, sized, shown or hidden.
@@ -594,6 +595,7 @@ End Sub
 Friend Sub PutWindow(ByVal High As Long)
     If Handle = 0 Then Exit Sub
     Win32.SetWindowPos Handle, 0, ToPixels(mX), ToPixels(mY), ToPixels(mW), High, 20     ' SWP_NOZORDER, SWP_NOACTIVATE
+    If [@Handled]("@CARRY", "") Then If Shapeds > 0 Then ShapeStale VisualAt(mBox)
 End Sub
 
 Friend Sub PutSize(ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Long)
@@ -629,10 +631,16 @@ Friend Sub ShownChanged()
     PutShown
 End Sub
 
+' It cannot be without a window.
+Friend Property Get NeedsWindow() As Boolean
+    NeedsWindow = (Handle <> 0)
+End Property
+
 Friend Sub PutShown()
     If Handle = 0 Then Exit Sub
     If Not mShown Then LeaveFocus
     If mShown Then Win32.ShowWindow Handle, 8 Else Win32.ShowWindow Handle, 0
+    If [@Handled]("@CARRY", "") Then If Shapeds > 0 Then ShapeStale VisualAt(mBox)
     If DockedAt <> 0 Then FormObject(mForm).DockAll
 End Sub
 
@@ -951,8 +959,8 @@ End Property
 
 Public Sub SetFocus()
     Ready
-    If Not CanFocus() Or Win32.IsWindowVisible(FormObject(mForm).Handle) = 0 Then RaiseNumber 5
-    Win32.SetFocus Handle
+    If Not CanFocus() Or (Win32.IsWindowVisible(FormObject(mForm).Handle) = 0 And BareFormOf(Me) Is Nothing) Then RaiseNumber 5
+    GiveFocus Handle
     If HasFocus() Then FormObject(mForm).FocusOn Me
 End Sub
 

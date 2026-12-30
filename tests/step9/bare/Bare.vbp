@@ -1,0 +1,9 @@
+Type=Exe
+Object={00000000-0000-0000-0000-000000000000}#1.0#0; UbeBare.ocx
+Module=Checks; ..\hosting\Checks.bas
+Module=Inputs; ..\events\Inputs.bas
+Module=BareMain; BareMain.bas
+Form=BareForm.frm
+Startup="Sub Main"
+Name="Bare"
+ExeName32="Bare.exe"

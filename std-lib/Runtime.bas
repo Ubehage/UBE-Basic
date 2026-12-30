@@ -2043,14 +2043,18 @@ End Function
 ' none. P is not 0. No AddRef: the object has one count for all its pointers.
 ' (Of a class of a type library, or an object of others, the pointer only tells that the object has it: ObjAsk and ObjTake give one to use.)
 Public Function ObjCast(ByVal P As LongLong, ByVal ClassInfo As LongLong) As LongLong
-    If MemLongLong(ClassInfo + 8) = -2 Then
-        ObjCast = SysComQuery(ObjReal(P), ClassInfo + 64)
-        If ObjCast <> 0 Then ObjRelease ObjCast
-        Exit Function
+    If [@Handled]("@FACES", "") Then
+        If MemLongLong(ClassInfo + 8) = -2 Then
+            ObjCast = SysComQuery(ObjReal(P), ClassInfo + 64)
+            If ObjCast <> 0 Then ObjRelease ObjCast
+            Exit Function
+        End If
     End If
     ObjCast = ObjOwn(P, ClassInfo)
     If ObjCast <> 0 Then Exit Function
-    If ServeStand <> 0 Then ObjCast = ObjStand(P, ClassInfo, True)
+    If [@Handled]("@FACES", "") Then
+        If ServeStand <> 0 Then ObjCast = ObjStand(P, ClassInfo, True)
+    End If
     If ObjCast = 0 Then ObjCast = ObjLooks(P, ClassInfo)
 End Function
 
@@ -2099,14 +2103,22 @@ End Function
 ' have that interface.
 Public Function ObjAsk(ByVal P As LongLong, ByVal ClassInfo As LongLong) As LongLong
     If P = 0 Then Exit Function
-    If MemLongLong(ClassInfo + 8) = -2 Then
-        ObjAsk = SysComQuery(ObjReal(P), ClassInfo + 64)
-    Else
-        ObjAsk = ObjOwn(P, ClassInfo)
-        If ObjAsk = 0 Then ObjAsk = ObjStand(P, ClassInfo, False) Else ObjAddRef ObjAsk
-        If ObjAsk = 0 Then ObjAsk = ObjLooks(P, ClassInfo): If ObjAsk <> 0 Then ObjAddRef ObjAsk
+    If [@Handled]("@FACES", "") Then
+        If MemLongLong(ClassInfo + 8) = -2 Then
+            ObjAsk = SysComQuery(ObjReal(P), ClassInfo + 64)
+            If ObjAsk = 0 Then RaiseNumber 13
+            Exit Function
+        End If
     End If
+    ObjAsk = ObjOwn(P, ClassInfo)
+    If ObjAsk <> 0 Then ObjAddRef ObjAsk: Exit Function
+    If [@Handled]("@FACES", "") Then
+        ObjAsk = ObjStand(P, ClassInfo, False)
+        If ObjAsk <> 0 Then Exit Function
+    End If
+    ObjAsk = ObjLooks(P, ClassInfo)
     If ObjAsk = 0 Then RaiseNumber 13
+    ObjAddRef ObjAsk
 End Function
 
 ' New of a class of a type library.
@@ -2133,15 +2145,17 @@ End Function
 ' ObjCast of an object whose count goes along with its address: of another object (ObjInside) one is taken, and that of Obj given back.
 Public Function ObjTake(ByVal Obj As LongLong, ByVal ClassInfo As LongLong) As LongLong
     Dim p As LongLong
-    If MemLongLong(ClassInfo + 8) = -2 Then
-        ObjTake = SysComQuery(Obj, ClassInfo + 64)
-        If ObjTake <> 0 Then ObjRelease Obj
-        Exit Function
-    End If
-    If ServeStand <> 0 Then
-        p = ObjCast(Obj, ClassInfo)
-        If p <> 0 Then ObjTake = ObjAsk(Obj, ClassInfo): ObjRelease Obj
-        Exit Function
+    If [@Handled]("@FACES", "") Then
+        If MemLongLong(ClassInfo + 8) = -2 Then
+            ObjTake = SysComQuery(Obj, ClassInfo + 64)
+            If ObjTake <> 0 Then ObjRelease Obj
+            Exit Function
+        End If
+        If ServeStand <> 0 Then
+            p = ObjCast(Obj, ClassInfo)
+            If p <> 0 Then ObjTake = ObjAsk(Obj, ClassInfo): ObjRelease Obj
+            Exit Function
+        End If
     End If
     p = ObjCast(Obj, ClassInfo)
     If p <> 0 And p <> Obj Then

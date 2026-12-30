@@ -1,0 +1,14 @@
+Type=Control
+UserControl=Disc.ctl
+UserControl=Ring.ctl
+UserControl=Pad.ctl
+UserControl=Halves.ctl
+UserControl=Nest.ctl
+UserControl=Glass.ctl
+Startup="(None)"
+ExeName32="UbeBare.ocx"
+Name="UbeBare"
+Description="UBE test controls without a window"
+MajorVer=1
+MinorVer=0
+RevisionVer=0
