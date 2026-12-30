@@ -1,0 +1,11 @@
+Type=OleDll
+Class=Person; Person.cls
+Class=Plain; Plain.cls
+Class=Empty_; Empty_.cls
+Class=Source; Source.cls
+Startup="(None)"
+Name="UbeKept"
+Description="Persistable classes for UBE tests"
+ExeName32="UbeKept.dll"
+MajorVer=1
+MinorVer=0

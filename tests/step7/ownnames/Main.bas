@@ -147,5 +147,7 @@ Sub Main()
     Check "constants of a module", Rate & " " & Large, "6 9"
     ReDim List(3): List(2) = 9
     Check "a Public array", CStr(List(2)), "9"
+    Check "a variable named as a module of std-lib", Feeds.Locals, T.Locals
+    Check "a function named as one", Kept.Locals, T.Locals
     Console.WriteLine mGood & " good, " & mWrong & " wrong"
 End Sub

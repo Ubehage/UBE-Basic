@@ -1,0 +1,11 @@
+Type=Exe
+Module=PersistMain; PersistMain.bas
+Class=Twin; Twin.cls
+Class=Person; Person.cls
+Class=Plain; Plain.cls
+Class=Empty_; Empty_.cls
+Class=Source; Source.cls
+Startup="Sub Main"
+Name="OwnKept"
+ExeName32="Own.exe"
+Console=Yes
