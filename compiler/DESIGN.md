@@ -1600,11 +1600,10 @@ The list and the state are in `vb6-lang/26-system-events.md`; the test is `tests
 
 ### The look of the controls
 
-A project has VB6's classic look unless it says `VisualStyles=1` (`#Set VisualStyles = Yes` in a single `.bas` file), or its `.res` file has a manifest that asks for
-common controls 6, as VB6 programs do it. A manifest in the `.res` file decides alone. The test is `tests/step9/styles`.
+Every program has today's look; `VisualStyles=0` (`#Set VisualStyles = No` in a single `.bas` file) gives it VB6's classic one. The test is `tests/step9/styles`. A program whose
+manifest is not made by the compiler has the look that this manifest asks for ("The manifest" below).
 
-- **The compiler** (`ResFile.AddManifest`) adds the manifest, with number 1 to a program and 2 to a library; that is only the dependency on common controls 6. The library reads
-  `ProjectStyled`, so a project without it has none of the code.
+- **The compiler** adds the dependency on common controls 6 to the manifest. The library reads `ProjectStyled`, so a project with the classic look has none of the code.
 - **`Styles.bas`** in `win-lib` draws what the library draws itself, with Windows' own parts (uxtheme). `StylesOn(hWnd)` asks the window: a component in a program without
   common controls 6, the user's setting, and `SetWindowTheme hWnd, "", ""` all give the classic drawings.
 - **What VB6 programs with a manifest do wrong and UBE does not:** the ForeColor and BackColor of a CheckBox, OptionButton (`Button.DrawMarked`, in place of Windows'
@@ -1613,6 +1612,31 @@ common controls 6, as VB6 programs do it. A manifest in the `.res` file decides 
   own colours.
 - **Property pages and dialogs of the library** take Segoe UI 9 then (`FormData.StyleFonts`). The fonts of the program's own forms stay as the project says.
 - **Linux:** the setting has no effect yet.
+
+### The manifest
+
+Windows reads from a program's manifest how to run it. The compiler makes one for every EXE (`ResFile.AddManifest`, resource 24 number 1), from the lines of the project, which are
+also `#Set` lines and can be given with the option `-set Name=Value`. A line that is missing leaves Windows' own default. The test is `tests/step7/manifest`.
+
+| Line | Values |
+|---|---|
+| `VisualStyles` | 0, 1 (the default) |
+| `ExecutionLevel` | asInvoker (the default), highestAvailable, requireAdministrator |
+| `UIAccess` | 0, 1; Windows starts such a program only when it is signed and installed in a protected folder |
+| `DpiAwareness` | unaware, system, perMonitor, perMonitorV2 |
+| `ActiveCodePage` | UTF-8, Legacy, or a language (da-DK) |
+| `HeapType` | SegmentHeap |
+| `GdiScaling`, `LongPathAware`, `HighResolutionScrolling`, `PrinterDriverIsolation`, `DisableWindowFiltering` | 0, 1 |
+| `Manifest` | a file that is used as it is, or none |
+
+- **Which one:** a manifest in the `.res` file decides alone, as with VB6; then the file of `Manifest=`; then the lines. The compiler warns of lines that so have no effect
+  (`Driver.PickManifest`).
+- **A library** (DLL, OCX) has the settings of the program that uses it. It gets a manifest, number 2, only when its project says `VisualStyles=1` or names a file.
+- **It always says** asInvoker and Windows 7 to 11: without the first Windows guesses from the file name that a `Setup.exe` needs an administrator and turns on its
+  virtual folders, without the second it tells the program that it runs on Windows 8.
+- **UTF-8 as the code page:** strings for `Declare` are UTF-8 then. Files that are not UTF-8 and strings in records keep the code page of the user's language
+  (`SysPages.FilePage`), so old files stay readable and records keep their length.
+- **Linux and `-bare`:** no manifest.
 
 ### RightToLeft
 

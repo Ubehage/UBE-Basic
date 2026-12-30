@@ -152,9 +152,15 @@ Public Function HasManifest(ByRef Styled As Boolean) As Boolean
             For i = 0 To mSize(k) - 1
                 Mid$(s, i + 1, 1) = Chr$(mBytes(mStart(k) + i))
             Next
-            If InStr(1, s, "Microsoft.Windows.Common-Controls", vbTextCompare) > 0 Then Styled = True
+            Styled = Styled Or StyledText(s)
         End If
     Next
+End Function
+
+' A manifest with the text Text asks for Windows' controls of today.
+Public Function StyledText(ByVal Text As String) As Boolean
+    ' (the file may have two bytes for each letter)
+    StyledText = InStr(1, Replace(Text, Chr$(0), ""), "Microsoft.Windows.Common-Controls", vbTextCompare) > 0
 End Function
 
 ' ---------------------------------------------------------------- order

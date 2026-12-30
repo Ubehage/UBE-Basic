@@ -1,5 +1,5 @@
 Attribute VB_Name = "Styles"
-' The look of today's Windows (a project with VisualStyles=1, or with a manifest that asks for common controls 6) for what the library
+' The look of today's Windows (every project without VisualStyles=0 or a manifest of its own that does not ask for common controls 6) for what the library
 ' draws itself. Without it nothing of this is in the program.
 Option Explicit
 

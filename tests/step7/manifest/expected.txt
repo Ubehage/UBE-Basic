@@ -1,0 +1,72 @@
+== Shows 
+common controls 6: True
+elevated: 0, virtual folders: 0, UIAccess: 0
+dpi: unaware
+long paths: 0
+Windows says: 10.0
+code page: 1252, bytes of a Declare's three letters: 3
+an old file: True, a record: True
+== ShowsClassic 
+common controls 6: False
+elevated: 0, virtual folders: 0, UIAccess: 0
+dpi: unaware
+long paths: 0
+Windows says: 10.0
+code page: 1252, bytes of a Declare's three letters: 3
+an old file: True, a record: True
+== ShowsV2 
+common controls 6: True
+elevated: 0, virtual folders: 0, UIAccess: 0
+dpi: perMonitorV2
+long paths: 0
+Windows says: 10.0
+code page: 1252, bytes of a Declare's three letters: 3
+an old file: True, a record: True
+== ShowsUtf8 
+common controls 6: True
+elevated: 0, virtual folders: 0, UIAccess: 0
+dpi: unaware
+long paths: 0
+Windows says: 10.0
+code page: 65001, bytes of a Declare's three letters: 6
+an old file: True, a record: True
+== ShowsGdi 
+common controls 6: True
+elevated: 0, virtual folders: 0, UIAccess: 0
+dpi: unaware
+long paths: 0
+Windows says: 10.0
+code page: 1252, bytes of a Declare's three letters: 3
+an old file: True, a record: True
+== ShowsAll 
+common controls 6: True
+elevated: 0, virtual folders: 0, UIAccess: 0
+dpi: system
+long paths: 0
+Windows says: 10.0
+code page: 1252, bytes of a Declare's three letters: 3
+an old file: True, a record: True
+== ShowsFile 
+common controls 6: False
+elevated: 0, virtual folders: 0, UIAccess: 0
+dpi: system
+long paths: 0
+Windows says: 6.2
+code page: 1252, bytes of a Declare's three letters: 3
+an old file: True, a record: True
+== ShowsNone 
+common controls 6: False
+elevated: 0, virtual folders: 0, UIAccess: 0
+dpi: unaware
+long paths: 0
+Windows says: 6.2
+code page: 1252, bytes of a Declare's three letters: 3
+an old file: True, a record: True
+== Over 
+common controls 6: True
+elevated: 0, virtual folders: 0, UIAccess: 0
+dpi: unaware
+long paths: 0
+Windows says: 10.0
+code page: 1252, bytes of a Declare's three letters: 3
+an old file: True, a record: True
