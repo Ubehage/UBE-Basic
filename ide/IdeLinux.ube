@@ -1,4 +1,5 @@
 Type=Exe
+Form=ColorBox.frm
 Form=ErrorBox.frm
 Form=FileBox.frm
 Form=FindBox.frm
@@ -51,6 +52,7 @@ Module=ControlBook; ControlBook.bas
 Module=FilePick; FilePick.bas
 Module=Finder; Finder.bas
 Module=HostBook; HostBook.bas
+Module=Hues; Hues.bas
 Module=IdeFiles; IdeFiles.bas
 Module=IdeMain; IdeMain.bas
 Module=LineCheck; LineCheck.bas
