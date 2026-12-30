@@ -36,10 +36,10 @@ list.IntegralHeight</code></pre>
 <tr><td><code>RemoveItem</code></td><td>Removes an item. The indexes of the following items decrease by one.</td></tr>
 <tr><td><code>Clear</code></td><td>Removes all items.</td></tr>
 <tr><td><code>List</code></td><td>The text of an item. <code>List(ListCount) = text</code> adds an item. Replacing the text of an item keeps its <code>ItemData</code> and its selection, but does not sort it again.</td></tr>
-<tr><td><code>ListCount</code></td><td>The number of items.</td></tr>
+<tr><td><code>ListCount</code></td><td>The number of items. Read-only.</td></tr>
 <tr><td><code>ListIndex</code></td><td>The index of the selected item, or -1 if none is selected. Setting it selects an item and causes a <code>Click</code> event if the index changes.</td></tr>
 <tr><td><code>ItemData</code></td><td>A number that you assign to an item, for example a customer number. It stays with the item when the list is sorted.</td></tr>
-<tr><td><code>NewIndex</code></td><td>The index of the item that was added last, or -1 after <code>RemoveItem</code> or <code>Clear</code>. Use it to set <code>ItemData</code> in a sorted list.</td></tr>
+<tr><td><code>NewIndex</code></td><td>The index of the item that was added last, or -1 after <code>RemoveItem</code> or <code>Clear</code>. Use it to set <code>ItemData</code> in a sorted list. Read-only.</td></tr>
 <tr><td><code>TopIndex</code></td><td>The index of the first visible item. Setting it scrolls the list and causes a <code>Scroll</code> event.</td></tr>
 <tr><td><code>Sorted</code></td><td>If <code>True</code>, the items are sorted alphabetically by the rules of the regional settings, case-insensitive. Default: <code>False</code>. Can be set only in the form file.</td></tr>
 <tr><td><code>IntegralHeight</code></td><td>If <code>True</code>, the height of the control is reduced so that only complete lines are displayed. Default: <code>True</code>. Can be set only in the form file.</td></tr>
@@ -62,7 +62,7 @@ End If</code></pre>
 <li>Reading <code>List</code> with an index outside the list returns an empty string and does not raise an error.</li>
 <li>An invalid index raises error 5 (Invalid procedure call or argument) with <code>AddItem</code> and <code>RemoveItem</code>, error 380 (Invalid property value) with <code>ListIndex</code> and <code>TopIndex</code>, and error 381 (Invalid property array index) with <code>ItemData</code> and an assignment to <code>List</code>.</li>
 <li>If the selected item is removed, <code>ListIndex</code> becomes -1. If an item before it is removed, <code>ListIndex</code> decreases by one. Neither causes an event.</li>
-<li><code>Sorted</code> and <code>IntegralHeight</code> can be read at run time. The compiler rejects an assignment.</li>
+<li><code>Sorted</code> and <code>IntegralHeight</code> can be read at run time. The compiler rejects an assignment, and an assignment through a variable of type <code>Control</code> or <code>Object</code> raises error 382. An assignment to <code>ListCount</code> or <code>NewIndex</code> raises error 383. See <a href="../tables/readonly-properties.html">Properties that cannot be set at run time</a>.</li>
 <li>In the file controls, <code>List</code> is read-only, and <code>AddItem</code>, <code>RemoveItem</code>, <code>Clear</code>, <code>ItemData</code>, <code>NewIndex</code>, <code>Sorted</code> and <code>IntegralHeight</code> do not exist. The indexes of a <a href="../forms/dirlistbox.html">DirListBox</a> can be negative.</li>
 <li><code>AddItem</code> with an index inserts the item at that position even in a sorted list, which is then no longer in order.</li>
 <li>At first, no item is selected. Therefore always check whether <code>ListIndex</code> is -1.</li>

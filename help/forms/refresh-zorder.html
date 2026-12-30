@@ -34,7 +34,14 @@ Next i</code></pre>
 <p>The controls of a form are arranged in layers. Anything drawn on the form itself is at the bottom. <code>Label</code>, <code>Image</code>, <code>Shape</code> and <code>Line</code> are above it, and text boxes, buttons and other controls that have their own window are on top. <code>ZOrder</code> changes the <a href="../about/glossary.html#z-order">z-order</a> within a layer: a label can be moved in front of another label, but never in front of a text box.</p>
 <p>The controls in a <a href="../forms/frame.html">Frame</a> or <a href="../forms/picturebox.html">PictureBox</a> are arranged in layers in the same way, but always inside their container.</p>
 <p>Initially, the label that is defined first in the form file is in front of the other labels.</p>
-<p>For a form, <code>ZOrder</code> changes the order of the windows on the screen. A form always stays in front of its <a href="../forms/dialogs.html#owner">owner</a>.</p>
+<h3 id="form-order">ZOrder of a form</h3>
+<p>For a form, <code>ZOrder</code> changes the order of the windows on the screen, and it can change the <a href="../forms/screen.html#active">active form</a>. A form always stays in front of its <a href="../forms/dialogs.html#owner">owner</a>.</p>
+<ul>
+<li><code>ZOrder vbBringToFront</code> makes a visible form the active one.</li>
+<li><code>ZOrder vbSendToBack</code> places the form behind all other windows. If it was the active form, the form that is now in front becomes active. This also applies if the active form was behind the others already; in VB6, the statement then has no effect.</li>
+<li>If the form is not active, <code>vbSendToBack</code> does not change the active form. If it is hidden, neither value does.</li>
+</ul>
+<h3>Errors</h3>
 <p>A value other than 0 or 1 raises error 5 (Invalid procedure call or argument).</p>
 </section>
 <section id="example"><h2>Example</h2>
@@ -127,7 +134,7 @@ End Sub</code></pre>
 <p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
 <p>At first the red Ace is in front, followed by the green King and the blue Queen. Click the visible part of the Queen to bring the whole card to the front.</p>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/position.html">Position and size</a> <a href="../forms/form.html">Form</a> <a href="../reference/doevents.html">DoEvents</a> <a href="../forms/label.html">Label</a></div></section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/position.html">Position and size</a> <a href="../forms/form.html">Form</a> <a href="../forms/screen.html">Screen</a> <a href="../reference/doevents.html">DoEvents</a> <a href="../forms/label.html">Label</a></div></section>
 <!-- /body -->
 <nav class="article-nav" aria-label="Previous and next page"><a href="../forms/ole-drag-members.html">&larr; OLE drag members</a><a class="next" href="../forms/help-members.html">Help members &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>

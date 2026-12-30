@@ -17,15 +17,15 @@
 <tbody>
 <tr><td><code>CreateEmbed file [, class]</code></td><td>Embeds a copy of a file. If the file name is empty, creates a new object of the given class, for example <code>"Excel.Sheet"</code>.</td></tr>
 <tr><td><code>CreateLink file [, item]</code></td><td>Links to a file or to a part of it.</td></tr>
-<tr><td><code>Paste</code></td><td>Inserts the object from the clipboard. <code>PasteOK</code> returns whether the clipboard contains one.</td></tr>
+<tr><td><code>Paste</code></td><td>Inserts the object from the clipboard. The read-only property <code>PasteOK</code> returns whether the clipboard contains one.</td></tr>
 <tr><td><code>InsertObjDlg</code>, <code>PasteSpecialDlg</code></td><td>Display the standard Windows dialog boxes in which the user selects an object.</td></tr>
 <tr><td><code>Delete</code></td><td>Deletes the object from the control.</td></tr>
 <tr><td><code>Class</code>, <code>SourceDoc</code>, <code>SourceItem</code></td><td>The class, the source file and the linked part of the file.</td></tr>
 <tr><td><code>OLETypeAllowed</code></td><td>Integer: 0 linked only, 1 embedded only, 2 both (default).</td></tr>
 <tr><td><code>OLEDropAllowed</code></td><td>Boolean: if True, the user can drop an object on the control.</td></tr>
-<tr><td><code>OLEType</code></td><td>Integer: the type of the current object. 0 linked, 1 embedded, 3 none.</td></tr>
+<tr><td><code>OLEType</code></td><td>Integer: the type of the current object. 0 linked, 1 embedded, 3 none. Read-only.</td></tr>
 <tr><td><code>object</code></td><td>A reference to the object, for use in code.</td></tr>
-<tr><td><code>LpOleObject</code></td><td>LongPtr: the address of the object, for calls to the Windows API.</td></tr>
+<tr><td><code>LpOleObject</code></td><td>LongPtr: the address of the object, for calls to the Windows API. Read-only.</td></tr>
 </tbody>
 </table>
 <h3>Activation</h3>
@@ -35,7 +35,7 @@
 <tr><td><code>DoVerb [verb]</code></td><td>Executes a verb, which is an action that the object supports. 0 is the action of a double-click, -1 shows the object, -2 opens it in a separate window and -3 hides it.</td></tr>
 <tr><td><code>AutoActivate</code></td><td>Integer: what activates the object. 0 only code, 1 receiving the focus, 2 a double-click (default), 3 determined by the object.</td></tr>
 <tr><td><code>AutoVerbMenu</code></td><td>Boolean: if True, a right-click displays a menu of the verbs.</td></tr>
-<tr><td><code>ObjectVerbs(i)</code>, <code>ObjectVerbFlags(i)</code>, <code>ObjectVerbsCount</code></td><td>The verbs that the object supports, and whether each is currently available.</td></tr>
+<tr><td><code>ObjectVerbs(i)</code>, <code>ObjectVerbFlags(i)</code>, <code>ObjectVerbsCount</code></td><td>The verbs that the object supports, and whether each is currently available. Read-only.</td></tr>
 <tr><td><code>FetchVerbs</code></td><td>Updates the list of verbs.</td></tr>
 <tr><td><code>Verb</code></td><td>Integer: the verb that <code>Action = 7</code> executes.</td></tr>
 <tr><td><code>Close</code></td><td>Ends editing and closes the object.</td></tr>
@@ -79,8 +79,8 @@
 <tr><td><code>Format</code></td><td>String: the name of a clipboard format.</td></tr>
 <tr><td><code>Data</code>, <code>DataText</code></td><td>The data in that format, as a handle or as a string.</td></tr>
 <tr><td><code>Copy</code></td><td>Copies the object to the clipboard.</td></tr>
-<tr><td><code>ObjectAcceptFormats(i)</code>, <code>ObjectAcceptFormatsCount</code></td><td>The formats that the object accepts.</td></tr>
-<tr><td><code>ObjectGetFormats(i)</code>, <code>ObjectGetFormatsCount</code></td><td>The formats that the object provides.</td></tr>
+<tr><td><code>ObjectAcceptFormats(i)</code>, <code>ObjectAcceptFormatsCount</code></td><td>The formats that the object accepts. Read-only.</td></tr>
+<tr><td><code>ObjectGetFormats(i)</code>, <code>ObjectGetFormatsCount</code></td><td>The formats that the object provides. Read-only.</td></tr>
 </tbody>
 </table>
 <h3>Events</h3>

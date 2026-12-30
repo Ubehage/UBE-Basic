@@ -578,6 +578,7 @@ window.UBE_PAGES = [
 "tables/character-codes.html",
 "tables/key-codes.html",
 "tables/colors.html",
+"tables/readonly-properties.html",
 "tables/limits.html",
 "tables/reserved-words.html",
 "tables/bits-hex.html",

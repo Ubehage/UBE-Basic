@@ -38,7 +38,7 @@
 <ul>
 <li><code>Title</code>, the version and the descriptive information are defined in the <a href="../tables/project-lines.html">project file</a>, or with <a href="../reference/set-directive.html">#Set</a> in a single <code>.bas</code> file. If it contains no title, <code>Title</code> is the name of the project or of the source file. The default version is 1.0.0.</li>
 <li>A value assigned to <code>Title</code> applies until the program terminates.</li>
-<li>Only <code>Title</code>, <code>HelpFile</code>, <code>ExitCode</code>, <code>TaskVisible</code> and the members that begin with <code>Ole</code> can be set. See <a href="../compiler/version-info.html">Version information</a>.</li>
+<li id="readonly">Only <code>Title</code>, <code>HelpFile</code>, <code>ExitCode</code>, <code>TaskVisible</code> and the members that begin with <code>Ole</code> can be set. The compiler rejects an assignment to any other member, and an assignment through an <code>Object</code> variable raises error 382 or 383; see <a href="../tables/readonly-properties.html">Properties that cannot be set at run time</a>. For the version, see <a href="../compiler/version-info.html">Version information</a>.</li>
 </ul>
 <h3>PrevInstance</h3>
 <ul>
