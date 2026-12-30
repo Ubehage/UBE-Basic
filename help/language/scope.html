@@ -45,7 +45,7 @@
 <tr><td><a href="../language/labels.html">Label</a></td><td>Always its own procedure</td></tr>
 </table>
 <h3>Program termination and threads</h3>
-<p>Objects that module variables refer to are <a href="../objects/lifetime.html">destroyed</a> when the program terminates. All <a href="../threads/index.html">threads</a> of a program share the module variables and the Static variables; see <a href="../threads/sharing.html">Sharing data between threads</a>.</p>
+<p>Objects that module variables refer to are <a href="../objects/lifetime.html">destroyed</a> when the program terminates. All <a href="../threads/index.html">threads</a> of a program share the module variables and the Static variables; see <a href="../threads/sharing.html">Sharing data between threads</a>. The exception is an ActiveX EXE with <a href="../forms/exe-threads.html#variables">objects on several threads</a>.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program declares three variables named <code>Points</code> and shows which one each procedure uses.</p>

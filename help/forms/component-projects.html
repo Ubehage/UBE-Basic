@@ -73,7 +73,8 @@ CompatibleEXE32="released\Shop.dll"</code></pre>
 </section>
 <section id="exe"><h2>ActiveX EXE</h2>
 <p>An ActiveX EXE runs as an ordinary program when the user starts it. When another program creates one of its objects, Windows starts it if necessary; <a href="../reference/app.html"><code>App.StartMode</code></a> is then 1. Its objects become available when <code>Sub Main</code> has ended. The program terminates when no form is loaded and no other program holds an object.</p>
-<p>If the file of a class contains <code>MultiUse = 0</code>, a separate process is started for each object. <code>ThreadPerObject</code> and <code>MaxNumberOfThreads</code> are not supported, and the compiler displays a warning.</p>
+<p>If the file of a class contains <code>MultiUse = 0</code>, a separate process is started for each object.</p>
+<p>By default, all objects are created on one thread. The lines <code>ThreadPerObject</code> and <code>MaxNumberOfThreads</code> of the project file distribute them to several threads: see <a href="../forms/exe-threads.html">Threads in an ActiveX EXE</a>.</p>
 </section>
 <section id="controls"><h2>ActiveX controls</h2>
 <p>A project of the type <code>Control</code> creates an <code>.ocx</code> file with all <a href="../forms/usercontrol.html">user controls</a> whose file contains <code>Attribute VB_Exposed = True</code>. Its <a href="../forms/propertypage.html">property pages</a> are included. License keys are not supported.</p>
@@ -160,8 +161,8 @@ End Sub</code></pre>
 <pre><code>Set Euro = CreateObject("Rates.Converter")
 MsgBox Euro.ToEuro(746)</code></pre>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/own-controls.html">User controls</a><a href="../objects/com.html">Using COM objects</a><a href="../objects/com-out.html">Passing objects to COM</a><a href="../reference/createobject.html">CreateObject</a><a href="../forms/licenses.html">Licenses</a></div></section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/own-controls.html">User controls</a><a href="../objects/com.html">Using COM objects</a><a href="../objects/com-out.html">Passing objects to COM</a><a href="../reference/createobject.html">CreateObject</a><a href="../forms/exe-threads.html">Threads in an ActiveX EXE</a><a href="../forms/licenses.html">Licenses</a></div></section>
 <!-- /body -->
-<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/ole-types.html">&larr; OLE types</a><a class="next" href="../compiler/index.html">The compiler &rarr;</a></nav>
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/ole-types.html">&larr; OLE types</a><a class="next" href="../forms/exe-threads.html">Threads in an ActiveX EXE &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>
 </main></body></html>

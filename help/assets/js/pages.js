@@ -512,6 +512,7 @@ window.UBE_PAGES = [
 "forms/licenses.html",
 "forms/ole-types.html",
 "forms/component-projects.html",
+"forms/exe-threads.html",
 "compiler/index.html",
 "compiler/command-line.html",
 "compiler/project-files.html",
