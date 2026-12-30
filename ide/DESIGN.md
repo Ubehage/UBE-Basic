@@ -431,6 +431,27 @@ like a jump. For an event that std-lib left out there is no caller: the build of
 - New PerThread variables: asks. Their block is laid out when a thread starts.
 - A DLL or control in the project group has its own map and `DebugTalk`: it gets its own patch. One that was built before and is not in the group cannot be changed.
 
+### The components of the group
+
+VB6 runs the DLLs and controls of a group inside itself, so F5 always runs their present code, and one can step from the program into them. UBE does the same with files
+(`RunDesk`, `RunPart`):
+
+- F5 looks which components of the group the program uses: those that a `Reference=` or `Object=` line names, by the name of their file or, as VB6 writes it for a group,
+  by their project (`*\AParts.vbp`), and those whose name stands in a text as for `CreateObject("Parts.Thing")`. The same for each component. Then it compiles them,
+  each after those that it uses itself, and the program last.
+- They are made for debugging, as `Parts.debug.dll` in the folder of their own project, where `App.Path` is as in VB6. The user's own `Parts.dll` is not touched. The compiler
+  finds them through the option `-parts`, the running program through `UBE_PARTS` (`compiler/DESIGN.md`).
+- A component that has not changed since the last run serves again. What it was made of is compared: the project's lines, the texts, the ages of other files, and the
+  components that it uses. One that was changed while it ran is made anew. They are deleted when the IDE ends.
+- Breakpoints, the call stack and changed code go by a module's file, not only by its name: every project may have a `Module1`.
+- Changed code: one patch after the other, for each project that has changes. A component that the program has not loaded yet has no address. The compiler first makes the patch
+  for any address, only to learn whether the programs that use the component could go on with it, and then the whole component anew.
+- An ActiveX EXE of the group has to be made before, as it always had to: it is a program of its own.
+- The check while the user writes needs no made file either: on its own thread it first describes the components of the group whose texts have changed, as type libraries in
+  the IDE's folder (`Driver.DescribeComponent`), and reads those. So a new member of a DLL is known in the program's project a moment later, and its controls stand in the toolbox.
+  The designer shows such a control alive only when the component was made with Make; else it has the frame with its name.
+- What the parts print has one order: each has its own pipe, so a print has its time with it (`Debugger.HearAll`).
+
 ### While typing
 
 - Leaving a line with a mistake: the line is marked and the message shown as now; the program stays stopped. F5 and F8 with mistakes list them and do not go on.

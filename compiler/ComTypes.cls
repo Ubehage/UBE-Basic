@@ -84,6 +84,8 @@ Public HasHosts As Boolean                         ' the program has ActiveX con
 Public Whole As Boolean                            ' the option -whole: everything is written, named or not
 Public Folder As String                            ' where the project file is
 Public Problems As String                          ' libraries that were not found, one per line
+Public Parts As String                             ' the option -parts (Driver.mParts)
+Private mIsPart As Boolean                         ' OpenLibrary found it there
 
 Private mLib() As TypeLibrary
 Private mLibGuid() As String
@@ -233,6 +235,11 @@ End Function
 ' The value of a Reference= line: *\G{GUID}#major.minor#lcid#path#description (numbers in hexadecimal). Its line in the project file for errors.
 Public Sub AddReference(ByVal Value As String, ByVal Place As String)
     Dim p() As String, v() As String, guid As String, k As Long
+    If Left$(Value, 3) = "*\A" Then
+        k = OpenProject(Mid$(Value, 4), Place)
+        If k >= 0 Then mLibShown(k) = True: mLibRef(k) = True
+        Exit Sub
+    End If
     p = Split(Value, "#")
     k = InStr(p(0), "{")
     If k = 0 Or UBound(p) < 3 Then
@@ -255,15 +262,16 @@ End Sub
 Public Sub AddHost(ByVal Value As String, ByVal Place As String)
     Dim p() As String, v() As String, file As String, k As Long, guid As String
     HasHosts = True
+    If Left$(Value, 3) = "*\A" Then
+        k = OpenProject(Trim$(Split(Mid$(Value, 4) & ";", ";")(0)), Place)
+        If k >= 0 Then mLibShown(k) = True: mLibHosts(k) = True
+        Exit Sub
+    End If
     file = Trim$(Mid$(Value, InStrRev(Value, ";") + 1))
     p = Split(Value, "#")
     k = InStr(p(0), "{")
     If k = 0 Or UBound(p) < 2 Then
-        If Left$(Value, 3) = "*\A" Then
-            Problems = Problems & Place & "the controls of the project " & Mid$(Value, 4) & " can be used when that is compiled: name its .ocx here" & vbLf
-        Else
-            Problems = Problems & Place & "an Object line names a library of controls: {GUID}#1.0#0; file" & vbLf
-        End If
+        Problems = Problems & Place & "an Object line names a library of controls: {GUID}#1.0#0; file" & vbLf
         Exit Sub
     End If
     guid = UCase$(Mid$(p(0), k + 1, 36))
@@ -275,6 +283,7 @@ Public Sub AddHost(ByVal Value As String, ByVal Place As String)
     End If
     mLibShown(k) = True
     mLibHosts(k) = True
+    If mIsPart Then Exit Sub
     If ForLinux Then
         If mLibKind(k) >= 32 And Not HasLinuxFile(file) Then Problems = Problems & Place & file & _
             " is for Windows only: on Linux its controls give error 339, unless a component that UBE made of the same source (" & BaseOf(file) & ".so) is beside the program" & vbLf
@@ -364,13 +373,78 @@ Private Function HexNumber(ByVal Text As String) As Long
     If Text <> "" And Len(Text) < 8 Then HexNumber = Val("&H" & Text & "&")
 End Function
 
+' The library of a component that is made from the project in the file Path, as VB6 writes it for the projects of a group; -1: it is not made yet.
+Private Function OpenProject(ByVal Path As String, ByVal Place As String) As Long
+    Dim rows() As String, w() As String, i As Long, tl As TypeLibrary, pr As ProjectFile, made As String
+    OpenProject = -1
+    If PathSeparator() = "/" Then Path = Replace(Path, "\", "/")
+    If Not (Mid$(Path, 2, 1) = ":" Or Left$(Path, 1) = PathSeparator()) Then Path = Folder & PathSeparator() & Path
+    rows = Split(Parts, vbLf)
+    For i = 0 To UBound(rows)
+        w = Split(rows(i) & vbTab & vbTab, vbTab)
+        If w(2) <> "" Then
+            If PathKey(w(2)) = PathKey(Path) Then
+                Set tl = ReadLibrary(w(1), "")
+                If Not tl Is Nothing Then tl.FileName = w(0): OpenProject = TakeLibrary(tl): Exit Function
+            End If
+        End If
+    Next
+    Set pr = New ProjectFile
+    made = pr.Load(Path, False)
+    If made <> "" Then Problems = Problems & Place & made & vbLf: Exit Function
+    made = pr.ExeName
+    If made = "" Then made = Left$(Path, InStrRev(Path, PathSeparator())) & pr.Name & ".dll"
+    Set tl = ReadEither(made, "")
+    If tl Is Nothing Then
+        Problems = Problems & Place & "the project " & pr.Name & " has to be made first: its file " & made & " was not found" & vbLf
+    Else
+        OpenProject = TakeLibrary(tl)
+    End If
+End Function
+
+' The library that Parts has instead of the one with this GUID, or in a file of this name; Nothing: none.
+Private Function PartLibrary(ByVal Guid As String, ByVal Path As String) As TypeLibrary
+    Dim rows() As String, w() As String, i As Long, pass As Long
+    rows = Split(Parts, vbLf)
+    Path = Replace(Path, "/", "\")
+    Path = LCase$(BaseOf(Mid$(Path, InStrRev(Path, "\") + 1)))
+    For pass = 1 To 2
+        For i = 0 To UBound(rows)
+            w = Split(rows(i) & vbTab, vbTab)
+            If w(1) <> "" Then
+                If pass = 1 Then
+                    Set PartLibrary = ReadLibrary(w(1), Guid)
+                ElseIf LCase$(BaseOf(w(0))) = Path Then
+                    Set PartLibrary = ReadLibrary(w(1), "")
+                End If
+                If Not PartLibrary Is Nothing Then PartLibrary.FileName = w(0): Exit Function
+            End If
+        Next
+    Next
+End Function
+
+Private Function TakeLibrary(ByVal Lib1 As TypeLibrary) As Long
+    Dim i As Long
+    For i = 0 To mLibCount - 1
+        If mLibGuid(i) = Lib1.LibGuid Then TakeLibrary = i: Exit Function
+    Next
+    TakeLibrary = KeepLibrary(Lib1, Lib1.LibGuid)
+    mLibKind(TakeLibrary) = mKind
+    mLibFile(TakeLibrary) = Lib1.FileName
+End Function
+
 ' The number of the library, read now or before; -1: it was not found.
 Private Function OpenLibrary(ByVal Guid As String, ByVal Major As Long, ByVal Minor As Long, ByVal Lcid As Long, ByVal Path As String, _
     ByRef Other As Boolean) As Long
     Dim i As Long, p As String, tl As TypeLibrary
+    mIsPart = False
     For i = 0 To mLibCount - 1
         If mLibGuid(i) = Guid Then OpenLibrary = i: Exit Function
     Next
+    If Parts <> "" Then
+        Set tl = PartLibrary(Guid, Path)
+        If Not tl Is Nothing Then mIsPart = True: OpenLibrary = TakeLibrary(tl): Exit Function
+    End If
     p = RegisteredPath(Guid, Major, Minor, Lcid)
     If p <> "" Then Set tl = ReadLibrary(p, Guid)
     If tl Is Nothing And Path <> "" Then

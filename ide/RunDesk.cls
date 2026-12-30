@@ -19,9 +19,13 @@ End Enum
 
 Private WithEvents mBug As Debugger
 Private mJob As MakeJob
-Private mProject As ProjectDoc           ' the one that runs
-Private mFile As String                  ' its program for debugging
-Private mGone As String                  ' such a program that is to be deleted
+Private mProject As ProjectDoc           ' the one that runs, or is made
+Private mParts As Collection             ' RunPart: the components of the group that it uses, each after those that it uses itself; the last is the program
+Private mMade As Collection              ' components of the last run, which serve again when they have not changed
+Private mNow As RunPart                  ' the one that the compiler works for
+Private mSaid As String                  ' what it said of those before
+Private mFile As String                  ' the program for debugging
+Private mGone As Collection              ' files and folders of runs that are over, to be deleted
 Private mStarts As Boolean               ' the compiler works for a start, not for Make
 Private mOutput As String
 Private mInto As Boolean
@@ -33,8 +37,8 @@ Private mFrame As Long                   ' the procedure of the call stack that 
 Private mOpened As String                ' the variables that are open: vbLf, expression, vbLf ...
 Private mBegan As Double
 Private mStarted As Double               ' when the program was started
-Private mEdit As String                  ' the folder with what the compiler keeps of the running program, for changes
-Private mGoneEdit As String              ' such a folder that is to be deleted
+Private mFresh As String                 ' a changed component that the program has not loaded: it is made anew, with this folder
+Private mTrying As Boolean               ' before that: whether the programs that use it could go on with it
 Private mPatching As Boolean             ' the compiler makes the changes for the program that is stopped; then:
 Private mThen As String                  ' the command that waits for it, with its place or its text
 Private mThenDoc As ModuleDoc
@@ -45,6 +49,9 @@ Private mShown As Long                   ' the seconds in the status line
 Private Sub Class_Initialize()
     Set mBug = New Debugger
     Set mJob = New MakeJob
+    Set mParts = New Collection
+    Set mMade = New Collection
+    Set mGone = New Collection
     mJob.Purpose = "make"
     mOpened = vbLf
 End Sub
@@ -67,7 +74,7 @@ End Property
 
 ' F5 in design mode: compiles all of it, then starts it.
 Public Sub Start(ByVal StepInto As Boolean)
-    Dim folder As String, nm As String
+    Dim q As ProjectDoc
     If State <> dskDesign Then Exit Sub
     If Work.Startup Is Nothing Then Exit Sub
     Set mProject = Work.Startup
@@ -79,27 +86,122 @@ Public Sub Start(ByVal StepInto As Boolean)
         MsgBox mProject.Name & " is a program without an operating system (Bare=Yes): it cannot be debugged, nor started here. Use Make on the File menu, and start what it makes on a machine or in a virtual one.", vbExclamation, IDE_NAME
         Exit Sub
     End If
-    nm = mProject.Name & ".debug" & IIf(PathSeparator() = "\", ".exe", "")
-    folder = mProject.Folder
-    If Not CanWrite(folder) Then folder = StateFolder()
     Set mToDoc = Nothing
-    mFile = JoinPath(folder, nm)
     mInto = StepInto
     mStarts = True
-    mEdit = NewEditFolder()
+    mSaid = ""
+    Set mParts = New Collection
+    For Each q In ComponentsOf(mProject)
+        AddPart q
+    Next
+    AddPart mProject
+    mFile = mParts(mParts.Count).File
     MainWindow.ClearImmediate
-    BeginMake mFile, PathSeparator() = "/", True
+    LetMadeGo
+    mBegan = Timer
+    BeginPart 1
 End Sub
 
-' (that of a program that ended just now may not be gone yet)
-Private Function NewEditFolder() As String
-    Dim n As Long
-    For n = 1 To 99
-        NewEditFolder = JoinPath(StateFolder(), "edit-" & ProcessId() & "-" & n)
-        If FolderExists(NewEditFolder) Then RemoveTree NewEditFolder
-        If Not FolderExists(NewEditFolder) Then Exit Function
+Private Sub LetMadeGo()
+    Dim r As RunPart
+    For Each r In mMade
+        mGone.Add r.File
+        mGone.Add r.Edit
+    Next
+    Set mMade = New Collection
+End Sub
+
+' Project runs. (VB6 runs the components of a group in its own process.)
+Private Sub AddPart(ByVal Project As ProjectDoc)
+    Dim r As RunPart, folder As String, k As Long
+    For k = 1 To mMade.Count
+        Set r = mMade(k)
+        If r.Project Is Project And FileExists(r.File) Then
+            r.KnownAs = ComponentFile(Project)
+            If r.Stamp = r.StampNow(StampsBefore()) Then mMade.Remove k: mParts.Add r: Exit Sub
+        End If
+    Next
+    Set r = New RunPart
+    Set r.Project = Project
+    If Not Project Is mProject Then r.KnownAs = ComponentFile(Project)
+    folder = Project.Folder
+    If Not CanWrite(folder) Then folder = StateFolder()
+    If PathSeparator() = "/" Then
+        r.File = JoinPath(folder, Project.Name & ".debug" & IIf(r.KnownAs = "", "", ".so"))
+    Else
+        r.File = JoinPath(folder, Project.Name & ".debug" & IIf(r.KnownAs = "", ".exe", Right$(r.KnownAs, 4)))
+    End If
+    r.Edit = NewEditFolder(mParts.Count + 1)
+    mParts.Add r
+End Sub
+
+' What the components are made of that come before the next one.
+Private Function StampsBefore() As String
+    Dim r As RunPart
+    For Each r In mParts
+        StampsBefore = StampsBefore & r.Row(False) & r.Stamp
     Next
 End Function
+
+' (that of a program that ended just now may not be gone yet)
+Private Function NewEditFolder(ByVal First As Long) As String
+    Dim n As Long, r As RunPart
+    For n = First To 999
+        NewEditFolder = JoinPath(StateFolder(), "edit-" & ProcessId() & "-" & n)
+        For Each r In mParts
+            If r.Edit = NewEditFolder Then Exit For
+        Next
+        If r Is Nothing Then
+            For Each r In mMade
+                If r.Edit = NewEditFolder Then Exit For
+            Next
+        End If
+        If r Is Nothing Then
+            If FolderExists(NewEditFolder) Then RemoveTree NewEditFolder
+            If Not FolderExists(NewEditFolder) Then Exit Function
+        End If
+    Next
+End Function
+
+Private Function PartOf(ByVal Project As ProjectDoc) As RunPart
+    Dim r As RunPart
+    For Each r In mParts
+        If r.Project Is Project Then Set PartOf = r: Exit Function
+    Next
+End Function
+
+Private Function PartRows(ByVal OnlyFiles As Boolean) As String
+    Dim r As RunPart
+    For Each r In mParts
+        PartRows = PartRows & r.Row(OnlyFiles)
+    Next
+End Function
+
+' What was made for this run can go, but for the components that may serve again.
+Private Sub LetPartsGo()
+    Dim r As RunPart
+    For Each r In mParts
+        If r.Stamp = "" Then
+            mGone.Add r.File
+            mGone.Add r.Edit
+        Else
+            mMade.Add r
+        End If
+    Next
+End Sub
+
+Private Sub BeginPart(ByVal Index As Long)
+    Dim problem As String
+    Do While mParts(Index).Stamp <> ""
+        Index = Index + 1
+    Loop
+    Set mNow = mParts(Index)
+    problem = mJob.Begin(Work, mNow.Project, mNow.File, PathSeparator() = "/", "-edit """ & mNow.Edit & """", , , PartRows(False))
+    If problem <> "" Then LetPartsGo: MsgBox problem, vbExclamation, IDE_NAME: Exit Sub
+    MainWindow.StateChanged
+    mShown = Int(Abs(Timer - mBegan))
+    SayCompiling
+End Sub
 
 Private Function CanWrite(ByVal Folder As String) As Boolean
     Dim f As Integer, p As String
@@ -114,17 +216,14 @@ Failed:
 End Function
 
 Public Sub Make(ByVal Project As ProjectDoc, ByVal Output As String, ByVal ForLinux As Boolean)
+    Dim problem As String
     If State <> dskDesign Then Exit Sub
     Set mProject = Project
     mStarts = False
-    BeginMake Output, ForLinux, False
-End Sub
-
-Private Sub BeginMake(ByVal Output As String, ByVal ForLinux As Boolean, ByVal Debugging As Boolean)
-    Dim problem As String
+    mSaid = ""
     mOutput = Output
     mBegan = Timer
-    problem = mJob.Begin(Work, mProject, Output, ForLinux, IIf(Debugging, "-edit """ & mEdit & """", ""))
+    problem = mJob.Begin(Work, mProject, Output, ForLinux, "")
     If problem <> "" Then MsgBox problem, vbExclamation, IDE_NAME: Exit Sub
     MainWindow.StateChanged
     mShown = 0
@@ -132,7 +231,7 @@ Private Sub BeginMake(ByVal Output As String, ByVal ForLinux As Boolean, ByVal D
 End Sub
 
 Private Sub SayCompiling()
-    MainWindow.Say IIf(mPatching, "Compiling the changes", "Compiling " & mProject.Name) & "...  " & IIf(mShown > 0, mShown & " s  ", "") & "(Ctrl+Break or a click here cancels)"
+    MainWindow.Say IIf(mPatching, "Compiling the changes", "Compiling " & IIf(mStarts, mNow.Project.Name, mProject.Name)) & "...  " & IIf(mShown > 0, mShown & " s  ", "") & "(Ctrl+Break or a click here cancels)"
 End Sub
 
 Public Sub CancelMake()
@@ -140,21 +239,36 @@ Public Sub CancelMake()
     mJob.Cancel
     If mPatching Then
         mPatching = False
+        mTrying = False
+        If mFresh <> "" Then mGone.Add mFresh: mFresh = ""
         MainWindow.StateChanged
         MainWindow.Say "Compiling the changes was cancelled: the program is still stopped."
         Exit Sub
     End If
     mAgain = False
-    If mStarts Then mGone = mFile: mGoneEdit = mEdit
+    If mStarts Then LetPartsGo
     MainWindow.StateChanged
     MainWindow.Say "Compiling was cancelled."
 End Sub
 
 Private Sub Made(ByVal Said As String, ByVal Code As Long)
-    Dim n As Long, k As Long, d As ModuleDoc, args As String
-    n = MainWindow.TakeMessages(Said, True)
+    Dim n As Long, k As Long, args As String, before As String
+    mSaid = mSaid & Said
+    If mStarts And Code = 0 Then
+        If Not mNow Is mParts(mParts.Count) Then
+            For k = 1 To mParts.Count
+                If mParts(k) Is mNow Then
+                    mNow.Stamp = mNow.StampNow(before)
+                    BeginPart k + 1
+                    Exit Sub
+                End If
+                before = before & mParts(k).Row(False) & mParts(k).Stamp
+            Next
+        End If
+    End If
+    n = MainWindow.TakeMessages(mSaid, True)
     If Code <> 0 Then
-        If mStarts Then mGoneEdit = mEdit
+        If mStarts Then LetPartsGo
         MainWindow.StateChanged
         If n = 0 Then MainWindow.TakeMessages "ubec: error: the compiler ended with the code " & Code, True: n = 1
         MainWindow.Say "Not compiled: " & IIf(MainWindow.MistakeAtLarge <> "", MainWindow.MistakeAtLarge, n & IIf(n = 1, " error.", " errors."))
@@ -168,6 +282,7 @@ Private Sub Made(ByVal Said As String, ByVal Code As Long)
     End If
     KeepAll
     ProgramIsOn = True
+    mBug.Components = PartRows(True)
     mBug.ErrorTrapping = OptTrap
     args = mProject.Setting("Command32")
     mFrame = 0
@@ -176,7 +291,7 @@ Private Sub Made(ByVal Said As String, ByVal Code As Long)
         MainWindow.Say "Running."
     Else
         ProgramIsOn = False
-        mGone = mFile: mGoneEdit = mEdit
+        LetPartsGo
         MsgBox mFile & " cannot be started.", vbExclamation, IDE_NAME
     End If
     MainWindow.StateChanged
@@ -184,52 +299,93 @@ End Sub
 
 ' The program has the texts as they are now; its breakpoints are where the marks are.
 Private Sub KeepAll()
-    Dim d As ModuleDoc, k As Long
+    Dim d As ModuleDoc, k As Long, r As RunPart
     mBug.ClearBreakpoints
-    For Each d In mProject.Docs
-        If Not d.Buffer Is Nothing Then
-            d.Buffer.Keep
-            For k = 0 To d.Buffer.Count - 1
-                If (d.Buffer.Mark(k) And 2) <> 0 Then mBug.SetBreakpoint d.Name, d.Buffer.FileLine(k)
-            Next
-        End If
+    For Each r In mParts
+        r.Keep
+        For Each d In r.Project.Docs
+            If Not d.Buffer Is Nothing Then
+                For k = 0 To d.Buffer.Count - 1
+                    If (d.Buffer.Mark(k) And 2) <> 0 Then mBug.SetBreakpoint d.Name, d.Buffer.FileLine(k), True, FileFor(d)
+                Next
+            End If
+        Next
     Next
 End Sub
+
+' The file of Doc for the engine: with components two modules may have the same name.
+Private Function FileFor(ByVal Doc As ModuleDoc) As String
+    If mParts.Count > 1 And Doc.CopyOf = "" Then FileFor = Doc.PlaceForCompiler
+End Function
+
+' The module that the engine calls ModuleName, of the file File.
+Private Function DocOf(ByVal ModuleName As String, ByVal File As String) As ModuleDoc
+    Dim k As Long, d As ModuleDoc, r As RunPart
+    If mParts.Count > 1 And File <> "" Then
+        For k = mParts.Count To 1 Step -1
+            Set r = mParts(k)
+            For Each d In r.Project.Docs
+                If d.CopyOf = "" Then If SamePlace(d.PlaceForCompiler, File) Then Set DocOf = d: Exit Function
+            Next
+        Next
+    End If
+    For k = mParts.Count To 1 Step -1
+        Set r = mParts(k)
+        Set DocOf = Work.DocNamed(r.Project, ModuleName, True)
+        If Not DocOf Is Nothing Then Exit Function
+    Next
+End Function
 
 ' ---------------------------------------------------------------- changed code (ide/DESIGN.md "Changing code in break mode")
 
 ' The program that is on is made from Doc.
 Public Function IsOf(ByVal Doc As ModuleDoc) As Boolean
     If mBug.State = dbgNotRunning Or Doc Is Nothing Then Exit Function
-    IsOf = (Doc.Project Is mProject)
+    IsOf = Not PartOf(Doc.Project) Is Nothing
 End Function
 
 ' There is code that the program does not have.
 Private Function HasChanges() As Boolean
+    HasChanges = Not FirstChanged() Is Nothing
+End Function
+
+Private Function FirstChanged() As RunPart
+    Dim r As RunPart
+    For Each r In mParts
+        If r.IsChanged Then Set FirstChanged = r: Exit Function
+    Next
+End Function
+
+' Where Part lies in the program, for the compiler; Source: a file of it that the engine knows. "": the program has not loaded it, or is not made for changes.
+Private Function BasesOf(ByVal Part As RunPart, ByRef Source As String) As String
     Dim d As ModuleDoc
-    For Each d In mProject.Docs
-        If Not d.Buffer Is Nothing Then If d.Buffer.IsOther Then HasChanges = True: Exit Function
+    Source = ""
+    If mParts.Count = 1 Then BasesOf = mBug.PatchBases(): Exit Function
+    For Each d In Part.Project.Docs
+        If d.CopyOf = "" Then
+            Source = d.PlaceForCompiler
+            BasesOf = mBug.PatchBases(Source)
+            If BasesOf <> "" Then Exit Function
+        End If
     Next
 End Function
 
 ' The program is to go on with How. True: there is changed code, which the compiler makes first; then the command is carried out.
 Private Function Waits(ByVal How As String, ByVal Doc As ModuleDoc, ByVal Line As Long, ByVal Text As String) As Boolean
-    Dim d As ModuleDoc, moved As String, problem As String, s As String
-    If Not HasChanges() Then Exit Function
+    Dim problem As String, at As String, source As String
+    Set mNow = FirstChanged()
+    If mNow Is Nothing Then Exit Function
     Waits = True
-    For Each d In mProject.Docs
-        If Not d.Buffer Is Nothing Then
-            s = d.Buffer.Moves()
-            If s <> "" Then moved = moved & d.PlaceForCompiler & vbTab & s & vbLf
-        End If
-    Next
-    ' (also when no line has moved it must be said: the compiler cannot know it, and refuses a procedure that is running)
-    If moved = "" Then moved = vbLf
     mThen = How: Set mThenDoc = Doc: mThenLine = Line: mThenText = Text
     mBegan = Timer
-    problem = mJob.Begin(Work, mProject, mFile, PathSeparator() = "/", "-edit """ & mEdit & """ -patch " & mBug.PatchBases(), , moved)
+    at = BasesOf(mNow, source)
+    ' (a component that is not loaded yet has no address: any will do to find out whether its users can go on)
+    mTrying = (at = "" And mNow.KnownAs <> "")
+    If mTrying Then at = "4294967296"
+    problem = mJob.Begin(Work, mNow.Project, mNow.File, PathSeparator() = "/", "-edit """ & mNow.Edit & """ -patch " & at, , mNow.Moves, PartRows(False))
     If problem <> "" Then MsgBox problem, vbExclamation, IDE_NAME: Exit Function
     mPatching = True
+    mFresh = ""
     mShown = 0
     MainWindow.StateChanged
     SayCompiling
@@ -237,8 +393,18 @@ End Function
 
 ' The compiler has made the changes, or says why not.
 Private Sub Patched(ByVal Said As String, ByVal Code As Long)
-    Dim rows() As String, k As Long, why As String, n As Long, p As Long, d As ModuleDoc
+    Dim rows() As String, k As Long, why As String, n As Long, p As Long, source As String, began As Double
     Const NOT_SO As String = "the running program cannot be changed: "
+    If mTrying And Code = 0 Then
+        mTrying = False
+        mFresh = NewEditFolder(mParts.Count + 1)
+        why = mJob.Begin(Work, mNow.Project, mNow.File, PathSeparator() = "/", "-edit """ & mFresh & """", , , PartRows(False))
+        If why = "" Then Exit Sub
+    ElseIf mFresh <> "" Then
+        If Code = 0 Then mGone.Add mNow.Edit: mNow.Edit = mFresh Else mGone.Add mFresh
+        mFresh = ""
+    End If
+    mTrying = False
     mPatching = False
     MainWindow.StateChanged
     n = MainWindow.TakeMessages(Said, True)
@@ -246,7 +412,9 @@ Private Sub Patched(ByVal Said As String, ByVal Code As Long)
     For k = 0 To UBound(rows)
         p = InStr(rows(k), NOT_SO)
         If p > 0 Then why = Mid$(rows(k), p + Len(NOT_SO))
-        If Code = 0 And Left$(rows(k), 6) = "patch " And rows(k) <> "patch none" Then why = mBug.ApplyPatch(Mid$(rows(k), 7))
+        If Code = 0 And Left$(rows(k), 6) = "patch " And rows(k) <> "patch none" Then
+            If BasesOf(mNow, source) <> "" Then why = mBug.ApplyPatch(Mid$(rows(k), 7), source)
+        End If
     Next
     If Code <> 0 And why = "" Then
         ' mistakes in the code
@@ -270,15 +438,18 @@ Private Sub Patched(ByVal Said As String, ByVal Code As Long)
         Select Case MainWindow.AskChange(why)
         Case 1: Restart: Exit Sub
         Case 2
-            For Each d In mProject.Docs
-                If Not d.Buffer Is Nothing Then d.Buffer.PutKeptBack
-            Next
+            mNow.PutBack
             MainWindow.TextsPutBack
             ' (a place that is named by its line was one of the changed text)
             If mThen = "runto" Or mThen = "setnext" Then ShowPlace: MainWindow.Say "The code is as the program has it. Undo (Ctrl+Z) brings the changes back.": Exit Sub
         Case Else: ShowPlace: Exit Sub
         End Select
     End If
+    mNow.Keep
+    mNow.Stamp = ""
+    ' (another component, or the program, may have changes too)
+    began = mBegan
+    If Waits(mThen, mThenDoc, mThenLine, mThenText) Then mBegan = began: Exit Sub
     KeepAll
     Select Case mThen
     Case "runto": RunTo mThenDoc, mThenLine
@@ -289,17 +460,17 @@ Private Sub Patched(ByVal Said As String, ByVal Code As Long)
 End Sub
 
 ' The procedures of a module that are on a call stack: |name|name|, in small letters.
-Public Function RunningIn(ByVal ModuleName As String) As String
+Public Function RunningIn(ByVal Doc As ModuleDoc) As String
     Dim t() As String, rows() As String, w() As String, k As Long, j As Long
     If State <> dskBreak Then Exit Function
     t = Split(mBug.Threads, vbLf)
     RunningIn = "|"
     For k = 0 To UBound(t)
         If t(k) <> "" Then
-            rows = Split(mBug.CallStack(Val(Split(t(k), vbTab)(0))), vbLf)
+            rows = Split(mBug.CallFiles(Val(Split(t(k), vbTab)(0))), vbLf)
             For j = 0 To UBound(rows)
-                w = Split(rows(j) & vbTab & vbTab, vbTab)
-                If LCase$(w(0)) = LCase$(ModuleName) And w(1) <> "" Then RunningIn = RunningIn & LCase$(w(1)) & "|"
+                w = Split(rows(j) & String$(5, vbTab), vbTab)
+                If w(1) <> "" And LCase$(w(0)) = LCase$(Doc.Name) Then If DocOf(w(0), w(4)) Is Doc Then RunningIn = RunningIn & LCase$(w(1)) & "|"
             Next
         End If
     Next
@@ -308,7 +479,25 @@ End Function
 ' (Before the IDE ends.)
 Public Sub Tidy()
     mJob.Tidy
+    LetMadeGo
+    Set mGone = GoneStill()
 End Sub
+
+' Deletes what is not needed any more; what is still in use comes again.
+Private Function GoneStill() As Collection
+    Dim v As Variant
+    Set GoneStill = New Collection
+    On Error Resume Next
+    For Each v In mGone
+        If FolderExists(CStr(v)) Then
+            RemoveTree CStr(v)
+            If FolderExists(CStr(v)) Then GoneStill.Add v
+        ElseIf FileExists(CStr(v)) Then
+            Kill CStr(v)
+            If FileExists(CStr(v)) Then GoneStill.Add v
+        End If
+    Next
+End Function
 
 ' From the main window's Timer. True: something happened.
 Public Function Tick() As Boolean
@@ -332,16 +521,8 @@ Public Function Tick() As Boolean
             k = k + 1
             If k > 200 Then Exit Do
         Loop
-    ElseIf mGone <> "" Or mGoneEdit <> "" Then
-        On Error Resume Next
-        If mGone <> "" Then
-            If FileExists(mGone) Then Kill mGone
-            If Not FileExists(mGone) Then mGone = ""
-        End If
-        If mGoneEdit <> "" Then
-            If FolderExists(mGoneEdit) Then RemoveTree mGoneEdit
-            If Not FolderExists(mGoneEdit) Then mGoneEdit = ""
-        End If
+    ElseIf mGone.Count > 0 Then
+        Set mGone = GoneStill()
     End If
 End Function
 
@@ -372,7 +553,7 @@ Public Sub RunTo(ByVal Doc As ModuleDoc, ByVal Line As Long)
     End If
     If State <> dskBreak Then Exit Sub
     If Waits("runto", Doc, Line, "") Then Exit Sub
-    If Not mBug.RunTo(Doc.Name, Doc.Buffer.FileLine(Line)) Then
+    If Not mBug.RunTo(Doc.Name, Doc.Buffer.FileLine(Line), FileFor(Doc)) Then
         MsgBox "There is no statement in this line.", vbExclamation, IDE_NAME
         Exit Sub
     End If
@@ -384,7 +565,7 @@ Public Sub SetNext(ByVal Doc As ModuleDoc, ByVal Line As Long)
     Dim s As String
     If State <> dskBreak Then Exit Sub
     If Waits("setnext", Doc, Line, "") Then Exit Sub
-    If LCase$(Doc.Name) <> LCase$(mBug.Module) Then s = "The next statement must be in the procedure that runs." Else s = mBug.SetNext(Doc.Buffer.FileLine(Line))
+    If Not DocOf(mBug.Module, mBug.SourceFile) Is Doc Then s = "The next statement must be in the procedure that runs." Else s = mBug.SetNext(Doc.Buffer.FileLine(Line))
     If s <> "" Then MsgBox s, vbExclamation, IDE_NAME Else ShowPlace
 End Sub
 
@@ -432,9 +613,9 @@ Public Function Breakpoint(ByVal Doc As ModuleDoc, ByVal Line As Long, ByVal IsO
     Dim there As Long
     Breakpoint = True
     If mBug.State = dbgNotRunning Then Exit Function
-    If Not Doc.Project Is mProject Then Exit Function
+    If PartOf(Doc.Project) Is Nothing Then Exit Function
     there = Doc.Buffer.LineThere(Line)
-    If there > 0 Then Breakpoint = mBug.SetBreakpoint(Doc.Name, there, IsOn)
+    If there > 0 Then Breakpoint = mBug.SetBreakpoint(Doc.Name, there, IsOn, FileFor(Doc))
     If Doc.Buffer.IsOther Then Breakpoint = True
 End Function
 
@@ -450,7 +631,7 @@ Private Sub mBug_Stopped(ByVal Reason As String)
     If Not mToDoc Is Nothing Then
         Set d = mToDoc
         Set mToDoc = Nothing
-        If Reason = "step" Then If mBug.RunTo(d.Name, d.Buffer.LineThere(mToLine)) Then Exit Sub
+        If Reason = "step" Then If mBug.RunTo(d.Name, d.Buffer.LineThere(mToLine), FileFor(d)) Then Exit Sub
         MainWindow.Say "There is no statement in the line of the cursor."
     End If
     MainWindow.ComeUp
@@ -488,8 +669,7 @@ Private Sub mBug_Ended(ByVal ExitCode As Long)
     ' (it was ended from outside while the compiler worked for it)
     If mPatching Then mJob.Cancel: mPatching = False
     ProgramIsOn = False
-    mGone = mFile
-    mGoneEdit = mEdit
+    LetPartsGo
     MainWindow.LeaveBreak
     MainWindow.StateChanged
     MainWindow.Say IIf(ExitCode = 0 Or mEnding, "The program has ended.", "The program has ended with the code " & ExitCode & ".")
@@ -505,12 +685,12 @@ Public Sub ShowPlace()
     If State <> dskBreak Then Exit Sub
     FillPanes
     If mFrame = 0 Then
-        Set d = Work.DocNamed(mProject, mBug.Module, True)
+        Set d = DocOf(mBug.Module, mBug.SourceFile)
         MainWindow.ShowRunning d, mBug.Line, True
     Else
-        rows = Split(mBug.CallStack, vbLf)
-        w = Split(rows(mFrame) & vbTab & vbTab, vbTab)
-        Set d = Work.DocNamed(mProject, w(0), True)
+        rows = Split(mBug.CallFiles, vbLf)
+        w = Split(rows(mFrame) & String$(5, vbTab), vbTab)
+        Set d = DocOf(w(0), w(4))
         MainWindow.ShowRunning d, Val(w(2)), False
     End If
 End Sub
@@ -525,10 +705,10 @@ Private Sub FillCalls()
     Dim rows() As String, w() As String, k As Long, t() As String, j As Long, v() As String, p As ListPane
     Set p = MainWindow.CallList
     p.BeginRows
-    rows = Split(mBug.CallStack, vbLf)
+    rows = Split(mBug.CallFiles, vbLf)
     For k = 0 To UBound(rows)
-        w = Split(rows(k) & vbTab & vbTab, vbTab)
-        If w(1) <> "" Then p.AddRow w(0) & "." & w(1) & vbTab & LineShown(w(0), Val(w(2))), 0, 0, IIf(k = mFrame, "arrow", " "), "f" & k
+        w = Split(rows(k) & String$(5, vbTab), vbTab)
+        If w(1) <> "" Then p.AddRow w(0) & "." & w(1) & vbTab & LineShown(w(0), Val(w(2)), w(4)), 0, 0, IIf(k = mFrame, "arrow", " "), "f" & k
     Next
     ' the other threads
     t = Split(mBug.Threads, vbLf)
@@ -536,12 +716,13 @@ Private Sub FillCalls()
         For k = 0 To UBound(t)
             v = Split(t(k) & String$(5, vbTab), vbTab)
             If v(0) <> "" And v(1) <> "1" Then
-                p.AddRow "Thread " & v(0) & ": " & v(2) & "." & v(3) & vbTab & LineShown(v(2), Val(v(4))), 0, IIf(IsOpen("thread " & v(0)), 2, 1), "", "t" & v(0)
+                rows = Split(mBug.CallFiles(Val(v(0))) & vbLf, vbLf)
+                w = Split(rows(0) & String$(5, vbTab), vbTab)
+                p.AddRow "Thread " & v(0) & ": " & v(2) & "." & v(3) & vbTab & LineShown(v(2), Val(v(4)), w(4)), 0, IIf(IsOpen("thread " & v(0)), 2, 1), "", "t" & v(0)
                 If IsOpen("thread " & v(0)) Then
-                    rows = Split(mBug.CallStack(Val(v(0))), vbLf)
                     For j = 0 To UBound(rows)
-                        w = Split(rows(j) & vbTab & vbTab, vbTab)
-                        If w(1) <> "" Then p.AddRow w(0) & "." & w(1) & vbTab & LineShown(w(0), Val(w(2))), 1, 0, "", "x" & v(0) & "." & j
+                        w = Split(rows(j) & String$(5, vbTab), vbTab)
+                        If w(1) <> "" Then p.AddRow w(0) & "." & w(1) & vbTab & LineShown(w(0), Val(w(2)), w(4)), 1, 0, "", "x" & v(0) & "." & j
                     Next
                 End If
             End If
@@ -551,9 +732,9 @@ Private Sub FillCalls()
 End Sub
 
 ' The line as the editor counts it.
-Private Function LineShown(ByVal ModuleName As String, ByVal FileLine As Long) As String
+Private Function LineShown(ByVal ModuleName As String, ByVal FileLine As Long, ByVal File As String) As String
     Dim d As ModuleDoc
-    Set d = Work.DocNamed(mProject, ModuleName, True)
+    Set d = DocOf(ModuleName, File)
     If d Is Nothing Or FileLine <= 0 Then Exit Function
     If d.OpenText() = "" Then LineShown = CStr(d.Buffer.LineShown(FileLine) + 1)
 End Function
@@ -671,19 +852,21 @@ Public Sub Execute(ByVal Text As String)
 End Sub
 
 Private Function CallsCode(ByVal Text As String) As Boolean
-    Dim p() As Piece, n As Long, k As Long, d As ModuleDoc, j As Long, names As String, nm As String
+    Dim p() As Piece, n As Long, k As Long, d As ModuleDoc, j As Long, names As String, nm As String, r As RunPart
     If Not HasChanges() Then Exit Function
     n = Pieces(Text, p)
     names = " "
     For k = 0 To n - 1
         If p(k).Kind = PC_NAME Then names = names & LCase$(Mid$(Text, p(k).At, p(k).Size)) & " "
     Next
-    For Each d In mProject.Docs
-        If Not d.Buffer Is Nothing Then
-            For j = 0 To d.Buffer.Count - 1
-                If ProcStart(d.Buffer.Item(j), nm) <> "" Then If InStr(names, " " & LCase$(nm) & " ") > 0 Then CallsCode = True: Exit Function
-            Next
-        End If
+    For Each r In mParts
+        For Each d In r.Project.Docs
+            If Not d.Buffer Is Nothing Then
+                For j = 0 To d.Buffer.Count - 1
+                    If ProcStart(d.Buffer.Item(j), nm) <> "" Then If InStr(names, " " & LCase$(nm) & " ") > 0 Then CallsCode = True: Exit Function
+                Next
+            End If
+        Next
     Next
 End Function
 

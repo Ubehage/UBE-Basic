@@ -1,0 +1,4 @@
+VBGROUP 5.0
+StartupProject=Shop.ube
+Project=part\Tills.ube
+Project=dial\Dials.ube

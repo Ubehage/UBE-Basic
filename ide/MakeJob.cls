@@ -19,9 +19,9 @@ Private Function JobFolder() As String
     JobFolder = JoinPath(StateFolder(), Purpose & "-" & ProcessId())
 End Function
 
-' Starts the compiler. Options: more of them, as they are written. Instead: the text that counts as that of the project's file. Moved: what the compiler's option -moved is to read. "" or why it cannot be started.
+' Starts the compiler. Options: more of them, as they are written. Instead: the text that counts as that of the project's file. Moved, Parts: what the compiler's options -moved and -parts are to read. "" or why it cannot be started.
 Public Function Begin(ByVal From As Session, ByVal Project As ProjectDoc, ByVal Output As String, ByVal ForLinux As Boolean, ByVal Options As String, Optional ByVal Instead As String, _
-    Optional ByVal Moved As String) As String
+    Optional ByVal Moved As String, Optional ByVal Parts As String) As String
     Dim args As String, texts As String, id As Long, exe As String, enc As Long
     On Error GoTo Failed
     mFolder = JobFolder()
@@ -35,6 +35,11 @@ Public Function Begin(ByVal From As Session, ByVal Project As ProjectDoc, ByVal 
         enc = ENC_UTF8
         Moved = SaveText(JoinPath(mFolder, "moved.txt"), Moved, enc)
         args = args & " -moved """ & JoinPath(mFolder, "moved.txt") & """"
+    End If
+    If Parts <> "" Then
+        enc = ENC_UTF8
+        Parts = SaveText(JoinPath(mFolder, "parts.txt"), Parts, enc)
+        args = args & " -parts """ & JoinPath(mFolder, "parts.txt") & """"
     End If
     exe = JoinPath(App.Path, App.EXEName)
     If PathSeparator() = "\" And LCase$(Right$(exe, 4)) <> ".exe" Then exe = exe & ".exe"

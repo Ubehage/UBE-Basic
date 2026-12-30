@@ -58,6 +58,7 @@ Private Type ModuleInfo
     Part As Long
 End Type
 Private Type BreakLine
+    File As String
     Module As String
     Line As Long
 End Type
@@ -103,6 +104,7 @@ Private mOuter() As StopInfo         ' the stops whose Execute is not finished
 Private mOuterCount As Long
 Private mExitCode As Long
 Private mIsInto As Boolean           ' the last command was StepInto
+Private mTheirs As String            ' Components
 
 Private mLater() As String           ' stops of other processes while one is looked at: the part's number, a space, the message
 Private mLaterCount As Long
@@ -126,6 +128,11 @@ End Sub
 
 ' ---------------------------------------------------------------- the program
 
+' Before Start: the components of the program that lie elsewhere for now. Each line: the name of the file that programs know, a tab, the file.
+Public Property Let Components(ByVal Rows As String)
+    mTheirs = Rows
+End Property
+
 ' Starts the program File. StepInto: it stops at its first line. False: it cannot be started.
 Public Function Start(ByVal File As String, Optional ByVal Arguments As String, Optional ByVal Folder As String, Optional ByVal StepInto As Boolean) As Boolean
     If mState <> dbgNotRunning Then Err.Raise 5, "Debugger", "a program is being debugged already"
@@ -135,7 +142,9 @@ Public Function Start(ByVal File As String, Optional ByVal Arguments As String, 
     mName = PortName()
     mListener = PortListen(mName)
     If mListener = 0 Then Err.Raise 75, "Debugger", "the debugger cannot make its pipe"
+    PortSetting "UBE_PARTS", mTheirs
     mProcess = PortStart(File, Arguments, Folder, mName, mProcessId)
+    PortSetting "UBE_PARTS", ""
     If mProcess = 0 Then CloseAll: Exit Function
     mState = dbgRunning
     Start = True
@@ -165,7 +174,12 @@ Public Function Poll() As Boolean
     p = PortAccept(mListener, mName)
     If p <> 0 Then Welcome p: Poll = True
     If mState = dbgRunning And mLaterCount > 0 Then TakeLater: Poll = True: If mState <> dbgRunning Then Exit Function
-    For k = 0 To mPartCount - 1
+    If mPartCount > 1 Then
+        If HearAll() Then Poll = True
+        If mState = dbgNotRunning Then Exit Function
+        k = mPartCount
+    End If
+    For k = k To mPartCount - 1
         Do While mParts(k).Pipe <> 0
             Select Case PortWaiting(mParts(k).Pipe)
             Case -1
@@ -188,6 +202,56 @@ Public Function Poll() As Boolean
             RaiseEvent Ended(code)
         End If
     End If
+End Function
+
+' Of a program with several parts, each with its own pipe: all that they have said. What they print is shown in the order of its time, and before
+' the rest: what the program printed before it stopped comes before that stop.
+Private Function HearAll() As Boolean
+    Dim k As Long, j As Long, n As Long, more As Boolean, text As String, w() As String, said() As String, from() As Long, count As Long
+    Dim shown() As String, at() As Double, prints As Long, t As Double
+    ReDim said(0 To 15): ReDim from(0 To 15): ReDim shown(0 To 15): ReDim at(0 To 15)
+    Do
+        more = False
+        For k = 0 To mPartCount - 1
+            If mParts(k).Pipe <> 0 Then
+                Select Case PortWaiting(mParts(k).Pipe)
+                Case -1
+                    PortClose mParts(k).Pipe
+                    mParts(k).Pipe = 0
+                    If mState = dbgBreak And mNow.Part = k Then mState = dbgRunning
+                Case 0
+                Case Else
+                    If PortReceive(mParts(k).Pipe, text) Then
+                        more = True
+                        n = n + 1
+                        If Left$(text, 6) = "print" & vbTab Then
+                            w = Split(text & vbTab, vbTab)
+                            t = Val(w(2))
+                            If prints > UBound(at) Then ReDim Preserve at(0 To 2 * prints): ReDim Preserve shown(0 To 2 * prints)
+                            For j = prints To 1 Step -1
+                                If at(j - 1) <= t Then Exit For
+                                at(j) = at(j - 1): shown(j) = shown(j - 1)
+                            Next
+                            at(j) = t: shown(j) = w(1)
+                            prints = prints + 1
+                        Else
+                            If count > UBound(from) Then ReDim Preserve from(0 To 2 * count): ReDim Preserve said(0 To 2 * count)
+                            from(count) = k: said(count) = text
+                            count = count + 1
+                        End If
+                    End If
+                End Select
+            End If
+        Next
+    Loop While more And n < 300              ' (one that prints without end must not hold up the rest)
+    HearAll = (n > 0)
+    For k = 0 To prints - 1
+        RaiseEvent Printed(Plain(shown(k)))
+    Next
+    For k = 0 To count - 1
+        If mState = dbgNotRunning Then Exit Function
+        Hear from(k), said(k)
+    Next
 End Function
 
 ' Until the program stops or has ended, but at most Milliseconds. False: it is still running.
@@ -243,7 +307,7 @@ Private Sub Welcome(ByVal Pipe As LongPtr)
     If mParts(p).Map = 0 Then PortSend Pipe, "no": Exit Sub
     PortSetByte mParts(p).Map + 2, mErrors
     For k = 0 To mBreakCount - 1
-        MarkLine mBreaks(k).Module, mBreaks(k).Line, 1, True, p
+        MarkLine mBreaks(k).Module, mBreaks(k).Line, 1, True, p, mBreaks(k).File
     Next
     ' (a step that leads into it, before it could be told)
     If mIsInto And mState = dbgRunning Then WishStep p, "0"
@@ -409,6 +473,18 @@ Public Property Get Module() As String
     Module = mNow.Module
 End Property
 
+' The file of that module, as the compiler had it: a program and its DLLs may have modules of the same name.
+Public Property Get SourceFile() As String
+    SourceFile = FileIn(mNow.Part, mNow.Module)
+End Property
+
+Private Function FileIn(ByVal Part As Long, ByVal Module As String) As String
+    Dim k As Long
+    For k = 0 To mModCount - 1
+        If mMods(k).Part = Part And LCase$(mMods(k).Name) = LCase$(Module) Then FileIn = mMods(k).File: Exit Function
+    Next
+End Function
+
 Public Property Get Procedure() As String
     Procedure = mNow.Proc
 End Property
@@ -479,9 +555,9 @@ Public Sub PassError()
 End Sub
 
 ' Run To Cursor. False: that line is no statement.
-Public Function RunTo(ByVal Module As String, ByVal Line As Long) As Boolean
+Public Function RunTo(ByVal Module As String, ByVal Line As Long, Optional ByVal SourceFile As String) As Boolean
     NeedBreak
-    If Not MarkLine(Module, Line, 2, True, -1) Then Exit Function
+    If Not MarkLine(Module, Line, 2, True, -1, SourceFile) Then Exit Function
     GoOn "go"
     RunTo = True
 End Function
@@ -572,24 +648,31 @@ Public Function ApplyPatch(ByVal File As String, Optional ByVal SourceFile As St
         w = Split(rows(k), vbTab)
         name = Plain(w(0))
         For j = 0 To mBreakCount - 1
-            If LCase$(mBreaks(j).Module) = LCase$(name) Then MarkLine name, mBreaks(j).Line, 1, False, p
+            If LCase$(mBreaks(j).Module) = LCase$(name) Then MarkLine name, mBreaks(j).Line, 1, False, p, mBreaks(j).File
         Next
         For j = 0 To mModCount - 1
             If mMods(j).Part = p And mMods(j).Name = name Then mMods(j).Slots = " " & w(1) & " "
         Next
         For j = 0 To mBreakCount - 1
-            If LCase$(mBreaks(j).Module) = LCase$(name) Then MarkLine name, mBreaks(j).Line, 1, True, p
+            If LCase$(mBreaks(j).Module) = LCase$(name) Then MarkLine name, mBreaks(j).Line, 1, True, p, mBreaks(j).File
         Next
     Next
 End Function
 
 ' ---------------------------------------------------------------- breakpoints, errors, watches
 
+' Module k is the one called Module, of the file File ("": any), in a part that is still there.
+Private Function IsThere(ByVal K As Long, ByVal Module As String, ByVal File As String) As Boolean
+    If LCase$(mMods(K).Name) <> LCase$(Module) Then Exit Function
+    If mParts(mMods(K).Part).Pipe = 0 Then Exit Function
+    If File = "" Then IsThere = True Else IsThere = SameFile(mMods(K).File, File)
+End Function
+
 ' Sets or clears the bit Bit of a line, in part Part or (-1) in all that have the module. False: no part has a statement there.
-Private Function MarkLine(ByVal Module As String, ByVal Line As Long, ByVal Bit As Long, ByVal IsOn As Boolean, ByVal Part As Long) As Boolean
+Private Function MarkLine(ByVal Module As String, ByVal Line As Long, ByVal Bit As Long, ByVal IsOn As Boolean, ByVal Part As Long, ByVal File As String) As Boolean
     Dim k As Long, map As LongPtr, p As Long, mark As String
     For k = 0 To mModCount - 1
-        If LCase$(mMods(k).Name) = LCase$(Module) And (Part < 0 Or Part = mMods(k).Part) And mParts(mMods(k).Part).Pipe <> 0 Then
+        If (Part < 0 Or Part = mMods(k).Part) And IsThere(k, Module, File) Then
             map = mParts(mMods(k).Part).Map
             If mMods(k).Slots <> "" Then
                 ' (a line may have several places: two procedures on it, of which one was changed)
@@ -616,17 +699,26 @@ Private Sub MarkByte(ByVal Address As LongPtr, ByVal Bit As Long, ByVal IsOn As 
 End Sub
 
 ' Sets or clears a breakpoint, also while the program runs or before it is started. False: the program is there, and has no
-' statement on that line.
-Public Function SetBreakpoint(ByVal Module As String, ByVal Line As Long, Optional ByVal IsOn As Boolean = True) As Boolean
+' statement on that line. SourceFile: only in the module of that file, as the compiler had it; a DLL that has it may be loaded later.
+Public Function SetBreakpoint(ByVal Module As String, ByVal Line As Long, Optional ByVal IsOn As Boolean = True, Optional ByVal SourceFile As String) As Boolean
     Dim k As Long, j As Long
     SetBreakpoint = True
-    If mPartCount > 0 Then SetBreakpoint = MarkLine(Module, Line, 1, IsOn, -1)
+    If mPartCount > 0 Then
+        SetBreakpoint = MarkLine(Module, Line, 1, IsOn, -1, SourceFile)
+        If Not SetBreakpoint And SourceFile <> "" Then
+            For k = 0 To mModCount - 1
+                If IsThere(k, Module, SourceFile) Then Exit For
+            Next
+            SetBreakpoint = (k = mModCount)
+        End If
+    End If
     For k = 0 To mBreakCount - 1
-        If LCase$(mBreaks(k).Module) = LCase$(Module) And mBreaks(k).Line = Line Then Exit For
+        If LCase$(mBreaks(k).Module) = LCase$(Module) And mBreaks(k).Line = Line And mBreaks(k).File = SourceFile Then Exit For
     Next
     If IsOn Then
         If k < mBreakCount Or Not SetBreakpoint Then Exit Function
         If mBreakCount > UBound(mBreaks) Then ReDim Preserve mBreaks(0 To 2 * mBreakCount)
+        mBreaks(mBreakCount).File = SourceFile
         mBreaks(mBreakCount).Module = Module
         mBreaks(mBreakCount).Line = Line
         mBreakCount = mBreakCount + 1
@@ -640,7 +732,7 @@ End Function
 
 Public Sub ClearBreakpoints()
     Do While mBreakCount > 0
-        SetBreakpoint mBreaks(0).Module, mBreaks(0).Line, False
+        SetBreakpoint mBreaks(0).Module, mBreaks(0).Line, False, mBreaks(0).File
     Loop
 End Sub
 
@@ -758,6 +850,24 @@ End Sub
 ' The Call Stack, the newest first: module, procedure, line, column (0: the line's first statement).
 Public Property Get CallStack(Optional ByVal Thread As Long) As String
     CallStack = Rows(Ask("stack" & vbTab & Thread))
+End Property
+
+' The same, with a fifth field: the module's file, as the compiler had it.
+Public Property Get CallFiles(Optional ByVal Thread As Long) As String
+    Dim r() As String, w() As String, k As Long, j As Long
+    r = Split(Rows(Ask("stack" & vbTab & Thread & vbTab & "1")), vbLf)
+    For k = 0 To UBound(r)
+        w = Split(r(k), vbTab)
+        If UBound(w) >= 4 Then
+            For j = 0 To mPartCount - 1
+                If mParts(j).Pipe <> 0 And mParts(j).Card = w(4) And IsNear(j) Then Exit For
+            Next
+            If j < mPartCount Then w(4) = FileIn(j, w(0)) Else w(4) = ""
+            CallFiles = CallFiles & Join(w, vbTab) & vbLf
+        ElseIf r(k) <> "" Then
+            CallFiles = CallFiles & r(k) & vbLf
+        End If
+    Next
 End Property
 
 ' The threads that run code of the program: number, 1 for the one that stopped, module, procedure, line.

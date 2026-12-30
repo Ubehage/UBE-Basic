@@ -517,7 +517,8 @@ End Function
 ' Debug.Print: False when there is no debugger to show it.
 Public Function DebugShown(ByVal Text As String) As Boolean
     If State <> 2 Then Exit Function
-    DebugShown = Tell("print" & vbTab & DebugField(Text))
+    ' (when: every part has its own pipe, and the debugger shows them in this order)
+    DebugShown = Tell("print" & vbTab & DebugField(Text) & vbTab & CStr(SysDebugClock()))
 End Function
 
 ' The thread stops at F, and does what the debugger says until it shall go on. What: 0 before a statement, 1 an error, 2 in a Stop, 3 while it
@@ -1249,6 +1250,18 @@ Private Function ThreadText() As String
 End Function
 
 ' ---------------------------------------------------------------- the conversation
+
+' The IDE runs the components of a group with the program, each in its own folder: where the one is that programs know as File. "": it is not one of them.
+' (UBE_PARTS has a line for each: the name, a tab, the file)
+Public Function DebugPartAt(ByVal File As String) As String
+    Dim t As String, p As LongLong, q As LongLong
+    t = vbLf & Environ$("UBE_PARTS") & vbLf
+    p = InStr(1, t, vbLf & File & vbTab, vbTextCompare)
+    If p = 0 Then Exit Function
+    p = p + Len(File) + 2
+    q = InStr(p, t, vbLf)
+    DebugPartAt = Mid$(t, p, q - p)
+End Function
 
 ' A text as one field of a message, and back.
 Public Function DebugField(ByVal Text As String) As String

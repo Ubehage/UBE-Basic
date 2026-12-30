@@ -2506,6 +2506,10 @@ version (below), and only when all can, writes the jump into the free bytes, the
 the new version. A second change leads from the same first entry to the newest one. The commands of the conversation are `base` (where `dbg.program` is) and `patch file`.
 
 **A DLL or control that the program uses** is made with `-edit` into a folder of its own and gets patches of its own; it has its own library, map and `DebugTalk`.
+The IDE makes the components of a group anew and leaves them in their own folders (ide/DESIGN.md "The components of the group"). `-parts file` tells the compiler where
+they are: a line for each, the name of the file that programs know, a tab, the file, a tab, its project. A `Reference=` or `Object=` line finds its type library there first,
+by its GUID, by the name of the file or by `*\AParts.vbp`. (Without `-parts` such a line means the file that this project makes.) The program that runs gets the first
+two fields in `UBE_PARTS`; only a debug build looks at it (`DebugTalk.DebugPartAt`, asked by `OleAut.OleOpen`).
 `Debugger.PatchBases` and `ApplyPatch` take the file of one of its modules. The part of the program that has stopped passes the command on (`at card command`), as it does for the
 variables of another part's procedures; all procedures of the part that run change over at their next statement. What others see of it, its type library, cannot change.
 

@@ -17,6 +17,7 @@ Private Declare Function GetCurrentProcessId Lib "kernel32" () As Long
 Private Declare Function WaitNamedPipeW Lib "kernel32" (ByVal lpName As LongPtr, ByVal nTimeOut As Long) As Long
 Private Declare Function AllowSetForegroundWindow Lib "user32" (ByVal dwProcessId As Long) As Long
 Private Declare Sub Sleep Lib "kernel32" (ByVal dwMilliseconds As Long)
+Private Declare Function QueryPerformanceCounter Lib "kernel32" (ByVal lpCount As LongPtr) As Long
 
 #If EditBuild Then
 Private Declare Function LoadLibraryW Lib "kernel32" (ByVal lpFileName As LongPtr) As LongPtr
@@ -48,6 +49,11 @@ Private Function Move(ByVal Pipe As LongLong, ByVal At As LongLong, ByVal Bytes 
         Bytes = Bytes - n
     Loop
     Move = True
+End Function
+
+' A clock that all parts of the program share, finer than a statement takes that prints.
+Public Function SysDebugClock() As LongLong
+    If QueryPerformanceCounter(VarPtr(SysDebugClock)) = 0 Then SysDebugClock = 0
 End Function
 
 Public Function SysDebugSend(ByVal Pipe As LongLong, ByVal Text As String) As Boolean
