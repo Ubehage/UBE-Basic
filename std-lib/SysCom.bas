@@ -1613,7 +1613,7 @@ Private Function Serve(ByVal This As LongLong, ByVal Handler As LongLong, ByVal 
         value = MemLongLong(places + 8 * count)
     End If
     If value <> -1 Then
-        If kind = LK_LET Then
+        If kind = LK_LET And Handler <> 0 Then
             LateReadValue VarPtr(back), value
             value = VarPtr(back)
         End If

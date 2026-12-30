@@ -72,7 +72,7 @@ WM_CHAR A | Text1.Change abcde Text1.Change secret Text1.Change by code Text1.Ke
 text -> Bby code
 two lines in a single-line box -> 4
 two lines, MultiLine -> 4
-MultiLine = False -> error 438 (Object doesn't support this property or method)
+MultiLine = False -> error 382 (Set not supported at runtime)
 Label1 changed | Label1.Change x
 the same |
 AutoSize: smaller, left -> True 1200

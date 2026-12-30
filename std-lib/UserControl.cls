@@ -11,6 +11,7 @@ Attribute VB_Exposed = False
 ' without a title that stands on another form, or on another UserControl; its form sees a VBControlExtender.
 Option Explicit
 Inherits Form
+Hides NegotiateMenus ClientHeight ClientLeft ClientTop ClientWidth
 Hides Load Unload QueryUnload Activate Deactivate Move SizeMoveBegin SizeMoveEnd Sizing MenuOpen MenuClose AppCommand DataReceived DpiChanged
 Hides Icon Caption Left Top ControlBox MinButton MaxButton Moveable ShowInTaskbar StartUpPosition WindowState Visible LinkTopic LinkMode
 Hides WhatsThisButton WhatsThisHelp WhatsThisMode Show Hide PrintForm ZOrder HelpContextID MDIChild

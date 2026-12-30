@@ -981,6 +981,14 @@ m132), in std-lib's `Late.bas`.
   text and source of the error, and VbLet without a value is 449 (446).
 - **A member used in a way it does not have** (a Get of a method, a call of a property, a Set without one): 438 for the library's classes, 450 for
   the program's, as in VB6 (vb6-lang's m184). `LF_LIBRARY` in the table says whose it is. A required argument left out stays 449 there too (VB6: 450).
+- **Read-only properties of forms, controls, App, Screen and Printer** (vb6-lang's m185): 383, or 382 for one that only the design sets; one that gives an
+  object passes a Let on to that object. Read: 393 or 394 for what only the form file knows (`Timer.Left`, `ClientHeight`); 385 without its index.
+  A std-lib class says which with `Attribute VB_Ext_KEY = "Fixed", "Name Name ..."` (382, 393) and `"Unread"` (383, 394); the first also marks it and
+  what extends it as such a class. `CodeGen.AddRefusals` puts one shared record per error (`Refusal`, without an adapter) where the use would be, so
+  a program does not grow by the number of properties. Differs from VB6 on purpose: `LinkMode` of a form and `Shortcut` of a menu can be set.
+  Not the same: `x.Parent = value` is 438 or 450 (13), `Forms.Count = 1` 438 (380), an argument for a property without index 382, 383 or 451 (385).
+- **A Let of an object by name** gives the member the object when its Let takes one (`LF_OBJECT`: `Image1.Picture = p`, a Variant of a class of the
+  program), and else the value of its default member (`LetsObject`, `InvokeValue`). Another program's object gets the object, as from VB6.
 - **Not yet:** `CallNew` of a member found by name.
 - **Tested** in `tests/step8`: `LateCalls` and vb6-lang's m132 are compiled by VB6 and by UBE and differ only as named above.
   `LateUse` checks objects that come and go, errors in the middle of the arguments, With, For Each, interfaces, objects in arrays in
@@ -1534,7 +1542,7 @@ What a form does is fixed in vb6-lang `20` to `22`; what names mean inside a for
   when first needed, so a program that draws nothing carries no drawing code.
 - **Each class has exactly VB6's members.** `Hides name name ...` in a std-lib class takes inherited members and events away from
   programs, `Shows ...` gives them back to a class further down. A hidden member is unknown to the program: a compile error, error 438 when
-  late, and `Combo1_MouseDown` is an ordinary procedure.
+  late, and `Combo1_MouseDown` is an ordinary procedure. `Shows` does not make a Friend member Public.
 - **The `.frm` header** (`FormFile.cls` reads it, and `.frx`) becomes UBE source after the user's code, so line numbers stay right:
   a `WithEvents` variable for each control, and hidden procedures that make the controls and set their properties.
   No program carries a reader of form files. Properties that are read-only when the program runs have Friend Lets for this.

@@ -250,7 +250,7 @@ End Sub
 ' class with it cannot be made with New by a program (as VB6's PublicNotCreatable for other projects).
 ' VB_PredeclaredId = True gives the class an object of its own name (Compilation.AddPredeclared).
 Private Sub SkipHeader()
-    Dim lineText As String, depth As Long
+    Dim lineText As String, depth As Long, parts() As String
     Do While mPos <= mLen
         lineText = PeekLine()
         If UCase$(Left$(lineText, 8)) = "VERSION " Then
@@ -273,6 +273,11 @@ Private Sub SkipHeader()
                     lineText = Trim$(Mid$(lineText, InStr(lineText, "=") + 1))
                     If Len(lineText) > 2 Then mModule.AddNote "", "vb_description", Replace(Mid$(lineText, 2, Len(lineText) - 2), """""", """")
                     lineText = ""
+                End If
+                If mModule.IsLibrary And UCase$(lineText) Like "ATTRIBUTE VB_EXT_KEY = ""*"", ""*""" Then
+                    ' (what std-lib's class says about its properties: Compilation.Refuses)
+                    parts = Split(LCase$(lineText), """")
+                    mModule.AddNote "", parts(1), parts(3)
                 End If
                 If InStr(lineText, "=") > 0 Then WarnAttribute mDiag, mModule, mModule.FileLine(mLine), Trim$(Mid$(lineText, 11, InStr(lineText, "=") - 11))
             End Select

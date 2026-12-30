@@ -7,6 +7,8 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Fixed", "ControlBox HasDC MaxButton MDIChild MinButton Moveable NegotiateMenus ShowInTaskbar StartUpPosition WhatsThisButton WhatsThisHelp"
+Attribute VB_Ext_KEY = "Unread", "ClientHeight ClientLeft ClientTop ClientWidth"
 ' VB6's Form (vb6-lang/20-forms.md). A form module extends it: the compiler writes @props and @make from the header of the .frm.
 Option Explicit
 Inherits Visual

@@ -25,8 +25,8 @@ late-form: ubec: made temp/names/n.exe
 late-control: ubec: made temp/names/n.exe
 no-member: Form1.frm(22): error: CommandButton has no Property Let Text
 no-member-me: Form1.frm(22): error: Form1 has no Property Let Text
-readonly: Form1.frm(22): error: Form1 has no Property Let MaxButton
-name-let: Form1.frm(22): error: CommandButton has no Property Let Name
+readonly: Form1.frm(22): error: Can't assign to read-only property Form1.MaxButton
+name-let: Form1.frm(22): error: Can't assign to read-only property CommandButton.Name
 print-name: ubec: made temp/names/n.exe
 withevents: ubec: made temp/names/n.exe
 withevents-form: ubec: made temp/names/n.exe

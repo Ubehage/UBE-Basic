@@ -7,6 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Fixed", "Name"
 ' What every form and control has (vb6-lang/20-forms.md "Common members of forms and controls"): Form and Control extend it.
 Option Explicit
 
