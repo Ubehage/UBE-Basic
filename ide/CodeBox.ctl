@@ -274,6 +274,8 @@ Private Sub DrawRow(ByVal L As Long)
     y = RowY(L)
     If y >= mHigh Then Exit Sub
     Fill 0, y, mWide, y + mRowHigh, cPaper
+    ' (CompareBox: 4 a line that differs, 8 a line that is not there on this side)
+    If (mBuffer.Mark(L) And 12) <> 0 Then Fill mGutter - Dp(2), y, mWide, y + mRowHigh, IIf((mBuffer.Mark(L) And 4) <> 0, cTip, cFace)
     If L >= mBuffer.Count Then
         If mMarks > 0 Then Fill 0, y, mGutter - Dp(6), y + mRowHigh, cFace
         Exit Sub

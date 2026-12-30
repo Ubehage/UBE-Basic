@@ -1,0 +1,50 @@
+== newer
+wait 1500
+== compare
+key ENTER
+wait 1500
+== kept
+key A-k
+wait 900
+== library
+key ESC
+wait 900
+key C-HOME
+key DOWN DOWN DOWN DOWN DOWN END
+key LEFT LEFT LEFT LEFT LEFT LEFT LEFT LEFT LEFT
+key LEFT LEFT LEFT LEFT LEFT LEFT LEFT LEFT LEFT
+wait 6000
+key S-F2
+wait 1500
+== ask
+type x
+wait 1000
+== copied
+key ENTER
+wait 1200
+== changed
+key END ENTER
+type If Start = 3 Then Mid = "<mid>": Exit Function
+key DOWN
+wait 5000
+== run
+key F5
+wait 9000
+== ended
+key ENTER
+wait 2500
+== helper
+key C-TAB
+wait 500
+key C-TAB
+wait 900
+type x
+wait 1000
+key A-l
+wait 400
+== own
+key ENTER
+wait 6000
+== compare2
+key A-p
+wait 400

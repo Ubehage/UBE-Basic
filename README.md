@@ -162,7 +162,7 @@ You can write, run and debug programs in it, and draw their forms.
 **What is not there yet**
 
 - Changing code while the program is stopped: the IDE asks whether to restart the program.
-- Changing the standard library from inside a project. Its files open for reading.
+- Changing a form of the standard library from inside a project. (Its other procedures can be copied into the project and changed there.)
 
 The IDE is in `builds`, for both systems. To make it yourself:
 

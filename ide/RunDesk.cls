@@ -340,12 +340,12 @@ Public Sub ShowPlace()
     If State <> dskBreak Then Exit Sub
     FillPanes
     If mFrame = 0 Then
-        Set d = Work.DocNamed(mProject, mBug.Module)
+        Set d = Work.DocNamed(mProject, mBug.Module, True)
         MainWindow.ShowRunning d, mBug.Line, True
     Else
         rows = Split(mBug.CallStack, vbLf)
         w = Split(rows(mFrame) & vbTab & vbTab, vbTab)
-        Set d = Work.DocNamed(mProject, w(0))
+        Set d = Work.DocNamed(mProject, w(0), True)
         MainWindow.ShowRunning d, Val(w(2)), False
     End If
 End Sub
@@ -388,7 +388,7 @@ End Sub
 ' The line as the editor counts it.
 Private Function LineShown(ByVal ModuleName As String, ByVal FileLine As Long) As String
     Dim d As ModuleDoc
-    Set d = Work.DocNamed(mProject, ModuleName)
+    Set d = Work.DocNamed(mProject, ModuleName, True)
     If d Is Nothing Or FileLine <= 0 Then Exit Function
     If d.OpenText() = "" Then LineShown = CStr(d.Buffer.LineAt(FileLine) + 1)
 End Function

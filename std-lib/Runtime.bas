@@ -269,6 +269,7 @@ Public AppExitCode As Long       ' App.ExitCode
 Public FormLoop As LongLong      ' as FilesAtEnd: runs the program after Main, while a form is loaded
 Public MakeInside As LongLong    ' as FilesAtEnd: loads the form of the control whose address is its first argument (ObjInside)
 Public FormMessage As LongLong   ' what DoEvents gives each message to, once there are forms
+Public SessionOver As Boolean    ' the system ended the session (or a signal the program) and the forms are unloaded: see BoxOver
 Public VisibleForms As Long
 Public ComAtEnd As LongLong      ' as FilesAtEnd: the program leaves COM, once it used it
 Public ServeInstance As LongLong ' of a component (SysServe): where it is in memory, else 0,
@@ -300,6 +301,12 @@ Private Sub EndProgram(ByVal Code As Long)
     If ConsoleAtExit <> 0 Then ObjDefault ConsoleAtExit, 0, 0
     If ComAtEnd <> 0 Then ObjDefault ComAtEnd, 0, 0
     SysExit Code
+End Sub
+
+' After a MsgBox or InputBox; Before: SessionOver when it was opened. A box that was closed because the program is to end has no answer: the code that
+' asked does not go on with a wrong one, the program ends as with End.
+Public Sub BoxOver(ByVal Before As Boolean)
+    If SessionOver And Not Before Then EndProgram 0
 End Sub
 
 ' A handler returned Status, not 0: an unhandled error in it ends the program as in an event

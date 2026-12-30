@@ -48,6 +48,7 @@ Private mHasCom As Boolean              ' it has classes and constants of type l
 Private mMod() As SourceModule
 Private mModInternal() As Boolean
 Public CheckOnly As Boolean             ' nothing is made: of the library only the project's copies are looked at
+Public CheckLibrary As Boolean          ' with CheckOnly: it is the library that is checked, all of it
 Public HasCopies As Boolean             ' the project has copies of procedures of the library (compiler/DESIGN.md "Library copies"):
 Private mCopyMark() As Long             ' of each procedure: 1 a changed copy, 2 another version of one of the library's that calls changed helpers
 Private mCopyFrom() As Long             ' and which of the library's it stands for;

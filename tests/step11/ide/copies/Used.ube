@@ -1,0 +1,8 @@
+Type=Exe
+Module=UsedMain; UsedMain.bas
+Startup="Sub Main"
+Name="Used"
+ExeName32="Used.exe"
+Command32="box"
+Console=Yes
+LibraryCopy=Strings.bas; Strings.bas

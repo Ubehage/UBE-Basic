@@ -13,6 +13,8 @@ Option Explicit
 Public Kind As String               ' the key of its line in the project file, in small letters
 Public Name As String
 Public FromLibrary As Boolean        ' opened from the library that a project uses: std-lib, or the copy that its Library= names
+Public ForProject As ProjectDoc      ' and that project
+Public CopyOf As String              ' a file with the project's changed procedures of the library (LibraryCopy=): the library's file, as the line names it; "": a module
 Public Path As String
 Public Written As String            ' the path as the project file has it
 Public Project As ProjectDoc
@@ -172,7 +174,7 @@ End Function
 Public Sub TakeText(ByVal Text As String, ByVal Encoding As Long)
     Dim n As Long, lines As Long
     n = HeadSize(Text, lines)
-    If Buffer Is Nothing Then Set Buffer = New TextBuffer: Buffer.HidesNotes = True
+    If Buffer Is Nothing Then Set Buffer = New TextBuffer: Buffer.HidesNotes = True: Buffer.KeepsCopyMarks = (CopyOf <> "" Or IsLibrary)
     Buffer.Head = Left$(Text, n)
     Buffer.HeadLines = lines
     mSavedHead = Buffer.Head: mDiskHead = Buffer.Head

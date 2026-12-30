@@ -1,0 +1,9 @@
+Type=Exe
+Module=HuesMain; Hues.bas
+Module=Hues; ..\..\..\ide\Hues.bas
+Startup="Sub Main"
+Name="HuesTest"
+ExeName32="Hues.exe"
+
+[UBE]
+Console=Yes

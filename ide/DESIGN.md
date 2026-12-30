@@ -62,16 +62,29 @@ and leave the original intact. The std-lib is only editable as its own project."
 - A project that names a library of its own (`Library=`, or `-library` in its options) is checked with that library, and its names, tabs and mistakes are
   those of that library too: `CodeModel` reads the names again when the folder changes, and `ModuleDoc.FromLibrary` is the folder that a tab belongs to.
   A folder that is missing, too old or incomplete gives the compiler's message, which has no line, in a box and in the list of errors.
-- `ModuleDoc.IsLibrary`: a file below std-lib (or below the project's own library) while the open project is not std-lib's own. It is never written. The first letter typed in it calls
-  `MainWindow.MayChangeLibrary`, the one place for it, which says why nothing changes.
+- `ModuleDoc.IsLibrary`: a file below std-lib (or below the project's own library) while the open project is not std-lib's own. It is never written.
 
-**Later, not built yet:**
+## Changing the library
 
-- *Copying a changed procedure into the project.* `MayChangeLibrary` is where it will begin. Private helpers of the library's module, memory access that is
-  refused outside std-lib, and methods of classes need a design in the compiler first. Who uses the copy: "I will say only in the project's own code. If the user
-  wants to globally change something for one project, then they can make a copy of the library." (owner, 2026-12-29)
-- *Making a copy of the library for one project:* a command in the menu Project that copies std-lib into a folder of the user's choice, never over an existing one, and
-  writes the line `Library=`. The copy can then be edited in its tabs, as it is the user's own. A copy that exists already is chosen in Project Properties.
+Owner, 2026-12-29, who uses a changed procedure: "I will say only in the project's own code. If the user wants to globally change something for one project, then
+they can make a copy of the library." And: "The IDE could give a warning/message that there is a new version, and offer an easy way to compare them." What the compiler does with
+such copies is in `compiler/DESIGN.md`, "Changed copies of library procedures in a project"; `OwnCopies.bas` is what the windows need of it, without a window.
+
+- The first change in a library file calls `MainWindow.MayChangeLibrary`, the one place for it. `CopyBox` offers two ways:
+  - *Copy the procedure at the cursor into the project* (`OwnCopies.TakeCopy`): it goes into the project's file for that library file, with the same name beside the
+    project file (another name if that one is taken), and the line `LibraryCopy=`. The box says which helpers are copied with it. Where a procedure cannot be copied (a form's,
+    `Class_Initialize`, the declarations), it says why, and only the second way is left.
+  - *A copy of the whole library for this project* (`OwnLibrary`): the folder is copied beside the project, never over an existing one, and `Library=` is written. If the project has such a
+    library already, its own project is opened instead.
+- A copy file is a `ModuleDoc` with `CopyOf`. It stands under "Library Copies" in the project tree, its tab says "(copy)", and it is saved with the project without asking for a name. Its name is
+  the library's, so it cannot be changed.
+- The library's own projects (`UBECore.ube`, `WinLib.ube`, `LinLib.ube`) are no programs: `Driver.Analyse` reads such a project as the library that it is and checks all of it (`Driver.LibraryOf`,
+  `Compilation.CheckLibrary`). A program that only uses a library is not told of errors inside it.
+- `Attribute Name.UBE_CopyOf` is hidden like the other lines of members. `TextBuffer.KeepsCopyMarks`: pasted into any other text, or under another name, a procedure is an ordinary one, and
+  the line is left out.
+- `CodeModel` sees a copy file as a part of the library's module, as the compiler does: it lists that module's names, and "Definition" of a changed name goes to the copy.
+- When a project is opened, `LookForNewer` compares the fingerprints and offers `CompareBox` if the library's version has changed. The menu Project has it at any time ("Compare with the
+  Library"). It shows both side by side, the differing lines coloured. "Keep My Copy" writes the new fingerprint, "Use the Library's Again" takes the copy out of the file. Both can be undone in the editor.
 
 ## The designer
 
@@ -118,7 +131,15 @@ in front of the box.
 text such as `Caption` is seen on the form at once and is one change for Undo. The same pane shows the few properties of a module or project as plain rows. Its drop-down lists are part of the pane, not
 windows of their own.
 
+The palette has VB6's 48 colours and below them 16 boxes for the user's own. A right click on one of these opens `ColorBox` ("Define Color"), as in VB6; its numbers for hue, saturation and luminance
+are those of Windows (`Hues.bas`). The own colours count for all projects (settings, `Colors`).
+
 A change makes the head longer or shorter. `ModuleDoc.HeadMoved` tells by how much, and the lines of the errors move with it until the next check.
+
+### The tab order
+
+VB6 has no view for it. "Tab Order" in the menu Format shows the `TabIndex` of each control as a number on it; clicks give the numbers 0, 1, 2 ... one after the other, each one change for Undo.
+The control clicked goes to that place and the others make room, as when `TabIndex` is typed. A click on one that has its new number already begins again at 0. Esc, Enter or a tool ends it.
 
 ### The menu editor
 
@@ -199,6 +220,11 @@ Lock Controls; F4 for the properties; a double click for the procedure of the de
 `ProjectDoc` keeps the lines of a project as they are, as the designer does with a form's: one that did not change is written back as it was, and one that the IDE does not know stays. A new
 line goes where VB6 has it. Project Properties (`ProjectBox.frm`) has VB6's pages General and Make, with Version Information; an emptied value takes its line away.
 
+**Look and Manifest** (`ManifestBox.frm`, a button of Project Properties) is a dialog for the lines of the manifest (`compiler/DESIGN.md` "The manifest"): the look, the rights and the
+scaling on the page General, the rare ones on Advanced. `ManifestPlan` holds the lines without a window. The first choice of each list is what a program has without the line, and has no
+line; only a choice that the user changed is written, and the one that the project had gives its line back as it was. The dialog says when choices have no effect: a manifest in the `.res`
+file, a file of one's own, a DLL. Its choices are written together with the rest of Project Properties.
+
 What only UBE knows (`Console=`, `Library=` ...) stands among the other lines in a `.ube`. In a `.vbp` it goes into the section `[UBE]` at the end of the file, because VB6 refuses such
 lines elsewhere. Save As moves the lines when it changes the kind of file.
 
@@ -212,6 +238,7 @@ Behind the window:
 
 - `Session` holds the open projects (`ProjectDoc`) with their modules (`ModuleDoc`, whose text is a `TextBuffer`), and the group. A project or module
   remembers the bytes it was read from; when nothing was changed the same bytes are written.
+- A program whose manifest wants an administrator runs with the rights of the IDE when it is started from there, as in VB6 (`DebugPort.PortStart`).
 - `RunDesk` stands between the window and the debugger's engine (`debugger/Debugger.cls`): design, compiling, running and break mode, and what each
   command does in them. The window's timer lets it look at the compiler's process and at the engine; nothing waits.
 - `MakeJob` starts the IDE's own program a second time as the compiler (`-ube ...`) and reads what it says from a file; there can be several at once. `Checker` checks on a thread.
@@ -220,7 +247,7 @@ Behind the window:
 
 ### Looks
 
-The IDE is built with the manifest that UBE gives every program: Windows gives its controls the look of today. `Looks.bas` does the rest, and every dialog calls `Dress` before it is filled:
+The IDE is built with the manifest that UBE gives every program: Windows, and on Linux the library (`lin-lib/Styles.bas`), gives its controls the look of today. `Looks.bas` does the rest, and every dialog calls `Dress` before it is filled:
 
 - **Font.** All panes and dialogs have the font that Windows uses for messages (`UiFace`, `UiPoints`; on Linux DejaVu Sans). The dialogs are laid out for 9
   points; when the user has made the text of Windows larger, `Dress` makes every place and size of the dialog larger by as much.
@@ -232,7 +259,7 @@ The IDE is built with the manifest that UBE gives every program: Windows gives i
 - **Message boxes** are the system's own (`MsgBox`) and the same in both themes; so is the box of a run-time error (`ErrorBox`, that has buttons of its own). The owner,
   2026-12-30: "If the system doesn't have a dark MessageBox of its own, then that is the system's fault and default."
 - **The form that is designed** has the look that its program will have, not that of the IDE: with `VisualStyles=0` in its project the designer takes the theme
-  away from each of its controls (`MakeClassic`). Project Properties has a check box for that line.
+  away from each of its controls (`MakeClassic`).
 
 ## Nothing is lost
 
