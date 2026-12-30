@@ -1309,8 +1309,14 @@ End Sub
 
 ' After the options or the theme were changed.
 Public Sub UseLooks()
-    Dim k As Long
+    Dim k As Long, f As Form
     BackColor = cEdge
+    WatchBar hWnd
+    DressFrame hWnd
+    ' (the only dialog that stays loaded)
+    For Each f In Forms
+        If TypeOf f Is FindBox Then Unload f
+    Next
     For k = 0 To 1
         Code(k).UseFont OptFace, OptPoints
         Code(k).TabSize = OptTab
@@ -1328,7 +1334,7 @@ Public Sub UseLooks()
     Immediate.Looks
     ProjectList.Draw: PropertyList.Draw: ErrorList.Draw: LocalList.Draw: WatchList.Draw: CallList.Draw
     Tools1.Draw
-    Status.Font.Name = UI_FACE: Status.Font.Size = UI_POINTS
+    Status.Font.Name = UiFace: Status.Font.Size = UiPoints
     DrawStatus
     CheckMenu "View", "dark", OptDark
     CheckMenu "View", "toolbox", mSeeTools
@@ -1628,6 +1634,16 @@ Private Sub ShowDoc(ByVal Doc As ModuleDoc, Optional ByVal Half As Long = -1, Op
     ShowTabs
 End Sub
 
+' The form of this half, with the looks that its program has.
+Private Sub PutDesign(ByVal Half As Long)
+    Dim p As ProjectDoc
+    Set p = mShown(Half).Project
+    Set mLiveSays = LiveFor(p)
+    Set Stage(Half).Desk = mLiveSays
+    If Not p Is Nothing Then Stage(Half).Classic = (Val(p.Setting("VisualStyles")) = 0)
+    Set Stage(Half).Design = mShown(Half).Design
+End Sub
+
 Private Sub PutInto(ByVal Half As Long, ByVal Doc As ModuleDoc, Optional ByVal AsForm As Boolean)
     If mShown(Half) Is Doc And mForm(Half) = AsForm Then
         If Not Doc Is Nothing Then Exit Sub
@@ -1638,9 +1654,7 @@ Private Sub PutInto(ByVal Half As Long, ByVal Doc As ModuleDoc, Optional ByVal A
     End If
     Set mShown(Half) = Doc
     If AsForm Then
-        Set mLiveSays = LiveFor(Doc.Project)
-        Set Stage(Half).Desk = mLiveSays
-        Set Stage(Half).Design = Doc.Design
+        PutDesign Half
     Else
         Set Stage(Half).Design = Nothing
     End If
@@ -4088,7 +4102,12 @@ Private Sub Do1(ByVal Key As String)
     Case "addfile": AddFile
     Case "remove": RemoveModule
     Case "settings"
-        If ProjectBox.Ask(ProjectNow()) Then mListLate = True: Edited1: ShowCaption
+        If ProjectBox.Ask(ProjectNow()) Then
+            mListLate = True: Edited1: ShowCaption
+            For k = 0 To 1
+                If mForm(k) Then PutDesign k
+            Next
+        End If
         Unload ProjectBox
     Case "startup"
         Set Work.Startup = ProjectNow()

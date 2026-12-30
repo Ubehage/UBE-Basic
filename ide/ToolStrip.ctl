@@ -27,7 +27,7 @@ Private mNote As String
 
 Private Sub UserControl_Initialize()
     mHot = -1: mPressed = -1
-    UserControl.Font.Name = UI_FACE: UserControl.Font.Size = UI_POINTS
+    UserControl.Font.Name = UiFace: UserControl.Font.Size = UiPoints
 End Sub
 
 ' Key "" is a gap.

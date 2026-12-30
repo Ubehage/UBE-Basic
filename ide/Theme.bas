@@ -35,10 +35,14 @@ Public Const CODE_FACE As String = "Consolas"
 Public Const CODE_POINTS As Single = 10.5
 #End If
 
+Public UiFace As String           ' the font of the panes and the dialogs (Looks.FindFont)
+Public UiPoints As Single
+
 Private mPart As Double
 
 Public Sub PickTheme(ByVal Dark As Boolean)
     IsDark = Dark
+    FindFont UiFace, UiPoints
     If Dark Then
         cPaper = RGB(30, 34, 39): cInk = RGB(223, 227, 234): cSoft = RGB(152, 162, 176): cEdge = RGB(62, 69, 80): cFace = RGB(42, 47, 55)
         cNavy = RGB(84, 134, 210): cChosen = RGB(49, 83, 127): cHeading = RGB(52, 59, 70): cWord = RGB(127, 178, 255): cComment = RGB(124, 196, 138)

@@ -2,33 +2,33 @@ VERSION 5.00
 Begin VB.Form FontBox 
    BorderStyle     =   3  'Fixed Dialog
    Caption         =   "Font"
-   ClientHeight    =   4575
+   ClientHeight    =   5145
    ClientLeft      =   45
    ClientTop       =   435
-   ClientWidth     =   6600
+   ClientWidth     =   6000
    MaxButton       =   0   'False
    MinButton       =   0   'False
-   ScaleHeight     =   4575
-   ScaleWidth      =   6600
+   ScaleHeight     =   5145
+   ScaleWidth      =   6000
    ShowInTaskbar   =   0   'False
    StartUpPosition =   1  'CenterOwner
    Begin VB.CommandButton LeaveIt 
       Cancel          =   -1  'True
       Caption         =   "Cancel"
       Height          =   390
-      Left            =   5280
+      Left            =   4440
       TabIndex        =   7
-      Top             =   960
-      Width           =   1140
+      Top             =   4575
+      Width           =   1380
    End
    Begin VB.CommandButton TakeIt 
       Caption         =   "OK"
       Default         =   -1  'True
       Height          =   390
-      Left            =   5280
+      Left            =   2970
       TabIndex        =   6
-      Top             =   420
-      Width           =   1140
+      Top             =   4575
+      Width           =   1380
    End
    Begin VB.Frame Frame2 
       Caption         =   "Sample"
@@ -36,7 +36,7 @@ Begin VB.Form FontBox
       Left            =   2280
       TabIndex        =   10
       Top             =   2940
-      Width           =   2820
+      Width           =   3540
       Begin VB.Label Sample 
          Alignment       =   2  'Center
          Caption         =   "AaBbYyZz"
@@ -44,7 +44,7 @@ Begin VB.Form FontBox
          Left            =   90
          TabIndex        =   11
          Top             =   300
-         Width           =   2640
+         Width           =   3360
       End
    End
    Begin VB.Frame Frame1 
@@ -73,19 +73,19 @@ Begin VB.Form FontBox
    End
    Begin VB.ComboBox Sizes 
       Height          =   2310
-      Left            =   4200
+      Left            =   4800
       Style           =   1  'Simple Combo
       TabIndex        =   2
       Top             =   420
-      Width           =   900
+      Width           =   1020
    End
    Begin VB.ComboBox Styles 
       Height          =   2310
-      Left            =   2700
+      Left            =   3060
       Style           =   1  'Simple Combo
       TabIndex        =   1
       Top             =   420
-      Width           =   1380
+      Width           =   1620
    End
    Begin VB.ComboBox Names 
       Height          =   2310
@@ -94,12 +94,12 @@ Begin VB.Form FontBox
       Style           =   1  'Simple Combo
       TabIndex        =   0
       Top             =   420
-      Width           =   2400
+      Width           =   2760
    End
    Begin VB.Label Label3 
       Caption         =   "&Size:"
       Height          =   240
-      Left            =   4200
+      Left            =   4800
       TabIndex        =   13
       Top             =   150
       Width           =   900
@@ -107,7 +107,7 @@ Begin VB.Form FontBox
    Begin VB.Label Label2 
       Caption         =   "Font st&yle:"
       Height          =   240
-      Left            =   2700
+      Left            =   3060
       TabIndex        =   12
       Top             =   150
       Width           =   1380
@@ -135,6 +135,7 @@ Private mTaken As Boolean, mFilling As Boolean
 Public Function Ask(ByRef Name1 As String, ByRef Size As Double, ByRef Weight As Long, ByRef Underline As Boolean, ByRef Italic As Boolean, ByRef Strike As Boolean) As Boolean
     Dim k As Long, v As Variant
     mTaken = False: mFilling = True
+    Dress Me
     For k = 0 To Screen.FontCount - 1
         If Left$(Screen.Fonts(k), 1) <> "@" Then Names.AddItem Screen.Fonts(k)
     Next

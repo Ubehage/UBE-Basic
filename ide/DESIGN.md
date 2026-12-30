@@ -214,6 +214,20 @@ Behind the window:
 - `Assist` helps while writing: the list after a dot, the parameters of a call, the ends of blocks, the object and event lists. It asks `CodeModel` and
   `NameBook`, which read the last good check.
 
+### Looks
+
+The IDE is built with `VisualStyles=1`: Windows gives its controls the look of today. `Looks.bas` does the rest, and every dialog calls `Dress` before it is filled:
+
+- **Font.** All panes and dialogs have the font that Windows uses for messages (`UiFace`, `UiPoints`; on Linux DejaVu Sans). The dialogs are laid out for 9
+  points; when the user has made the text of Windows larger, `Dress` makes every place and size of the dialog larger by as much.
+- **Spacing.** 180 twips around and between groups, 90 between buttons; the buttons of a dialog stand in one row at the bottom, the last one at the right.
+- **Dark theme.** Windows has dark controls (themes `DarkMode_Explorer` and `DarkMode_CFD`), menus and title bars from version 1809, but gives them only to the
+  windows that ask; `Dress` asks and sets the colours of `Theme`. The menu bar has no dark drawing: the IDE draws it, in the two messages (145 and 146) that Windows
+  sends for it. The system's message box has no dark form, so `MsgBox` in `Looks` shows `SayBox` in the dark theme and the system's otherwise. An older Windows shows the
+  dark colours with light title bars and menus.
+- **The form that is designed** has the look that its program will have, not that of the IDE: without `VisualStyles=1` in its project the designer takes the theme
+  away from each of its controls (`MakeClassic`). Project Properties has a check box for that line.
+
 ## Nothing is lost
 
 - A file is saved to a new file beside it first, which then takes its place.

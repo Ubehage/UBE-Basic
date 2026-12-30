@@ -142,6 +142,14 @@ Begin VB.Form ProjectBox
          Top             =   3960
          Width           =   3600
       End
+      Begin VB.CheckBox IsStyled 
+         Caption         =   "Visual Styles of &Windows (UBE)"
+         Height          =   270
+         Left            =   3870
+         TabIndex        =   98
+         Top             =   3960
+         Width           =   3450
+      End
       Begin VB.CheckBox IsQuiet 
          Caption         =   "&Unattended Execution"
          Height          =   270
@@ -436,6 +444,7 @@ Public Function Ask(ByVal Project As ProjectDoc) As Boolean
     Dim d As ModuleDoc, k As Long, s As String, kinds() As String, was As Boolean
     mTaken = False                            ' (a form keeps its variables when it is unloaded)
     If Project Is Nothing Then Exit Function
+    Dress Me
     Caption = Project.Name & " - " & Caption
     Pages.CanClose = False: Pages.Count = 2: Pages.SetTab 0, "General", False: Pages.SetTab 1, "Make", False: Pages.Active = True
     ShowPage 0
@@ -457,6 +466,7 @@ Public Function Ask(ByVal Project As ProjectDoc) As Boolean
     UpEach.Value = Abs(Val(Project.Setting("AutoIncrementVer")) <> 0)
     IsConsole.Value = Abs(LCase$(Project.Setting("Console")) = "yes")
     HelpText.Text = Project.Setting("HelpFile"): HelpIdText.Text = Project.Setting("HelpContextID", "0"): LibraryText.Text = Project.Setting("Library")
+    IsStyled.Value = Abs(Val(Project.Setting("VisualStyles")) <> 0)
     IsQuiet.Value = Abs(Val(Project.Setting("Unattended")) <> 0)
     For k = 0 To 5
         InfoList.AddItem Choose(k + 1, "Comments", "Company Name", "File Description", "Legal Copyright", "Legal Trademarks", "Product Name")
@@ -482,6 +492,8 @@ Public Function Ask(ByVal Project As ProjectDoc) As Boolean
     If was <> (UpEach.Value = vbChecked) Then Project.PutSetting "AutoIncrementVer", IIf(was, "0", "1"), False
     was = LCase$(Project.Setting("Console")) = "yes"
     If was <> (IsConsole.Value = vbChecked) Then Project.PutSetting "Console", IIf(was, "No", "Yes"), False
+    was = Val(Project.Setting("VisualStyles")) <> 0
+    If was <> (IsStyled.Value = vbChecked) Then Project.PutSetting "VisualStyles", IIf(was, "0", "1"), False
     was = Val(Project.Setting("Unattended")) <> 0
     If was <> (IsQuiet.Value = vbChecked) Then Project.PutSetting "Unattended", IIf(was, "0", "-1"), False
     Project.PutSetting "HelpFile", Trim$(HelpText.Text), True

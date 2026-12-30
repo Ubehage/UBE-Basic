@@ -277,6 +277,7 @@ Private mTaken As Boolean
 Public Function Ask() As Boolean
     Dim k As Long
     mTaken = False                            ' (a form keeps its variables when it is unloaded)
+    Dress Me
     SyntaxBox.Value = Abs(OptSyntaxBox): NeedDeclare.Value = Abs(OptDeclare): Members.Value = Abs(OptMembers): Params.Value = Abs(OptParams)
     Tips.Value = Abs(OptTips): Numbers.Value = Abs(OptNumbers): DarkLooks.Value = Abs(OptDark)
     GridSeen.Value = Abs(OptGrid): GridUsed.Value = Abs(OptAlign): GridWide.Text = CStr(OptGridX): GridHigh.Text = CStr(OptGridY)

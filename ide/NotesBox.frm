@@ -2,13 +2,13 @@ VERSION 5.00
 Begin VB.Form NotesBox 
    BorderStyle     =   3  'Fixed Dialog
    Caption         =   "Procedure Attributes"
-   ClientHeight    =   6030
+   ClientHeight    =   6600
    ClientLeft      =   45
    ClientTop       =   435
    ClientWidth     =   6720
    MaxButton       =   0   'False
    MinButton       =   0   'False
-   ScaleHeight     =   6030
+   ScaleHeight     =   6600
    ScaleWidth      =   6720
    ShowInTaskbar   =   0   'False
    StartUpPosition =   1  'CenterOwner
@@ -26,7 +26,7 @@ Begin VB.Form NotesBox
       Style           =   2  'Dropdown List
       TabIndex        =   1
       Top             =   150
-      Width           =   3660
+      Width           =   5100
    End
    Begin VB.Label Label2 
       Caption         =   "&Description:"
@@ -43,7 +43,7 @@ Begin VB.Form NotesBox
       ScrollBars      =   2  'Vertical
       TabIndex        =   3
       Top             =   855
-      Width           =   4920
+      Width           =   6360
    End
    Begin VB.Label Label3 
       Caption         =   "Project Help File:"
@@ -66,48 +66,48 @@ Begin VB.Form NotesBox
       Left            =   3120
       TabIndex        =   6
       Top             =   1665
-      Width           =   1980
+      Width           =   3420
    End
    Begin VB.TextBox HelpId 
       Height          =   315
       Left            =   3120
       TabIndex        =   7
       Top             =   1905
-      Width           =   1980
+      Width           =   3420
    End
    Begin VB.CommandButton TakeIt 
       Caption         =   "OK"
       Default         =   -1  'True
       Height          =   390
-      Left            =   5340
+      Left            =   2580
       TabIndex        =   8
-      Top             =   150
-      Width           =   1200
+      Top             =   6030
+      Width           =   1260
    End
    Begin VB.CommandButton LeaveIt 
       Cancel          =   -1  'True
       Caption         =   "Cancel"
       Height          =   390
-      Left            =   5340
+      Left            =   3930
       TabIndex        =   9
-      Top             =   630
-      Width           =   1200
+      Top             =   6030
+      Width           =   1260
    End
    Begin VB.CommandButton PutIt 
       Caption         =   "&Apply"
       Height          =   390
-      Left            =   5340
+      Left            =   5280
       TabIndex        =   10
-      Top             =   1110
-      Width           =   1200
+      Top             =   6030
+      Width           =   1260
    End
    Begin VB.CommandButton More 
       Caption         =   "Ad&vanced >>"
       Height          =   390
-      Left            =   5340
+      Left            =   180
       TabIndex        =   11
-      Top             =   1830
-      Width           =   1200
+      Top             =   6030
+      Width           =   1380
    End
    Begin VB.Label Label5 
       Caption         =   "Procedure &ID:"
@@ -267,6 +267,7 @@ Public Function Edit(ByVal Buffer As TextBuffer, ByVal Member As String, ByVal P
     Set mNotes = New ProcNotes
     mNotes.Load Buffer
     If mNotes.Count = 0 Then MsgBox "This module has no public procedure, variable or event.", vbInformation, IDE_NAME: Exit Function
+    Dress Me
     HelpFile.Caption = File
     For k = 0 To mNotes.Count - 1
         Names.AddItem mNotes.Name(k)
@@ -287,12 +288,14 @@ Public Function Edit(ByVal Buffer As TextBuffer, ByVal Member As String, ByVal P
 End Function
 
 Private Sub PutHigh(ByVal All As Boolean)
-    Dim c As Control
-    Height = Height - ScaleHeight + IIf(All, Frame2.Top + Frame2.Height + 180, HelpId.Top + HelpId.Height + 180)
+    Dim c As Control, y As Single
+    y = IIf(All, Frame2.Top + Frame2.Height, HelpId.Top + HelpId.Height) + 180
+    TakeIt.Top = y: LeaveIt.Top = y: PutIt.Top = y: More.Top = y
+    Height = Height - ScaleHeight + y + TakeIt.Height + 180
     More.Caption = IIf(All, "Ad&vanced <<", "Ad&vanced >>")
     ' (what is not seen is not reached by Tab)
     For Each c In Controls
-        If c.Container Is Me And c.Top > HelpId.Top + HelpId.Height Then c.Visible = All
+        If c.Container Is Me And c.Top > HelpId.Top + HelpId.Height And Not TypeOf c Is CommandButton Then c.Visible = All
     Next
 End Sub
 

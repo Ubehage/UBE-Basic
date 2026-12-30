@@ -2,13 +2,13 @@ VERSION 5.00
 Begin VB.Form FindBox
    BorderStyle     =   3  'Fixed Dialog
    Caption         =   "Find"
-   ClientHeight    =   2940
+   ClientHeight    =   3510
    ClientLeft      =   45
    ClientTop       =   435
    ClientWidth     =   7050
    MaxButton       =   0   'False
    MinButton       =   0   'False
-   ScaleHeight     =   2940
+   ScaleHeight     =   3510
    ScaleWidth      =   7050
    ShowInTaskbar   =   0   'False
    StartUpPosition =   1  'CenterOwner
@@ -25,7 +25,7 @@ Begin VB.Form FindBox
       Left            =   1500
       TabIndex        =   1
       Top             =   180
-      Width           =   3840
+      Width           =   5370
    End
    Begin VB.Label Label2
       Caption         =   "Replace Wit&h:"
@@ -40,7 +40,7 @@ Begin VB.Form FindBox
       Left            =   1500
       TabIndex        =   3
       Top             =   630
-      Width           =   3840
+      Width           =   5370
    End
    Begin VB.Frame Frame1
       Caption         =   "Search"
@@ -130,35 +130,35 @@ Begin VB.Form FindBox
       Caption         =   "Find &Next"
       Default         =   -1  'True
       Height          =   390
-      Left            =   5520
+      Left            =   1080
       TabIndex        =   14
-      Top             =   180
-      Width           =   1350
+      Top             =   2940
+      Width           =   1380
    End
    Begin VB.CommandButton CloseIt
       Cancel          =   -1  'True
       Caption         =   "Cancel"
       Height          =   390
-      Left            =   5520
+      Left            =   5490
       TabIndex        =   15
-      Top             =   660
-      Width           =   1350
+      Top             =   2940
+      Width           =   1380
    End
    Begin VB.CommandButton ReplaceIt
       Caption         =   "&Replace"
       Height          =   390
-      Left            =   5520
+      Left            =   2550
       TabIndex        =   16
-      Top             =   1140
-      Width           =   1350
+      Top             =   2940
+      Width           =   1380
    End
    Begin VB.CommandButton ReplaceAllIt
       Caption         =   "Replace &All"
       Height          =   390
-      Left            =   5520
+      Left            =   4020
       TabIndex        =   17
-      Top             =   1620
-      Width           =   1350
+      Top             =   2940
+      Width           =   1380
    End
 End
 Attribute VB_Name = "FindBox"
@@ -231,6 +231,14 @@ Private Sub CloseIt_Click()
     Exit Sub
 Fault:
     Oops "CloseIt_Click"
+End Sub
+
+Private Sub Form_Load()
+    On Error GoTo Fault
+    Dress Me
+    Exit Sub
+Fault:
+    Oops "Form_Load"
 End Sub
 
 Private Sub Form_QueryUnload(Cancel As Integer, UnloadMode As Integer)
