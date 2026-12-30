@@ -22,6 +22,7 @@ Private Type DcState              ' what SaveDC keeps
     Fore As Long                  ' the text color, blue highest, as all colors of the program
     Back As Long
     Mode As Long                  ' TRANSPARENT 1, OPAQUE 2
+    Align As Long                 ' where a text goes: TA_RIGHT 2, TA_RTLREADING 256 ...
     Rop As Long
     Stretch As Long
     Fill As Long                  ' ALTERNATE 1, WINDING 2
@@ -299,6 +300,14 @@ End Property
 Friend Property Let Mode(ByVal NewMode As Long)
     mNow.Mode = NewMode
     mTileReady = False
+End Property
+
+Friend Property Get Align() As Long
+    Align = mNow.Align
+End Property
+
+Friend Property Let Align(ByVal NewAlign As Long)
+    mNow.Align = NewAlign
 End Property
 
 Friend Property Get Rop() As Long

@@ -507,19 +507,20 @@ Private Function StepOf(ByVal C As Long, ByVal Kerned As Boolean, ByRef Before A
     End If
 End Function
 
-' Draws N characters at P, X, Y: the left upper corner of the first one.
+' Draws N characters at P, X, Y: the left upper corner of them all.
 Public Sub Draw(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal P As LongLong, ByVal N As Long, ByVal Kerned As Boolean)
     Dim color As Long, back As Long, mode As Long, wide As Long, few(0 To 639) As Long, order As LongLong
-    Dim row As LongLong, i As Long, count As Long, g As LongLong
+    Dim row As LongLong, i As Long, count As Long, g As LongLong, fromRight As Boolean
     If N <= 0 Then Exit Sub
     DcTextLook Dc, color, back, mode
+    fromRight = (Gdi.GetTextAlign(Dc) And 256) <> 0
     If mode = 2 Or mUnder Or mStruck Then wide = Measure(P, N, Kerned, 0)
     If mode = 2 Then GdiFill Dc, X, Y, X + wide, Y + mMetrics(0), back
     row = VarPtr(few(0))                                  ' 16 bytes for each picture, behind them the order
     If N > 128 Then row = MemAlloc(N * 20^)
-    If HasRightToLeft(P, N) Then
+    If fromRight Or HasRightToLeft(P, N) Then
         order = row + N * 16^
-        OrderOf P, N, order
+        OrderOf P, N, fromRight, order
     End If
     SysLockEnter FontLock
     If mBytes > MOST_BYTES And mUsers = 0 Then Forget

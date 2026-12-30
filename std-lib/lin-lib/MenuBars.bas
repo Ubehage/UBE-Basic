@@ -17,6 +17,7 @@ Private PerThread mOwner As LongLong                ' the window that is told wh
 Private PerThread mFlags As Long                    ' TPM_ ...
 Private PerThread mTop As MenuPane                  ' the bar, or the first popup
 Private PerThread mLast As MenuPane                 ' the innermost one that is open
+Private PerThread mLook As Long                     ' how the menu looks that is being drawn (Styles)
 Private PerThread mDone As Boolean
 Private PerThread mAnswer As Long                   ' the number of the item that was chosen
 Private PerThread mByMouse As Boolean               ' the last choice was the mouse's
@@ -293,7 +294,9 @@ Public Sub BarPaint(ByVal hWnd As LongPtr, ByVal Dc As LongPtr, ByVal Faded As B
     Set m = MenuAt(GetMenu(hWnd))
     If m Is Nothing Then Exit Sub
     BarPlace hWnd, r
+    If ProjectStyled <> 0 Then mLook = WindowLook(hWnd)
     m.PaintBar Dc, r(2) - r(0), r(3) - r(1), Faded, mKeys And hWnd = mOwner
+    mLook = LOOK_CLASSIC
 End Sub
 
 ' Where the bar is on the screen: over the client area.
@@ -363,9 +366,10 @@ End Function
 
 Private Sub PaintPopup(ByVal P As MenuPane, ByVal Dc As LongLong)
     Dim r(0 To 3) As Long, k As Long
+    If ProjectStyled <> 0 Then mLook = WindowLook(Win32.GetAncestor(mOwner, 2))
     Win32.GetClientRect P.Window, VarPtr(r(0))
     MenuFill Dc, 0, 0, r(2), r(3), 4                                  ' COLOR_MENU
-    Win32.FrameRect Dc, VarPtr(r(0)), Win32.GetSysColorBrush(16)
+    If mLook = LOOK_CLASSIC Then Win32.FrameRect Dc, VarPtr(r(0)), Win32.GetSysColorBrush(16) Else LookFrame Dc, r, LookColor(mLook, LC_MENULINE)
     If P.Edge > MenuEdge() Then                                       ' it can be scrolled
         MenuMark Dc, IIf(P.Skip > 0, 4, 6), MenuEdge() + Win32.GetSystemMetrics(71), MenuEdge(), Win32.GetSystemMetrics(71), P.Edge - MenuEdge(), 7
         MenuMark Dc, IIf(P.Skip < P.Menu.High - P.Room, 5, 7), MenuEdge() + Win32.GetSystemMetrics(71), _
@@ -375,7 +379,21 @@ Private Sub PaintPopup(ByVal P As MenuPane, ByVal Dc As LongLong)
     Win32.IntersectClipRect Dc, 0, P.Edge, r(2), P.Edge + P.Room
     P.Menu.Paint Dc, MenuEdge(), P.Edge - P.Skip, P.Chosen, mKeys Or MenuLetters
     Win32.RestoreDC Dc, k
+    mLook = LOOK_CLASSIC
 End Sub
+
+' A system color as the menu that is drawn has it. (With today's look the light edge behind a gray text is not to be seen.)
+Private Function MenuColor(ByVal Color As Long) As Long
+    If mLook <> LOOK_CLASSIC Then
+        Select Case Color
+        Case 4, 20, 30: MenuColor = LookColor(mLook, LC_MENU): Exit Function
+        Case 7, 14: MenuColor = LookColor(mLook, LC_TEXT): Exit Function
+        Case 13, 29: MenuColor = LookColor(mLook, LC_MENULIT): Exit Function
+        Case 16, 17: MenuColor = LookColor(mLook, LC_MENUOFF): Exit Function
+        End Select
+    End If
+    MenuColor = Win32.GetSysColor(Color)
+End Function
 
 ' The measures of a menu, from the system's sizes and the menu font.
 
@@ -447,6 +465,7 @@ End Function
 
 Public Sub MenuFill(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal Wide As Long, ByVal High As Long, ByVal Color As Long)
     Dim r(0 To 3) As Long
+    If mLook <> LOOK_CLASSIC Then LookFill Dc, X, Y, X + Wide, Y + High, MenuColor(Color): Exit Sub
     r(0) = X: r(1) = Y: r(2) = X + Wide: r(3) = Y + High
     Win32.FillRect Dc, VarPtr(r(0)), Win32.GetSysColorBrush(Color)
 End Sub
@@ -457,33 +476,38 @@ Public Sub MenuBox(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal
     MenuFill Dc, X + 1, Y + 1, Wide - 2, High - 2, 29
 End Sub
 
-' Text in the middle of a line. Hard: without gray pixels.
+' Text in the middle of a line, from X on. Hard: without gray pixels. FromRight: it ends at X and goes from right to left.
 Public Sub MenuWrite(ByVal Dc As LongLong, ByVal Text As String, ByVal X As Long, ByVal Y As Long, ByVal High As Long, ByVal Ink As Long, _
-        ByVal Hard As Boolean, ByVal WithKeys As Boolean, ByVal Bold As Boolean)
-    Dim t(0 To 14) As Long, old As LongLong, font As LongLong, at As Long
+        ByVal Hard As Boolean, ByVal WithKeys As Boolean, ByVal Bold As Boolean, Optional ByVal FromRight As Boolean)
+    Dim t(0 To 14) As Long, old As LongLong, font As LongLong, at As Long, align As Long
     If Len(Text) = 0 Then Exit Sub
     Text = Plain(Text, at)
     font = MenuFont(Bold, Hard)
     old = Win32.SelectObject(Dc, font)
     Win32.SetBkMode Dc, 1
-    Win32.SetTextColor Dc, Win32.GetSysColor(Ink)
+    Win32.SetTextColor Dc, MenuColor(Ink)
     Win32.GetTextMetricsW Dc, VarPtr(t(0))
     Y = Y + (High - 1 - t(0)) \ 2
+    If FromRight Then X = X - Extent(Dc, Text): align = Win32.SetTextAlign(Dc, 256)               ' TA_RTLREADING
     Win32.TextOutW Dc, X, Y, StrPtr(Text), Len(Text)
-    If WithKeys And at > 0 Then MenuFill Dc, X + Extent(Dc, Left$(Text, at - 1)), Y + t(1) + 1, Extent(Dc, Mid$(Text, at, 1)), 1, Ink
+    If WithKeys And at > 0 Then MenuFill Dc, X + PlaceOfChar(Dc, StrPtr(Text), Len(Text), at - 1), Y + t(1) + 1, Extent(Dc, Mid$(Text, at, 1)), 1, Ink
+    If FromRight Then align = Win32.SetTextAlign(Dc, align)
     Win32.SelectObject Dc, old
     Win32.DeleteObject font
 End Sub
 
 ' A sign in a field Wide x High: 1 a check mark, 2 a dot, 3 the arrow of a menu under an item, 4 and 5 the arrows up and down of a menu that is
 ' higher than the screen, 6 and 7 these when there is nothing more; 8 to 11 the signs of a window's own menu: close, restore, maximize, minimize;
-' 12 to 14 those of the buttons in the bar: close, restore, minimize.
+' 12 to 14 those of the buttons in the bar: close, restore, minimize; 15 the arrow 3 to the left.
 Public Sub MenuMark(ByVal Dc As LongLong, ByVal Which As Long, ByVal X As Long, ByVal Y As Long, ByVal Wide As Long, ByVal High As Long, _
         ByVal Ink As Long)
     Select Case Which
     Case 1: DrawCheck Dc, X + Wide \ 3, Y + (High - Wide * 7 \ 15 + 1) \ 2, Wide * 7 \ 15, Ink
     Case 2: DrawDot Dc, X + Wide * 6 \ 15, Y + (High - Wide * 6 \ 15 + 1) \ 2 - 1, Wide * 6 \ 15, Ink
-    Case 3: DrawArrow Dc, X + Wide * 4 \ 15, Y + (High - Wide * 7 \ 15 + 1) \ 2 - 1, Wide * 4 \ 15, Ink
+    Case 3, 15
+        X = X + Wide * 4 \ 15
+        If Which = 15 Then X = X + Wide - 2 * (Wide * 4 \ 15) - 1
+        DrawArrow Dc, X, Y + (High - Wide * 7 \ 15 + 1) \ 2 - 1, Wide * 4 \ 15, IIf(Which = 15, -1, 1), Ink
     Case 4: DrawRoof Dc, X + Wide \ 5, Y + High \ 2 - 3, Wide * 5 \ 15, 1, Ink
     Case 5: DrawRoof Dc, X + Wide \ 5, Y + High \ 2 - 1, Wide * 5 \ 15, -1, Ink
     Case 6: MenuMark Dc, 4, X + 1, Y + 1, Wide, High, 20: MenuMark Dc, 4, X, Y, Wide, High, 16
@@ -545,10 +569,11 @@ Private Sub DrawDot(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVa
     Next
 End Sub
 
-Private Sub DrawArrow(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal Size As Long, ByVal Ink As Long)
+' Its high side stands at X, its point on the side Way.
+Private Sub DrawArrow(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal Size As Long, ByVal Way As Long, ByVal Ink As Long)
     Dim i As Long
     For i = 0 To Size - 1
-        MenuFill Dc, X + i, Y + i, 1, 2 * (Size - i) - 1, Ink
+        MenuFill Dc, X + i * Way, Y + i, 1, 2 * (Size - i) - 1, Ink
     Next
 End Sub
 

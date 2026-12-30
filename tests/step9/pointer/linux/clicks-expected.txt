@@ -1,0 +1,4 @@
+0.1 s between them, the program is ready: Down DblClick
+0.1 s between them, the first one keeps the program busy for 0.8 s: Down DblClick
+0.8 s between them, the program is ready: Down Down
+0.8 s between them, the program sees both at once: Down Down
