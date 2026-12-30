@@ -13,8 +13,8 @@ menu: form: Form.Down 2 Form.Up 2 Form.Context 4500,4050
 menu: label: Label1.Down 2 Label1.Up 2 Label1.Context 300,150 Form.Context 600,300
 menu: label on the picture: Label2.Down 2 Label2.Up 2 Label2.Context 270,120 Picture1.Context 1620,720 Form.Context 1800,1350
 menu: button: Command1.Down 2 Command1.Up 2 Command1.Context 600,195 Form.Context 900,2700
-menu: text, cancelled: Text1.Down 2 Text1.Up 2 Text1.Context 1470,270
-menu key: text, cancelled: Text1.Hover 0 1470,270 Text1.Context -1,-1
+menu: text, cancelled: Text1.Down 2 Text1.Up 2 Text1.Context 1470,270 Text1.Hover 0 1470,270
+menu key: text, cancelled: Text1.Context -1,-1
 Shift+F10: text, cancelled: Text1.Context -1,-1
 F1: text, cancelled: Text1.Help
 F1: text: Text1.Help Form.Help
@@ -31,7 +31,7 @@ line down:
 Q kept away, R not: Text1.WM_CHAR 113 Text1.WM_CHAR 114 Text1.Change
 Ctrl+C in the combo box: Combo1.Copy
 a dialog while the button is down on the picture: Picture2.Down dialog over Picture2.Up
-a dialog while the middle button is down on the form: Form.Down 4 Form.Cancel
+a dialog while the middle button is down on the form: Form.Down 4 Form.Cancel Form.Hover 4 4500,4200
 menu bar: MenuOpen mnuFile.Highlight
 down: mnuOpen.Highlight
 down again: mnuMore.Highlight
