@@ -2203,7 +2203,8 @@ one part where it ends in another. What is asked about a frame is answered by th
 ### The conversation
 
 The debugger starts the program with `UBE_DEBUG=<name>` in its environment. Every part (the program, each DLL or control made with `-debug`)
-connects by itself at its first statement: a named pipe on Windows, a socket in a private folder on Linux. The debugger refuses other processes than
+connects by itself at its first statement: a named pipe on Windows, a socket in a private folder on Linux. When the debugger is ended by force, the
+program ends too, as in VB6, where it runs inside the IDE (a job object on Windows, the parent-death signal on Linux; `DebugPort.PortStart`). The debugger refuses other processes than
 the one it started and the ActiveX EXEs that one starts. Messages are a length (4 bytes) and UTF-16 text: lines, their fields separated by tabs (`\t`, `\n`, `\\` inside a field).
 
 | From the program | |

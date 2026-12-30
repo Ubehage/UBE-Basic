@@ -84,4 +84,7 @@ looked at:
 | `after`, `rare2` | the other theme, the same choices; `UTF-8` |
 | `frames` | the designer with classic controls |
 
+When the IDE is ended by force, a program that it debugs ends too (`taskkill /f`, `kill -9`). Ended by SIGTERM while it asks for the texts that were not saved,
+it ends without a box, and asks again at the next start.
+
 `group/Both.vbg` has a program with a thread that never rests: F5, then Ctrl+Break stops it, and the Call Stack shows both threads.
