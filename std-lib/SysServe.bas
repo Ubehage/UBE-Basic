@@ -24,6 +24,7 @@ Private Const NOTIFY_LO As LongLong = &H101AEFF19BFBBC02^     ' IPropertyNotifyS
 Private Const NOTIFY_HI As LongLong = &H071D3400AA00ED84^
 
 Public ServeControl As LongLong            ' Carriers.CarryAsk, from the first ActiveX control on
+Public ServeKept As LongLong               ' Kept.KeptAsk, in a component with a class that has Persistable = 1
 Public ServePages As LongLong              ' Ports.AskPages, in a component with property pages
 Private ClassMisc() As String              ' per class: of a control the OLEMISC_ flags as a number, else "",
 Private ClassImage() As String             ' and the number of its bitmap for a toolbox or ""
@@ -265,6 +266,7 @@ Public Function AskMore(ByVal At As LongLong, ByVal Info As LongLong, ByVal Iid 
     ' (an interface that has more members now begins with the older one)
     If FormerCount > 0 Then If NowOf(Iid, -1) <> 0 Then AskMore = ComQuery(At, NowOf(Iid, -1), Out): Exit Function
     If ServeControl <> 0 Then AskMore = ComCall(ServeControl, -1, At, Info, Iid, Out): If AskMore = 0 Then Exit Function Else AskMore = E_NOINTERFACE
+    If ServeKept <> 0 Then AskMore = ComCall(ServeKept, -1, At, Info, Iid, Out): If AskMore = 0 Then Exit Function Else AskMore = E_NOINTERFACE
     If MemLongLong(Iid) = IID_CONTAINER And MemLongLong(Iid + 8) = CP_TAIL And (MemLongLong(Info + 120) <> 0 Or IsControl(At)) Then
         PlaceTable(0) = AddressOf SideQuery: PlaceTable(1) = AddressOf EnumAddRef: PlaceTable(2) = AddressOf EnumRelease
         PlaceTable(3) = AddressOf PlacesList: PlaceTable(4) = AddressOf PlaceFind

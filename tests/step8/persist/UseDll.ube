@@ -1,0 +1,11 @@
+Type=Exe
+Reference=*\G{EBE1BE61-6636-350F-AFE0-D981F36E1F20}#1.0#0#UbeKept.dll#Persistable classes for UBE tests
+Module=PersistMain; PersistMain.bas
+Class=Twin; Twin.cls
+Class=Pet; Pet.cls
+Startup="Sub Main"
+CondComp="Dirty=1 : Pets=1"
+Title="UseDll"
+Name="UseDll"
+ExeName32="UseDll.exe"
+Console=Yes

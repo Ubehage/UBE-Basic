@@ -1,0 +1,11 @@
+Type=Exe
+Reference=*\G{AD46B45A-6CC4-3A3A-A500-BF24C755B08F}#1.0#0#UbeKeep.exe#Persistable classes for UBE tests
+Module=PersistMain; PersistMain.bas
+Class=Twin; Twin.cls
+Class=Pet; Pet.cls
+Startup="Sub Main"
+CondComp="Pets=1"
+Title="UseFar"
+Name="UseFar"
+ExeName32="UseFar.exe"
+Console=Yes

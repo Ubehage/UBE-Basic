@@ -7,9 +7,11 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
-' What a class module with DataSourceBehavior 1 and DataBindingBehavior 1 or 2 has besides its own (vb6-lang/23-components.md "The hidden class-module
-' interfaces"): the compiler makes such a class extend this one, or one of the two that have only a half of it (DataSourceClass, DataBoundClass).
+' What a class module with Persistable 1, DataSourceBehavior 1 and DataBindingBehavior 1 or 2 has besides its own (vb6-lang/23-components.md "The hidden
+' class-module interfaces"): the compiler makes such a class extend this one, or one of those that have only a part of it (DataClass, DataSourceClass,
+' DataBoundClass, KeptSourceClass, KeptBoundClass).
 Option Explicit
+Inherits PersistableClass
 
 Public Event GetDataMember(DataMember As String, Data As Object)
 
@@ -33,10 +35,7 @@ Public Sub DataMemberChanged(ByVal DataMember As String)
     Part.Again Me, DataMember
 End Sub
 
-' (Only a component that binds classes themselves, Microsoft's BindingCollection, listens to these; it has no 64-bit version.)
-Public Sub PropertyChanged(Optional ByVal PropertyName As Variant)
-End Sub
-
+' (Only a component that binds classes themselves, Microsoft's BindingCollection, listens to PropertyChanged and asks this; it has no 64-bit version.)
 Public Function CanPropertyChange(ByVal PropertyName As String) As Boolean
     CanPropertyChange = True
 End Function

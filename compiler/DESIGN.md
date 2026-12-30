@@ -1322,11 +1322,29 @@ exists any more: each document runs in a window of the program, the same on both
 - **Writing back:** when the record moves, not when the focus does. DataChanged = False drops the change. The program's own recordsets
   tell nothing by themselves: after each message and each DoEvents the Feed looks whether the record is another one.
 - **The program's classes:** the compiler lets a class with DataSourceBehavior or DataBindingBehavior extend `DataSourceClass`, `DataBoundClass` or
-  `BoundClass`; `SourcePart` keeps the DataMembers and what GetDataMember gave. A UserControl has the same through `UserControl.cls`.
+  `DataClass`, and with Persistable = 1 as well `KeptSourceClass`, `KeptBoundClass` or `BoundClass` ("Persistable classes"); `SourcePart` keeps the DataMembers and what GetDataMember gave. A UserControl has the same through `UserControl.cls`.
 - **ActiveX controls** (`HostBinds.bas`): the type information names the bindable properties, IPropertyNotifySink tells of changes.
 - **What Feed asks by name** of the records (`Fields`, `Value`, `BOF`, `EOF` ...) is kept in the program's own classes by `Compilation.BoundNames`.
 - **Not yet:** OLE DB providers.
 - **Tested** in `tests/step9/data`.
+
+## Persistable classes
+
+A class module with `Persistable = 1` can be stored in a PropertyBag, in any kind of project (`vb6-lang/23-components.md` "Persistable classes").
+
+- **What it extends:** `PersistableClass` (`SourceModule.TakeBehaviors`), which has the events InitProperties, ReadProperties and WriteProperties and
+  PropertyChanged. What a class has from such a class of std-lib's only the class itself sees (`Compilation.BehaviorSlots`): not other modules, not the
+  type library, not a class that implements it.
+- **New** calls `$fresh`: `$new`, then `KeptBorn`, which raises InitProperties. An object that is read back is made with `$new` and gets ReadProperties.
+  A component gives others raw objects; they ask for InitProperties through IPersistStreamInit::InitNew, as for any component (`SysCom`).
+- **In the bag** an object is a `KeptObject`: the CLSID, and what the object wrote when it was stored. Each ReadProperty makes a new object of that. The
+  CLSID is that of the component's type library, else one that follows from the names of project and class, so other builds read the same bytes.
+- **The bytes** of an object: the length of its own PropertyBag's Contents (4 bytes), then those. What VB6 writes there is not known.
+- **Objects of components** are stored through IPersistStreamInit or IPersistStream (`Kept.FarKept`, `FarBack`), and a component's Persistable classes have
+  these and IPersistPropertyBag (`KeptReady`). A component that the program names is found beside it as with New, any other as it is registered.
+- **An error** that WriteProperties or ReadProperties does not handle ends the program, as in any event procedure.
+- **Only what is used:** `[@Handled]("@KEPT", "")` is true in a program with such a class, `[@Handled]("@COM", "")` in one that has to do with COM.
+- **Tested** in `tests/step8/persist`.
 
 ### DataFormat
 
