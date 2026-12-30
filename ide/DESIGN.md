@@ -281,3 +281,176 @@ The IDE is built with the manifest that UBE gives every program: Windows, and on
 
 A program that is stopped takes no messages. The IDE must therefore never wait for one of its windows. When it stops, the program allows the debugger to
 come to the front (`SysDebugYield`), and `AppActivate` joins the input of another program only when that one answers.
+
+## Changing code in break mode (PLAN, nothing of it is built)
+
+Today a change while the program is stopped leads to the question whether to restart. This is the plan for going on with the changed code, as VB6
+can. It rests on trials (below); no part of it is in the compiler, the library or the IDE.
+
+**In short.** On F5 or F8 after a change, the compiler makes a small library (a *patch*) with only the changed and new procedures. The stopped
+program loads it and leads every call of an old procedure to the new one. A procedure that is running goes on in its new version, with its variables.
+What cannot be taken over safely asks, as VB6: "This action will reset your project, proceed anyway?". A normal build has nothing of all this.
+
+### What was tried
+
+| Trial | System | Seen |
+|---|---|---|
+| A changed procedure as a DLL, the old one's entry overwritten with a jump | Windows 11 | the new code runs, the module's variable is kept; clang and link 170 ms |
+| The same as a `.so`, the jump written after `mprotect` | Mint | the same; clang and link 200 to 260 ms (on the Windows host) |
+| The same, written through `/proc/self/mem` (memory never writable and executable) | Mint | works |
+| An entry made for it: LLVM's `patchable-function` = `prologue-short-redirect` and a 16-byte prefix; the switch is 2 bytes | Mint: run; Windows: only the code looked at | works; costs a 2-byte `nop` and 16 bytes in each procedure |
+| A procedure stopped in the second round of a `For` goes on in a new version that has one more statement and one more local before the current line | Windows 11 | total, String, Collection and the loop go on, the new local works, the caller gets the result |
+| Addresses of all that exists from the linker's map (`/map`, `-Map`) | both | no measurable time; private variables are in it; on Linux the program was compared: byte for byte the same |
+
+In the trials the texts were changed by a script and there was no debugger. Not tried: a running procedure on Linux, handlers, With, For Each and
+GoSub in one, classes and forms, several threads, a system with SELinux.
+
+### What VB6 does
+
+Microsoft gives no list, and VB6's IDE was not run for this. What is said of VB6 here comes from two other projects that measured it, and is
+marked (1) or (2); "not known" means that neither says it.
+
+1. LinBASIC Studio, release notes of 1.10.0: 43 changes tried in VB6's IDE.
+2. HexIDE, pull request 1367 and issue 1360.
+
+- The question comes when the line is left. OK keeps the change and resets; Cancel puts the line back and stays in break mode (1, 2).
+- A second declaration of a name gives "This edit requires a Reset", with only OK (2).
+- While the program runs (not stopped) the editor takes no typing (2). UBE's editor may; the change waits for the next stop.
+
+### Which changes are taken
+
+| Change | VB6 | UBE |
+|---|---|---|
+| Statements in a procedure, not running or running | taken (1) | taken |
+| A new local, also in a running procedure | asks when a declaration changes in a running procedure (1) | taken; it starts at zero |
+| A local removed from a running procedure | asks (1) | taken; the old value is released when the procedure ends |
+| A local of a running procedure gets another type | asks (1) | asks |
+| Declarations of a procedure that does not run | taken (1) | taken |
+| A new Private procedure | taken (1: only Public ones ask) | taken |
+| A new Public procedure, variable or constant | asks (1) | **decision 1** |
+| Name or parameters of a procedure | asks (1) | asks; **decision 1** for one that is not running |
+| A procedure removed | not known | taken when nothing uses it any more; while it runs it goes on to its end in the old code |
+| A new Private module variable | taken (2) | taken; it starts at zero |
+| A module variable gets another type | asks (2) | asks |
+| A module variable removed | not known | taken: what is left is not used |
+| A Private constant | not known | taken: every procedure whose code changes with it is made anew |
+| A Type or an Enum | asks (1) | a Type asks: variables of the old shape exist. An Enum: decision 1 |
+| A new Static local | Microsoft names adding one as an example that asks (for VBA) | in a module taken, in a class as a new field |
+| A Static local gets another type | not known | asks |
+| A new Private variable in a class or form (objects exist) | not known for classes | taken (stage 5), until then asks |
+| Declare | not known | taken: a Declare is code of its module |
+| Implements, Event, WithEvents, a Public member of a class | Public ones ask (1) | asks |
+| A new handler for an event | not known | taken when the event can reach it (stage 5), until then asks |
+| Option Base, Compare, Explicit; `#Const` | not known | taken when only code changes by it, else asks |
+| Project properties, references, a new module, a form's design | the designer is locked | asks; the designer stays locked |
+
+The table is what the user sees. The compiler decides, not a list in the IDE: it compares what it would make with what runs. **A change is taken only when
+the compiler can say that it is safe; everything else asks.** So a forgotten case costs a restart, never a wrong program.
+
+### How the change gets into the program
+
+**1. The compiler makes the patch.** `ubec -debug` keeps beside a program the linker's map and, for each procedure, a fingerprint of its LLVM text (constants by
+what they hold, line tables left out). For a patch it gets the changed texts from the IDE, saved or not, reads and checks the program as always, makes the
+text of the project's modules and compares. What is different, and what is new, goes into one file: each changed procedure with its constants and
+tables. Everything that exists (procedures, variables, classes, std-lib) is written as a number: its address in the map plus where the program was
+loaded. The patch therefore needs no import, does not depend on lying near the program, and works alike on both systems. Then `clang -c` and the linker, as now.
+
+- What the program does not have yet (the first use of a function of std-lib) comes along in the patch. A module of std-lib with variables of its own
+  must not be there twice: the parts that exist are used by address, only the missing procedures are added.
+- Two equal procedures can have one address (the linker folds them). A debug build must not fold the project's own, or a jump would change both.
+- `memset` and `memcpy`, which LLVM calls by itself, are the program's (seen in the trial).
+- The private variables of a module may not be optimized away in a debug build, also in std-lib. The size and time this costs are to be measured in stage 1.
+
+**2. The program loads it.** The engine sends a new command, `patch` and the file. The program's own `DebugTalk` does the rest, on the thread that stopped:
+`LoadLibrary` or `dlopen`, then the entries, then the tables. So the debugger never writes into another process: on Linux **no ptrace** is needed
+(many systems allow it only for a parent, some not at all). Patches stay loaded until the program ends; their files lie in the program's temporary folder and are removed with it.
+
+**3. Old entries lead to the new code.** The jump is at the entry of the old procedure, so everything that has its address comes to the new one: calls,
+tables of classes and events, AddressOf, late binding. The long jump goes into the 16 bytes before the entry, then 2 aligned bytes at the entry switch in
+one write: a thread that is just calling sees the old or the new, never a half. A second change jumps from the first entry to the newest version.
+
+**Writable and executable (W^X).** The patch itself is an ordinary library: its code is never writable. Only the jump writes into code:
+- Windows: `VirtualProtect` for the moment, back, `FlushInstructionCache`. A program with "Arbitrary Code Guard" would refuse; UBE does not set it.
+- Linux: `/proc/self/mem` first, `mprotect` if that is refused. Both worked on Mint. SELinux may refuse the second (`execmod`) and hardened kernels the first.
+- Refused by both: the IDE says so once and asks to restart.
+- macOS later does not allow it for signed code. There a debug build would call through a table of addresses, which is data; the rest of the plan stays.
+
+**4. A running procedure goes on.** For a procedure that is on a call stack the patch has a second form. It takes the frame of the old one, uses the old
+variables where they are (their addresses are in the frame since the debugger was made), and starts at a given statement, as Set Next Statement does. The old
+procedure calls it and leaves through its own exit. Freeing sets a variable to nothing, so nothing is freed twice, and what the new version does not know is freed by the old.
+
+- The one that stopped goes on so at once. One further up is in the middle of a call: it finishes that statement in the old code and changes over at the next.
+  The bytes of its lines in the map make it ask, so there is no new test in the code.
+- The frame must also have the hidden variables: the limit, step and "started" mark of a For (the trial needed all three), For Each, With, the active handler and
+  the statement of the error, the returns of GoSub. A handler is found again by the name of its label. If one of them has no counterpart in the new version
+  (the loop around the current line is gone or new) the code goes on, and its Next gives error 92, as a GoTo into a loop does. With and SyncLock around the line changed: asks.
+- An error in the new version goes the way the old one's would: to its handler, else to the caller.
+- The call stack shows one line for it. Each further change while it runs adds a frame of machine stack; the stack's own check guards that.
+
+### The current line, breakpoints and watches
+
+- The editor already moves breakpoints with the lines. It does the same with the current line and those of the call stack, and gives the compiler both numbers.
+  Is the current line changed, its new text runs; is it deleted, the next statement is the current one; is there none, End Sub. (VB6: not known.)
+- Set Next Statement after a change makes the patch first, then moves. So does a line in the Immediate window: it sees the changed code.
+- A procedure's table of statements belongs to its version, so an old one that still runs shows its lines through a list "old line, new line". Lines that a module
+  did not have need room in the map: a debug build reserves some per module, and a module that outgrows it gets a new piece from its patch.
+- Watches are texts and are worked out again. One whose variable is gone says so, as it does now outside its procedure.
+
+### Forms and classes
+
+The code of a form is the code of a class: its procedures are changed like others, for all objects at once. New variables cannot lie in an object that exists.
+In a debug build an object therefore has one more hidden field, the address of its added variables (0 until there are any); the patch reaches them through it, and
+the object's end frees them. This costs 8 bytes for each object of a debug build.
+
+Handlers: std-lib leaves out the code for events that nobody handles (`[@Handled]`), and a class's table of handlers is constant. For a new handler the entry is written
+like a jump. For an event that std-lib left out there is no caller. Choice for stage 5, after measuring: a debug build contains them all, or such a handler asks.
+
+### Threads and parts
+
+- A change is only taken while the program is stopped. The other threads wait at their next statement; one inside a long call (reading a file) comes back
+  into its old version, whose next statement asks. No thread has to be halted from outside, and none is moved while in the middle of a statement.
+- Each thread's frames are looked through, not only the one that stopped: the question about running procedures is about all of them.
+- New PerThread variables: asks. Their block is laid out when a thread starts.
+- A DLL or control in the project group has its own map and `DebugTalk`: it gets its own patch. One that was built before and is not in the group cannot be changed.
+
+### While typing
+
+- Leaving a line with a mistake: the line is marked and the message shown as now; the program stays stopped. F5 and F8 with mistakes list them and do not go on.
+- The question comes when the line is left, as in VB6. The check that already runs behind the editor knows declarations, so most cases are clear then.
+  What only the making of the patch finds asks at F5, with "Restart" and "Cancel"; Cancel leaves the program stopped with the change in the text.
+- Cancel at the line puts back what stood there before the line was entered. Undo brings a change back too; if the text is what runs, there is nothing to patch.
+- A restart runs the new build from its beginning, as today.
+
+### What it costs when it is not used
+
+- A normal build: nothing. No attribute, no table, no byte.
+- A debug build: about 18 bytes and one more way out in each procedure, 8 bytes in each object, the map file and the fingerprints. No further test at a statement.
+- A change: clang and the linker took 170 to 260 ms for one procedure. Before that the compiler reads the program and makes its text; how long that takes alone was not
+  measured (a whole debug build of a small program with its std-lib already compiled takes 3 to 4 s, in which all of this is contained). Stage 6 is about hiding it.
+
+### Stages
+
+Each is finished, tested on both systems and committed before the next. Until stage 4 the IDE asks as now; the tests are scripts for `DebugScript` (a new line `patch`).
+
+| | What | Tested by |
+|---|---|---|
+| 1 | Map, fingerprints, the patch, the switch at the entry; procedures of modules that are not running | the changed code runs from every kind of call (direct, AddressOf, late); variables kept; the same change many times; size and time of debug builds before and after |
+| 2 | New procedures, module variables, constants, Statics; missing parts of std-lib; lines, breakpoints and watches | breakpoints in changed and moved lines; a first use of a std-lib function |
+| 3 | Running procedures: locals, For, For Each, With, handlers, GoSub, recursion; the current line | for each kind a program changed in the middle; nothing lost or freed twice (counts of objects and strings) |
+| 4 | The IDE: comparing, the question, Cancel, mistakes, Immediate window | IDE tests and pictures on both systems |
+| 5 | Classes and forms: added variables, handlers; threads; DLLs and controls of the group | the same tests in objects; changes with eight threads calling the changed procedure |
+| 6 | The patch made ahead while the user reads or types, so that F5 finds it ready | time from F5 to the next statement |
+
+After stage 3 it is known whether the hard part holds. If it does not, stages 1, 2 and 4 are useful alone: only a change in a running procedure would ask.
+
+### Recommendation
+
+Build it, in this order. The parts most in doubt have been tried, both systems use the same way, a normal build pays nothing, and the restart stays wherever
+a change cannot be proved safe. Stage 3 has the most risk; it should not be begun before 1 and 2 are done.
+
+**For the owner to decide**
+
+1. *When to ask.* VB6 asks for every change of something Public, also for a new Public Sub, because of how it was built. UBE can take those that harm nothing: a new Public Sub,
+   variable or constant, an Enum's value, a changed parameter list of a procedure that is not running (its callers are made anew). Recommended: ask only when data or running calls would
+   break. Example: adding `Public Sub Trace(s As String)` while stopped just works. The other way is to ask exactly where VB6 does.
+2. *A changed declaration in a running procedure.* VB6 asks for each. Recommended: take new and removed locals, ask only for a changed type.
