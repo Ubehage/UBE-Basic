@@ -54,7 +54,7 @@ Public Function GiverAsk(ByVal At As LongLong, ByVal Info As LongLong, ByVal Iid
     Case -3
     Case -2: If Not b.Watchers.Drop(CLng(Iid), 0) Then GiverAsk = CONNECT_E_NOCONNECTION
     Case -1: MemLong(Out) = b.Watchers.Add(Iid)
-    Case Else: MemLongLong(Out) = PlacesOf(At, Info)
+    Case Else: MemLongLong(Out) = ConnectionsOf(At, Info)
     End Select
 End Function
 

@@ -268,7 +268,7 @@ Public Function AskMore(ByVal At As LongLong, ByVal Info As LongLong, ByVal Iid 
     If ServeControl <> 0 Then AskMore = ComCall(ServeControl, -1, At, Info, Iid, Out): If AskMore = 0 Then Exit Function Else AskMore = E_NOINTERFACE
     If ServeKept <> 0 Then AskMore = ComCall(ServeKept, -1, At, Info, Iid, Out): If AskMore = 0 Then Exit Function Else AskMore = E_NOINTERFACE
     If MemLongLong(Iid) = IID_CONTAINER And MemLongLong(Iid + 8) = CP_TAIL And (MemLongLong(Info + 120) <> 0 Or NotifyTaker(At) <> 0) Then
-        MemLongLong(Out) = PlacesOf(At, Info)
+        MemLongLong(Out) = ConnectionsOf(At, Info)
         AskMore = 0
     ElseIf (MemLongLong(Iid) = &H101ABAB4B196B283^ And MemLongLong(Iid + 8) = CP_TAIL) Or _
         (MemLongLong(Iid) = &H11CEDBAAA6BC3AC0^ And MemLongLong(Iid + 8) = CI_TAIL) Then
@@ -281,10 +281,10 @@ Public Function AskMore(ByVal At As LongLong, ByVal Info As LongLong, ByVal Iid 
 End Function
 
 ' The IConnectionPointContainer of the object at At. Info 0: a component does not show its class.
-Public Function PlacesOf(ByVal At As LongLong, ByVal Info As LongLong) As LongLong
+Public Function ConnectionsOf(ByVal At As LongLong, ByVal Info As LongLong) As LongLong
     PlaceTable(0) = AddressOf SideQuery: PlaceTable(1) = AddressOf EnumAddRef: PlaceTable(2) = AddressOf EnumRelease
     PlaceTable(3) = AddressOf PlacesList: PlaceTable(4) = AddressOf PlaceFind
-    PlacesOf = SideNew(VarPtr(PlaceTable(0)), At, Info)
+    ConnectionsOf = SideNew(VarPtr(PlaceTable(0)), At, Info)
 End Function
 
 ' Who keeps the IPropertyNotifySinks of the object at At: Carriers.CarryAsk for a control, Givers.GiverAsk for a data consumer. 0: it has none.
