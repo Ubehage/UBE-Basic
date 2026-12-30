@@ -76,6 +76,7 @@ Public Declare Function GetDC Lib "user32" (ByVal hWnd As LongPtr) As LongPtr
 Public Declare Function ReleaseDC Lib "user32" (ByVal hWnd As LongPtr, ByVal hDC As LongPtr) As Long
 Public Declare Function FillRect Lib "user32" (ByVal hDC As LongPtr, ByVal lprc As LongPtr, ByVal hbr As LongPtr) As Long
 Public Declare Function DrawEdge Lib "user32" (ByVal hDC As LongPtr, ByVal qrc As LongPtr, ByVal edge As Long, ByVal grfFlags As Long) As Long
+Public Declare Function DrawFrameControl Lib "user32" (ByVal hDC As LongPtr, ByVal lprc As LongPtr, ByVal uType As Long, ByVal uState As Long) As Long
 Public Declare Function FrameRect Lib "user32" (ByVal hDC As LongPtr, ByVal lprc As LongPtr, ByVal hbr As LongPtr) As Long
 Public Declare Function DrawTextW Lib "user32" (ByVal hDC As LongPtr, ByVal lpchText As LongPtr, ByVal cchText As Long, ByVal lprc As LongPtr, _
     ByVal format As Long) As Long

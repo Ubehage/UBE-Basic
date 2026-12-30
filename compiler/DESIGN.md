@@ -1203,6 +1203,8 @@ Type=Control: an ActiveX DLL named `.ocx` (`.so` on Linux) whose Public UserCont
   IViewObject2, IPersistStreamInit, IPersistStorage, IPersistPropertyBag, IQuickActivate; and IPropertyNotifySink as a connection point.
 - **What the container tells:** the ambient properties go through `Form.Told`, which a Carrier answers from the container's IDispatch. Colors and font
   become those of the carrier itself, where `Ambient` reads them.
+- **Font handles that a program keeps** (`FontHolds.bas`): one table for the whole program, with a lock. AddRefHfont sets the hook `FontGivesBack`, through
+  which `StdFont.GiveBack` asks before it deletes a handle, so programs without AddRefHfont have none of it.
 - **Fonts and pictures** (`FarLooks.bas`, hooks `LooksOut` and `LooksCast` in `SysCom`): a StdFont goes out as an object with IFontDisp and IFont over the StdFont,
   a picture as Windows' own. The type library names stdole's types.
 - **Saving:** a stream holds "UBE1", the size, and a PropertyBag's contents. `FarBag` is a PropertyBag over the container's IPropertyBag.
@@ -1576,7 +1578,8 @@ What they do is in `vb6-lang/23-components.md`; the tests are `tests/step9/userc
 - **Members** are looked for in the extender, then in the inner class; `Default`, `Cancel` and `Align` first in the inner one (`CodeGen.MemberOwner`, `Late.Find`).
   The class info of `Mini@` ends with that of `Mini` and where `mInside` is. Error texts leave the "@" out.
 - **Life:** the extender lives as long as the form object. Each load makes the inner object anew (`VBControlExtender.Build`): Initialize, Resize, ReadProperties or
-  InitProperties. Unload hides the form's window, then ends one control after the other: Hide, then it is released.
+  InitProperties. Unload hides the form's window, then ends one control after the other: Hide, then it is released. What stands on one ends
+  before it, the topmost first (`Components.CloseContents`): its window goes with that of the control it stands on.
 - **Show** is a message that the control posts to itself (32770), so it comes after `Form1.Show` returned and before the focus events: after a message
   `FormData.MessageTaken` tells focus moves only if it was a key or the mouse.
 - **Events** go to two lists: that of the extender (the form's handlers), then that of the inner object (`Runtime.EvNextOuter`).

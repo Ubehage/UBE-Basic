@@ -1,0 +1,101 @@
+FC1 read
+TC1 read
+FC2 read
+FC3 read
+TC2 read
+TC3 read
+Inner read
+CC1 read
+FC4 read
+TC5 read
+TC6 read
+FC5(0) read
+TC7 read
+FC6 read
+TC8 read
+TC9 read
+TC10 read
+TC4 read
+FC1 show
+TC1 show
+FC2 show
+FC3 show
+TC2 show
+TC3 show
+Inner show
+CC1 show
+FC4 show
+TC5 show
+TC6 show
+FC5(0) show
+TC7 show
+FC6 show
+TC8 show
+TC9 show
+TC10 show
+TC4 show
+moved
+FC5(1) read
+FC5(1) show
+   FC51
+Unload FC5(1)
+   <Unload: 365 Unable to unload within this context> count 22 FC5 2 box FC5 visible True ask label box FC5 text outer hwnd True
+Form_Unload
+TC6 hide
+TC6 terminate
+    label new text new hwnd True True 3 900 <Extender: 398 Client Site not available> <Ambient: 398 Client Site not available> <Parent: 398 Client Site not available>
+TC1 hide
+TC1 terminate
+    label new text new hwnd True True 3 1500 <Extender: 398 Client Site not available> <Ambient: 398 Client Site not available> <Parent: 398 Client Site not available>
+FC1 hide
+FC1 terminate
+    <ContainedControls: 398 Client Site not available> hwnd True
+TC2 hide
+TC2 terminate
+    label new text new hwnd True True 3 1500 <Extender: 398 Client Site not available> <Ambient: 398 Client Site not available> <Parent: 398 Client Site not available>
+FC3 hide
+FC3 terminate
+    <ContainedControls: 398 Client Site not available> hwnd True
+FC2 hide
+FC2 terminate
+    <ContainedControls: 398 Client Site not available> hwnd True
+TC3 hide
+TC3 terminate
+    label new text new hwnd True True 3 1500 <Extender: 398 Client Site not available> <Ambient: 398 Client Site not available> <Parent: 398 Client Site not available>
+CC1 hide
+CC1 terminate
+    1300 label
+Inner hide
+Inner terminate
+    label new text new hwnd True True 3 1305 <Extender: 398 Client Site not available> <Ambient: 398 Client Site not available> <Parent: 398 Client Site not available>
+TC5 hide
+TC5 terminate
+    label new text new hwnd True True 3 1500 <Extender: 398 Client Site not available> <Ambient: 398 Client Site not available> <Parent: 398 Client Site not available>
+FC4 hide
+FC4 terminate
+    <ContainedControls: 398 Client Site not available> hwnd True
+FC5(0) hide
+FC5(0) terminate
+    <ContainedControls: 398 Client Site not available> hwnd True
+TC7 hide
+TC7 terminate
+    label new text new hwnd True True 3 900 <Extender: 398 Client Site not available> <Ambient: 398 Client Site not available> <Parent: 398 Client Site not available>
+TC9 hide
+TC9 terminate
+    label new text new hwnd True True 3 600 <Extender: 398 Client Site not available> <Ambient: 398 Client Site not available> <Parent: 398 Client Site not available>
+TC8 hide
+TC8 terminate
+    label new text new hwnd True True 3 600 <Extender: 398 Client Site not available> <Ambient: 398 Client Site not available> <Parent: 398 Client Site not available>
+TC10 hide
+TC10 terminate
+    label new text new hwnd True True 3 600 <Extender: 398 Client Site not available> <Ambient: 398 Client Site not available> <Parent: 398 Client Site not available>
+FC6 hide
+FC6 terminate
+    <ContainedControls: 398 Client Site not available> hwnd True
+TC4 hide
+TC4 terminate
+    label new text new hwnd True True 3 1500 <Extender: 398 Client Site not available> <Ambient: 398 Client Site not available> <Parent: 398 Client Site not available>
+FC5(1) hide
+FC5(1) terminate
+    <ContainedControls: 398 Client Site not available> hwnd True
+Form_Terminate

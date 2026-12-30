@@ -1,0 +1,6 @@
+Type=Exe
+Form=F.frm
+Module=Main; Main.bas
+Startup="Sub Main"
+ExeName32="GrayCheck.exe"
+Name="GrayCheck"

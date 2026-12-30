@@ -30,7 +30,7 @@ Public Sub LooksReady()
     FontTable(11) = AddressOf FoUnder: FontTable(12) = AddressOf FoSetUnder: FontTable(13) = AddressOf FoStrike: FontTable(14) = AddressOf FoSetStrike
     FontTable(15) = AddressOf FoWeight: FontTable(16) = AddressOf FoSetWeight: FontTable(17) = AddressOf FoCharset: FontTable(18) = AddressOf FoSetCharset
     FontTable(19) = AddressOf FoHandle: FontTable(20) = AddressOf FoClone: FontTable(21) = AddressOf FoEqual: FontTable(22) = AddressOf FoRatio
-    FontTable(23) = AddressOf FoMetrics: FontTable(24) = AddressOf FoKeep: FontTable(25) = AddressOf FoKeep: FontTable(26) = AddressOf FoKeep
+    FontTable(23) = AddressOf FoMetrics: FontTable(24) = AddressOf FoAddRef: FontTable(25) = AddressOf FoRelease: FontTable(26) = AddressOf FoSetHdc
     PictureTable(0) = AddressOf PiQuery: PictureTable(1) = AddressOf FaceAddRef: PictureTable(2) = AddressOf FaceRelease
     PictureTable(3) = AddressOf ComInfoCount: PictureTable(4) = AddressOf ComInfo: PictureTable(5) = AddressOf PiIds: PictureTable(6) = AddressOf PiInvoke
     PictureTable(7) = AddressOf PiBytes
@@ -377,6 +377,7 @@ Public Function FoClone(ByVal This As LongLong, ByVal Out As LongLong) As Long
     Dim f As StdFont
     Set f = New StdFont
     f.Take FontAt(This)
+    f.Dpi = FontAt(This).Dpi
     MemLongLong(Out) = FaceNew(MemLongLong(VarPtr(f)), 0, VarPtr(FontTable(0)))
 End Function
 
@@ -389,13 +390,15 @@ Public Function FoEqual(ByVal This As LongLong, ByVal Other As LongLong) As Long
     If q = 0 Then FoEqual = 1: Exit Function
     Set b = ObjectAt(q)
     ObjRelease q
-    FoEqual = 1
-    If a.Name = b.Name And a.Size = b.Size And a.Weight = b.Weight And a.Italic = b.Italic And a.Underline = b.Underline Then
-        If a.Strikethrough = b.Strikethrough And a.Charset = b.Charset Then FoEqual = 0
-    End If
+    If Not a.IsEqual(b) Then FoEqual = 1
 End Function
 
 Public Function FoRatio(ByVal This As LongLong, ByVal Logical As Long, ByVal Himetric As Long) As Long
+    On Error GoTo Failed
+    FontAt(This).SetRatio Logical, Himetric
+    Exit Function
+Failed:
+    FoRatio = &H80004005
 End Function
 
 Public Function FoMetrics(ByVal This As LongLong, ByVal Out As LongLong) As Long
@@ -407,6 +410,14 @@ Public Function FoMetrics(ByVal This As LongLong, ByVal Out As LongLong) As Long
     Win32.ReleaseDC 0, dc
 End Function
 
-' AddRefHfont, ReleaseHfont, SetHdc: Windows' font lives as long as the StdFont has it.
-Public Function FoKeep(ByVal This As LongLong, ByVal Handle As LongLong) As Long
+Public Function FoAddRef(ByVal This As LongLong, ByVal Handle As LongLong) As Long
+    If Handle = 0 Then FoAddRef = &H80004003 Else FontAt(This).AddRefHfont Handle
+End Function
+
+Public Function FoRelease(ByVal This As LongLong, ByVal Handle As LongLong) As Long
+    If Handle = 0 Then FoRelease = &H80070057 Else FontAt(This).ReleaseHfont Handle
+End Function
+
+' The container tells the context that the font is for: SetRatio said how large it is to be there.
+Public Function FoSetHdc(ByVal This As LongLong, ByVal Dc As LongLong) As Long
 End Function

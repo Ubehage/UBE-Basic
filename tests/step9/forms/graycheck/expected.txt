@@ -1,0 +1,44 @@
+at the start
+  Flat 2: frame whole, mark gray
+  FlatRight 2: frame whole, mark gray
+  Deep 2: frame whole, mark gray
+  DeepRight 2: frame whole, mark gray
+  FlatOff 2: frame whole, mark gray
+Value = 0
+  Click, Value 0
+  Flat 0: frame whole, mark none
+  FlatRight 0: frame whole, mark none
+  Deep 0: frame whole, mark none
+Value = 1
+  Click, Value 1
+  Flat 1: frame whole, mark black
+  FlatRight 1: frame whole, mark black
+  Deep 1: frame whole, mark black
+Value = 2
+  Click, Value 2
+  Flat 2: frame whole, mark gray
+  FlatRight 2: frame whole, mark gray
+  Deep 2: frame whole, mark gray
+Caption
+  Flat 2: frame whole, mark gray
+disabled
+  Flat 2: frame whole, mark gray
+enabled
+  Flat 2: frame whole, mark gray
+no focus
+  Flat 2: frame whole, mark gray
+focus
+  Flat 2: frame whole, mark gray
+hidden and shown
+  Flat 2: frame whole, mark gray
+Refresh
+  Flat 2: frame whole, mark gray
+the space bar
+  Click, Value 0
+  Flat 0: frame whole, mark none
+the space bar
+  Click, Value 1
+  Flat 1: frame whole, mark black
+  Click, Value 2
+  Flat 2: frame whole, mark gray
+done

@@ -198,6 +198,10 @@ Public Property Get Style() As Integer
     Style = mStyle
 End Property
 
+Friend Property Get OwnStyle() As Long
+    OwnStyle = mStyle
+End Property
+
 Friend Property Let Style(ByVal NewStyle As Integer)
     If NewStyle < 0 Or NewStyle > 1 Then RaiseNumber 380
     mStyle = NewStyle
