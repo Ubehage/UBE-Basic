@@ -59,6 +59,7 @@ End Sub
 Private Sub Form_Paint()
     Paints = Paints + 1
     If Holding Then
+        Cls
         Line (0, 0)-(ScaleWidth, ScaleHeight), vbRed
         Line (0, ScaleHeight)-(ScaleWidth, 0), vbBlue
         CurrentX = 2700: CurrentY = 200

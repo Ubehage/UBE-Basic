@@ -1,4 +1,5 @@
 Type=Exe
+Module=MCover; MCover.bas
 Form=FCover.frm
-Startup="FCover"
+Startup="Sub Main"
 Name="Cover"

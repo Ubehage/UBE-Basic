@@ -15,4 +15,4 @@ Run it on a test machine with at least three processors. It takes about ten seco
 
 - `FormThreads repeat`: everything that could wait in a circle, 200 times; it must end by itself with `rounds done, wrong 0`.
 - `FormThreads hold` with `Cover` (`Cover.vbp`) beside it: Main waits six seconds, a window of another program goes over the form, and a thread minimizes, restores and widens
-  it. Look at it: the red and blue diagonals and the text `paint` stay whole, in the wider form too.
+  it. Look at it: the red and blue diagonals stay whole, in the wider form too.

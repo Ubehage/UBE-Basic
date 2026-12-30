@@ -1230,7 +1230,7 @@ MDI stays allowed. VB6's limits (Microsoft's "Apartment-Model Threading in Visua
 A window of Windows belongs to the thread that made it: only that thread gets its messages. So a use from another thread must be carried to that thread. The
 question is which thread that is.
 
-**Stage 1 is built** (`std-lib/Carry.bas`; ordinary programs), with most of stage 2; the rest is a plan.
+**Stages 1 and 2 are built** (`std-lib/Carry.bas`; ordinary programs); the rest is a plan.
 
 ### How it is built
 
@@ -1254,16 +1254,20 @@ question is which thread that is.
 - **What other code of the home calls:** `CarryServe` when it rings; `CarryInside 1` and `-1` around a message; `CarryRest` where the program is between two statements (the home without a window lets go);
   `CarryWait` instead of `SysWaitWhile`.
 - **The two choices** are each in one place: `Carry.TakesHome` (who gets the home) and `Carry.CarryWait` (what comes through during a wait).
+- **Forms come back to Main:** without a form Main lets go of the home, else a worker's first form would wait for a Main that computes. Once Main has had forms, a worker that finds no home
+  offers it to Main for 0.2 seconds (`Offer`). Main takes it in `DoEvents` (`TakeOffer`, by `CarryRest`), not in a `Wait`: clicks are held back there, so a worker that waits until its form
+  is closed would wait for ever. When Main computes or waits, the library's thread takes it. So no window is dead, and forms change their thread only when Main does not call DoEvents.
+- **A home that lets go** first waits until nobody is about to ring (`mRinging`): it may have done a call before the caller rang, and what rings would be gone.
 - **The library's own window thread** ends before the program does: its things of X are freed then, and freeing them under it crashed.
 - **In a debug build** the home has the call stack of who waits while it works for that thread (`DebugTalk.DebugLend`): an event that a worker caused stands above the worker's procedures, and
-  a step into the statement goes into the event. At a stop the home does only what the Immediate window asks (`CarryForDebugger`). **Written, not tested with the debugger.**
+  a step into the statement goes into the event, and out of it back to the worker. A step over that the home does itself does not end in what it does for another meanwhile.
+  At a stop the home does only what the stopped thread asks (`CarryForDebugger`, `DebugAsks`), and never waits in the debugger's lock (`SysLockTry`). What the Immediate window calls may meet a
+  breakpoint on the home: that then has the lock in the stopped thread's place (`Acting`, `ActWas`). Tested by `tests/step10/debugger/carried.txt`.
 
 ### What remains, and how to go on
 
-- **Stage 1:** the debugger's script for it (a breakpoint in `Text1_Change` caused by a worker, `stack`, `into`, `? Form1.Caption` at a stop of a worker). The whole regression and a new seed from VB6
-  were not run since.
-- **Stage 2:** what `CarryWait`, the lent locks, repainting and modal forms do is built and in `tests/step9/threads`; the 200 repeats and the window dragged over during a wait are not.
-- **When Main is in a loop with DoEvents and a worker closes the last form and opens one,** the forms may move to the library's thread in between, as no form was left.
+- **Stages 1 and 2 are done** for ordinary programs: `tests/step9/threads` (with its options `repeat` and `hold`) and `tests/step10/debugger/carried.txt`, on both systems.
+- **Next is stage 3**, then components, `ThreadPerObject` and `-live` (`Compilation.Carries` leaves them out).
 - The lost server and the 2 GDI handles belong to stage 4 and are not explained yet.
 
 ### The three ways

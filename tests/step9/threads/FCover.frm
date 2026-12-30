@@ -24,6 +24,6 @@ Attribute VB_Exposed = False
 Option Explicit
 
 Private Sub Timer1_Timer()
-    Left = Left + 100
+    Left = Left + 60
     If Left > 9000 Then Unload Me
 End Sub
