@@ -2634,6 +2634,7 @@ Private Function GenLate(ByVal Obj As String, ByVal Name As String, ByVal Args A
     written = Name
     Name = LCase$(Name)
     NoteLate IIfS(Name = "", ".", Name)
+    If Name = "add" And Args <> 0 Then If m.NextNode(Args) <> 0 Then NoteProgID m.A(Args)
     ' (the name with the mark finds the project's copy where the class has one, else the same member: WriteLateTable)
     If c.HasCopies Then If c.CopiedName(Name) Then If FromProgram() Then mark = STD_MARK: NoteLate Name & mark
     list = LateArgs(Args, n, names, nn)
@@ -2657,10 +2658,26 @@ Private Function GenLate(ByVal Obj As String, ByVal Name As String, ByVal Args A
     mFixBack = fixSaved
 End Function
 
+' Controls.Add gets the ProgID Node: when it is not known here, any ActiveX control may come and call what it likes by name (Driver.HostNames).
+' (Of a constant one the Driver looks whether its file tells what it asks: ComTypes.HostAsks.)
+Private Sub NoteProgID(ByVal Node As Long)
+    Dim v As String, ty As Long, k As Long
+    If Node = 0 Then Exit Sub
+    If Not ConstValue(m, Whole(Node), v, ty, 0) Then v = ""
+    v = LCase$(v)
+    If Left$(v, 3) = "vb." Then Exit Sub
+    If v <> "" Then
+        k = c.FindClass(Mid$(v, InStr(v, ".") + 1), mIdx)
+        If k >= 0 Then If c.IsControlClass(k) Or c.InnerOf(k) >= 0 Then Exit Sub          ' the program's own
+    End If
+    NoteLate ANY_CONTROL & v
+End Sub
+
 ' The program calls CallByName: with a text as the name only that member can be meant.
 Private Sub NoteByName(ByVal Node As Long)
     Node = Whole(Node)
     If m.Kind(Node) = ND_STR Then NoteLate IIfS(m.Text(Node) = "", ".", LCase$(m.Text(Node))) Else NoteLate "*"
+    If m.Kind(Node) = ND_STR Then If LCase$(m.Text(Node)) = "add" Then NoteLate ANY_CONTROL
     If c.HasCopies Then
         If m.Kind(Node) <> ND_STR Then
             NoteLate STD_MARK & "*"
@@ -2853,6 +2870,7 @@ Private Function LateUse(ByVal K As Long, ByVal j As Long) As String
     Else
         flags = 4
     End If
+    If m.IsLibrary Then flags = flags Or 8
     mStrCount = mStrCount + 1
     If n > 0 Then mConsts.AppendLine "@late.p." & mStrCount & " = internal constant [" & n & " x ptr] [" & list & "], align 8"
     LateUse = "@late.u." & mStrCount
@@ -6545,6 +6563,7 @@ Private Function GenCall(ByVal Pi As Long, ByVal Args As Long, ByVal Node As Lon
     If ValueNode <> 0 Then extra = 1
     If Not MatchArgs(pm, pn, Args, extra, Node, ex, seq, pnode, n) Then Exit Function
     If pm.IsLibrary Then If pm.Text(pn) = "CallByName" Or pm.Text(pn) = "CallCopyByName" Then NoteByName ex(2)
+    If pm.IsLibrary Then If pm.ModuleName = "ControlList" And pm.Text(pn) = "Add" Then NoteProgID ex(1)
     If isDecl Then GenCall = GenDeclCall(Pi, pm, pn, CalleeRef, ex, seq, pnode, n, Node, ResTy, ResTemp): Exit Function
     For i = 1 To n
         ex(i) = WithoutByVal(pm, pnode(i), ex(i))
@@ -9100,6 +9119,7 @@ Private Function MemberTarget(ByVal Member As Long, ByVal P As String, ByVal K A
     nm = m.Text(Member)
     j = c.FindSlotFor(K, nm, Kind, Privileged())
     If j >= 0 Then If c.SlotFriend(K, j) And Not Privileged() Then j = -1
+    If j >= 0 Then If Not c.SlotSeen(K, j, mIdx) Then j = -1              ' (a Function of std-lib's class must not hide a control's own Property)
     If j < 0 And Kind = PK_PLAIN And WantValue Then
         j = c.FindSlotFor(K, nm, PK_GET, Privileged())
         If j >= 0 Then Kind = PK_GET

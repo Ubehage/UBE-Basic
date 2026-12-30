@@ -38,6 +38,11 @@ Public Property Get Rows() As Rows
     Set Rows = mRows
 End Property
 
+' What the control sees around it.
+Public Property Get Around() As String
+    Around = Extender.Name & " " & Extender.Left & " " & Extender.Tag & " " & Extender.Container.Caption & " " & Parent.ScaleWidth & " " & Parent.Controls.Count
+End Property
+
 Public Sub MoveTo(ByVal Number As Long)
     mRows.Current = Number
     Label1.Caption = "Tap " & Number
