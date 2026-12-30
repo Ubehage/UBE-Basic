@@ -25,6 +25,15 @@ here is a script, the `.out` beside it is what must be printed. The programs are
 | `globals.txt` | Globals, `box/DebugBox` | `Load`, `Unload`, `Forms`, `App`, `Screen`, `Clipboard`, a new element of a control array; steps into a control made with `-debug` |
 | `far.txt` | FarUse, `far/DebugFar` | an ActiveX EXE that the program starts: steps into it and back, a breakpoint in it (Windows only) |
 
+`changes.txt` (program Changes) changes code while the program is stopped. It needs the compiler and LLVM on the system it runs on, and is run in a folder of
+its own with copies of `Changes.ube`, `Changes.bas` and `ChangeMe.cls` (`std-lib` is the full path of the library, `folder` that of the copies):
+
+    ubec folder/Changes.ube Changes.com -library std-lib -edit e
+    DebugScript.com changes.txt prog=Changes.com make=ubec lib=std-lib
+
+The changed lines are in the script: calls from the program, from the C library by the procedure's address and by name reach the new code, variables keep their
+values, and what cannot be taken over is refused with its reason.
+
 When `DebugScript` is ended by force, at a break or not, the program that it started must end too.
 
 The parts are built first, with `-debug`, and lie beside the program when it runs: `part/DebugPart.ube` to `part/DebugPart.dll` (on Linux

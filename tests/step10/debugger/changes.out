@@ -1,0 +1,92 @@
+> start $prog
+  [stop] Changes.Main, line 26
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  nothing has changed
+> change Changes.bas 46     Number = N + calls * 100
+> change Changes.bas 38     Compare = Sgn(A - B) * Downwards
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: round 1  101  9  7  5  .5  .5  2  a1kept 1  1 
+  [stop] Changes.Main, line 26
+> change ChangeMe.cls 20     Half = N * 1000
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: round 2  202  9  7  5  2000  2000  4  a2kept 3  2 
+  [stop] Changes.Main, line 26
+> change Changes.bas 53     Longer = Longer & big(N) & UCase$(mText) & "-" & Len(mText) & "-"
+> change Changes.bas 52     Longer = "longer "
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: round 3  303  9  7  5  3000  3000  6  longer 3KEPT-4- 6  3 
+  [stop] Changes.Main, line 26
+> change Changes.bas 46     Number = -calls
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: round 4 -4  9  7  5  4000  4000  8  longer 4KEPT-4- 10  4 
+  [stop] Changes.Main, line 26
+> change Changes.bas 46     Number = N + calls
+> change Changes.bas 38     Compare = Sgn(A - B) * Upwards
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: round 5  10  5  7  9  5000  5000  10  longer 5KEPT-4- 15  5 
+  [stop] Changes.Main, line 26
+> change Changes.bas 46     Number = N + 1 \ (calls - calls)
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> go
+  [error] Changes.Number, line 46: error 11, Division by zero
+> stack
+  Changes | Number | 46
+  Changes | Main | 28
+> value calls
+    calls = 6 : Long
+> value N
+    N = 6 : Long
+> change Changes.bas 46     Number = N + 7
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  no: Number is running
+> next 47
+  next is Changes.Number, line 47
+> go
+  Debug.Print: round 6  0  5  7  9  6000  6000  12  longer 6KEPT-4- 21  6 
+  [stop] Changes.Main, line 26
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: round 7  14  5  7  9  7000  7000  14  longer 7KEPT-4- 28  7 
+  [stop] Changes.Main, line 26
+> change Changes.bas 16 Private mList(1 To 4) As Long
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: the variables or constants of Changes are others
+> change Changes.bas 16 Private mList(1 To 3) As Long
+> change Changes.bas 22     order = Address(AddressOf Compare) + 0
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  no: Main is running
+> change Changes.bas 22     order = Address(AddressOf Compare)
+> change Changes.bas 41 Function Number(ByVal N As Integer) As Long
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: the procedures of Changes are others, or have other parameters
+> change Changes.bas 41 Function Number(ByVal N As Long) As Long
+> change ChangeMe.cls 12 Private mAsked As Double
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: the variables or constants of ChangeMe are others
+> change ChangeMe.cls 12 Private mAsked As Long
+> change Changes.bas 46     Number = N +
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  Changes.bas(46): error: expected a value, found the end of the line
+> change Changes.bas 46     Number = Len(StrReverse(CStr(N)))
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> change Changes.bas 46     Number = -N
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: round 8 -8  5  7  9  8000  8000  16  longer 8KEPT-4- 36  8 
+  [stop] Changes.Main, line 26
+> end
+  [ended] exit code 0

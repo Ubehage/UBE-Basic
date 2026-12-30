@@ -7,7 +7,8 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = True
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
-' A script for the debugger: each line is a command, and what it gives is written to the console. $name is a value from the command line.
+' A script for the debugger: each line is a command, and what it gives is written to the console. $name is a value from the command line,
+' and $here the folder it is run in, with a separator at the end.
 '   start file [arguments]   startinto file [arguments] (stops at its first line)   launch file (without waiting)
 '   go   into   over   out   pass   end   runto Module Line   next Line [Column]       (all but next wait until it stops again)
 '   run (as go, without waiting)   wait [milliseconds]   pause (Break)   sleep milliseconds   kill
@@ -15,6 +16,8 @@ Attribute VB_Exposed = False
 '   stack [thread]   threads   modules   locals   open expression   more N expression   value expression   do statement
 '   frame N: the procedure of the call stack that locals, open, value and do are for
 '   watch expression   whentrue expression   whenchanged expression   in Module Procedure (for the next watches; in * *)   unwatch N   watches
+'   change file N text: line N of a source file counts as text (the file stays as it is)
+'   patch compiler arguments: compiles with the changed lines, and the program takes what has changed (it is made with -edit)
 '   say text   # a remark
 Option Explicit
 
@@ -25,6 +28,8 @@ Private mModule As String
 Private mProc As String
 Private mLimit As Long
 Private mOver As Boolean
+Private mFiles(0 To 9) As String      ' the changed sources, and their texts
+Private mTexts(0 To 9) As String
 
 Private Sub Class_Initialize()
     Set mDbg = New Debugger
@@ -49,6 +54,7 @@ Public Sub Play(ByVal CommandLine As String)
             For n = 1 To UBound(args)
                 If InStr(args(n), "=") > 0 Then one = Replace(one, "$" & Left$(args(n), InStr(args(n), "=") - 1), Mid$(args(n), InStr(args(n), "=") + 1))
             Next
+            one = Replace(one, "$here", HereFolder())
             WriteOut "> " & Trim$(lines(k))
             Perform one
             If mOver Then Exit For
@@ -150,12 +156,79 @@ Private Sub Perform(ByVal Text As String)
     Case "whenchanged": WriteOut "  number " & mDbg.AddWatch(rest, dbgBreakWhenChanged, mModule, mProc)
     Case "unwatch": mDbg.RemoveWatch Val(w(1))
     Case "watches": WriteRows mDbg.Watches(mFrame)
+    Case "change": ChangeLine w(1), Val(w(2)), Mid$(Text, Len(w(0)) + Len(w(1)) + Len(w(2)) + 4)
+    Case "patch": PatchNow w(1), Trim$(Mid$(rest, Len(w(1)) + 1))
     Case "say": WriteOut "  " & rest
     Case Else: WriteOut "  unknown command"
     End Select
     Exit Sub
 Failed:
     WriteOut "  error " & Err.Number & ": " & Err.Description
+End Sub
+
+Private Function HereFolder() As String
+    HereFolder = CurDir$ & IIf(Left$(CurDir$, 1) = "/", "/", "\")
+End Function
+
+Private Function TextOf(ByVal File As String) As String
+    Dim n As Integer, b() As Byte
+    If Dir$(File) = "" Then Exit Function
+    n = FreeFile
+    Open File For Binary Access Read As #n
+    If LOF(n) > 0 Then
+        ReDim b(0 To LOF(n) - 1)
+        Get #n, , b
+        TextOf = StrConv(b, vbUnicode)
+    End If
+    Close #n
+End Function
+
+Private Sub ChangeLine(ByVal File As String, ByVal N As Long, ByVal Text As String)
+    Dim k As Long, all() As String
+    For k = 0 To UBound(mFiles) - 1
+        If mFiles(k) = File Or mFiles(k) = "" Then Exit For
+    Next
+    If mFiles(k) = "" Then mFiles(k) = File: mTexts(k) = Replace(TextOf(File), vbCr, "")
+    all = Split(mTexts(k), vbLf)
+    If N < 1 Or N > UBound(all) + 1 Then WriteOut "  there is no such line": Exit Sub
+    all(N - 1) = Text
+    mTexts(k) = Join(all, vbLf)
+End Sub
+
+Private Sub PatchNow(ByVal Compiler As String, ByVal Arguments As String)
+    Dim here As String, list As String, n As Integer, k As Long, id As Long, p As LongPtr, code As Long, said() As String, s As String
+    here = HereFolder()
+    For k = 0 To UBound(mFiles)
+        If mFiles(k) <> "" Then
+            n = FreeFile
+            Open here & "changed" & k & ".txt" For Output As #n
+            Print #n, mTexts(k);
+            Close #n
+            list = list & here & mFiles(k) & vbTab & here & "changed" & k & ".txt" & vbLf
+        End If
+    Next
+    n = FreeFile
+    Open here & "changed.txt" For Output As #n
+    Print #n, list;
+    Close #n
+    If Dir$(here & "patch.log") <> "" Then Kill here & "patch.log"
+    p = PortStart(Compiler, Arguments & " -patch " & mDbg.PatchBases() & " -texts """ & here & "changed.txt"" -log """ & here & "patch.log""", "", "", id, True)
+    If p = 0 Then WriteOut "  cannot start " & Compiler: mOver = True: Exit Sub
+    Do Until PortEnded(p, code)
+        PortSleep 5
+    Loop
+    PortClose p
+    said = Split(Replace(TextOf(here & "patch.log"), vbCr, ""), vbLf)
+    For k = 0 To UBound(said)
+        If said(k) = "patch none" Then
+            WriteOut "  nothing has changed"
+        ElseIf Left$(said(k), 6) = "patch " Then
+            s = mDbg.ApplyPatch(Mid$(said(k), 7))
+            WriteOut IIf(s = "", "  changed", "  no: " & s)
+        ElseIf said(k) <> "" And Left$(said(k), 5) <> "work " Then
+            WriteOut "  " & Replace(said(k), here, "")
+        End If
+    Next
 End Sub
 
 ' The line, and the column when it is not the line's first statement.

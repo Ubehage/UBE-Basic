@@ -101,6 +101,7 @@ Private mOuter() As StopInfo         ' the stops whose Execute is not finished
 Private mOuterCount As Long
 Private mExitCode As Long
 Private mIsInto As Boolean           ' the last command was StepInto
+Private mBases As String             ' PatchBases
 Private mLater() As String           ' stops of other processes while one is looked at: the part's number, a space, the message
 Private mLaterCount As Long
 Private mReply As String
@@ -128,6 +129,7 @@ Public Function Start(ByVal File As String, Optional ByVal Arguments As String, 
     If mState <> dbgNotRunning Then Err.Raise 5, "Debugger", "a program is being debugged already"
     CloseAll
     mStartInto = StepInto
+    mBases = ""
     mName = PortName()
     mListener = PortListen(mName)
     If mListener = 0 Then Err.Raise 75, "Debugger", "the debugger cannot make its pipe"
@@ -505,6 +507,28 @@ Public Sub EndProgram()
         PortKill mProcess
     End If
 End Sub
+
+' ---------------------------------------------------------------- changed code (compiler/DESIGN.md "Changing code in break mode")
+
+' For the compiler's -patch: where the program lies, and each library that ApplyPatch gave it. "": it is not made with -edit.
+Public Function PatchBases() As String
+    Dim r As String
+    NeedBreak
+    If mBases = "" Then
+        r = Ask("base")
+        If Left$(r, 3) = "ok" & vbTab Then mBases = Mid$(r, 4)
+    End If
+    PatchBases = mBases
+End Function
+
+' The program takes the library File, which the compiler made with -patch: "" when it is done, else why it cannot be.
+Public Function ApplyPatch(ByVal File As String) As String
+    Dim r As String
+    NeedBreak
+    If PatchBases() = "" Then ApplyPatch = "the program is not made for changes": Exit Function
+    r = Ask("patch" & vbTab & Field(File))
+    If Left$(r, 3) = "ok" & vbTab Then mBases = mBases & "," & Mid$(r, 4) Else ApplyPatch = Plain(Mid$(r, 4))
+End Function
 
 ' ---------------------------------------------------------------- breakpoints, errors, watches
 

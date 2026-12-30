@@ -282,10 +282,10 @@ The IDE is built with the manifest that UBE gives every program: Windows, and on
 A program that is stopped takes no messages. The IDE must therefore never wait for one of its windows. When it stops, the program allows the debugger to
 come to the front (`SysDebugYield`), and `AppActivate` joins the input of another program only when that one answers.
 
-## Changing code in break mode (PLAN, nothing of it is built)
+## Changing code in break mode (PLAN; stage 1 is built)
 
 Today a change while the program is stopped leads to the question whether to restart. This is the plan for going on with the changed code, as VB6
-can. It rests on trials (below); no part of it is in the compiler, the library or the IDE.
+can. It rests on trials (below). Stage 1 is in the compiler, the library and the debugger's engine (`compiler/DESIGN.md` "Changing code in break mode"), nothing in the IDE.
 
 **In short.** On F5 or F8 after a change, the compiler makes a small library (a *patch*) with only the changed and new procedures. The stopped
 program loads it and leads every call of an old procedure to the new one. A procedure that is running goes on in its new version, with its variables.
@@ -349,8 +349,7 @@ the compiler can say that it is safe; everything else asks.** So a forgotten cas
 
 ### How the change gets into the program
 
-**1. The compiler makes the patch.** `ubec -debug` keeps beside a program the linker's map and, for each procedure, a fingerprint of its LLVM text (constants by
-what they hold, line tables left out). For a patch it gets the changed texts from the IDE, saved or not, reads and checks the program as always, makes the
+**1. The compiler makes the patch.** `ubec -edit folder` keeps the linker's map and the LLVM texts. For a patch it gets the changed texts from the IDE, saved or not, reads and checks the program as always, makes the
 text of the project's modules and compares. What is different, and what is new, goes into one file: each changed procedure with its constants and
 tables. Everything that exists (procedures, variables, classes, std-lib) is written as a number: its address in the map plus where the program was
 loaded. The patch therefore needs no import, does not depend on lying near the program, and works alike on both systems. Then `clang -c` and the linker, as now.

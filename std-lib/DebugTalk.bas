@@ -388,6 +388,10 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
         Case "threads": Tell ThreadText()
         Case "locals", "open", "value", "do": AskFrame w(1), cmd
         Case "watch": SetWatches PlainText(w(1)): Tell "ok"
+#If EditBuild Then
+        Case "base": Tell "ok" & vbTab & CStr(Program)
+        Case "patch": Tell Patched(PlainText(w(1)))
+#End If
         Case Else: Tell "no" & vbTab & "unknown: " & DebugField(w(0))
         End Select
     Loop
@@ -449,6 +453,52 @@ Private Function MayGo(ByVal Blocks As LongLong, ByVal A As Long, ByVal B As Lon
     Loop
     MayGo = True
 End Function
+
+#If EditBuild Then
+' ---------------------------------------------------------------- changed code (compiler/DESIGN.md "Changing code in break mode")
+' File is a library that the compiler made (PatchMaker.bas): its UbePatch has the number of procedures and for each +0 where it begins in the
+' program, +8 its new version, +16 the table of the version that is in use, +24 the new table. Each procedure of the program begins with two bytes
+' that do nothing, and has 16 free ones before it: there goes a jump, and the two become one to that. Whoever has the procedure's address gets
+' the new version so.
+
+Private Function Patched(ByVal File As String) As String
+    Dim h As LongLong, t As LongLong, e As LongLong, k As LongLong, why As String, first As Integer, jump As LongLong
+    h = SysDebugLoad(File, t)
+    If h = 0 Then Patched = "no" & vbTab & "the library with the changes cannot be loaded": Exit Function
+    For k = 0 To MemLongLong(t) - 1
+        e = t + 8 + 32 * k
+        If IsRunning(MemLongLong(e + 16)) Then why = DebugText(MemLongLong(MemLongLong(e + 24))) & " is running": Exit For
+        first = MemInteger(MemLongLong(e))
+        If first <> &H9066 And first <> &HF0EB Then why = DebugText(MemLongLong(MemLongLong(e + 24))) & " has no room for a jump": Exit For
+    Next
+    If why <> "" Then SysDebugUnload h: Patched = "no" & vbTab & DebugField(why): Exit Function
+    jump = &H25FF^                                      ' jmp to the address in the next eight bytes
+    first = &HF0EB                                      ' jmp to 14 bytes before the procedure
+    For k = 0 To MemLongLong(t) - 1
+        e = t + 8 + 32 * k
+        If Not SysDebugWrite(MemLongLong(e) - 14, VarPtr(jump), 6) Then Exit For
+        If Not SysDebugWrite(MemLongLong(e) - 8, e + 8, 8) Then Exit For
+        If Not SysDebugWrite(MemLongLong(e), VarPtr(first), 2) Then Exit For
+    Next
+    ' (the library stays: a procedure before the one that failed may lead there)
+    If k < MemLongLong(t) Then Patched = "no" & vbTab & "the system does not let the program's code be changed" Else Patched = "ok" & vbTab & CStr(t)
+End Function
+
+' A thread runs the procedure with this table.
+Private Function IsRunning(ByVal Table As LongLong) As Boolean
+    Dim k As Long, f As LongLong
+    SysLockEnter ListLock
+    IsRunning = (ListCount = MOST_THREADS)
+    For k = 0 To ListCount - 1
+        f = MemLongLong(ListTop(k))
+        Do While f <> 0 And Not IsRunning
+            IsRunning = (MemLongLong(f + 8) = Table)
+            f = MemLongLong(f)
+        Loop
+    Next
+    SysLockLeave ListLock
+End Function
+#End If
 
 ' ---------------------------------------------------------------- watches
 

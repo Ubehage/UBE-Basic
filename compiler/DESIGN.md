@@ -2278,6 +2278,39 @@ goes on. While an expression is worked out nothing stops in the other processes 
 **What it does not do yet:** `If`, `For` and `Do` on a line of the Immediate window; `Printer` there; `New` of a referenced component's class; a Declare with a ParamArray; an ActiveX EXE that is
 not beside the program, and other programs it starts, are not followed.
 
+### Changing code in break mode
+
+(The plan with all its stages is in `ide/DESIGN.md`; this is what is built.) `-edit folder` makes a debug build whose code can be changed while it is
+stopped. Nothing of it is in a normal build, nor in one with only `-debug`: both are byte for byte what they were. `-patch addresses`, with the same command
+line, compiles the changed sources and makes a library with only the procedures that differ; the debugger has the program load it.
+
+**The folder.** `0/` keeps the LLVM text of every module of the program, its resources, the linker's map (`program.map`) and the place of each module in the
+debugger's map (`places.txt`). `n/` is the same for patch n, with `patch.dll` or `patch.so`. The addresses, with a comma between, say where the program lies
+(`dbg.program`) and each patch that it took (`UbePatch`); their number tells which texts are the newest.
+
+**In the program** (only with `-edit`):
+
+- The procedures and variables of its own modules are visible outside their object file. So LLVM may not assume what a variable holds, and all are in the map.
+- Each of its procedures begins with two bytes that do nothing and has 16 free bytes before it (LLVM's `patchable-function`).
+- Equal procedures are not folded into one (`/opt:noicf`; `ld.lld` does not do it).
+- Each module has more room in the debugger's map than lines, for lines that are added.
+
+**What has changed** (`compiler/PatchMaker.bas`). The texts are compared, definition by definition: all that decides what the program does is in them, so nothing
+can be overlooked. Two definitions are the same when they differ only in running numbers (`%t17`, `@str.4`), each kind moved by the same amount, and what a
+numbered constant holds is the same; and in the place of a line in the map (CodeGen marks it with `;@`). A procedure of the project's own that differs goes
+into the patch. **Any other difference is refused with its name** (exit code 4): a variable, a Type, a class's table, a procedure of the library, a resource.
+
+**The patch** has the changed procedures, their tables for the debugger, and the constants and private helpers they use. All else is written as its address, a
+number, so it needs no import and may lie anywhere. A private helper is never used by address: LLVM may have given it other parameters. What is neither in the
+program nor in the changed module is refused.
+
+**In the program, at a stop** (`DebugTalk.Patched`): it loads the library, asks whether one of the old procedures is on a thread's call stack, and only then writes:
+the jump into the free bytes, then the two bytes at the entry in one write. Whoever has the address of a procedure, AddressOf, an event or a class, gets
+the new version. A second change leads from the same first entry to the newest one. The commands of the conversation are `base` (where `dbg.program` is) and `patch file`.
+
+**Not yet**: what is new (a procedure, a variable, a constant, a Static, a function of std-lib that the program did not have), lines that moved, and
+procedures that are running. All of them are refused.
+
 ## The standard library
 
 Everything above the building blocks is UBE code in `../std-lib/` (the project UBECore): string memory, concatenation,

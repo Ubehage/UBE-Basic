@@ -289,12 +289,14 @@ Public Sub Start(ByVal Comp As Compilation, ByVal ModuleIndex As Long, ByVal Dia
     End If
     mOut.AppendLine FunctionAttributes()
     StartSeen
-    ' module variables
+    ' module variables (a patch finds them all, and LLVM must not know what is written to them: compiler/DESIGN.md "Changing code in break mode")
+    Dim isOpen As Boolean
+    If c.Edits Then isOpen = c.Debugged(mIdx)
     n = m.A(m.RootNode)
     Do While n <> 0
         If m.Kind(n) = ND_DIM And m.Text2(n) <> "const" And Not m.IsClass And (m.Flags(n) And DF_PERTHREAD) = 0 Then
             Dim linkage As String
-            If (m.Flags(n) And DF_PUBLIC) <> 0 Then linkage = "" Else linkage = "internal "
+            If (m.Flags(n) And DF_PUBLIC) <> 0 Or isOpen Then linkage = "" Else linkage = "internal "
             If c.Bare Then CheckBareVar n
             If IsBareArray(m, n) Then
                 mOut.AppendLine SymRef(m.SymbolName & "." & m.Text(n)) & " = " & linkage & "global " & BareStorage(m, n, False)
@@ -313,6 +315,7 @@ Public Sub Start(ByVal Comp As Compilation, ByVal ModuleIndex As Long, ByVal Dia
     Loop
     ' the Static locals of a standard module's procedures (Compilation "Static locals"), the object of a predeclared class
     Dim sv As Long
+    If isOpen Then linkage = "" Else linkage = "internal "
     For sv = 0 To c.VarCount - 1
         If c.VarModule(sv) = mIdx And c.VarIsStatic(sv) Then
             n = c.VarNode(sv)
@@ -321,12 +324,12 @@ Public Sub Start(ByVal Comp As Compilation, ByVal ModuleIndex As Long, ByVal Dia
             ElseIf c.VarIsSelf(sv) Then
                 mOut.AppendLine SymRef(c.VarSymbol(sv)) & " = global ptr null, align 8"
             ElseIf IsBareArray(m, n) Then
-                mOut.AppendLine SymRef(c.VarSymbol(sv)) & " = internal global " & BareStorage(m, n, False)
+                mOut.AppendLine SymRef(c.VarSymbol(sv)) & " = " & linkage & "global " & BareStorage(m, n, False)
             ElseIf IsInline(m.TypeId(n)) Then
-                mOut.AppendLine SymRef(c.VarSymbol(sv)) & " = internal global " & _
+                mOut.AppendLine SymRef(c.VarSymbol(sv)) & " = " & linkage & "global " & _
                     StorageType(m.TypeId(n)) & " zeroinitializer, align " & c.StoreAlign(m.TypeId(n))
             Else
-                mOut.AppendLine SymRef(c.VarSymbol(sv)) & " = internal global " & _
+                mOut.AppendLine SymRef(c.VarSymbol(sv)) & " = " & linkage & "global " & _
                     IrType(m.TypeId(n)) & " " & ZeroOf(m.TypeId(n)) & ", align " & VarAlign(m.TypeId(n))
             End If
         End If
@@ -1885,7 +1888,7 @@ Private Sub GenProc(ByVal Node As Long, ByVal P As Long)
     If mJumps <> "" Then FindEntered
 
     sym = c.ProcSymbol(P)
-    If (m.Flags(Node) And (PF_PUBLIC Or PF_FRIEND)) <> 0 Then linkage = "" Else linkage = "internal "
+    If (m.Flags(Node) And (PF_PUBLIC Or PF_FRIEND)) <> 0 Or (mDbg And c.Edits) Then linkage = "" Else linkage = "internal "
     If m.IsClass Then
         If c.ClassExtended(mIdx) And (LCase$(m.Text(Node)) = "class_initialize" Or LCase$(m.Text(Node)) = "class_terminate") Then linkage = ""
     End If
@@ -2077,6 +2080,8 @@ Private Sub GenProcBody(ByVal Node As Long, ByVal sym As String, ByVal linkage A
     ' (a large frame does not become part of its caller's)
     If plain = "" And mFrameBytes > 4096 Then plain = " noinline"
     If mDbg Then plain = " noinline optnone"
+    ' (room for a jump to a changed version of it, before its first byte and in it: std-lib's DebugTalk.Patched)
+    If mDbg And c.Edits Then plain = plain & " ""patchable-function""=""prologue-short-redirect"" ""patchable-function-prefix""=""16"""
     If c.Bare Then
         If IsMain(Node) Then plain = "": If mHasAsm Then at = 2: c.MainHasAsm = True
     End If
@@ -2156,7 +2161,7 @@ Private Sub DebugLook()
         p = NewTmp(): Emit p & " = load ptr, ptr @dbg.program, align 8"
         w = NewTmp(): Emit w & " = load i16, ptr " & p & ", align 2"
         If first Then
-            z = NewTmp(): Emit z & " = getelementptr inbounds i8, ptr " & p & ", i64 " & (c.DebugAt(mIdx) + mDbgLine)
+            z = NewTmp(): Emit z & " = getelementptr inbounds i8, ptr " & p & ", i64 " & (c.DebugAt(mIdx) + mDbgLine) & IIfS(c.Edits, " ;@", "")
             b = NewTmp(): Emit b & " = load i8, ptr " & z & ", align 1"
             z = NewTmp(): Emit z & " = zext i8 " & b & " to i16"
             b = NewTmp(): Emit b & " = or i16 " & w & ", " & z
