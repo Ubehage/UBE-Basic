@@ -1848,7 +1848,9 @@ Large locals: the storage of a Type or `String * n` larger than 64 KB (a local, 
 temporary, a thread's result) is kept on the heap, not the stack, which is about 1 MB on Windows (a
 `String * 1000000` local stopped the program with a stack overflow, no message). `AllocUdt` lists it;
 the procedure makes it zeroed in its entry block before anything else (when that fails, what was made
-is freed and the procedure returns error 7 to its caller) and frees it on both ways out. Tested in
+is freed and the procedure returns error 7 to its caller) and frees it on both ways out. The failures share one row of frees
+(`HeapStart`): with rows of their own 1100 large locals gave clang half a million frees to work through, minutes and several GB
+of memory (seen by the owner 2026-12-30); now it takes 2.6 s. Tested in
 `tests/step4/fixstr/` BigLocal (40 calls deep with 2 MB each; flat memory over 5,000 rounds) and BigFail
 (error 7 under a memory limit, on Linux).
 

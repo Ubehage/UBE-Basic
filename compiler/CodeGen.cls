@@ -3008,9 +3008,10 @@ End Function
 ' ================================================================
 
 ' The storage on the heap (see HEAP_LOCAL), made in the entry block: when one cannot be made, the ones
-' made before it are freed and the procedure returns the error (out of memory, error 7) before it starts.
+' made before it are freed and the procedure returns the error (out of memory, error 7) before it starts. Each failure goes in at its own step of one
+' row of frees: rows of their own would be half a million frees for 1100 records.
 Private Function HeapStart() As String
-    Dim t As TextBuilder, k As Long, j As Long, ma As String, mf As String
+    Dim t As TextBuilder, k As Long, ma As String, mf As String
     Set t = New TextBuilder
     NeedDeclare c.NeedRuntime("Runtime", "MemAlloc")
     NeedDeclare c.NeedRuntime("Runtime", "MemFree")
@@ -3019,16 +3020,29 @@ Private Function HeapStart() As String
     For k = 0 To mHeapCount - 1
         t.AppendLine "  %heap." & k & " = alloca i64, align 8"
     Next
+    If mHeapCount > 1 Then t.AppendLine "  %heapstatus = alloca i32, align 4"
     For k = 0 To mHeapCount - 1
         t.AppendLine "  %heaps." & k & " = call i32 " & ma & "(ptr %tb, i64 " & mHeapSize(k) & ", ptr %heap." & k & ")"
         t.AppendLine "  %heapb." & k & " = icmp ne i32 %heaps." & k & ", 0"
         t.AppendLine "  br i1 %heapb." & k & ", label %heapfail." & k & ", label %heapok." & k
         t.AppendLine "heapfail." & k & ":"
-        For j = 0 To k - 1
-            t.AppendLine "  %heapf." & k & "." & j & " = load i64, ptr %heap." & j & ", align 8"
-            t.AppendLine "  %heapfs." & k & "." & j & " = call i32 " & mf & "(ptr %tb, i64 %heapf." & k & "." & j & ")"
-        Next
-        t.AppendLine "  ret i32 %heaps." & k
+        If k = 0 Then
+            t.AppendLine "  ret i32 %heaps.0"
+        Else
+            t.AppendLine "  store i32 %heaps." & k & ", ptr %heapstatus, align 4"
+            t.AppendLine "  br label %heapfree." & k - 1
+        End If
+        If k < mHeapCount - 1 Then
+            t.AppendLine "heapfree." & k & ":"
+            t.AppendLine "  %heapf." & k & " = load i64, ptr %heap." & k & ", align 8"
+            t.AppendLine "  %heapfs." & k & " = call i32 " & mf & "(ptr %tb, i64 %heapf." & k & ")"
+            If k = 0 Then
+                t.AppendLine "  %heapr = load i32, ptr %heapstatus, align 4"
+                t.AppendLine "  ret i32 %heapr"
+            Else
+                t.AppendLine "  br label %heapfree." & k - 1
+            End If
+        End If
         t.AppendLine "heapok." & k & ":"
         t.AppendLine "  %heapi." & k & " = load i64, ptr %heap." & k & ", align 8"
         t.AppendLine "  " & mHeapName(k) & " = inttoptr i64 %heapi." & k & " to ptr"
