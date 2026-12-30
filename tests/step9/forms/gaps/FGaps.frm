@@ -52,3 +52,11 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 Option Explicit
+
+Public Property Get Part(ByVal I As Long) As Long
+    Part = I
+End Property
+
+Public Property Get Three() As Long
+    Three = 3
+End Property

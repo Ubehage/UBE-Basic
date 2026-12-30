@@ -148,6 +148,7 @@ Private Function FullPath(ByVal Path As String, ByVal KeepName As Boolean) As St
         If Right$(at, 1) <> "/" Then at = at & "/"
         s = at & s
     End If
+    If InStr(s, "/.") > 0 Or InStr(s, "//") > 0 Then s = WithoutDots(s)
     FullPath = s
     If Not KeepName Then
         If StatOf(s, st) Then Exit Function
@@ -172,6 +173,30 @@ Private Function FullPath(ByVal Path As String, ByVal KeepName As Boolean) As St
         i = j + 1
     Loop
     FullPath = at
+End Function
+
+' Path, which starts with "/", without "." and "..", and with one "/" where there are several. ".." takes away the name before it,
+' as Windows does, and does not follow links; above the root is the root.
+Private Function WithoutDots(ByVal Path As String) As String
+    Dim p() As String, i As Long, n As Long, s As String
+    p = Split(Path, "/")
+    For i = 1 To UBound(p)
+        Select Case p(i)
+        Case "", "."
+        Case ".."
+            If n > 0 Then n = n - 1
+        Case Else
+            p(n) = p(i)
+            n = n + 1
+        End Select
+    Next
+    If n = 0 Then WithoutDots = "/": Exit Function
+    For i = 0 To n - 1
+        s = s & "/" & p(i)
+    Next
+    ' a "/" at the end stays
+    If Right$(Path, 1) = "/" Then s = s & "/"
+    WithoutDots = s
 End Function
 
 ' The name in Folder that is Name in another case, the first in order when there are several; "" for none.

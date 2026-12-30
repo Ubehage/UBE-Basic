@@ -3101,8 +3101,10 @@ Private Function LateUse(ByVal K As Long, ByVal j As Long) As String
     Else
         flags = 4
     End If
-    If m.IsLibrary Then flags = flags Or 8
-    If pi >= 0 And kind <> PK_PLAIN And n > 0 Then If c.Refuses(c.ProcModule(pi), "") >= 0 Then flags = flags Or 32
+    If m.IsLibrary Then
+        flags = flags Or 8
+        If pi >= 0 And kind <> PK_PLAIN Then If c.Refuses(c.ProcModule(pi), "") >= 0 Then flags = flags Or 32
+    End If
     mStrCount = mStrCount + 1
     If n > 0 Then mConsts.AppendLine "@late.p." & mStrCount & " = internal constant [" & n & " x ptr] [" & list & "], align 8"
     LateUse = "@late.u." & mStrCount

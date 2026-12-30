@@ -25,6 +25,11 @@ Public Function FileAttr(ByVal FileNumber As Long, Optional ByVal ReturnType As 
     FileAttr = FilesAttr(FileNumber, ReturnType)
 End Function
 
+' VBA.Width, the statement as a procedure. (Without VBA. the name is free, as in VB6: Compilation.DropQualifiers.)
+Public Sub [@Width](ByVal FileNumber As Long, ByVal Width As LongLong)
+    FilesWidth FileNumber, Width
+End Sub
+
 Public Function EOF(ByVal FileNumber As Long) As Boolean
     EOF = FilesEof(FileNumber)
 End Function

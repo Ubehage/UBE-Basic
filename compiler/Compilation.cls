@@ -411,6 +411,9 @@ Public Sub DropQualifiers()
                             ElseIf q = 2 And LCase$(mm.Text(a)) = "vb" And LCase$(mm.Text(n)) = "global" Then
                                 ' (VB.Global.Screen is VB.Screen; the node around this one comes later)
                                 mm.MakeName n: mm.Text(n) = "VB"
+                            ElseIf q = 2 And LCase$(mm.Text(a)) = "vba" And LCase$(mm.Text(n)) = "width" Then
+                                ' the Width statement as a procedure: only VBA. reaches it
+                                mm.MakeName n: mm.Text(n) = "@Width"
                             ElseIf q = 4 Then
                                 t = LibraryName(mm.Text(a), mm.Text(n), i)
                                 If t <> "" Then mm.MakeName n: mm.Text(n) = t
