@@ -15,6 +15,7 @@ Public Sub Main()
     Console.Show
     Sheets
     Lines
+    Formats
     Console.WriteLine mGood & " good, " & mWrong & " wrong"
 End Sub
 
@@ -23,6 +24,35 @@ Private Function RowOf(ByVal Sheet As String, ByVal Name As String) As String
     p = InStr(vbLf & Sheet, vbLf & Name & vbTab)
     If p > 0 Then RowOf = Replace(Mid$(Sheet, p, InStr(p, Sheet, vbLf) - p), vbTab, ";")
 End Function
+
+' DataFormat, with the lines that VB6 writes for it.
+Private Sub Formats()
+    Dim b As Desk, d As Designer, it As FormItem, s As String, f As StdDataFormat, before As String, v As String
+    Set b = New Desk
+    Set d = b.Design
+    s = NewModuleText("form", "Form1")
+    Same "form for formats", d.Take(Left$(s, InStr(s, "Option Explicit") - 1)), ""
+    Set it = d.AddControl("VB.TextBox", d.Root, 240, 360, 1215, 495)
+    before = d.Head
+    Same "no format", LineOf(it, "DataFormat") & d.FormatOf(it).Format, ""
+    Set f = d.FormatOf(it)
+    f.Type = fmtCustom: f.Format = "0.00"
+    d.SetFormat f
+    v = "BeginProperty DataFormat {6D835690-900B-11D0-9484-00A0C91110ED} /   Type            =   1/   Format          =   ""0.00""/   HaveTrueFalseNull=   0/" & _
+        "   FirstDayOfWeek  =   0/   FirstWeekOfYear =   0/   LCID            =   1033/   SubFormatType   =   1/EndProperty/"
+    Same "number", Replace(LineOf(it, "DataFormat"), vbCrLf, "/"), v
+    Same "read again", d.FormatOf(it).Format & d.FormatOf(it).Type, "0.00" & fmtCustom
+    Set f = New StdDataFormat
+    f.Type = fmtBoolean: f.TrueValue = "Yes": f.FalseValue = "No": f.NullValue = "?"
+    d.SetFormat f
+    Set f = d.FormatOf(it)
+    Same "Boolean", f.Type & f.TrueValue & f.FalseValue & f.NullValue, fmtBoolean & "YesNo?"
+    d.Undo
+    Set it = d.Tree.Named("Text1")
+    Same "undone to the number", Replace(LineOf(it, "DataFormat"), vbCrLf, "/"), v
+    d.Undo
+    Same "no lines again", IIf(d.Head = before, "same", "another"), "same"
+End Sub
 
 ' meters/Meter.ctl
 Private Sub Sheets()
