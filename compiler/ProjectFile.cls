@@ -334,7 +334,7 @@ Private Function TakeLine(ByVal Path As String, ByVal Index As Long, ByVal Name 
             End Select
         End If
     Case "threadperobject"
-        If Not IsLibrary Then mPerObject = (Val(Value) <> 0)
+        If Not IsLibrary Then If Val(Value) <> 0 Then mPerObject = True Else mPerObject = TakeYes(Path, Index, Name, Unquote(Value))
     Case "maxnumberofthreads"
         If Not IsLibrary Then If Val(Value) > 1 And Val(Value) <= 32767 Then mMostThreads = Val(Value) Else mMostThreads = 0
     Case "reference"
@@ -403,7 +403,7 @@ Private Function TakeLine(ByVal Path As String, ByVal Index As Long, ByVal Name 
     Case "helpfile": HelpFile = Unquote(Value)
     Case "exename32": ExeName = Unquote(Value)
     Case "path32": mOutFolder = Unquote(Value)
-    Case "unattended": Unattended = (Val(Value) <> 0)
+    Case "unattended": If Val(Value) <> 0 Then Unattended = True Else Unattended = TakeYes(Path, Index, Name, Unquote(Value))
     Case "majorver": Major = VersionPart(Path, Index, Value): HasVersion = True
     Case "minorver": Minor = VersionPart(Path, Index, Value): HasVersion = True
     Case "revisionver": Revision = VersionPart(Path, Index, Value): HasVersion = True

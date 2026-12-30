@@ -16,5 +16,5 @@ VersionFileDescription="Sells green things"
 VersionLegalCopyright="(c) 2026 Green Garden"
 VersionLegalTrademarks="Shop is a trademark"
 VersionProductName="The Shop"
-Unattended=-1
+Unattended=Yes
 Console=Yes
