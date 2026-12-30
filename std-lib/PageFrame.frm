@@ -58,6 +58,15 @@ Begin VB.Form PageFrame
       Caption         =   "&Apply"
       Enabled         =   0   'False
    End
+   Begin VB.CommandButton cmdHelp 
+      Height          =   345
+      Left            =   4500
+      TabIndex        =   5
+      Top             =   3420
+      Width           =   1125
+      Caption         =   "Help"
+      Visible         =   0   'False
+   End
 End
 Attribute VB_Name = "PageFrame"
 Attribute VB_GlobalNameSpace = False
@@ -76,7 +85,7 @@ Private mEdge() As Long           ' where tab i begins, in pixels; the last: whe
 
 ' The pages in List, for the UserControl Inside; the window Owner waits.
 Friend Sub OpenFor(ByVal Inside As UserControl, ByVal List As Collection, ByVal Owner As LongLong)
-    Dim p As PropertyPage, b As PageBox, one As Collection, wide As Long, high As Long, i As Long
+    Dim p As PropertyPage, b As PageBox, one As Collection, wide As Long, high As Long, i As Long, last As Long
     Ready
     StyleFonts Me
     Set mPages = List
@@ -92,8 +101,15 @@ Friend Sub OpenFor(ByVal Inside As UserControl, ByVal List As Collection, ByVal 
         b.OwnShown = False
         b.Built
         mBoxes.Add b
+        b.TabIndex = mBoxes.Count            ' (between the tabs and OK)
+        If HasHelp(p) Then cmdHelp.Visible = True
         If b.TwipsWidth > wide Then wide = b.TwipsWidth
         If b.TwipsHeight > high Then high = b.TwipsHeight
+    Next
+    ' (before the pages show colors of the control)
+    DressPage Me
+    For Each p In mPages
+        DressPage p
     Next
     For Each p In mPages
         p.TakeControls one
@@ -101,11 +117,15 @@ Friend Sub OpenFor(ByVal Inside As UserControl, ByVal List As Collection, ByVal 
     ReDim mSeen(0 To mPages.Count)
     MeasureTabs
     If picTabs.ScaleX(mEdge(mPages.Count) + 4, vbPixels, vbTwips) > wide Then wide = picTabs.ScaleX(mEdge(mPages.Count) + 4, vbPixels, vbTwips)
-    If wide < cmdOK.Width * 3 + 300 Then wide = cmdOK.Width * 3 + 300
+    i = IIf(cmdHelp.Visible, 4, 3)
+    If wide < cmdOK.Width * i + 90 * i + 30 Then wide = cmdOK.Width * i + 90 * i + 30
     picArea.Move 135, 450, wide, high
     picTabs.Move 90, 90, wide + 90, 345
     Me.Move 0, 0, wide + 270 + Me.Width - ScaleWidth, picArea.Top + high + 45 + 120 + cmdOK.Height + 120 + Me.Height - ScaleHeight
-    cmdApply.Move picArea.Left + wide + 30 - cmdApply.Width, picArea.Top + high + 45 + 120
+    last = picArea.Left + wide + 30 - cmdApply.Width
+    cmdHelp.Move last, picArea.Top + high + 45 + 120
+    If cmdHelp.Visible Then last = last - 90 - cmdApply.Width
+    cmdApply.Move last, cmdHelp.Top
     cmdCancel.Move cmdApply.Left - 90 - cmdCancel.Width, cmdApply.Top
     cmdOK.Move cmdCancel.Left - 90 - cmdOK.Width, cmdApply.Top
     If ProjectLive <> 0 Then mWaiting = Owner
@@ -174,6 +194,7 @@ Private Sub ShowPage(ByVal Number As Long)
     mNow = Number
     mSeen(mNow) = True
     PageChanged
+    cmdHelp.Enabled = HasHelp(mPages(mNow))
     DrawTabs
     If Me.Visible And Not inTabs Then b.Enter False
 End Sub
@@ -205,6 +226,17 @@ Private Sub cmdCancel_Click()
     Unload Me
 End Sub
 
+' Help for the page, as with F1: the topic HelpContextID in the program's help file.
+Private Function HasHelp(ByVal Page As PropertyPage) As Boolean
+    HasHelp = (Page.HelpContextID <> 0 And App.HelpFile <> "")
+End Function
+
+Private Sub cmdHelp_Click()
+    Dim p As PropertyPage
+    Set p = mPages(mNow)
+    OtherWindows.ShowHelp Handle, App.HelpFile, p.HelpContextID
+End Sub
+
 Private Sub cmdApply_Click()
     Dim b As PageBox
     ApplyAll
@@ -234,6 +266,21 @@ Private Sub DrawTabs()
     Dim i As Long, x1 As Long, x2 As Long, h As Long, r(0 To 3) As Long
     picTabs.Cls
     h = picTabs.ScaleHeight
+    If PagesDress <> 0 Then
+        picTabs.Line (0, h - 1)-(picTabs.ScaleWidth, h - 1), PagesColor(2)
+        For i = 1 To mPages.Count
+            If i = mNow Then
+                picTabs.Line (mEdge(i - 1), 0)-(mEdge(i) - 1, h - 1), PagesColor(2), B
+                picTabs.Line (mEdge(i - 1) + 1, 1)-(mEdge(i) - 2, h - 1), PagesColor(3), BF
+                picTabs.Line (mEdge(i - 1), 0)-(mEdge(i) - 1, 1), PagesColor(4), BF
+            End If
+            picTabs.CurrentX = mEdge(i - 1) + 7: picTabs.CurrentY = 4
+            picTabs.Print Title(i);
+        Next
+        If ActiveControl Is picTabs Then r(0) = mEdge(mNow - 1) + 3: r(1) = 3: r(2) = mEdge(mNow) - 3: r(3) = h - 2: Win32.DrawFocusRect picTabs.hDC, VarPtr(r(0))
+        picTabs.Refresh
+        Exit Sub
+    End If
     If StylesOn(picTabs.Handle) Then
         For i = 1 To mPages.Count
             r(0) = mEdge(i - 1): r(1) = IIf(i = mNow, 0, 2): r(2) = mEdge(i): r(3) = h
@@ -296,6 +343,7 @@ End Sub
 Private Sub Form_Paint()
     Dim x1 As Long, y1 As Long, x2 As Long, y2 As Long
     x1 = picArea.Left - 45: y1 = picArea.Top - 15: x2 = picArea.Left + picArea.Width + 30: y2 = picArea.Top + picArea.Height + 30
+    If PagesDress <> 0 Then Line (x1, y1 - 15)-(x2, y2), PagesColor(2), B: Exit Sub
     If StylesOn(Handle) Then Line (x1, y1 - 15)-(x2, y2), vb3DShadow, B: Exit Sub
     Line (x1, y1)-(x1, y2), vb3DHighlight
     Line (x2, y1)-(x2, y2 + 15), vb3DDKShadow

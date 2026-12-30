@@ -190,7 +190,7 @@ Private Sub DrawColors()
         For x = 0 To 7
             picColors.Line (x * w + 2, y * h + 2)-(x * w + w - 3, y * h + h - 3), ColorAt(x, y), BF
             picColors.Line (x * w + 2, y * h + 2)-(x * w + w - 3, y * h + h - 3), vb3DShadow, B
-            If mNow >= 0 And Not found Then If mColor(mNow) = ColorAt(x, y) Then found = True: picColors.Line (x * w, y * h)-(x * w + w - 1, y * h + h - 1), vbWindowText, B
+            If mNow >= 0 And Not found Then If mColor(mNow) = ColorAt(x, y) Then found = True: picColors.Line (x * w, y * h)-(x * w + w - 1, y * h + h - 1), picColors.ForeColor, B
         Next
     Next
 End Sub

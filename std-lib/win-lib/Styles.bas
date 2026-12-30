@@ -12,6 +12,9 @@ Private Declare Function GetThemePartSize Lib "uxtheme" (ByVal hTheme As LongPtr
 Private Declare Function GetModuleHandleW Lib "kernel32" (ByVal lpModuleName As LongPtr) As LongPtr
 Private Declare Function ExcludeClipRect Lib "gdi32" (ByVal hdc As LongPtr, ByVal left As Long, ByVal top As Long, ByVal right As Long, ByVal bottom As Long) As Long
 Private Declare Function GetWindowDC Lib "user32" (ByVal hWnd As LongPtr) As LongPtr
+Private Declare Function DwmSetWindowAttribute Lib "dwmapi" (ByVal hWnd As LongPtr, ByVal Which As Long, ByRef Value As Long, ByVal Size As Long) As Long
+Private Declare Function SetWindowTheme Lib "uxtheme" (ByVal hWnd As LongPtr, ByVal App As LongPtr, ByVal Ids As LongPtr) As Long
+Private Declare Sub RtlGetNtVersionNumbers Lib "ntdll" (ByRef Major As Long, ByRef Minor As Long, ByRef Build As Long)
 
 Private mKnown As Long            ' 1: the process has common controls 6, 2: it has not (a component in another's program)
 
@@ -116,4 +119,38 @@ Public Sub StyledLines(ByVal Dc As LongLong, R() As Long, ByVal Ground As Long, 
     brush = Win32.CreateSolidBrush(Ground)
     Win32.FrameRect Dc, VarPtr(q(0)), brush
     Win32.DeleteObject brush
+End Sub
+
+' A function that uxtheme has only by its number, and not in every Windows: it cannot be imported.
+Private Sub AskTheme(ByVal Number As Long, ByVal A As LongLong, ByVal B As LongLong)
+    Dim p As LongLong, rc As Long
+    p = SysProcAddress(GetModuleHandleW(StrPtr("uxtheme.dll")), "", Number)
+    If p <> 0 Then rc = ComCall(p, -1, A, B)
+End Sub
+
+' A window of a dialog in the IDE's dark theme (PagesDark.bas). Kind: 0 the dialog, 1 a control, 2 a box for text. Windows from 17763 has it.
+Public Sub DarkWindow(ByVal hWnd As LongLong, ByVal Kind As Long)
+    Dim a As Long, b As Long, build As Long, s As String, yes As Long, n(0 To 7) As LongLong
+    RtlGetNtVersionNumbers a, b, build
+    If (build And &HFFFF&) < 17763 Or hWnd = 0 Then Exit Sub
+    yes = 1
+    AskTheme 133, hWnd, 1                   ' AllowDarkModeForWindow
+    If Kind = 0 Then
+        If DwmSetWindowAttribute(hWnd, 20, yes, 4) <> 0 Then DwmSetWindowAttribute hWnd, 19, yes, 4        ' DWMWA_USE_IMMERSIVE_DARK_MODE
+        Exit Sub
+    End If
+    s = IIf(Kind = 2, "DarkMode_CFD", "DarkMode_Explorer")
+    SetWindowTheme hWnd, StrPtr(s), 0
+    MemLong(VarPtr(n(0))) = 64              ' COMBOBOXINFO: hwndList at 56
+    s = "DarkMode_Explorer"
+    If Win32.GetComboBoxInfo(hWnd, VarPtr(n(0))) <> 0 Then If n(7) <> 0 Then AskTheme 133, n(7), 1: SetWindowTheme n(7), StrPtr(s), 0
+End Sub
+
+' What the windows of DarkWindow need of the process.
+Public Sub DarkProcess(ByVal Yes As Boolean)
+    Dim a As Long, b As Long, build As Long
+    RtlGetNtVersionNumbers a, b, build
+    If (build And &HFFFF&) < 17763 Then Exit Sub
+    AskTheme 135, IIf(Yes, 2, 0), 0         ' SetPreferredAppMode: ForceDark, Default
+    AskTheme 136, 0, 0                      ' FlushMenuThemes
 End Sub

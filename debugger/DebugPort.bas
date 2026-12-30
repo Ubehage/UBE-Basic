@@ -37,7 +37,8 @@ Private Declare Function CreateJobObjectW Lib "kernel32" (ByVal lpSecurity As Lo
 Private Declare Function SetInformationJobObject Lib "kernel32" (ByVal hJob As LongPtr, ByVal nClass As Long, ByVal lpInfo As LongPtr, ByVal nBytes As Long) As Long
 Private Declare Function AssignProcessToJobObject Lib "kernel32" (ByVal hJob As LongPtr, ByVal hProcess As LongPtr) As Long
 Private mMaps As Collection            ' the handles of the memory, by its address
-Private mJob As LongPtr                ' the debugged programs end with this process, whatever ends it: see EndWithUs
+Private mJob As LongPtr                ' the started programs end with this process, whatever ends it: see EndWithUs;
+Private mWholeJob As LongPtr           ' and these with all that they start themselves
 
 ' A name that no other debugger uses.
 Public Function PortName() As String
@@ -106,14 +107,14 @@ Public Sub PortForget(ByVal Address As LongPtr, ByVal Bytes As Long, ByVal Name 
     mMaps.Remove CStr(Address)
 End Sub
 
-' Starts the program with UBE_DEBUG = Name: its handle, and Id.
-Public Function PortStart(ByVal File As String, ByVal Arguments As String, ByVal Folder As String, ByVal Name As String, Id As Long) As LongPtr
+' Starts the program with UBE_DEBUG = Name: its handle, and Id. It ends when this process does; Whole: what it starts itself too.
+Public Function PortStart(ByVal File As String, ByVal Arguments As String, ByVal Folder As String, ByVal Name As String, Id As Long, Optional ByVal Whole As Boolean) As LongPtr
     Dim start(0 To 12) As LongLong, info(0 To 2) As LongLong, cmd As String, ok As Long, layer As String, flags As Long
     start(0) = 104
     cmd = """" & File & """"
     If Arguments <> "" Then cmd = cmd & " " & Arguments
     SetEnvironmentVariableW StrPtr("UBE_DEBUG"), StrPtr(Name)
-    If Name <> "" Then flags = 4             ' CREATE_SUSPENDED
+    flags = 4                                ' CREATE_SUSPENDED
     ok = CreateProcessW(0, StrPtr(cmd), 0, 0, 1, flags, 0, IIf(Folder = "", 0, StrPtr(Folder)), VarPtr(start(0)), VarPtr(info(0)))
     If ok = 0 And Err.LastDllError = 740 Then
         ' its manifest wants an administrator: here it has the rights of the debugger, as a program in VB6's IDE has those of the IDE
@@ -123,7 +124,8 @@ Public Function PortStart(ByVal File As String, ByVal Arguments As String, ByVal
         SetEnvironmentVariableW StrPtr("__COMPAT_LAYER"), 0
     End If
     If ok <> 0 Then
-        If Name <> "" Then EndWithUs info(0): ResumeThread info(1)
+        If Whole Then EndWithUs info(0), mWholeJob, &H2000 Else EndWithUs info(0), mJob, &H3000        ' KILL_ON_JOB_CLOSE, SILENT_BREAKAWAY_OK
+        ResumeThread info(1)
         CloseHandle info(1)
         PortStart = info(0)
         CopyMemory VarPtr(Id), VarPtr(info(2)), 4
@@ -131,15 +133,16 @@ Public Function PortStart(ByVal File As String, ByVal Arguments As String, ByVal
     SetEnvironmentVariableW StrPtr("UBE_DEBUG"), 0
 End Function
 
-' A program that is debugged ends when the debugger is ended by force, as in VB6, where it runs in the IDE's own process. What it started itself does not.
-Private Sub EndWithUs(ByVal Process As LongPtr)
+' A program that is debugged ends when the debugger is ended by force, as in VB6, where it runs in the IDE's own process. What it started itself does not,
+' but the compiler's tools do.
+Private Sub EndWithUs(ByVal Process As LongPtr, Job As LongPtr, ByVal Flags As Long)
     Dim limits(0 To 17) As LongLong          ' JOBOBJECT_EXTENDED_LIMIT_INFORMATION, LimitFlags at 16
-    If mJob = 0 Then
-        mJob = CreateJobObjectW(0, 0)
-        limits(2) = &H3000                   ' SILENT_BREAKAWAY_OK, KILL_ON_JOB_CLOSE
-        SetInformationJobObject mJob, 9, VarPtr(limits(0)), 144
+    If Job = 0 Then
+        Job = CreateJobObjectW(0, 0)
+        limits(2) = Flags
+        SetInformationJobObject Job, 9, VarPtr(limits(0)), 144
     End If
-    AssignProcessToJobObject mJob, Process
+    AssignProcessToJobObject Job, Process
 End Sub
 
 Public Function PortEnded(ByVal Process As LongPtr, Code As Long) As Boolean
@@ -156,7 +159,11 @@ Public Sub PortSleep(ByVal Milliseconds As Long)
     Sleep Milliseconds
 End Sub
 
-Public Sub PortCleanUp()
+' (pipes and memory are no files)
+Public Sub PortDone(ByVal Name As String)
+End Sub
+
+Public Sub PortSweep()
 End Sub
 
 #Else
@@ -176,7 +183,9 @@ Private Declare Function mmap Lib "libc.so.6" (ByVal Address As LongPtr, ByVal L
     ByVal Offset As LongPtr) As LongPtr
 Private Declare Function munmap Lib "libc.so.6" (ByVal Address As LongPtr, ByVal Length As LongPtr) As Long
 Private Declare Function unlink Lib "libc.so.6" (ByVal Path As LongPtr) As Long
+Private Declare Function unlinkat Lib "libc.so.6" (ByVal Folder As Long, ByVal Name As LongPtr, ByVal Flags As Long) As Long
 Private Declare Function rmdir Lib "libc.so.6" (ByVal Path As LongPtr) As Long
+Private Declare Function getpid Lib "libc.so.6" () As Long
 Private Declare Function fork Lib "libc.so.6" () As Long
 Private Declare Function prctl Lib "libc.so.6" (ByVal Option1 As Long, ByVal Value As LongPtr) As Long
 Private Declare Function execv Lib "libc.so.6" (ByVal Path As LongPtr, ByVal Arguments As LongPtr) As Long
@@ -188,8 +197,7 @@ Private Declare Function CKill Lib "libc.so.6" Alias "kill" (ByVal Pid As Long, 
 Private Declare Function usleep Lib "libc.so.6" (ByVal Microseconds As Long) As Long
 Private Declare Sub CopyMemory Lib "libc.so.6" Alias "memmove" (ByVal pTo As LongPtr, ByVal pFrom As LongPtr, ByVal nBytes As LongPtr)
 
-Private mFolder As String
-Private mFiles As String
+Private mFolder As String              ' /tmp/ube-debug-, the number of this process, "-" and six letters; there while it has a file in it
 Private mCount As Long
 
 ' A text for the C library: UTF-8 with a closing zero.
@@ -218,7 +226,7 @@ End Function
 Public Function PortName() As String
     Dim b() As Byte, k As Long
     If mFolder = "" Then
-        b = CText("/tmp/ube-debug-XXXXXX")
+        b = CText("/tmp/ube-debug-" & getpid() & "-XXXXXX")
         If mkdtemp(VarPtr(b(0))) = 0 Then Exit Function
         Do While b(k) <> 0
             mFolder = mFolder & Chr$(b(k))
@@ -227,7 +235,6 @@ Public Function PortName() As String
     End If
     mCount = mCount + 1
     PortName = mFolder & "/talk" & mCount
-    mFiles = mFiles & PortName & vbLf
 End Function
 
 Public Function PortListen(ByVal Name As String) As LongPtr
@@ -282,7 +289,6 @@ Public Function PortMemory(ByVal Bytes As Long, Name As String) As LongPtr
     Dim b() As Byte, fd As Long, rc As Long
     mCount = mCount + 1
     Name = mFolder & "/map" & mCount
-    mFiles = mFiles & Name & vbLf
     b = CText(Name)
     fd = COpen(VarPtr(b(0)), &H800C2, 384)               ' read and write, new, O_CLOEXEC, for the user only
     If fd < 0 Then Exit Function
@@ -294,8 +300,44 @@ End Function
 Public Sub PortForget(ByVal Address As LongPtr, ByVal Bytes As Long, ByVal Name As String)
     Dim b() As Byte, rc As Long
     If Address <> 0 Then rc = munmap(Address, Bytes)
+    PortDone Name
+End Sub
+
+' Nobody needs the name from PortName any more: its file goes, and the folder with the last one.
+Public Sub PortDone(ByVal Name As String)
+    Dim b() As Byte, rc As Long
+    If Name = "" Then Exit Sub
     b = CText(Name)
     rc = unlink(VarPtr(b(0)))
+    If mFolder = "" Then Exit Sub
+    b = CText(mFolder)
+    If rmdir(VarPtr(b(0))) = 0 Then mFolder = ""
+End Sub
+
+' Removes the folders of debuggers that were ended by force. Everybody can write in /tmp: only files with our names go, and never through a link.
+Public Sub PortSweep()
+    Dim f As String, list As Collection, k As Long, fd As Long, b() As Byte, w() As String, rc As Long
+    Set list = New Collection
+    f = Dir$("/tmp/ube-debug-*", vbDirectory)
+    Do While f <> ""
+        w = Split(f, "-")
+        If UBound(w) = 3 Then If w(2) <> "" And Not w(2) Like "*[!0-9]*" And Len(w(2)) < 10 Then If CKill(CLng(w(2)), 0) <> 0 Then list.Add f
+        f = Dir$()
+    Loop
+    For k = 1 To list.Count
+        b = CText("/tmp/" & list(k))
+        fd = COpen(VarPtr(b(0)), &HB0000, 0)                 ' O_DIRECTORY, O_NOFOLLOW, O_CLOEXEC
+        If fd >= 0 Then
+            f = Dir$("/tmp/" & list(k) & "/*")
+            Do While f <> ""
+                If f Like "talk#*" Or f Like "map#*" Then b = CText(f): rc = unlinkat(fd, VarPtr(b(0)), 0)
+                f = Dir$()
+            Loop
+            rc = CClose(fd)
+            b = CText("/tmp/" & list(k))
+            rc = rmdir(VarPtr(b(0)))
+        End If
+    Next
 End Sub
 
 ' The words of a command line, as a program's Command$ is split: "..." holds spaces.
@@ -317,7 +359,7 @@ Private Function Words(ByVal Line As String) As Collection
     If has Then Words.Add w
 End Function
 
-Public Function PortStart(ByVal File As String, ByVal Arguments As String, ByVal Folder As String, ByVal Name As String, Id As Long) As LongPtr
+Public Function PortStart(ByVal File As String, ByVal Arguments As String, ByVal Folder As String, ByVal Name As String, Id As Long, Optional ByVal Whole As Boolean) As LongPtr
     Dim list As Collection, all() As Byte, one() As Byte, at() As LongLong, k As Long, j As Long, n As Long
     Dim path() As Byte, where() As Byte, var() As Byte, value() As Byte
     ' (everything is ready before fork: the child may only call the system)
@@ -336,7 +378,7 @@ Public Function PortStart(ByVal File As String, ByVal Arguments As String, ByVal
     Next
     Id = fork()
     If Id = 0 Then
-        If Name <> "" Then k = prctl(1, 9)     ' PR_SET_PDEATHSIG: it ends when the debugger is ended by force, as in VB6
+        k = prctl(1, 9)                        ' PR_SET_PDEATHSIG: it ends when this process is ended by force, as in VB6
         If Folder <> "" Then k = chdir(VarPtr(where(0)))
         k = setenv(VarPtr(var(0)), VarPtr(value(0)), 1)
         k = execv(VarPtr(path(0)), VarPtr(at(0)))
@@ -362,18 +404,6 @@ Public Sub PortSleep(ByVal Milliseconds As Long)
     rc = usleep(Milliseconds * 1000)
 End Sub
 
-' The files of the conversations go.
-Public Sub PortCleanUp()
-    Dim f() As String, k As Long, b() As Byte, rc As Long
-    If mFolder = "" Then Exit Sub
-    f = Split(mFiles, vbLf)
-    For k = 0 To UBound(f)
-        If f(k) <> "" Then b = CText(f(k)): rc = unlink(VarPtr(b(0)))
-    Next
-    b = CText(mFolder)
-    rc = rmdir(VarPtr(b(0)))
-    mFolder = "": mFiles = ""
-End Sub
 
 #End If
 

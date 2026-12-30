@@ -322,3 +322,14 @@ Public Sub LookArrow(ByVal Dc As LongLong, R() As Long, ByVal Way As Long, ByVal
         End Select
     Next
 End Sub
+
+' A window of a dialog in the IDE's dark theme (PagesDark.bas). Kind: 0 the dialog, 1 a control, 2 a box for text.
+Public Sub DarkWindow(ByVal hWnd As LongLong, ByVal Kind As Long)
+    Dim s As String, rc As Long
+    s = "DarkMode_Explorer"
+    If hWnd <> 0 Then rc = SetWindowTheme(hWnd, StrPtr(s), 0)
+End Sub
+
+' (only Windows has such a setting of the process)
+Public Sub DarkProcess(ByVal Yes As Boolean)
+End Sub

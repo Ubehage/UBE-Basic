@@ -3,4 +3,5 @@ UserControl=Dial.ctl
 PropertyPage=DialPage.pag
 Module=DialLog; DialLog.bas
 Startup="(None)"
+HelpFile="Dial.chm"
 Name="UbeDials"

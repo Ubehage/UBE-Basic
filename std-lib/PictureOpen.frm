@@ -96,6 +96,7 @@ Private mAnswer As String
 
 Private Sub Form_Load()
     StyleFonts Me
+    DressPage Me
 End Sub
 
 ' The file, "" for none.

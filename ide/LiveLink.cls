@@ -160,8 +160,9 @@ Public Sub Finish()
     PortClose mPipe: PortClose mBack: PortClose mListener
     mBusyWith = 0
     If mView <> 0 Then mBusyWith = PortNumber(mView + VIEW_SIZE - 16)
-    PortForget mView, VIEW_SIZE, mViewName
-    mView = 0
+    If mViewName <> "" Then PortForget mView, VIEW_SIZE, mViewName
+    PortDone mName
+    mView = 0: mViewName = "": mName = ""
     mPipe = 0: mBack = 0: mListener = 0: mWaits = 0: mAsked = ""
 End Sub
 

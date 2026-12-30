@@ -1355,6 +1355,8 @@ Public Sub Begin1(ByVal Line As String)
     Dim f As String, s As String
     ' (the commands as they are without a project, also while the question is shown)
     StateChanged
+    PortSweep
+    SweepLeftovers
     f = Work.LeftBehind()
     If f <> "" Then
         If MsgBox("The IDE ended the last time without saving everything. Open the texts that were not saved?" & vbCrLf & vbCrLf & "(Nothing is written over your files until you save.)", vbQuestion + vbYesNo, IDE_NAME) = vbYes Then
@@ -1573,7 +1575,7 @@ Private Sub DrawStatus()
         Case dskBreak: t = "[break]"
         Case Else: t = "[design]"
         End Select
-        Status.Print mSay
+        Status.Print Split(mSay & vbCr, vbCr)(0)
         If Not CodeNow() Is Nothing Then
             s = "Ln " & Code(mNow).CaretL + 1 & "   Col " & Code(mNow).CaretC + 1 & IIf(Code(mNow).Overwrites, "   OVR", "   INS")
             s = s & "   " & Split("ANSI|UTF-8|UTF-8 BOM", "|")(mShown(mNow).Buffer.Encoding)
@@ -3501,6 +3503,7 @@ End Sub
 Private Sub PropertyList_FormatAsked()
     On Error GoTo Fault
     Formats.Take mPlan.FormatOf(mPlan.Lead)
+    [@DarkPages] PageColors()
     Formats.ShowPropertyPages
     Exit Sub
 Fault:
