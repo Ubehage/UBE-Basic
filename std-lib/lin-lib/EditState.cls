@@ -59,6 +59,7 @@ Private mUndoAt As Long           ' where text was taken away, or a later change
 Private mUndoFrom As Long         ' and takes away what stands between these
 Private mUndoTo As Long
 Private mCanUndo As Boolean
+Private mTurns As Boolean         ' there are or were letters that go from right to left
 Private mComposes As Boolean      ' an input method's text in the making stands in the text (InputMethods.bas)
 Private mComposeAt As Long
 Private mComposeLen As Long
@@ -71,6 +72,8 @@ Friend Sub Start(ByVal hWnd As LongLong, ByVal Info As LongLong)
     Set mText = New EditText
     Set mRows = New EditRows
     style = MemLong(Info + 48)
+    ' (WS_EX_RTLREADING; one that turns later stays as wide as it was)
+    If (style And 4) <> 0 And (MemLong(Info + 72) And &H2000) <> 0 Then style = style And Not &H100080      ' WS_HSCROLL, ES_AUTOHSCROLL
     mMulti = (style And 4) <> 0
     mWrap = mMulti And ((style And 128) = 0 Or (style And 3) <> 0)
     mLimit = 30000
@@ -90,6 +93,12 @@ End Sub
 
 Private Function Style() As Long
     Style = Win32.GetWindowLongPtrW(mWnd, -16)
+End Function
+
+' Where the text stands: 0 at the left, 1 in the middle, 2 at the right side (ES_RIGHT, or WS_EX_RIGHT without ES_CENTER).
+Private Function Side() As Long
+    Side = Style() And 3
+    If Side = 0 Then If (Win32.GetWindowLongPtrW(mWnd, -20) And &H1000) <> 0 Then Side = 2
 End Function
 
 Private Sub Tell(ByVal Code As Long)
@@ -318,7 +327,33 @@ Private Function MayBreak(ByVal At As Long) As Boolean
     Dim a As Long, b As Long
     a = mText.CodeAt(At - 1): b = mText.CodeAt(At)
     If IsWhite(b) Or IsBreak(b) Then Exit Function
-    If IsWhite(a) Or IsBreak(a) Then MayBreak = True Else MayBreak = EditBreak(a, b)
+    If IsWhite(a) Or IsBreak(a) Then
+        MayBreak = True
+    ElseIf mTurns Then
+        MayBreak = BreaksTurned(At, a, b)
+    Else
+        MayBreak = EditBreak(a, b)
+    End If
+End Function
+
+' The same where there are letters that go from right to left: those and what follows them up to the next other letter stay together, but Arabic
+' ones begin a word after others.
+Private Function BreaksTurned(ByVal At As Long, ByVal A As Long, ByVal B As Long) As Boolean
+    Dim kind As Long, before As Long, i As Long
+    kind = LetterKind(B)
+    If kind = 1 Then Exit Function
+    before = LetterKind(A)
+    i = At - 1
+    Do While (before = 0 Or (before = 3 And kind <> 2)) And i > 0
+        i = i - 1
+        If IsWhite(mText.CodeAt(i)) Or IsBreak(mText.CodeAt(i)) Then Exit Do
+        before = LetterKind(mText.CodeAt(i))
+    Loop
+    If kind = 2 Then
+        BreaksTurned = before <> 2
+    ElseIf kind = 4 Or (kind = 0 And (LetterKind(A) = 0 Or LetterKind(A) = 3)) Or (before <> 1 And before <> 2) Then
+        BreaksTurned = EditBreak(A, B)
+    End If
 End Function
 
 Private Function IsWhite(ByVal Code As Long) As Boolean
@@ -330,6 +365,7 @@ Private Sub Change(ByVal At As Long, ByVal N As Long, ByVal Source As LongLong, 
     Dim row As Long, till As Long, last As Boolean
     At = Smaller(At, mText.Count)                                        ' (a program can have changed the text in an event)
     N = Smaller(N, mText.Count - At)
+    If Not mTurns And Added > 0 Then mTurns = HasRightToLeft(Source, Added)
     If Not mMulti Then mText.Change At, N, Source, Added: ShowRows 0, 0: Exit Sub
     If At = mCaret Then row = CaretRow() Else row = mRows.RowOf(At)
     till = mRows.RowOf(At + N) + 1
@@ -383,7 +419,7 @@ End Sub
 ' How far Row begins from the left side of the text.
 Private Function Indent(ByVal Row As Long) As Long
     Dim k As Long, n As Long
-    k = Style() And 3
+    k = Side()
     If k = 0 Then Exit Function
     n = RowStop(Row) - RowStart(Row)
     Indent = RoomWide() - Reach(RowStart(Row), n, -1)
@@ -423,8 +459,9 @@ Private Function IsTurned(ByVal Row As Long) As Boolean
     Dim s As Long, n As Long
     IsTurned = True
     If FromRight() Then Exit Function
-    s = RowStart(Row): n = RowStop(Row) - s
     IsTurned = False
+    If Not mTurns Then Exit Function
+    s = RowStart(Row): n = RowStop(Row) - s
     If n > 0 And mSecret = 0 Then IsTurned = HasRightToLeft(mText.Slice(s, n), n)
 End Function
 
@@ -652,7 +689,7 @@ End Function
 Private Function OffNow() As Long
     Dim kind As Long
     OffNow = mOff
-    kind = Style() And 3
+    kind = Side()
     If mMulti Or kind = 0 Then Exit Function
     If mFits Then OffNow = mOldOff
     mFits = WideAll() - RoomWide() <= (kind And 1)
@@ -686,11 +723,11 @@ Private Sub Follow(Optional ByVal Still As Boolean, Optional ByVal Aside As Bool
         off = OffNow()
         If mFits Then
         ElseIf x - off < 0 Then
-            off = x + mL - w \ 4
-            If off > all And ((Style() And 3) <> 0 Or all > 0) Then off = all
+            off = x + IIf(FromRight(), w * 3 \ 4 - mR, mL - w \ 4)          ' (the caret comes a quarter from the end of the window)
+            If off > all And (Side() <> 0 Or all > 0) Then off = all
             If off < 0 Then off = 0
         ElseIf x - off > w Then
-            off = x + mL - w * 3 \ 4
+            off = x + IIf(FromRight(), w \ 4 - mR, mL - w * 3 \ 4)
             If off > all Then off = all
         ElseIf off > all And all > 0 Then
             off = all                                   ' the end of the text stays at the right side
@@ -823,7 +860,7 @@ Private Sub PaintRow(ByVal Dc As LongLong, ByVal Row As Long, ByVal Brush As Lon
         ' the first and the last letter may stand out into the margin, but not where the text goes on there
         If mMulti And Not mWrap Then If mOff < MostOff() Then edge = mR
         r(2) = edge
-        If x < mL And (Style() And 3) = 0 Then r(0) = mL
+        If x < mL And Side() = 0 And (mMulti Or Not FromRight()) Then r(0) = mL
         Win32.FillRect Dc, VarPtr(r(0)), Back
         Win32.IntersectClipRect Dc, r(0), r(1), r(2), r(3)
         If s < e Then PaintText Dc, x, r(1), s, e
@@ -1557,7 +1594,7 @@ Friend Function Message(ByVal Msg As Long, ByVal W As LongLong, ByVal L As LongL
     Case 533: StopTimer: Message = False
     Case 123: ShowMenu L
     Case 125                                                             ' WM_STYLECHANGED: from right to left now, or no longer
-        If W = -20 Then If (MemLong(L) Xor MemLong(L + 4)) And &H2000 Then ShowAll: PutCaret
+        If W = -20 Then If (MemLong(L) Xor MemLong(L + 4)) And &H3000 Then ShowAll: PutCaret
     Case 768: Cut
     Case 769: Copy
     Case 770: Paste

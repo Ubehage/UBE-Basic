@@ -17,7 +17,6 @@ Public NextOne As MenuData        ' the list of all menus (MenuBars.bas)
 Public IsSystem As Boolean        ' a window's own menu
 Public Selected As Long           ' of a bar: the title that is chosen now, -1 for none
 Public Pressed As Long            ' of a bar: the button that is held down, -1 for none
-Public FromRight As Boolean       ' the first title or column stands at the right, and all else is mirrored too (RightToLeft)
 Private mItems() As MenuItem
 Private mCount As Long
 Private mWide As Long             ' the size of all its items
@@ -34,6 +33,14 @@ End Property
 
 Public Property Get Item(ByVal At As Long) As MenuItem
     If At >= 0 And At < mCount Then Set Item = mItems(At)
+End Property
+
+' Its texts go from right to left; in a menu that opens the first column stands at the right and all else is mirrored too (MFT_RIGHTORDER).
+Public Property Get FromRight() As Boolean
+    Dim i As Long
+    For i = 0 To mCount - 1
+        If (mItems(i).Kind And &H2000) <> 0 Then FromRight = True: Exit For
+    Next
 End Property
 
 Public Property Get Wide() As Long
@@ -140,7 +147,6 @@ Public Sub LayBar(ByVal Wide As Long)
     Next
     MoveRight Wide - x, y
     mWide = Wide: mHigh = y + Win32.GetSystemMetrics(15)              ' SM_CYMENU
-    If FromRight Then TurnRound
     Win32.ReleaseDC 0, dc
 End Sub
 

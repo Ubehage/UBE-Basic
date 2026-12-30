@@ -137,11 +137,12 @@ Private Sub Gap(ByVal Dc As LongLong, ByVal F As FontLook, ByVal X1 As Long, ByV
     If mode = 2 Then GdiFill Dc, X1, Y, X2, Y + F.High, back
 End Sub
 
-' TabbedTextOut (Draw) and GetTabbedTextExtent: the width.
+' TabbedTextOut (Draw) and GetTabbedTextExtent: the width. With TA_RTLREADING it goes to the left from X on.
 Private Function Tabbed(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal P As LongLong, ByVal N As Long, ByVal Count As Long, _
     ByVal List As LongLong, ByVal Origin As Long, ByVal Draw As Boolean) As Long
-    Dim f As FontLook, i As Long, from As Long, at As Long, w As Long, isTab As Boolean, last As Long
+    Dim f As FontLook, i As Long, from As Long, at As Long, w As Long, isTab As Boolean, last As Long, turned As Boolean
     Set f = FontAt(Dc)
+    turned = (Gdi.GetTextAlign(Dc) And 256) <> 0
     at = X
     For i = 0 To N
         isTab = True
@@ -152,9 +153,9 @@ Private Function Tabbed(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, 
             If from > 0 Then
                 last = at
                 at = Origin + NextStop(at - Origin, w, LetterWide(f) * 8, Count, List)
-                If Draw Then Gap Dc, f, last, at, Y
+                If Draw Then If turned Then Gap Dc, f, 2 * X - at, 2 * X - last, Y Else Gap Dc, f, last, at, Y
             End If
-            If Draw And i > from Then f.Draw Dc, at, Y, P + from * 2&, i - from, True
+            If Draw And i > from Then f.Draw Dc, IIf(turned, 2 * X - at - w, at), Y, P + from * 2&, i - from, True
             at = at + w
             from = i + 1
         End If
@@ -237,7 +238,7 @@ Again:
                 ElseIf format And DT_RIGHT Then
                     x = r(2) - w
                 End If
-                DrawLine k, x, r(1) + high, from, upto
+                DrawLine k, x, r(1) + high, from, upto, w
                 If k.Cut Then MemCopy k.Text + upto * 2& - 6, VarPtr(k.Behind(0)), 6: k.Cut = False
             End If
             high = high + step
@@ -380,7 +381,7 @@ Private Function StepOf(ByRef K As Piece, ByVal I As Long, ByVal First As Long) 
     If I = First And I > 0 Then StepOf = K.Font.Measure(K.Text + I * 2&, 1, True, 0) Else StepOf = MemLong(K.Steps + I * 4&)
 End Function
 
-Private Sub DrawLine(ByRef K As Piece, ByVal X As Long, ByVal Y As Long, ByVal From As Long, ByVal UpTo As Long)
+Private Sub DrawLine(ByRef K As Piece, ByVal X As Long, ByVal Y As Long, ByVal From As Long, ByVal UpTo As Long, ByVal All As Long)
     Dim i As Long, start As Long, at As Long, isTab As Boolean, pen As Long, w As Long, under As Long, wide As Long, drawn As Boolean
     Dim marked As Long, fromRight As Boolean
     fromRight = (Gdi.GetTextAlign(K.Dc) And 256) <> 0
@@ -391,6 +392,7 @@ Private Sub DrawLine(ByRef K As Piece, ByVal X As Long, ByVal Y As Long, ByVal F
         isTab = False
         If i < UpTo And K.Tabs > 0 Then isTab = MemInteger(K.Text + i * 2&) = 9
         If i = UpTo Or isTab Then
+            If fromRight And K.Tabs > 0 Then at = 2 * X + All - pen        ' (the parts between the tabs begin at the right side)
             If i > start And drawn Then K.Font.Draw K.Dc, at, Y, K.Text + start * 2&, i - start, True
             If marked >= start Then
                 If fromRight Or HasRightToLeft(K.Text + start * 2&, i - start) Then
@@ -401,7 +403,7 @@ Private Sub DrawLine(ByRef K As Piece, ByVal X As Long, ByVal Y As Long, ByVal F
             start = i + 1
             If isTab Then
                 at = pen + K.Tabs - (pen - X) Mod K.Tabs
-                Gap K.Dc, K.Font, pen, at, Y
+                If fromRight Then Gap K.Dc, K.Font, 2 * X + All - at, 2 * X + All - pen, Y Else Gap K.Dc, K.Font, pen, at, Y
                 pen = at
             End If
         Else

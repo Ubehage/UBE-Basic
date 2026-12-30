@@ -280,14 +280,8 @@ Public Function MenuBarHigh(ByVal hWnd As LongPtr, ByVal Wide As Long) As Long
     Set m = MenuAt(GetMenu(hWnd))
     If m Is Nothing Then Exit Function
     If m.Count = 0 Then Exit Function
-    m.FromRight = GoesFromRight(hWnd)
     m.LayBar Wide
     MenuBarHigh = m.High
-End Function
-
-' Do the menus of a window begin at the right? (WS_EX_RIGHT and WS_EX_RTLREADING together are a form's: the menu of a text box stays as it is.)
-Private Function GoesFromRight(ByVal hWnd As LongLong) As Boolean
-    GoesFromRight = (Win32.GetWindowLongPtrW(hWnd, -20) And &H3000) = &H3000
 End Function
 
 Public Sub MenuBarPaint(ByVal hWnd As LongPtr, ByVal Dc As LongPtr)
@@ -587,7 +581,6 @@ Public Function TrackPopupMenu(ByVal hMenu As LongPtr, ByVal uFlags As Long, ByV
     Tell &H116, hMenu, 0                                              ' WM_INITMENU
     Tell &H117, hMenu, IIf(m.IsSystem, 65536, 0)                     ' WM_INITMENUPOPUP
     If mOwner <> 0 And Not mDone Then
-        m.FromRight = Not m.IsSystem And GoesFromRight(hWnd)
         m.LayOut
         If m.Count > 0 Then
             OpenPane m, X, X, Y, NOWHERE, IIf((uFlags And 48) = 0, Y, NOWHERE)
@@ -684,7 +677,7 @@ End Sub
 
 ' A popup window for a menu whose items have their places. One that finds no room below Y or right of X stands above Y1 or left of X1;
 ' NOWHERE: it is moved
-' just as far as it must. (One from the right has its other place right of X1.) MidX: it is on that screen.
+' just as far as it must. MidX: it is on that screen.
 Private Sub OpenPane(ByVal Menu As MenuData, ByVal MidX As Long, ByVal X As Long, ByVal Y As Long, ByVal X1 As Long, ByVal Y1 As Long)
     Dim p As MenuPane, w As Long, h As Long, s(0 To 9) As Long, k As Long      ' MONITORINFO: the screen at 4 to 16, without the task bar at 20 to 32
     Set p = New MenuPane
@@ -702,12 +695,7 @@ Private Sub OpenPane(ByVal Menu As MenuData, ByVal MidX As Long, ByVal X As Long
         If (mFlags And 16) <> 0 Then Y = Y - h \ 2
         If (mFlags And 32) <> 0 Then Y = Y - h
     End If
-    If Menu.FromRight Then
-        If X < s(k) And X1 <> NOWHERE Then X = X1
-        If X + w > s(k + 2) Then X = s(k + 2) - w
-    ElseIf X + w > s(k + 2) Then
-        X = IIf(X1 = NOWHERE, s(k + 2), X1) - w
-    End If
+    If X + w > s(k + 2) Then X = IIf(X1 = NOWHERE, s(k + 2), X1) - w
     If X < s(k) Then X = s(k)
     If Y + h > s(k + 3) Then
         If Y1 <> NOWHERE Then Y = Y1 - h
@@ -741,7 +729,7 @@ End Sub
 
 ' The menu under the item At of P opens; ByKey: with its first item chosen.
 Private Sub OpenUnder(ByVal P As MenuPane, ByVal At As Long, ByVal ByKey As Boolean)
-    Dim it As MenuItem, m As MenuData, r(0 To 3) As Long, i As Long, w As Long
+    Dim it As MenuItem, m As MenuData, r(0 To 3) As Long, i As Long
     Set it = P.Menu.Item(At)
     If it Is Nothing Then Exit Sub
     If P.Window <> 0 Then Win32.KillTimer P.Window, 1
@@ -753,18 +741,10 @@ Private Sub OpenUnder(ByVal P As MenuPane, ByVal At As Long, ByVal ByKey As Bool
     If mDone Or m Is Nothing Then Exit Sub
     If it.IsGray Or m.Count = 0 Then Tell &H125, it.Under, 0: Exit Sub
     If P.IsBar Then mOpens = True
-    m.FromRight = P.Menu.FromRight
     m.LayOut
     ItemPlace P, it, r
     i = (r(0) + r(2)) \ 2
-    If m.FromRight Then
-        w = m.Wide + 2 * MenuEdge()
-        If P.IsBar Then OpenPane m, i, r(2) - w, r(3), NOWHERE, r(1) Else OpenPane m, i, r(0) + MenuEdge() - w, r(1) - MenuEdge(), r(2), r(3) + MenuEdge()
-    ElseIf P.IsBar Then
-        OpenPane m, i, r(0), r(3), NOWHERE, r(1)
-    Else
-        OpenPane m, i, r(2) - MenuEdge(), r(1) - MenuEdge(), r(0), r(3) + MenuEdge()
-    End If
+    If P.IsBar Then OpenPane m, i, r(0), r(3), NOWHERE, r(1) Else OpenPane m, i, r(2) - MenuEdge(), r(1) - MenuEdge(), r(0), r(3) + MenuEdge()
     P.OpenAt = At
     If ByKey Then ChooseItem mLast, 0
 End Sub
@@ -1093,7 +1073,8 @@ Private Sub KeyDown(ByVal Key As LongLong, ByVal WithAlt As Boolean, ByVal Msg A
     Case 13: If mLast.Chosen < 0 Then mDone = True Else UseItem mLast, True
     Case 38: If mLast.IsBar Then OpenUnder mLast, mLast.Chosen, True Else StepTo -1
     Case 40: If mLast.IsBar Then OpenUnder mLast, mLast.Chosen, True Else StepTo 1
-    Case 37, 39: SideKey IIf((Key = 37) = mTop.Menu.FromRight, 1, -1)
+    Case 37: SideKey -1
+    Case 39: SideKey 1
     Case 9: If mLast.IsBar Then mDone = True Else Win32.TranslateMessage Msg
     Case 112
     Case Else: Win32.TranslateMessage Msg
@@ -1137,8 +1118,7 @@ Private Sub StepTo(ByVal Way As Long)
     ChooseItem mLast, i
 End Sub
 
-' Left (Way -1) and right, the other way round in menus from the right: into a menu under the item and out of it, to the next column, to the
-' next title of the bar.
+' Left and right: into a menu under the item and out of it, to the next column, to the next title of the bar.
 Private Sub SideKey(ByVal Way As Long)
     Dim it As MenuItem, p As MenuPane, i As Long
     If Not mLast.IsBar Then
@@ -1150,7 +1130,7 @@ Private Sub SideKey(ByVal Way As Long)
         If i >= 0 Then ChooseItem mLast, i: Exit Sub
         If Way < 0 And Not mLast.Above Is Nothing Then If Not mLast.Above.IsBar Then ClosePane: Exit Sub
         If Not mTop.IsBar Then
-            If (mFlags And BY_KEY) <> 0 Then mDone = True: MenuEndKey = IIf((Way < 0) = mTop.Menu.FromRight, 39, 37)
+            If (mFlags And BY_KEY) <> 0 Then mDone = True: MenuEndKey = IIf(Way < 0, 37, 39)
             Exit Sub
         End If
     End If
@@ -1163,14 +1143,13 @@ End Sub
 
 ' The item in the next column that is nearest, -1 for none.
 Private Function BesideOf(ByVal P As MenuPane, ByVal Way As Long) As Long
-    Dim it As MenuItem, o As MenuItem, i As Long, best As Long, side As Long
+    Dim it As MenuItem, o As MenuItem, i As Long, best As Long
     BesideOf = -1
-    side = IIf(P.Menu.FromRight, -Way, Way)
     Set it = P.Menu.Item(P.Chosen)
     If it Is Nothing Then Exit Function
     For i = 0 To P.Menu.Count - 1
         Set o = P.Menu.Item(i)
-        If Sgn(o.X - it.X) = side Then
+        If Sgn(o.X - it.X) = Way Then
             If BesideOf < 0 Then BesideOf = i: best = i
             If o.X = P.Menu.Item(best).X Or Way < 0 Then If o.Y <= it.Y Then BesideOf = i: best = i
         End If

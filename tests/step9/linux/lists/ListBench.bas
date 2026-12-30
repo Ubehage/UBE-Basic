@@ -299,6 +299,7 @@ Public Function LbDo(ByVal K As Long, ByVal Cmd As String) As String
         LbDo = Win32.SendMessageW(LbBox, &H192, UBound(p), VarPtr(r(0)))
     Case "L": Win32.SetWindowLongPtrW LbBox, Num(p, 1), Num(p, 2): RedrawWindow LbBox, 0, 0, &H585      ' L index value: another style while it is there
         Win32.SetWindowPos LbBox, 0, 0, 0, 0, 0, 55
+    Case "S": Grab LbBox: SaveShot p(1) & IIf(K = 0, "w", "u") & ".bmp"       ' S name: its picture as a file
     Case "X": Win32.DestroyWindow LbBox: LbBox = 0
     Case "T": Win32.SendMessageW LbBox, 275, 65534, 0
     End Select
@@ -372,6 +373,19 @@ Private Function Grab(ByVal hWnd As LongLong) As String
     End If
     Grab = Sum()
 End Function
+
+Private Sub SaveShot(ByVal File As String)
+    Dim h(0 To 53) As Byte, b() As Byte, n As Long, f As Long
+    f = FreeFile
+    n = WIDE * HIGH * 4
+    ReDim b(0 To n - 1)
+    MemCopy VarPtr(b(0)), mBits, n
+    h(0) = 66: h(1) = 77: h(10) = 54: h(14) = 40: h(26) = 1: h(28) = 32
+    MemLong(VarPtr(h(18))) = WIDE: MemLong(VarPtr(h(22))) = -HIGH
+    Open File For Binary As #f
+    Put #f, , h: Put #f, , b
+    Close #f
+End Sub
 
 Private Function Sum() As String
     Dim y As Long, x As Long, p As LongLong, h As LongLong

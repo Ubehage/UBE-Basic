@@ -203,6 +203,16 @@ Private Function WayOf(ByVal C As Long) As Long
     End Select
 End Function
 
+' 1 a Hebrew letter, 2 an Arabic one, 3 a digit, 4 another letter, 0 what is none of them.
+Public Function LetterKind(ByVal C As Long) As Long
+    Select Case WayOf(C)
+    Case TO_LEFT: LetterKind = 1
+    Case TO_LEFT_ARABIC: LetterKind = 2
+    Case NUMBER, NUMBER_ARABIC: LetterKind = 3
+    Case TO_RIGHT: LetterKind = 4
+    End Select
+End Function
+
 ' Levels gets a byte for each of the N characters of a line: an odd one goes from right to left, one that is greater by 1 lies inside its neighbors'
 ' direction. FromRight: the line as a whole goes from right to left. (The rules are Unicode's, without its signs for parts of a line.)
 Public Sub LevelsOf(ByVal P As LongLong, ByVal N As Long, ByVal FromRight As Boolean, ByVal Levels As LongLong)
@@ -241,12 +251,24 @@ Public Sub LevelsOf(ByVal P As LongLong, ByVal N As Long, ByVal FromRight As Boo
             i = k
         End If
     Next
+    If N <= 4096 Then BracketPairs P, N, whole, Levels
     last = whole
     For i = 0 To N - 1
         w = MemByte(Levels + i)
         Select Case w
         Case TO_RIGHT, TO_LEFT, TO_LEFT_ARABIC: last = w
-        Case NUMBER: If last = TO_RIGHT Then MemByte(Levels + i) = TO_RIGHT
+        Case NUMBER
+            k = i
+            Do While k < N - 1
+                If MemByte(Levels + k + 1) <> NUMBER Then Exit Do
+                k = k + 1
+            Loop
+            w = TO_RIGHT
+            If k < N - 1 And Not FromRight Then w = MemByte(Levels + k + 1)      ' (Windows: one right before such letters goes with them)
+            If last = TO_RIGHT And w <> TO_LEFT And w <> TO_LEFT_ARABIC Then
+                For m = i To k: MemByte(Levels + m) = TO_RIGHT: Next
+            End If
+            i = k
         Case SIGN, POINT: MemByte(Levels + i) = NEUTRAL
         End Select
         If MemByte(Levels + i) = TO_LEFT_ARABIC Then MemByte(Levels + i) = TO_LEFT
@@ -287,6 +309,93 @@ Public Sub LevelsOf(ByVal P As LongLong, ByVal N As Long, ByVal FromRight As Boo
         End Select
     Next
 End Sub
+
+' The brackets of a pair go the same way: as the line if a letter in them does, and as the letters in them if one beside the pair goes so too.
+' (As Windows. Unicode asks only for a letter before the pair.) A bracket without the other one stays neutral, and so does what is in it.
+Private Sub BracketPairs(ByVal P As LongLong, ByVal N As Long, ByVal Whole As Long, ByVal Levels As LongLong)
+    Dim pairs As LongLong, i As Long, k As Long, m As Long, c As Long, w As Long, opened As Long, limit As Long
+    Dim last As Long, before As Long, after As Long, inside As Long, way As Long
+    opened = -1
+    For i = 0 To N - 1
+        If MemByte(Levels + i) = NEUTRAL Then
+            c = UnitAt(P, N, i)
+            Select Case c
+            Case 40, 91, 123                              ' ( [ {: for each the one that was open before it, later the one that closes it
+                If pairs = 0 Then pairs = MemAlloc(N * 4&)
+                MemLong(pairs + i * 4&) = opened: opened = i
+            Case 41, 93, 125
+                k = opened
+                Do While k >= 0
+                    If UnitAt(P, N, k) = Mirror(c) Then Exit Do
+                    k = MemLong(pairs + k * 4&)
+                Loop
+                If k < 0 Then Exit For
+                Do While opened > k
+                    m = MemLong(pairs + opened * 4&)
+                    MemLong(pairs + opened * 4&) = 0
+                    opened = m
+                Loop
+                opened = MemLong(pairs + k * 4&)
+                MemLong(pairs + k * 4&) = i
+            End Select
+        End If
+    Next
+    If pairs = 0 Then Exit Sub
+    limit = i
+    Do While opened >= 0
+        limit = opened
+        opened = MemLong(pairs + opened * 4&)
+    Loop
+    last = Whole: before = Whole
+    For i = 0 To limit - 1
+        w = MemByte(Levels + i)
+        k = 0
+        If w = NEUTRAL Then
+            Select Case UnitAt(P, N, i)
+            Case 40, 91, 123: k = MemLong(pairs + i * 4&)
+            End Select
+        End If
+        If k > 0 Then
+            inside = NEUTRAL: m = last
+            For c = i + 1 To k - 1
+                w = MemByte(Levels + c)
+                If w = TO_LEFT_ARABIC Then w = TO_LEFT
+                If w <= TO_LEFT Then
+                    m = w
+                    If inside <> Whole Then inside = w
+                End If
+            Next
+            after = Whole
+            For c = k + 1 To N - 1
+                w = SideOf(MemByte(Levels + c), m)
+                If w <> NEUTRAL Then after = w: Exit For
+            Next
+            way = Whole
+            If inside = NEUTRAL Then
+                If before <> Whole And after <> Whole Then way = 1 - Whole
+            ElseIf inside <> Whole Then
+                If before <> Whole Or after <> Whole Then way = inside
+            End If
+            MemByte(Levels + i) = way: MemByte(Levels + k) = way
+            before = way
+        Else
+            If w = TO_RIGHT Or w = TO_LEFT Or w = TO_LEFT_ARABIC Then last = SideOf(w, 0)
+            w = SideOf(w, last)
+            If w <> NEUTRAL Then before = w
+        End If
+    Next
+    MemFree pairs
+End Sub
+
+' The side to which something of the kind Way goes, NEUTRAL for none; Last: that of the letter before it.
+Private Function SideOf(ByVal Way As Long, ByVal Last As Long) As Long
+    Select Case Way
+    Case TO_RIGHT: SideOf = TO_RIGHT
+    Case NUMBER: SideOf = Last
+    Case TO_LEFT, TO_LEFT_ARABIC, NUMBER_ARABIC: SideOf = TO_LEFT
+    Case Else: SideOf = NEUTRAL
+    End Select
+End Function
 
 ' Order gets for each place from the left on which of the N characters comes there (Longs). FromRight: the line as a whole goes from right to left.
 ' MIRRORED: the bracket is turned round. A letter's marks stay behind it.
