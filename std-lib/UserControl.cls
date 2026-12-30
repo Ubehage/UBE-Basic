@@ -546,6 +546,7 @@ End Property
 
 Friend Property Let DataSourceBehavior(ByVal NewValue As Integer)
     mSourcing = (NewValue <> 0)
+    If mSourcing Then GiversReady
 End Property
 
 Friend Property Get GivesData() As Boolean

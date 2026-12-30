@@ -358,7 +358,7 @@ Public Function PlainName(ByVal Name As String) As String
     If StdOnly(PlainName) Then Exit Function
 End Function
 
-' Takes UBECore. (std-lib's own name), VBA., VB., VBRUN., stdole., SysInfoLib. and StdFormat. (components that are built in) and the project's own name away
+' Takes UBECore. (std-lib's own name), VBA., VB., VBRUN., stdole., SysInfoLib., StdFormat. and MSBind. (components that are built in) and the project's own name away
 ' before other names, once all declarations are known: every later step sees plain names. Where the program has something of the name, a
 ' library's name gets STD_MARK, and one of the project the name of its module, as a local may have that name too. A program that uses the
 ' qualifier's name for something of its own keeps it.
@@ -426,7 +426,7 @@ Private Function QualifierKind(ByVal Name As String, ByVal M As Long, ByRef Own 
     Dim i As Long
     Name = LCase$(Name)
     Select Case Name
-    Case "ubecore", "vba", "vb", "vbrun", "stdole", "sysinfolib", "stdformat": QualifierKind = 2
+    Case "ubecore", "vba", "vb", "vbrun", "stdole", "sysinfolib", "stdformat", "msbind": QualifierKind = 2
     Case LCase$(ProjectName): QualifierKind = 1
     Case "constants": QualifierKind = 3
     Case Else

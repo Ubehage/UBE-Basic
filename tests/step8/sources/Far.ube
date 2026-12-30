@@ -1,0 +1,10 @@
+Type=Exe
+Reference=*\G{00469D63-D0E3-3F3F-9DE9-D1F89C6EABAA}#1.0#0#UbeAway.exe#Data sources and consumers for UBE tests, in a process of its own
+Module=FarMain; FarMain.bas
+Module=DataLog; ..\..\step9\data\DataLog.bas
+Class=Pad; Pad.cls
+Form=Pair.frm
+Startup="Sub Main"
+Name="Far"
+Title="Far"
+ExeName32="Far.exe"

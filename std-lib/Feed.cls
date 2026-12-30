@@ -46,6 +46,10 @@ Private Function BindingAt(ByVal At As LongLong) As DataBinding
     MemLongLong(VarPtr(BindingAt)) = At
 End Function
 
+Friend Property Get IsShown() As Boolean
+    IsShown = (mCount > 0)
+End Property
+
 ' (While their values come a program may do anything to them.)
 Private Function Kept(ByVal One As LongLong) As Boolean
     Dim i As Long
@@ -65,7 +69,7 @@ Friend Sub ShowAll(Optional ByVal OnlyUnchanged As Boolean, Optional ByVal Blank
     For i = 0 To n - 1
         If Kept(all(i)) Then
             Set b = BindingAt(all(i))
-            If Not (OnlyUnchanged And b.DataChanged) Then b.ShowRecord here, Blank
+            If Not (OnlyUnchanged And b.DataChanged) Then b.ShowMoved here, Blank, OnlyUnchanged
         End If
     Next
 End Sub
@@ -214,7 +218,7 @@ Failed:
     Leaving = False
     If mFailed <> 0 Then If Kept(mFailed) Then Set b = BindingAt(mFailed)
     mFailed = 0
-    If Not b Is Nothing Then b.ShowRecord True, True
+    If Not b Is Nothing Then b.ShowMoved True, True, False
 End Function
 
 Friend Sub Arrived(ByVal All As Boolean)

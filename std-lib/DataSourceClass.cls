@@ -14,3 +14,6 @@ Hides PropertyChanged CanPropertyChange InitProperties ReadProperties WritePrope
 
 Friend Property Get Persists() As Boolean
 End Property
+
+Friend Property Get TellsChanges() As Boolean
+End Property

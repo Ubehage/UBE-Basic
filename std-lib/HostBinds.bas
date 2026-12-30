@@ -58,9 +58,10 @@ Public Function NumberOf(ByVal Disp As LongLong, ByVal Name As String) As Long
 End Function
 
 ' ---------------------------------------------------------------- what the control tells
-' The object that it calls: +0 the table, +8 the count, +16 the HostControl (0: over), +24 the connection point, +32 its cookie.
+' The object that it calls: +0 the table, +8 the count, +16 the HostControl or the Binding (0: over), +24 the connection point, +32 its cookie,
+' +40 what is told of a change (HostHears, BindingHears).
 
-Public Function NoteNew(ByVal Host As LongLong, ByVal Obj As LongLong) As LongLong
+Public Function NoteNew(ByVal Host As LongLong, ByVal Obj As LongLong, ByVal Hears As LongPtr) As LongLong
     Dim g As Guid, c As LongLong, p As LongLong
     g.Lo = &H101ABAB4B196B284^: g.Hi = CP_TAIL                                              ' IConnectionPointContainer
     c = SysComQuery(Obj, VarPtr(g))
@@ -71,7 +72,8 @@ Public Function NoteNew(ByVal Host As LongLong, ByVal Obj As LongLong) As LongLo
     If p = 0 Then Exit Function
     mTable(0) = AddressOf NoQuery: mTable(1) = AddressOf EnumAddRef: mTable(2) = AddressOf NoRelease
     mTable(3) = AddressOf NoChanged: mTable(4) = AddressOf NoAsked
-    NoteNew = MemAlloc(40)
+    NoteNew = MemAlloc(48)
+    MemLongLong(NoteNew + 40) = Hears
     MemLongLong(NoteNew) = VarPtr(mTable(0))
     MemLongLong(NoteNew + 8) = 1
     MemLongLong(NoteNew + 16) = Host
@@ -102,11 +104,23 @@ Public Function NoQuery(ByVal This As LongLong, ByVal Iid As LongLong, ByVal Out
 End Function
 
 Public Function NoChanged(ByVal This As LongLong, ByVal Id As Long) As Long
+    If MemLongLong(This + 16) <> 0 Then NoChanged = ComCall(MemLongLong(This + 40), -1, MemLongLong(This + 16), Id)
+End Function
+
+Public Function HostHears(ByVal Host As LongLong, ByVal Id As Long) As Long
     Dim h As HostControl
-    If MemLongLong(This + 16) = 0 Then Exit Function
-    Set h = VisualAt(MemLongLong(This + 16))
+    Set h = VisualAt(Host)
     On Error GoTo Failed
     h.IdChanged Id
+Failed:
+End Function
+
+Public Function BindingHears(ByVal At As LongLong, ByVal Id As Long) As Long
+    Dim b As Binding
+    ObjAddRef At
+    MemLongLong(VarPtr(b)) = At
+    On Error GoTo Failed
+    b.Heard Id
 Failed:
 End Function
 

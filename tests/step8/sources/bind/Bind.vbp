@@ -1,0 +1,13 @@
+Type=Exe
+Reference=*\G{00020430-0000-0000-C000-000000000046}#2.0#0#C:\Windows\SysWOW64\stdole2.tlb#OLE Automation
+Reference=*\G{56BF9020-7A2F-11D0-9482-00A0C91110ED}#1.0#0#C:\Windows\SysWOW64\MSBIND.DLL#Microsoft Data Binding Collection VB 6.0 (SP4)
+Reference=*\G{7C0FFAB0-CD84-11D0-949A-00A0C91110ED}#1.0#0#C:\Windows\SysWOW64\msdatsrc.tlb#Microsoft Data Source Interfaces
+Module=Bind; Bind.bas
+Class=Pers; Pers.cls
+Class=Pla; Pla.cls
+Class=Src; Src.cls
+Class=Ear; Ear.cls
+Startup="Sub Main"
+Name="Bind"
+Title="Bind"
+ExeName32="Bind.exe"

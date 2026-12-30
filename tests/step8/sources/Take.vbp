@@ -1,0 +1,11 @@
+Type=Exe
+Object={00000000-0000-0000-0000-000000000000}#1.0#0; UbeGive.ocx
+Module=TakeMain; TakeMain.bas
+Module=DataLog; ..\..\step9\data\DataLog.bas
+Class=Pad; Pad.cls
+Class=Person; Person.cls
+Form=Take.frm
+Startup="Sub Main"
+Name="Take"
+Title="Take"
+ExeName32="Take.exe"

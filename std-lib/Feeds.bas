@@ -69,8 +69,12 @@ End Function
 Public Sub PutInside(ByVal At As LongLong, ByVal Name As String, ByVal Value As Variant)
     Dim e As VBControlExtender
     Set e = VisualAt(At)
-    If IsEmpty(Value) Or IsNull(Value) Then Value = NoneFor(e.Object, Name)
-    CallByName e.Object, Name, vbLet, Value
+    PutInto e.Object, Name, Value
+End Sub
+
+Public Sub PutInto(ByVal Of As Object, ByVal Name As String, ByVal Value As Variant)
+    If IsEmpty(Value) Or IsNull(Value) Then Value = NoneFor(Of, Name)
+    CallByName Of, Name, vbLet, Value
 End Sub
 
 Public Function InsideValue(ByVal At As LongLong, ByVal Name As String) As Variant
@@ -125,7 +129,7 @@ End Function
 
 ' An object of another program or library: an ADO Recordset, or what ADO can make one of.
 Private Function FarFeed(ByVal Source As Object, ByVal Member As String) As Feed
-    Dim key As LongLong, i As Long, p As LongLong, rs As Object
+    Dim key As LongLong, i As Long, p As LongLong, rs As Object, given As Boolean
     p = Asked(ObjPtr(Source), 0, TAIL)
     If p = 0 Then Exit Function
     key = p
@@ -141,9 +145,11 @@ Private Function FarFeed(ByVal Source As Object, ByVal Member As String) As Feed
         FarFeed.Follow Source, key
         Exit Function
     End If
-    p = Asked(ObjPtr(Source), &H11D0CD847C0FFAB3^, &HED1011C9A0009A94^)                 ' DataSource (msdatsrc.tlb)
+    p = Givers.SourceFace(ObjPtr(Source))
     If p = 0 Then Exit Function
+    given = Givers.FarGiven(p, Member, rs)
     ObjRelease p
+    If given Then Set FarFeed = GivenFeed(rs): Exit Function
     On Error GoTo None
     Set rs = CreateObject("ADODB.Recordset")
     rs.DataMember = Member
@@ -152,10 +158,44 @@ Private Function FarFeed(ByVal Source As Object, ByVal Member As String) As Feed
 None:
 End Function
 
-' What a DataSource class gave: also an object of the program's own that has Fields as a Recordset does.
+' It is an ADO Recordset.
+Public Function IsRecordset(ByVal Of As Object) As Boolean
+    Dim p As LongLong
+    If Not ObjForeign(ObjPtr(Of)) Then Exit Function
+    p = SinkPoint(ObjPtr(Of))
+    If p <> 0 Then ObjRelease p: IsRecordset = True
+End Function
+
+' It can be read as a Recordset: it says whether it stands on a record. (Its Fields may want a name.)
+Public Function IsRecords(ByVal Of As Object) As Boolean
+    Dim over As Boolean
+    On Error GoTo None
+    over = Of.EOF
+    IsRecords = True
+None:
+End Function
+
+' What tells the DataBinding at Binding of changes in Source, Nothing: it is none of another program or library.
+Public Function HearOf(ByVal Source As Object, ByVal Binding As LongLong) As FarSource
+    Dim o As Object, e As VBControlExtender, f As FarSource
+    If Source Is Nothing Then Exit Function
+    Set o = Source
+    If Not ObjForeign(ObjPtr(o)) Then
+        If Not TypeOf o Is VBControlExtender Then Exit Function
+        Set e = o
+        Set o = e.Object
+        If o Is Nothing Then Exit Function
+        If Not ObjForeign(ObjPtr(o)) Then Exit Function
+    End If
+    Set f = New FarSource
+    If f.Hear(o, Binding) Then Set HearOf = f
+End Function
+
+' What a data source gave: an ADO Recordset, or an object that has Fields, BOF and EOF as a Recordset does.
 Public Function GivenFeed(ByVal Records As Object) As Feed
     If Records Is Nothing Then Exit Function
-    If ObjForeign(ObjPtr(Records)) Then Set GivenFeed = FarFeed(Records, ""): Exit Function
+    If IsRecordset(Records) Then Set GivenFeed = FarFeed(Records, ""): Exit Function
+    If Not IsRecords(Records) Then Exit Function
     Set GivenFeed = New Feed
     Set GivenFeed.Records = Records
     GivenFeed.IsDirect = True

@@ -310,25 +310,12 @@ Friend Sub TellSinks(ByVal Slot As Long)
     Next
 End Sub
 
-' The number that the library gives the member Name, -1: it has none.
-Private Function IdOf(ByVal Name As String) As Long
-    Dim p As LongLong, g As Guid, at As LongLong, k As Long
-    IdOf = -1
-    If Name = "" Then Exit Function
-    g.Lo = &H20400^: g.Hi = TAIL
-    If ComQuery(mAt, VarPtr(g), VarPtr(p)) < 0 Then Exit Function
-    g.Lo = 0: g.Hi = 0
-    at = StrPtr(Name)
-    If ComCall(p, 5, VarPtr(g), VarPtr(at), 1, SysTextLcid(), VarPtr(k)) >= 0 Then IdOf = k
-    ObjRelease p
-End Function
-
 Friend Sub HasChanged(ByVal Name As String)
     Dim i As Long, id As Long, k As Long
     If mSettled Then mDirty = True
     For i = 8 To 15
         If mSinks(i) <> 0 Then
-            If id = 0 Then id = IdOf(Name)
+            If id = 0 Then id = MemberNumber(mAt, Name)
             k = ComCall(mSinks(i), 3, id)
         End If
     Next
@@ -339,7 +326,7 @@ Friend Function MayChange(ByVal Name As String) As Boolean
     Dim i As Long
     MayChange = True
     For i = 8 To 15
-        If mSinks(i) <> 0 Then If ComCall(mSinks(i), 4, IdOf(Name)) = 1 Then MayChange = False: Exit Function
+        If mSinks(i) <> 0 Then If ComCall(mSinks(i), 4, MemberNumber(mAt, Name)) = 1 Then MayChange = False: Exit Function
     Next
 End Function
 

@@ -1,0 +1,10 @@
+Type=Exe
+Module=Raw; Raw.bas
+Class=Src; Src.cls
+Class=Con1; Con1.cls
+Class=Con2; Con2.cls
+Class=Plain; Plain.cls
+Startup="Sub Main"
+Name="Raw"
+Title="Raw"
+ExeName32="Raw.exe"

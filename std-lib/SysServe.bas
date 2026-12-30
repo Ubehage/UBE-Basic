@@ -267,10 +267,8 @@ Public Function AskMore(ByVal At As LongLong, ByVal Info As LongLong, ByVal Iid 
     If FormerCount > 0 Then If NowOf(Iid, -1) <> 0 Then AskMore = ComQuery(At, NowOf(Iid, -1), Out): Exit Function
     If ServeControl <> 0 Then AskMore = ComCall(ServeControl, -1, At, Info, Iid, Out): If AskMore = 0 Then Exit Function Else AskMore = E_NOINTERFACE
     If ServeKept <> 0 Then AskMore = ComCall(ServeKept, -1, At, Info, Iid, Out): If AskMore = 0 Then Exit Function Else AskMore = E_NOINTERFACE
-    If MemLongLong(Iid) = IID_CONTAINER And MemLongLong(Iid + 8) = CP_TAIL And (MemLongLong(Info + 120) <> 0 Or IsControl(At)) Then
-        PlaceTable(0) = AddressOf SideQuery: PlaceTable(1) = AddressOf EnumAddRef: PlaceTable(2) = AddressOf EnumRelease
-        PlaceTable(3) = AddressOf PlacesList: PlaceTable(4) = AddressOf PlaceFind
-        MemLongLong(Out) = SideNew(VarPtr(PlaceTable(0)), At, Info)
+    If MemLongLong(Iid) = IID_CONTAINER And MemLongLong(Iid + 8) = CP_TAIL And (MemLongLong(Info + 120) <> 0 Or NotifyTaker(At) <> 0) Then
+        MemLongLong(Out) = PlacesOf(At, Info)
         AskMore = 0
     ElseIf (MemLongLong(Iid) = &H101ABAB4B196B283^ And MemLongLong(Iid + 8) = CP_TAIL) Or _
         (MemLongLong(Iid) = &H11CEDBAAA6BC3AC0^ And MemLongLong(Iid + 8) = CI_TAIL) Then
@@ -282,8 +280,30 @@ Public Function AskMore(ByVal At As LongLong, ByVal Info As LongLong, ByVal Iid 
     End If
 End Function
 
-Private Function IsControl(ByVal At As LongLong) As Boolean
-    If ServeControl <> 0 Then IsControl = (ComCall(ServeControl, -1, At, -3, 0, 0) = 0)
+' The IConnectionPointContainer of the object at At. Info 0: a component does not show its class.
+Public Function PlacesOf(ByVal At As LongLong, ByVal Info As LongLong) As LongLong
+    PlaceTable(0) = AddressOf SideQuery: PlaceTable(1) = AddressOf EnumAddRef: PlaceTable(2) = AddressOf EnumRelease
+    PlaceTable(3) = AddressOf PlacesList: PlaceTable(4) = AddressOf PlaceFind
+    PlacesOf = SideNew(VarPtr(PlaceTable(0)), At, Info)
+End Function
+
+' Who keeps the IPropertyNotifySinks of the object at At: Carriers.CarryAsk for a control, Givers.GiverAsk for a data consumer. 0: it has none.
+Private Function NotifyTaker(ByVal At As LongLong) As LongLong
+    If ServeControl <> 0 Then If ComCall(ServeControl, -1, At, -3, 0, 0) = 0 Then NotifyTaker = ServeControl: Exit Function
+    If DataFace <> 0 Then If ComCall(DataFace, -1, At, -3, 0, 0) = 0 Then NotifyTaker = DataFace
+End Function
+
+' The number that others know the member Name of the object at At by, also of one of theirs, -1: it has none.
+Public Function MemberNumber(ByVal At As LongLong, ByVal Name As String) As Long
+    Dim p As LongLong, g As Guid, s As LongLong, k As Long
+    MemberNumber = -1
+    If Name = "" Then Exit Function
+    g.Lo = &H20400^: g.Hi = IID_TAIL
+    If ComCall(At, 0, VarPtr(g), VarPtr(p)) < 0 Then Exit Function
+    g.Lo = 0: g.Hi = 0
+    s = StrPtr(Name)
+    If ComCall(p, 5, VarPtr(g), VarPtr(s), 1, SysTextLcid(), VarPtr(k)) >= 0 Then MemberNumber = k
+    ObjRelease p
 End Function
 
 ' Such an answer is a small object of its own. +0 its table, +8 its count, +16 the object, which it holds, +24 Info, +32 a place in a list.
@@ -339,12 +359,13 @@ Public Function PlaceFind(ByVal This As LongLong, ByVal Iid As LongLong, ByVal O
     MemLongLong(Out) = 0
     info = MemLongLong(This + 24)
     PlaceFind = CONNECT_E_NOCONNECTION
-    If MemLongLong(Iid) = NOTIFY_LO And MemLongLong(Iid + 8) = NOTIFY_HI And IsControl(MemLongLong(This + 16)) Then
+    If MemLongLong(Iid) = NOTIFY_LO And MemLongLong(Iid + 8) = NOTIFY_HI And NotifyTaker(MemLongLong(This + 16)) <> 0 Then
         MemLongLong(Out) = PointNew(This)
         MemLongLong(MemLongLong(Out) + 32) = 1
         PlaceFind = 0
         Exit Function
     End If
+    If info = 0 Then Exit Function
     If MemLongLong(info + 120) = 0 Then Exit Function
     If MemLongLong(Iid) <> MemLongLong(info + 120) Or MemLongLong(Iid + 8) <> MemLongLong(info + 128) Then If NowOf(Iid, MemLongLong(info + 112) - 1) = 0 Then Exit Function
     MemLongLong(Out) = PointNew(This)
@@ -367,10 +388,12 @@ End Function
 ' An object has one interface for events.
 Public Function ListNext(ByVal This As LongLong, ByVal Count As Long, ByVal Out As LongLong, ByVal Got As LongLong) As Long
     Dim n As Long
-    If Count > 0 And MemLongLong(This + 32) = 0 And MemLongLong(MemLongLong(This + 24) + 120) <> 0 Then
-        MemLongLong(Out) = PointNew(This)
-        MemLongLong(This + 32) = 1
-        n = 1
+    If Count > 0 And MemLongLong(This + 32) = 0 And MemLongLong(This + 24) <> 0 Then
+        If MemLongLong(MemLongLong(This + 24) + 120) <> 0 Then
+            MemLongLong(Out) = PointNew(This)
+            MemLongLong(This + 32) = 1
+            n = 1
+        End If
     End If
     If Got <> 0 Then MemLong(Got) = n
     ListNext = IIf(n = Count, 0, 1)
@@ -420,7 +443,7 @@ Public Function PointAdvise(ByVal This As LongLong, ByVal Sink As LongLong, ByVa
     If MemLongLong(This + 32) <> 0 Then
         g.Lo = NOTIFY_LO: g.Hi = NOTIFY_HI
         If ComCall(Sink, 0, VarPtr(g), VarPtr(p)) < 0 Then PointAdvise = CONNECT_E_CANNOTCONNECT: Exit Function
-        PointAdvise = ComCall(ServeControl, -1, at, -1, p, Cookie)
+        PointAdvise = ComCall(NotifyTaker(at), -1, at, -1, p, Cookie)
         ObjRelease p
         Exit Function
     End If
@@ -446,7 +469,7 @@ Public Function PointAdvise(ByVal This As LongLong, ByVal Sink As LongLong, ByVa
 End Function
 
 Public Function PointUnadvise(ByVal This As LongLong, ByVal Cookie As Long) As Long
-    If MemLongLong(This + 32) <> 0 Then PointUnadvise = ComCall(ServeControl, -1, MemLongLong(This + 16), -2, CLngLng(Cookie), 0): Exit Function
+    If MemLongLong(This + 32) <> 0 Then PointUnadvise = ComCall(NotifyTaker(MemLongLong(This + 16)), -1, MemLongLong(This + 16), -2, CLngLng(Cookie), 0): Exit Function
     If Not Unlinked(MemLongLong(This + 16), Cookie, 1) Then PointUnadvise = CONNECT_E_NOCONNECTION
 End Function
 

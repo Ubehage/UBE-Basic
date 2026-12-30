@@ -13,6 +13,13 @@ Public Enum FormatType
     fmtBytes = 6
 End Enum
 
+' (Of BindingCollection: VB6 has this one in its component MSBIND.DLL.)
+Public Enum UpdateMode
+    vbUsePropertyAttributes = 0
+    vbUpdateWhenPropertyChanges = 1
+    vbUpdateWhenRowChanges = 2
+End Enum
+
 Public Enum FirstDayOfWeek
     fmtDayUseSystem = 0
     fmtSunday = 1

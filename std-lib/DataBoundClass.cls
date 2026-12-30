@@ -14,3 +14,6 @@ Hides GetDataMember DataMembers DataMemberChanged InitProperties ReadProperties 
 
 Friend Property Get Persists() As Boolean
 End Property
+
+Friend Property Get GivesData() As Boolean
+End Property

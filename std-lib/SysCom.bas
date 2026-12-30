@@ -1325,6 +1325,10 @@ Public Function ComQuery(ByVal This As LongLong, ByVal Iid As LongLong, ByVal Ou
         If lo = IID_UBENAME Then MemLongLong(Out) = NewText(MemLongLong(ci)): ComQuery = 0 Else If OleAnswer(lo, Out) Then ComQuery = 0
         Exit Function
     End If
+    If DataFace <> 0 And MemLongLong(Iid + 8) <> IID_TAIL Then
+        ComQuery = ComCall(DataFace, -1, at, SeenAs(at), Iid, Out)
+        If ComQuery = 0 Then Exit Function
+    End If
     If HostFace <> 0 And Not (MemLongLong(Iid + 8) = IID_TAIL And (lo = 0 Or lo = IID_DISPATCH)) Then
         ComQuery = ComCall(HostFace, -1, at, Iid, Out)
         If ComQuery = 0 Then Exit Function
@@ -1591,6 +1595,7 @@ Public LooksOut As LongLong                ' FarLooks.LookOut, LookCast (for Run
 Public LooksCast As LongLong
 Public FontFollows As LongLong
 Public FontGivesBack As LongLong              ' FontHolds.HeldBack, once a font has kept a handle
+Public DataFace As LongLong               ' Givers.GiverAsk, from the first data source or data consumer on
 Public HostInside As LongLong              ' Hosts.InsideOfHost, FaceOfHost and TeTell, from the first ActiveX control on a form on
 Public HostFace As LongLong
 Public HostTells As LongLong
