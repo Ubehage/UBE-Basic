@@ -72,6 +72,7 @@ Private mSurface As Canvas        ' what is drawn on it, from the first use on
 Private mMouseIcon As StdPicture
 Private mDrops As Long            ' OLEDropMode
 Private mBound As DataBinding     ' Nothing: it shows no field of a record
+Private mLink As DdeLink          ' to a value of another program
 
 Private Sub Class_Terminate()
     If mBrush <> 0 Then Win32.DeleteObject mBrush
@@ -103,6 +104,7 @@ Friend Sub CopyShared(ByVal Other As Visual)
     Set mMouseIcon = Other.IconNow
     mDrops = Other.OLEDropMode
     If BindProc <> 0 Then BindSays 2, ObjPtr(Other)
+    If LinkProc <> 0 Then LinkTells 3, ObjPtr(Other)
 End Sub
 
 ' ---------------------------------------------------------------- data binding (compiler/DESIGN.md "Data binding")
@@ -110,6 +112,7 @@ End Sub
 ' It shows no field any more: it begins anew, or is gone.
 Friend Sub BindEnd()
     If BindProc <> 0 Then BindSays 4, 0
+    If LinkProc <> 0 Then LinkTells 2, 0
 End Sub
 
 Private Sub BindSays(ByVal What As Long, ByVal Other As LongLong)
@@ -161,6 +164,13 @@ End Sub
 
 Friend Sub Altered()
     If BindProc <> 0 Then BindSays 0, 0
+    If LinkProc <> 0 Then LinkTells 0, 0
+End Sub
+
+' (Links.LinkTell)
+Friend Sub LinkTells(ByVal What As Long, ByVal Other As LongLong)
+    Dim k As Long
+    k = ComCall(LinkProc, -1, ObjPtr(Me), What, Other)
 End Sub
 
 ' (Of the .frm.)
@@ -1227,4 +1237,96 @@ Public Sub OLEDrag()
     Ready
     OleProc = AddressOf OleDrag.OleMessage
     OleDrag.Drag Me
+End Sub
+
+' ---------------------------------------------------------------- DDE: of a TextBox, Label and PictureBox (vb6-lang/21-controls-a.md "DDE members")
+
+Friend Property Get Link() As DdeLink
+    Set Link = mLink
+End Property
+
+Private Function MakeLink() As DdeLink
+    If mLink Is Nothing Then Set mLink = New DdeLink: mLink.Start ObjPtr(Me)
+    Set MakeLink = mLink
+End Function
+
+Friend Sub Unlink()
+    If mLink Is Nothing Then Exit Sub
+    mLink.Leave
+    Set mLink = Nothing
+End Sub
+
+Friend Sub LinkAs(ByVal Other As Visual)
+    If Not Other.Link Is Nothing Then MakeLink.CopyOf Other.Link
+End Sub
+
+' The form is there.
+Friend Sub JoinLink()
+    If Not mLink Is Nothing Then mLink.Join
+End Sub
+
+Public Property Get LinkTopic() As String
+    Ready
+    If Not mLink Is Nothing Then LinkTopic = mLink.Topic
+End Property
+
+Public Property Let LinkTopic(ByVal NewTopic As String)
+    Ready
+    If NewTopic <> "" Or Not mLink Is Nothing Then MakeLink.Topic = NewTopic
+End Property
+
+Public Property Get LinkItem() As String
+    Ready
+    If Not mLink Is Nothing Then LinkItem = mLink.Item
+End Property
+
+Public Property Let LinkItem(ByVal NewItem As String)
+    Ready
+    If NewItem <> "" Or Not mLink Is Nothing Then MakeLink.Item = NewItem
+End Property
+
+Public Property Get LinkMode() As Integer
+    Ready
+    If Not mLink Is Nothing Then LinkMode = mLink.Mode
+End Property
+
+Public Property Let LinkMode(ByVal NewMode As Integer)
+    Ready
+    If NewMode <> 0 Or Not mLink Is Nothing Then MakeLink.Mode = NewMode
+End Property
+
+Public Property Get LinkTimeout() As Integer
+    Ready
+    If mLink Is Nothing Then LinkTimeout = 50 Else LinkTimeout = mLink.Timeout
+End Property
+
+Public Property Let LinkTimeout(ByVal NewTime As Integer)
+    Ready
+    If NewTime <> 50 Or Not mLink Is Nothing Then MakeLink.Timeout = NewTime
+End Property
+
+Private Sub NeedLink()
+    Ready
+    If mLink Is Nothing Then FormError 293
+End Sub
+
+Public Sub LinkExecute(ByVal Command As String)
+    NeedLink
+    mLink.Execute Command
+End Sub
+
+Public Sub LinkPoke()
+    NeedLink
+    mLink.Poke
+End Sub
+
+Public Sub LinkRequest()
+    NeedLink
+    mLink.Request
+End Sub
+
+' To those who follow it as a source.
+Public Sub LinkSend()
+    Ready
+    If LinkProc <> 0 Then LinkTells 1, 0
 End Sub

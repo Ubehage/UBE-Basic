@@ -11,8 +11,13 @@ Attribute VB_Exposed = False
 Option Explicit
 Inherits Control
 Shows DataSource DataField DataMember DataChanged DataFormat
+Shows LinkTopic LinkItem LinkMode LinkTimeout LinkExecute LinkPoke LinkRequest LinkSend
 
 Public Event Change()
+Public Event LinkOpen(Cancel As Integer)
+Public Event LinkClose()
+Public Event LinkError(LinkErr As Integer)
+Public Event LinkNotify()
 ' (VB6 has none of these.) The user asks for it by key or menu; and the text was scrolled.
 Public Event Cut(Cancel As Boolean)
 Public Event Copy(Cancel As Boolean)
@@ -42,6 +47,15 @@ Friend Sub CopyFrom(ByVal Other As Control)
     Set o = Other
     mText = o.Text: mAlign = o.Alignment: mBorder = o.BorderStyle: mMulti = o.MultiLine: mBars = o.ScrollBars
     mHideSel = o.HideSelection: mLocked = o.Locked: mMax = o.MaxLength: mSecret = o.PasswordChar
+End Sub
+
+Friend Sub LinkSays(ByVal What As Long, ByVal Number As Integer, ByRef Cancel As Integer)
+    Select Case What
+    Case 1: RaiseEvent LinkOpen(Cancel)
+    Case 2: RaiseEvent LinkClose
+    Case 3: RaiseEvent LinkError(Number)
+    Case 4: RaiseEvent LinkNotify
+    End Select
 End Sub
 
 Friend Property Get BoundValue() As Variant

@@ -1,0 +1,8 @@
+Type=Exe
+Form=Dst.frm
+Module=modSay; Say.bas
+Module=StartDst; StartDst.bas
+Startup="Sub Main"
+ExeName32="Dst.exe"
+Title="Dst title"
+Name="DstProj"

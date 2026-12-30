@@ -1648,6 +1648,29 @@ parameters and meaning of Windows' functions. Behind it stand these parts, each 
   what UBE has beyond VB6: early years, large numbers, every day of both calendars, ISO weeks 1583 to 2400, threads with
   their own calendar. `ClockSet` sets the clock and runs only in a virtual machine.
 
+## DDE
+
+Links between programs (LinkTopic, LinkItem, LinkMode, LinkTimeout, the Link methods and events). What VB6 does was measured; tested in
+`tests/step9/dde` with UBE and VB6 programs on either side.
+
+- **No cost without links.** Controls and forms tell `FormData.LinkProc` when a value changes, a control is made or goes away, and when a form is
+  there or unloaded. It is 0 until the first `DdeLink` or the first form that is a source sets it to `Links.LinkTell`, so a program that uses no link
+  has none of this code.
+- **The side that shows the value** is a `DdeLink`, which the control gets with its first Link member. It keeps the properties, raises the errors
+  and decides what a mode does. Mode 1 asks for the value and then follows the item; 3 follows it without values; 2 only keeps the conversation open.
+- **The side that has the value** (Windows only) is a `DdeSource` for each form with LinkMode 1, with one `DdeTalk` for each program that has called.
+  It answers to App.Title and LinkTopic. An item is the name of a TextBox, Label or PictureBox, also `Name(3)`. A picture is only sent with LinkSend.
+- **`SysLinks`** is the system's part. On Windows each side of a conversation has a hidden window (class `UbeLink`) that gets the WM_DDE messages;
+  its user data is the address of its object, 0 after this side has ended the conversation: then it only waits for the other's WM_DDE_TERMINATE. Texts go
+  as Unicode when the other window is a Unicode one, else as ANSI. On Linux nobody ever answers: error 282.
+- **Waiting** (`Await`) handles only WM_DDE messages, so no event other than those of links comes while a program waits for an answer. An answer that
+  comes after LinkTimeout is counted (`DdeLink.Late`) and skipped, or it would be taken for the answer to the next question.
+- **The call** goes to one window after the other, with a time limit for those that hang (SMTO_ABORTIFHUNG), until a source answers.
+- **Changed values wait while a command or a poke is handled** (`mHolds`) and go out after its answer: a program made by VB6 shows a value that comes
+  before the answer, but gives no Change or LinkNotify for it.
+- **32-bit partners.** Their parameters come with the sign extended (`HighPart`), and a handle in their blocks has 4 bytes (`HandleIn`).
+- **Links of the .frm** are made when the form is there, before its Load event; one that nobody answers stays at LinkMode 0 without an error.
+
 ## Format
 
 - **Where:** `Strings.bas` has the functions, `Formats.bas` (Internal) the engine. `Scan` cuts a format into tokens, kept on

@@ -11,6 +11,7 @@ Attribute VB_Exposed = False
 Option Explicit
 Inherits Visual
 Hides DataSource DataField DataMember DataChanged DataFormat
+Hides LinkItem LinkTimeout LinkExecute LinkPoke LinkRequest LinkSend
 
 Public Event Load()
 Public Event Unload(Cancel As Integer)
@@ -19,6 +20,10 @@ Public Event Resize()
 Public Event Activate()
 Public Event Deactivate()
 Public Event Paint()
+Public Event LinkOpen(Cancel As Integer)
+Public Event LinkClose()
+Public Event LinkError(LinkErr As Integer)
+Public Event LinkExecute(CmdStr As String, Cancel As Integer)
 ' (VB6 has none of these.) It stands at another place; the user begins and ends to move or size it with the mouse or the arrow keys; meanwhile the
 ' place and size it is about to get, in twips, which the program may change; its menus are used and left.
 Public Event Move()
@@ -243,6 +248,7 @@ End Sub
 
 ' It is made: Load.
 Friend Sub Begins()
+    If LinkProc <> 0 Then LinkTells 4, 0
     RaiseEvent Load
     OpenData
     If mState = 2 Then If mShowFirst Or ShowsItself Then ShowNow
@@ -570,6 +576,7 @@ Friend Sub TearDown()
             c.Closing
         Next
     End If
+    If LinkProc <> 0 Then LinkTells 5, 0
     h = Handle
     Handle = 0
     mState = 0
@@ -1688,6 +1695,7 @@ End Property
 
 Public Property Let LinkTopic(ByVal NewTopic As String)
     Ready
+    If mTopic <> NewTopic Then If mLink <> 0 Then DdeClose ObjPtr(Me), True
     mTopic = NewTopic
 End Property
 
@@ -1699,8 +1707,22 @@ End Property
 Public Property Let LinkMode(ByVal NewMode As Integer)
     Ready
     If NewMode < 0 Or NewMode > 1 Then RaiseNumber 380
+    If NewMode = mLink Then Exit Property
     mLink = NewMode
+    If mLink = 1 Then DdeStart ObjPtr(Me) Else DdeClose ObjPtr(Me), False
 End Property
+
+' What a source hears (DdeSource): 1 LinkOpen, 2 LinkClose, 3 LinkError with its number, 4 LinkExecute.
+Friend Sub LinkSays(ByVal What As Long, ByVal Text As String, ByRef Cancel As Integer)
+    Dim s As String
+    s = Text
+    Select Case What
+    Case 1: RaiseEvent LinkOpen(Cancel)
+    Case 2: RaiseEvent LinkClose
+    Case 3: RaiseEvent LinkError(Val(Text))
+    Case 4: RaiseEvent LinkExecute(s, Cancel)
+    End Select
+End Sub
 
 Friend Property Let NegotiateMenus(ByVal NewValue As Boolean)
     mOwnMenus = Not NewValue

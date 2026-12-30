@@ -206,3 +206,5 @@ Internal=XNotices
 Internal=Fingers
 Internal=XPointers
 Internal=InputMethods
+Module=SysLinks; SysLinks.bas
+Internal=SysLinks

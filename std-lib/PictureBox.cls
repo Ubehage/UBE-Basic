@@ -13,8 +13,13 @@ Inherits Control
 Shows ScaleMode ScaleLeft ScaleTop ScaleWidth ScaleHeight ScaleX ScaleY Scale CurrentX CurrentY DrawMode DrawStyle DrawWidth FillStyle FillColor
 Shows FontTransparent AutoRedraw HasDC hDC Line Circle PSet Point Cls [@Print] TextWidth TextHeight Picture Image PaintPicture
 Shows DataSource DataField DataMember DataChanged DataFormat
+Shows LinkTopic LinkItem LinkMode LinkTimeout LinkExecute LinkPoke LinkRequest LinkSend
 
 Public Event Change()
+Public Event LinkOpen(Cancel As Integer)
+Public Event LinkClose()
+Public Event LinkError(LinkErr As Integer)
+Public Event LinkNotify()
 Public Event Paint()
 Public Event Resize()
 
@@ -100,6 +105,20 @@ End Property
 Friend Property Set OlePicture(ByVal NewPicture As StdPicture)
     Set Picture = NewPicture
 End Property
+
+' What a link sends: with AutoRedraw all that is drawn.
+Friend Property Get LinkPicture() As StdPicture
+    If AutoRedraw Then Set LinkPicture = Image Else Set LinkPicture = Picture
+End Property
+
+Friend Sub LinkSays(ByVal What As Long, ByVal Number As Integer, ByRef Cancel As Integer)
+    Select Case What
+    Case 1: RaiseEvent LinkOpen(Cancel)
+    Case 2: RaiseEvent LinkClose
+    Case 3: RaiseEvent LinkError(Number)
+    Case 4: RaiseEvent LinkNotify
+    End Select
+End Sub
 
 Friend Property Get BoundValue() As Variant
     BoundValue = FieldOfPicture(Picture)

@@ -30,6 +30,7 @@ Public CarryProc As LongLong              ' Carriers.CarryFocus, from the first 
 Public Carried As Long                    ' how many of those there are
 Public BindProc As LongLong               ' Feeds.BindTell, from the first control on that shows a field of a record
 Public NoteProc As LongLong               ' HostBinds.NoteEnd, from the first ActiveX control on that shows a field
+Public LinkProc As LongLong               ' Links.LinkTell, from the first DDE link on
 Public DataProc As LongLong               ' Feeds.DataTell, from the first Data control on
 Public HostProc As LongLong               ' Hosts.HostKey, from the first ActiveX control on a form on
 Public MenuFrame As LongLong              ' the form that has menus of the object of an OLE container now, and
@@ -182,6 +183,13 @@ End Function
 Public Sub FormError(ByVal Number As Long, Optional ByVal Name As String)
     Dim s As String
     Select Case Number
+    Case 282: s = "No foreign application responded to a DDE initiate"
+    Case 285: s = "Foreign application won't perform DDE method or operation"
+    Case 286: s = "Timeout while waiting for DDE response"
+    Case 288: s = "Destination is busy"
+    Case 292: s = "DDE conversation closed or changed"
+    Case 293: s = "DDE Method invoked with no channel open"
+    Case 297: s = "Can't set LinkMode; invalid LinkTopic"
     Case 398: s = "Client Site not available"
     Case 340: s = "Control array element '" & Name & "' doesn't exist"
     Case 341: s = "Invalid control array index"
