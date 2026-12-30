@@ -137,6 +137,8 @@ Total: 10.5
 <section><h2 id="details">Details</h2>
 <ul>
 <li>Text that the program writes with <code>Debug.Print</code> appears in the output as <code>Debug.Print: text</code>.</li>
+<li>If the debugger is ended while the program is running, the program ends too.</li>
+<li>A program that <a href="../compiler/manifest.html#administrator">requires administrator rights</a> runs with the rights of the debugger.</li>
 <li>The debugger does not enter procedures of the standard library, except <a href="../compiler/changing-library.html">changed copies</a>.</li>
 <li>If a program has several <a href="../threads/index.html">threads</a>, all of them wait while one is stopped. A step applies to the thread that was stopped.</li>
 <li>DLLs and controls that were built with <code>-debug</code> are examined together with the program. On Windows, this also applies to an ActiveX EXE in the folder of the program.</li>
@@ -144,8 +146,8 @@ Total: 10.5
 <li>A debug build is larger and slower than a normal build. Do not distribute it.</li>
 </ul>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/debugging.html">Lesson: Debugging</a><a href="../compiler/debug-builds.html">Debug builds</a><a href="../reference/debug.html">Debug object</a></div></section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/ide.html">IDE</a><a href="../learn/debugging.html">Lesson: Debugging</a><a href="../compiler/debug-builds.html">Debug builds</a><a href="../reference/debug.html">Debug object</a></div></section>
 <!-- /body -->
-<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/debug-builds.html">&larr; Debug builds</a><a class="next" href="../compiler/messages.html">Compiler errors and warnings &rarr;</a></nav>
+<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/ide.html">&larr; IDE</a><a class="next" href="../compiler/messages.html">Compiler errors and warnings &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>
 </main></body></html>

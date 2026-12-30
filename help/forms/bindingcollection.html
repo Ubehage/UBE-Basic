@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/bindingcollection.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BindingCollection - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/bindingcollection.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
+<header class="page-head"><h1>BindingCollection</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Display the fields of a record in the properties of objects.</p>
+<!-- body -->
+<section id="overview">
+<p>A <code>BindingCollection</code> displays the fields of a record in the properties of objects, as <a href="../forms/data-binding.html">data binding</a> does with controls. It connects a <a href="../forms/databindings.html#source">data source</a> with any number of objects and works without a form.</p>
+<h2>Syntax</h2>
+<pre class="syntax"><code>Dim links As New BindingCollection
+Set links.DataSource = source
+Set item = links.Add(object [, propertyName] [, dataField] [, dataFormat] [, key])</code></pre>
+<dl>
+<dt><code>source</code></dt><dd>An object of a data source class, a user control that is a data source, or an ADO Recordset.</dd>
+<dt><code>object</code></dt><dd>The object whose property is to display the field.</dd>
+<dt><code>propertyName</code></dt><dd>The name of the property, as a string.</dd>
+<dt><code>dataField</code></dt><dd>The name of the field, as a string.</dd>
+<dt><code>dataFormat</code></dt><dd>The format of the value, a <a href="../forms/data-format.html">StdDataFormat</a>.</dd>
+<dt><code>key</code></dt><dd>A name with which the item can be retrieved, as a string.</dd>
+</dl>
+</section>
+<section id="members"><h2>Members of BindingCollection</h2>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>DataSource</code></td><td>Object: the data source. Set it to <code>Nothing</code> to end the connection; the objects keep their values.</td></tr>
+<tr><td><code>DataMember</code></td><td>String: the name of the set of records, if the source provides several.</td></tr>
+<tr><td><code>Add(...)</code></td><td>Connects a property with a field and returns the <code>Binding</code>. The property receives the value immediately.</td></tr>
+<tr><td><code>Item(index)</code></td><td>Returns a <code>Binding</code>, by number from 1 or by key. This is the default member: <code>links("Count")</code>. An unknown key returns <code>Nothing</code>.</td></tr>
+<tr><td><code>Count</code></td><td>Long: the number of items.</td></tr>
+<tr><td><code>Remove index</code>, <code>Clear</code></td><td>Removes one item or all items. Changes that have not been saved are discarded.</td></tr>
+<tr><td><code>UpdateControls</code></td><td>Writes the values of the current record to the objects again and discards their changes.</td></tr>
+<tr><td><code>UpdateMode</code></td><td>0 <code>vbUsePropertyAttributes</code>, 1 <code>vbUpdateWhenPropertyChanges</code> (default) or 2 <code>vbUpdateWhenRowChanges</code>. The value has no effect, as in VB6.</td></tr>
+<tr><td><code>Error</code></td><td>Event: a property refused a value while the data source moved to another record.</td></tr>
+</tbody>
+</table>
+<p>To receive the event, declare the variable with <a href="../reference/withevents.html">WithEvents</a>. The procedure has these parameters:</p>
+<pre><code>Private Sub Links_Error(ByVal Error As Long, _
+        ByVal Description As String, ByVal Binding As Binding, _
+        fCancelDisplay As Boolean)</code></pre>
+<h3 id="binding">Members of Binding</h3>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Object</code></td><td>Object: the connected object.</td></tr>
+<tr><td><code>PropertyName</code></td><td>String: the name of the property. Default member.</td></tr>
+<tr><td><code>DataField</code></td><td>String: the name of the field.</td></tr>
+<tr><td><code>DataFormat</code></td><td>Object: the format of the value.</td></tr>
+<tr><td><code>DataChanged</code></td><td>Boolean: True if the property was changed and the value has not yet been saved.</td></tr>
+<tr><td><code>Key</code></td><td>String: the key, read-only.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>To save changes that an object makes to its own properties, its class must be a <a href="../forms/databindings.html#bound">data-bound class</a> and call <code>PropertyChanged</code>. In an ADO Recordset, the value is written when the program moves to another record. In a data source that is written in UBE, the field changes immediately.</li>
+<li>Objects of all other classes only display the record. With an ADO Recordset, set <code>DataChanged</code> to True to save a changed value.</li>
+<li>Null, and the state without a current record, are displayed as 0 or an empty string.</li>
+<li>The collection holds references to the objects. They are not released before the item is removed or the collection is released.</li>
+<li><code>BindingCollection</code> is built in and available on Windows and Linux. A <code>Reference=</code> line for <code>MSBIND.DLL</code>, the component of VB6, is accepted but not required.</li>
+</ul>
+<h3>Errors</h3>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>5</td><td>The number of an item, or the key for <code>Remove</code>, does not exist.</td></tr>
+<tr><td>13</td><td>The object is not a data source, or the value has the wrong type for the property.</td></tr>
+<tr><td>438</td><td>The object has no property with this name.</td></tr>
+<tr><td>42000</td><td>The record has no field with this name.</td></tr>
+</tbody>
+</table>
+<p>If <code>Add</code> raises an error, no item is added. For the differences from VB6, see <a href="../forms/databindings.html#vb6">Data sources and data-bound classes</a>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The class <code>Towns</code> is a data source with three records. The object <code>Shown</code> of the class <code>Town</code> displays the current record. When the program changes the object, the record changes too.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Source As New Towns, Shown As New Town
+    Dim Links As New BindingCollection, Item As Binding
+
+    Console.Show
+    Set Links.DataSource = Source
+    Links.Add Shown, "Name", "Name"
+    Links.Add Shown, "Residents", "Residents", , "Count"
+    Console.WriteLine Shown.Name &amp; ": " &amp; Shown.Residents
+
+    Source.MoveTo 2                        ' the object shows the next record
+    Console.WriteLine Shown.Name &amp; ": " &amp; Shown.Residents
+
+    Shown.Residents = 184000               ' the object changes the record
+    Source.MoveTo 1
+    Source.MoveTo 2
+    Console.WriteLine Shown.Name &amp; ": " &amp; Shown.Residents
+
+    For Each Item In Links
+        Console.WriteLine Item.PropertyName &amp; " &lt;- " &amp; Item.DataField
+    Next Item
+    Console.WriteLine Links("Count").DataField
+End Sub</code></pre>
+<p class="file-name">Town.cls</p>
+<pre data-example="main" data-file="Town.cls"><code>VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+  DataBindingBehavior = 1  'vbSimpleBound
+END
+Attribute VB_Name = "Town"
+Option Explicit
+Private mName As String, mResidents As Long
+
+Public Property Get Name() As String
+Attribute Name.VB_MemberFlags = "34"
+    Name = mName
+End Property
+
+Public Property Let Name(ByVal NewName As String)
+    If Not CanPropertyChange("Name") Then Exit Property
+    mName = NewName
+    PropertyChanged "Name"
+End Property
+
+Public Property Get Residents() As Long
+Attribute Residents.VB_MemberFlags = "4"
+    Residents = mResidents
+End Property
+
+Public Property Let Residents(ByVal NewCount As Long)
+    If Not CanPropertyChange("Residents") Then Exit Property
+    mResidents = NewCount
+    PropertyChanged "Residents"
+End Property</code></pre>
+<p class="file-name">Towns.cls</p>
+<pre data-example="main" data-file="Towns.cls"><code>VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+  DataSourceBehavior  = 1  'vbDataSource
+END
+Attribute VB_Name = "Towns"
+Option Explicit
+Private Records As New TownRecords
+
+Private Sub Class_Initialize()
+    Records.Add "Aarhus", 290598
+    Records.Add "Odense", 183763
+    Records.Add "Aalborg", 121878
+    Records.Current = 1
+End Sub
+
+Private Sub Class_GetDataMember(DataMember As String, Data As Object)
+    Set Data = Records
+End Sub
+
+Public Sub MoveTo(ByVal Number As Long)
+    If Number &lt; 1 Or Number &gt; Records.Count Then Exit Sub
+    Records.Current = Number
+    DataMemberChanged ""            ' the bound controls read the new record
+End Sub
+
+Public Property Get Current() As Long
+    Current = Records.Current
+End Property</code></pre>
+<p class="file-name">TownRecords.cls</p>
+<pre data-example="main" data-file="TownRecords.cls"><code>Option Explicit
+Private Names As New Collection, Counts As New Collection
+Public Current As Long
+
+Public Sub Add(ByVal TownName As String, ByVal Residents As Long)
+    Dim A As New TownField, B As New TownField
+
+    A.Value = TownName: Names.Add A
+    B.Value = Residents: Counts.Add B
+End Sub
+
+Public Property Get Count() As Long
+    Count = Names.Count
+End Property
+
+Public Property Get Fields(ByVal FieldName As String) As TownField
+    If FieldName = "Name" Then
+        Set Fields = Names(Current)
+    Else
+        Set Fields = Counts(Current)
+    End If
+End Property
+
+Public Property Get BOF() As Boolean
+    BOF = Current &lt; 1
+End Property
+
+Public Property Get EOF() As Boolean
+    EOF = Current &gt; Count
+End Property</code></pre>
+<p class="file-name">TownField.cls</p>
+<pre data-example="main" data-file="TownField.cls"><code>Option Explicit
+Public Value As Variant</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Aarhus: 290598
+Odense: 183763
+Odense: 184000
+Name &lt;- Name
+Residents &lt;- Residents
+Residents</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/databindings.html">DataBindings</a><a href="../forms/data-binding.html">Data binding</a><a href="../forms/data-format.html">DataFormat</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/databindings.html">&larr; DataBindings</a><a class="next" href="../forms/vbcontrolextender.html">VBControlExtender &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>
