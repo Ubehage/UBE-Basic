@@ -91,7 +91,8 @@ Private mListX As Long, mListY As Long, mListW As Long, mListRows As Long, mList
 Private mListBar As BarPart
 Private mTip As String, mTipX As Long, mTipY As Long, mTipBoldAt As Long, mTipBoldSize As Long, mTipUnder As Boolean
 Private mHeads(0 To 1) As String
-Private mMaking As String, mMakingAt As Long, mSkip As Long        ' the text of an input method
+Private mHalf As String                              ' the first half of a letter that has two
+Private mMaking As String, mMakingAt As Long         ' the text of an input method, not yet in the buffer
 Private mQuiet As Long                     ' above 0: nothing is drawn
 
 Private Sub UserControl_Initialize()
@@ -282,6 +283,7 @@ Private Sub DrawRow(ByVal L As Long)
     End If
     back = cPaper: ink = -1
     t = mBuffer.Item(L)
+    If mMaking <> "" And L = mL Then t = Left$(t, mC) & mMaking & Mid$(t, mC + 1)
     marks = mBuffer.Mark(L)
     If (marks And 2) <> 0 Then back = cStop: ink = cStopInk
     If L = mRunLine Then
@@ -333,11 +335,9 @@ Private Sub DrawRow(ByVal L As Long)
     If L = mL Then
         xa = x0 + XOf(t, mC)
         If mMaking <> "" Then
-            xb = xa + TextWidth(mMaking)
-            Fill xa, y, xb, y + mRowHigh, cChosen
-            Write1 xa, y + Dp(1), mMaking, cInk
+            xb = x0 + XOf(t, mC + Len(mMaking))
             Line (xa, y + mRowHigh - Dp(2))-(xb, y + mRowHigh - Dp(2)), cInk
-            xa = xa + TextWidth(Left$(mMaking, mMakingAt))
+            xa = x0 + XOf(t, mC + mMakingAt)
             Fill xa, y, xa + Dp(2), y + mRowHigh, cInk
         ElseIf mCaretOn And mHasFocus And xa >= mGutter - Dp(1) Then
             If mOver And mC < Len(t) Then
@@ -1295,12 +1295,26 @@ End Property
 
 Private Sub UserControl_KeyPress(KeyAscii As Integer)
     On Error GoTo Fault
-    If mSkip > 0 Then mSkip = mSkip - 1: Exit Sub
     If (KeyAscii >= 0 And KeyAscii < 32) Or KeyAscii = 127 Then Exit Sub
     TypeLetter ChrW$(KeyAscii)
     Exit Sub
 Fault:
     Oops "UserControl_KeyPress"
+End Sub
+
+' WM_CHAR with a letter that KeyAscii cannot hold (Korean, some Chinese) or half of one (an emoji): KeyPress would tell "?".
+Private Sub UserControl_WindowMessage(Msg As Long, W As LongPtr, L As LongPtr, Result As LongPtr, Handled As Boolean)
+    If Msg <> 258 Then Exit Sub
+    If W < 32768 Or W > 65535 Then Exit Sub
+    On Error GoTo Fault
+    Handled = True
+    If W >= 55296 And W < 56320 Then mHalf = ChrW$(CLng(W)): Exit Sub
+    If W < 56320 Or W > 57343 Then mHalf = ""
+    TypeLetter mHalf & ChrW$(CLng(W))
+    mHalf = ""
+    Exit Sub
+Fault:
+    Oops "UserControl_WindowMessage"
 End Sub
 
 Private Sub TypeLetter(ByVal Text As String)
@@ -1337,6 +1351,7 @@ End Sub
 Private Sub UserControl_CompositionBegin(Handled As Boolean)
     On Error GoTo Fault
     Handled = True
+    If HasSelection And Not ReadOnly And Not AsksFirst Then Put1 "", True: Settle       ' (as in a text box)
     PenToCaret
     Exit Sub
 Fault:
@@ -1345,6 +1360,7 @@ End Sub
 
 Private Sub UserControl_CompositionChange(Text As String, Cursor As Long)
     On Error GoTo Fault
+    If ReadOnly Then Exit Sub
     mMaking = Text: mMakingAt = Cursor
     DrawLine1 mL
     PenToCaret
@@ -1355,13 +1371,8 @@ End Sub
 
 Private Sub UserControl_CompositionEnd(Text As String)
     On Error GoTo Fault
-    mMaking = ""
-    If Text = "" Then DrawLine1 mL: Exit Sub
-    mSkip = Len(Text)                ' (it comes as keys, too)
-    Put1 Text, True
-    Settle
-    PenToCaret
-    RaiseEvent Typed(Right$(Text, 1))
+    mMaking = ""                     ' (what came of it comes as keys)
+    DrawLine1 mL
     Exit Sub
 Fault:
     Oops "UserControl_CompositionEnd"
@@ -1372,7 +1383,6 @@ End Sub
 Private Sub UserControl_GotFocus()
     On Error GoTo Fault
     mHasFocus = True: mCaretOn = True
-    mSkip = 0
     Blink.Enabled = True
     Draw
     RaiseEvent Entered
@@ -1387,6 +1397,7 @@ Private Sub UserControl_LostFocus()
     Blink.Enabled = False
     mPurpose = 0
     mTip = ""
+    mMaking = ""
     Draw
     Exit Sub
 Fault:

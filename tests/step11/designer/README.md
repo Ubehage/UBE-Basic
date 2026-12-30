@@ -22,7 +22,7 @@ Console programs, for either system; run them in the repository's root.
 | `Every <folder> <bitmap> <icon>` | writes forms with every property of every class, each with another value than its default: `Every.vbp`, `EveryOcx.vbp`, `EveryDll.vbp` | VB6 builds all three and leaves no `.log` file beside a form; UBE checks `Every` and `EveryOcx` without a message (they need a `Sub Main` first) |
 | `Menus [folder]` | the menu editor without its window: insert, delete, move, shift, names, what VB6 refuses, and the form that comes of it. With a folder it leaves `Menus.vbp` there | 48 good, 0 wrong; VB6 and UBE build `Menus.vbp` |
 | `Parts [folder]` | the designers of UserControls, property pages and user documents: what a new one has, its properties, `PropertyPages`, the toolbox bitmap, the size in the head, which controls may stand on it. With a folder it leaves `Parts.vbp` there, a control project | 39 good, 0 wrong; VB6 and UBE build `Parts.vbp` |
-| `Own` | the properties that only a control knows: which ones the code has, their lines in the form, what a live control is asked and answers (a class plays the control), fonts, undo; and the lines of `DataFormat` | 51 good, 0 wrong |
+| `Own` | the properties that only a control knows: which ones the code has, their lines in the form, what a live control is asked and answers (a class plays the control), fonts, undo; and the lines of `DataFormat` | 53 good, 0 wrong |
 | `Notes` | Procedure Attributes: reading, writing and removing the `Attribute` lines of members in a text, and undo | 17 good, 0 wrong |
 
 `Hues` (Windows) compares the colours of "Define Color" with Windows' own functions: `367589 good, 0 wrong`.
