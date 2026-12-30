@@ -53,7 +53,8 @@ Private BoxCount As LongLong
 
 Public Function MsgBox(Prompt As Variant, Optional ByVal Buttons As VbMsgBoxStyle = vbOKOnly, Optional Title As Variant, _
     Optional HelpFile As Variant, Optional Context As Variant) As VbMsgBoxResult
-    Dim text As String, caption As String, help As HelpWanted, p(0 To 9) As LongLong, held As LongLong
+    Dim text As String, caption As String, help As HelpWanted, p(0 To 9) As LongLong, held As LongLong, over As Boolean
+    over = Runtime.SessionOver
     text = Prompt
     Buttons = BoxStyle(Buttons)
     If IsMissing(Title) Then caption = AppTitle() Else caption = Title
@@ -79,6 +80,7 @@ Public Function MsgBox(Prompt As Variant, Optional ByVal Buttons As VbMsgBoxStyl
     ' (MB_TASKMODAL looks after them all itself)
     If (Buttons And &H2000) = 0 Then held = HoldWindows(help.Owner)
     MsgBox = MessageBoxIndirectW(VarPtr(p(0)))
+    Runtime.BoxOver over
     If held <> 0 Then FreeWindows held
     If help.Id <> 0 Then BoxLeave VarPtr(help)
 End Function
@@ -178,7 +180,8 @@ End Type
 
 Public Function InputBox(Prompt As Variant, Optional Title As Variant, Optional Default As Variant, Optional XPos As Variant, _
     Optional YPos As Variant, Optional HelpFile As Variant, Optional Context As Variant) As String
-    Dim st As InputState, t As String, r As LongLong, owner As LongLong, held As LongLong
+    Dim st As InputState, t As String, r As LongLong, owner As LongLong, held As LongLong, over As Boolean
+    over = Runtime.SessionOver
     st.Prompt = Prompt
     If IsMissing(Title) Then st.Title = AppTitle() Else st.Title = Title
     If Not IsMissing(Default) Then st.Text = Default
@@ -196,6 +199,7 @@ Public Function InputBox(Prompt As Variant, Optional Title As Variant, Optional 
     owner = GetActiveWindow()
     held = HoldWindows(owner)
     r = DialogBoxIndirectParamW(0, StrPtr(t), owner, AddressOf InputProc, VarPtr(st))
+    Runtime.BoxOver over
     FreeWindows held
     If r = -1 Then RaiseNumber 7
     If r = ID_OK Then InputBox = st.Text           ' (never vbNullString: that says Cancel)

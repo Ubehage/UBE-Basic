@@ -428,6 +428,7 @@ Public Function WindowProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As 
                 If EndSession() Then WindowProc = 1
                 Exit Function
             ElseIf Msg = 22 And W <> 0 Then                   ' WM_ENDSESSION: it ends now
+                Runtime.SessionOver = True
                 UnloadAll
                 Exit Function
             End If

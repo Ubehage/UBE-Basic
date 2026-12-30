@@ -1723,7 +1723,8 @@ parameters and meaning of Windows' functions. Behind it stand these parts, each 
 - **Monitors:** libXrandr is loaded when it is there. The main monitor's corner is 0,0 as on Windows, so X's root coordinates are moved
   by `OriginX` and `OriginY` on the way in and out.
 - **Activation** uses the X server's own time (`ServerTime`), else window managers refuse the focus to a window opened by a program.
-- **Signals:** SIGTERM and SIGHUP ask the forms to close (`QueryUnload` with vbAppWindows).
+- **Signals:** SIGTERM and SIGHUP ask the forms to close (`QueryUnload` with vbAppWindows). When they agree, they are unloaded and the program's code goes on, but not after an open
+  MsgBox or InputBox: that has no answer then, and the program ends there as with End (`Runtime.BoxOver`; the same on Windows, which ends the program a moment later anyway).
 - **Only what is used:** a program carries a control's code only when it has the control: the shared code asks `Win32.EditClass()` and so on for the
   name of the class, which on Linux makes the class known on the way.
 - **Tests:** what is compared on Windows runs there with the control's or drawing's own test program (`tests/step9/linux/`); the forms' tests run on Linux in

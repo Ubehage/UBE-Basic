@@ -7,7 +7,8 @@ Option Explicit
 
 Public Function MsgBox(Prompt As Variant, Optional ByVal Buttons As VbMsgBoxStyle = vbOKOnly, Optional Title As Variant, _
     Optional HelpFile As Variant, Optional Context As Variant) As VbMsgBoxResult
-    Dim text As String, caption As String, file As String, topic As LongLong
+    Dim text As String, caption As String, file As String, topic As LongLong, over As Boolean
+    over = Runtime.SessionOver
     text = Prompt
     Buttons = BoxStyle(Buttons)
     If IsMissing(Title) Then caption = AppTitle() Else caption = Title
@@ -18,6 +19,7 @@ Public Function MsgBox(Prompt As Variant, Optional ByVal Buttons As VbMsgBoxStyl
     Else
         BoxCopy = AddressOf CopyBox
         MsgBox = ShowMessage(text, caption, Buttons, file, topic)
+        Runtime.BoxOver over
     End If
 End Function
 
@@ -32,7 +34,8 @@ End Function
 
 Public Function InputBox(Prompt As Variant, Optional Title As Variant, Optional Default As Variant, Optional XPos As Variant, _
     Optional YPos As Variant, Optional HelpFile As Variant, Optional Context As Variant) As String
-    Dim text As String, caption As String, entry As String, x As LongLong, y As LongLong, file As String, topic As LongLong
+    Dim text As String, caption As String, entry As String, x As LongLong, y As LongLong, file As String, topic As LongLong, over As Boolean
+    over = Runtime.SessionOver
     text = Prompt
     If IsMissing(Title) Then caption = AppTitle() Else caption = Title
     If Not IsMissing(Default) Then entry = Default
@@ -49,6 +52,7 @@ Public Function InputBox(Prompt As Variant, Optional Title As Variant, Optional 
     If x <> NOWHERE Then x = Pixels(x)
     If y <> NOWHERE Then y = Pixels(y)
     If ShowInput(text, caption, entry, file, topic, x, y) Then InputBox = entry           ' (never vbNullString: that says Cancel)
+    Runtime.BoxOver over
 End Function
 
 ' Twips in pixels, never beyond an Integer, where windows end.
