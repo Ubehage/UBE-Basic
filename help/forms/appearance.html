@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/appearance.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
-<header class="page-head"><h1>Colors and borders</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Colors and borders</h1><div class="metadata"><span class="badge library">Property</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">BackColor, ForeColor, Appearance, BackStyle and related properties.</p>
 <!-- body -->
 <section id="overview">
@@ -24,7 +24,6 @@ object.Alignment [= number]</code></pre>
 <dt><code>Appearance</code></dt><dd>1: a 3D border. 0: a flat border. Default: 1. With <a href="../forms/visual-styles.html">visual styles</a>, which are the default, the 3D border is a thin line. In the classic look, it is sunken.</dd>
 <dt><code>Alignment</code></dt><dd><code>vbLeftJustify</code> (0), <code>vbRightJustify</code> (1) or <code>vbCenter</code> (2).</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>The properties <code>Palette</code> and <code>PaletteMode</code> are accepted in form files and have no effect, because they applied only to screens with 256 colors.</p></aside>
 </section>
 <section id="who"><h2>Properties by control</h2>
 <table>
@@ -64,6 +63,12 @@ object.Alignment [= number]</code></pre>
 <li>If you set the background color, also set the text color. Otherwise the text follows the user's settings and can be unreadable on your background on another computer.</li>
 <li>Do not use color as the only indication of a state, because some people cannot distinguish red from green.</li>
 <li><code>Alignment</code> aligns the text within the control. It does not move the control. To center a control, see <a href="../forms/control-type.html">Control</a>.</li>
+</ul>
+<h3 id="palette">Palette and PaletteMode</h3>
+<p>Forms, user controls, user documents and property pages have these properties for compatibility with VB6. They concern screens with 256 colors and have no effect on current screens.</p>
+<ul>
+<li><code>Palette</code> stores a bitmap. If an icon or another type of picture, or <code>Nothing</code>, is assigned, it contains an empty picture.</li>
+<li><code>PaletteMode</code> stores one of the <a href="../forms/form-constants.html">PaletteModeConstants</a>.</li>
 </ul>
 </section>
 <section id="example"><h2>Example</h2>

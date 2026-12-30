@@ -13,9 +13,20 @@
 <p>If the compiler knows the type of the object, it reports the mistake when the program is built:</p>
 <pre class="plain"><code>Can't assign to read-only property TextBox.MultiLine</code></pre>
 <p>The errors in the tables are raised at run time, where the property is <a href="../objects/binding.html">looked up by its name</a>: through a variable of type <code>Object</code>, <code>Form</code> or <code>Control</code>, through a Variant, and with <a href="../reference/callbyname.html">CallByName</a>. The numbers are the same as in VB6.</p>
+<p>The message contains the name of the property. An error raised by <code>CallByName</code> has a general message without the name:</p>
+<table>
+<thead><tr><th>Error</th><th>Message</th><th>Message with <code>CallByName</code></th></tr></thead>
+<tbody>
+<tr><td>382</td><td>'Path' property cannot be set at run time</td><td>Set not supported at runtime</td></tr>
+<tr><td>383</td><td>'hWnd' property is read-only</td><td>Set not supported (read-only property)</td></tr>
+<tr><td>393</td><td>'Left' property cannot be read at run time</td><td>Get not supported at runtime</td></tr>
+<tr><td>394</td><td>'ClientLeft' property is write-only</td><td>Get not supported (write-only property)</td></tr>
+<tr><td>385</td><td>Need property array index</td><td>Need property array index</td></tr>
+</tbody>
+</table>
 </section>
 <section id="design"><h2>Properties set in the designer (error 382)</h2>
-<p>The values of these properties are fixed when the program is built. Set them in the designer of the IDE or in the <a href="../forms/form-files.html">form file</a>. An assignment at run time raises error 382 (Set not supported at runtime).</p>
+<p>The values of these properties are fixed when the program is built. Set them in the designer of the IDE or in the <a href="../forms/form-files.html">form file</a>. An assignment at run time raises error 382.</p>
 <table>
 <thead><tr><th>Object</th><th>Properties</th></tr></thead>
 <tbody>
@@ -42,7 +53,7 @@
 </table>
 </section>
 <section id="readonly"><h2>Read-only properties (error 383)</h2>
-<p>These properties return the state of the object. An assignment raises error 383 (Set not supported (read-only property)).</p>
+<p>These properties return the state of the object. An assignment raises error 383.</p>
 <table>
 <thead><tr><th>Object</th><th>Properties</th></tr></thead>
 <tbody>
@@ -63,7 +74,7 @@
 </table>
 </section>
 <section id="unreadable"><h2>Properties that cannot be read (errors 393 and 394)</h2>
-<p>These properties exist only in the form file. A program can neither read nor set them. The compiler reports, for example, <code>Timer has no Property Get Left</code> or <code>FMain has no member ClientHeight</code>. The messages are "Get not supported at runtime" (393) and "Get not supported (write-only property)" (394).</p>
+<p>These properties exist only in the form file. A program can neither read nor set them. The compiler reports, for example, <code>Timer has no Property Get Left</code> or <code>FMain has no member ClientHeight</code>.</p>
 <table>
 <thead><tr><th>Object</th><th>Properties</th><th>Error when read</th><th>Error when set</th></tr></thead>
 <tbody>
@@ -76,7 +87,7 @@
 </table>
 </section>
 <section id="index"><h2>Properties that require an index (error 385)</h2>
-<p>If one of these properties is used without an index, error 385 (Need property array index) is raised. The compiler reports <code>the argument Index of ItemData is missing</code>.</p>
+<p>If one of these properties is used without an index, error 385 is raised. The compiler reports <code>the argument Index of ItemData is missing</code>.</p>
 <ul>
 <li>ComboBox, ListBox and the file controls: <code>List</code>, <code>ItemData</code>, <code>Selected</code></li>
 <li>Screen and Printer: <code>Fonts</code></li>
@@ -93,7 +104,7 @@
 </ul>
 </section>
 <section id="example"><h2>Example</h2>
-<p>This program tries to set several properties of <a href="../reference/app.html">App</a> by their names.</p>
+<p>This program tries to set several properties of <a href="../reference/app.html">App</a> by their names, and one through an <code>Object</code> variable.</p>
 <p class="file-name">Main.bas</p>
 <pre data-example="main"><code>Option Console
 Option Explicit
@@ -111,7 +122,7 @@ Sub Main()
     On Error Resume Next
     Set Info = App
     Info.EXEName = "stock"
-    Console.WriteLine "EXEName: " &amp; Err.Number
+    Console.WriteLine Err.Number &amp; ": " &amp; Err.Description
 End Sub
 
 Sub Try(ByVal Target As Object, Member As String, _
@@ -132,7 +143,7 @@ Path cannot be set: 382, Set not supported at runtime
 Major cannot be set: 383, Set not supported (read-only property)
 Major: 13, Type mismatch
 Owner: 438, Object doesn't support this property or method
-EXEName: 382</code></pre>
+382: 'EXEName' property cannot be set at run time</code></pre>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../tables/error-numbers.html">Error numbers</a><a href="../objects/binding.html">Early and late binding</a><a href="../reference/callbyname.html">CallByName</a><a href="../forms/form-files.html">Form files and form classes</a></div></section>
 <!-- /body -->

@@ -23,7 +23,7 @@ End Sub</code></pre>
 <tr><td><code>UserMode</code></td><td>Boolean</td><td>True: the program is running. False: the form is displayed in a <a href="../forms/own-controls.html#designer">form designer</a>.</td></tr>
 <tr><td><code>ScaleUnits</code></td><td>String</td><td>The name of the unit of measurement of the form, such as <code>"Twip"</code>.</td></tr>
 <tr><td><code>RightToLeft</code></td><td>Boolean</td><td>True if the form is displayed <a href="../forms/right-to-left.html">from right to left</a>.</td></tr>
-<tr><td><code>Palette</code></td><td>Picture</td><td>The color palette, for legacy screens.</td></tr>
+<tr><td><code>Palette</code></td><td>Picture</td><td>The color palette, for legacy screens. It is always an empty picture.</td></tr>
 <tr><td><code>LocaleID</code></td><td>Long</td><td>The number that identifies the user's language and country.</td></tr>
 <tr><td><code>DisplayAsDefault</code></td><td>Boolean</td><td>True if the control is currently the default button and should be drawn accordingly.</td></tr>
 <tr><td><code>SupportsMnemonics</code></td><td>Boolean</td><td>True if the container supports access keys. On a UBE form it is always True.</td></tr>
@@ -45,7 +45,7 @@ End Sub</code></pre>
 <thead><tr><th>Error</th><th>Cause</th></tr></thead>
 <tbody>
 <tr><td>398</td><td><code>Ambient</code> was used in <code>Initialize</code>, before the control was placed on a form.</td></tr>
-<tr><td>445</td><td>The container has no ambient property with this name.</td></tr>
+<tr><td>438</td><td>The container has no ambient property with this name. VB6 raises error 445.</td></tr>
 </tbody>
 </table>
 </section>

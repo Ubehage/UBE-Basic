@@ -48,7 +48,7 @@
 <tr><td><code>Extender</code></td><td>The control with the members that the container adds: <code>Name</code>, <code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code>, <code>Visible</code>, <code>TabIndex</code>, <code>Tag</code>, <code>ToolTipText</code> and others.</td></tr>
 <tr><td><code>Parent</code></td><td>The form that contains the control.</td></tr>
 <tr><td><code>ContainedControls</code>, <code>ParentControls</code></td><td>The controls that are placed on the control, and the controls of its container. See <a href="../forms/contained-controls.html">ContainedControls and ParentControls</a>.</td></tr>
-<tr><td><code>ContainerHwnd</code></td><td>LongPtr: the <a href="../about/glossary.html#handle">handle</a> of the container window.</td></tr>
+<tr><td><code>ContainerHwnd</code></td><td>LongPtr: the <a href="../about/glossary.html#handle">handle</a> of the window that contains the control, for example the form or a <a href="../forms/picturebox.html">PictureBox</a>. Read-only.</td></tr>
 <tr><td><code>EventsFrozen</code></td><td>Boolean: True if the container currently ignores the events of the control, for example at design time.</td></tr>
 <tr><td><code>Hyperlink</code></td><td>Opens web addresses. See <a href="../forms/hyperlink.html">Hyperlink</a>.</td></tr>
 </tbody>
@@ -103,6 +103,7 @@
 <tr><td><code>Line</code>, <code>Circle</code>, <code>Print</code>, <code>Cls</code>, <code>AutoRedraw</code> and other drawing members</td><td><a href="../forms/drawing.html">Drawing on forms</a></td></tr>
 <tr><td><code>ScaleMode</code>, <code>ScaleWidth</code>, <code>CurrentX</code> and other scale members</td><td><a href="../forms/scale.html">Scale members</a></td></tr>
 <tr><td><code>BackColor</code>, <code>ForeColor</code>, <code>Font</code></td><td><a href="../forms/appearance.html">Colors and borders</a>, <a href="../forms/font-properties.html">Font properties</a></td></tr>
+<tr><td><code>Palette</code>, <code>PaletteMode</code></td><td><a href="../forms/appearance.html#palette">Palette and PaletteMode</a></td></tr>
 <tr><td><code>KeyDown</code>, <code>MouseDown</code>, <code>Click</code> and other input events</td><td><a href="../forms/keyboard-events.html">Keyboard events</a>, <a href="../forms/mouse-events.html">Mouse events and pointer</a></td></tr>
 <tr><td><code>Controls</code>, <code>ActiveControl</code>, <code>KeyPreview</code></td><td><a href="../forms/controls-collection.html">Controls collection</a>, <a href="../forms/form.html">Form</a></td></tr>
 <tr><td><code>OLEDropMode</code> and the OLE drag events</td><td><a href="../forms/ole-drag-members.html">OLE drag members</a></td></tr>
