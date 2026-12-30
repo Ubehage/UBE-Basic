@@ -1,0 +1,15 @@
+# changes that need what the running program was made without are refused with the reason; a Declare As Any is taken (Windows only)
+break NeedsMain 7
+start $prog
+change Needs.bas 7         Dim L As New BindingCollection: Debug.Print "now"; L.Count; k
+patch $make $hereNeeds.ube $prog -library $lib -edit e
+change Needs.bas 7         Dim c As New Collection: SyncLock c: Debug.Print "locked"; k: End SyncLock
+patch $make $hereNeeds.ube $prog -library $lib -edit e
+change Needs.bas 7         Debug.Print CreateObject("Scripting.Dictionary").Count
+patch $make $hereNeeds.ube $prog -library $lib -edit e
+change Needs.bas 3 Private Declare Sub CopyMem Lib "kernel32" Alias "RtlMoveMemory" (ByRef D As Any, ByRef S As Any, ByVal N As LongPtr)
+change Needs.bas 7         CopyMem a, k, 4: Debug.Print "copied"; a; k
+patch $make $hereNeeds.ube $prog -library $lib -edit e
+go
+go
+end

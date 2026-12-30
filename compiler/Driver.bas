@@ -625,6 +625,10 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Next
     ' the program's modules, and of std-lib what they and the start refer to, in rounds until nothing new comes up
     ' (compiler/DESIGN.md "Only what is used")
+#If UBE Then
+    Dim noFit As String, level As Long
+    If mPatch <> "" Then noFit = comp.FitTo(ReadTextFile(EditFolder(0) & "abilities.txt")): level = comp.ComLevel
+#End If
     comp.StartWants Whole Or mOwnLib
     If comp.ComLevel < 2 And Not mCheck Then
         For i = 0 To n - 1
@@ -734,6 +738,14 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         Compile = 1
         Exit Function
     End If
+#If UBE Then
+    If mPatch <> "" And noFit = "" And comp.ComLevel > level Then noFit = comp.FitTo(level & "|0|0|0|0|0|0|")
+    If noFit <> "" Then
+        If Not Keep Then RemoveFolder work
+        Compile = NoPatch(noFit)
+        Exit Function
+    End If
+#End If
 
     ' ---- resources
     Dim icon As FormFile, iconPath As String, resFile As String, reads As Boolean, shown As Boolean
@@ -794,6 +806,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     If mEdit <> "" And mPatch = "" And Compile = 0 Then
         KeepTexts 0, llFiles, files, resFile
         WriteTextFile EditFolder(0) & "places.txt", comp.DebugBytes & "|" & (comp.DebugBytes + MAP_ROOM)
+        WriteTextFile EditFolder(0) & "abilities.txt", comp.Abilities
     End If
 #End If
     If Not Keep Then

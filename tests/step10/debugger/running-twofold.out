@@ -1,0 +1,47 @@
+> break TwoMain 21
+> start $prog
+  [breakpoint] TwoMain.Pick, line 21
+> change Twofold.bas 21             s = s & v & o!b & mAll!c & ";"
+> insert Twofold.bas 22             If Len(s) > 20 Then s = s & "long "
+> change Twofold.bas 31     Dim L As New Collection
+> patch $make $hereTwofold.ube $prog -library $lib -edit e
+  changed
+> locals
+  + TwoMain =  : TwoMain
+    o =  : Object/Collection
+    N = 1 : Long
+    Pick = "" : String
+    s = "" : String
+    v = "one" : Variant/String
+> clear TwoMain 21
+> break TwoMain 24
+> go
+  Debug.Print: main 1 onetwothree;twotwothree;long threetwothree;long 
+  [breakpoint] TwoMain.Pick, line 24
+> locals
+  + TwoMain =  : TwoMain
+    o =  : Object/Collection
+    N = 2 : Long
+    Pick = "" : String
+    s = "" : String
+    v = "one" : Variant/String
+> change Twofold.bas 24             s = s & "<" & o(N) & mAll(4 - N) & ">"
+> change Twofold.bas 31     Dim L As New BindingCollection
+> change Twofold.bas 12         Debug.Print "main, changed"; k; Pick(o, k); " "; o!a
+> patch $make $hereTwofold.ube $prog -library $lib -edit e
+  changed
+> clear TwoMain 24
+> break TwoMain 32
+> go
+  Debug.Print: main 2 <twotwo><twotwo><twotwo>
+  Debug.Print: main, changed 3 <threeone><threeone><threeone> one
+  [breakpoint] TwoMain.Binds, line 32
+> change Twofold.bas 32     Binds = "changed" & L.Count & mAll(1)
+> patch $make $hereTwofold.ube $prog -library $lib -edit e
+  changed
+> patch $make $hereTwofold.ube $prog -library $lib -edit e
+  nothing has changed
+> go
+  Debug.Print: changed0one
+  [ended] exit code 0
+> end

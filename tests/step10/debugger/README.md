@@ -37,7 +37,8 @@ Declare, and uses functions of the library that the program did not have; breakp
 
 `running.txt` (program Running, with `Counted.cls`) changes procedures while they run: variables, the current line, For, For Each, With, handlers, GoSub, recursion,
 callers, an error in the new version; objects are counted, so none is lost or released twice. `running-lanes.txt` (Lanes, with `Worker.cls`) changes a procedure that
-four threads are in the middle of. Both are run like `changes.txt`; `DebugScript` writes the file for `-moved` from the script's `change`, `insert` and `remove` lines.
+four threads are in the middle of. `running-twofold.txt` (Twofold) does it in a program whose code the compiler makes twice, because it needs COM; the only line that needs it goes and
+comes back. `needs.txt` (Needs, Windows only) makes changes that need what the running program was made without. All are run like `changes.txt`; `DebugScript` writes the file for `-moved` from the script's `change`, `insert` and `remove` lines.
 
 When `DebugScript` is ended by force, at a break or not, the program that it started must end too.
 

@@ -1039,15 +1039,24 @@ End Function
 
 ' What follows the start: things that every program has once.
 Private Sub EntryRest(ByVal t As TextBuilder, ByVal Late As Boolean)
-    Dim i As Long, freeSym As String, threadDecls As String
+    Dim i As Long, k As Long, threadDecls As String, frees() As String
     ' what the PerThread variables of the thread that ends hold (Runtime's ProjectThreadEnd)
     t.AppendLine "define void @ube.threadvars(ptr %tb) #0 {"
+    c.ThreadFrees = ""
     For i = 0 To c.ModuleCount - 1
-        If HasThreadVars(i) And c.ModuleWanted(i) Then
-            freeSym = SymRef(c.Module(i).SymbolName & ".$threadvars")
-            t.AppendLine "  call void " & freeSym & "(ptr %tb)"
-            threadDecls = threadDecls & "declare void " & freeSym & "(ptr)" & vbLf
-        End If
+        If HasThreadVars(i) And c.ModuleWanted(i) Then c.ThreadFrees = c.ThreadFrees & "," & SymRef(c.Module(i).SymbolName & ".$threadvars")
+    Next
+    frees = Split(Mid$(c.ThreadFrees, 2), ",")
+    If c.HadThreadFrees <> "" Then
+        ' (a program that is changed: it has all of them that it had, also those that nothing needs any more)
+        For k = 0 To UBound(frees)
+            If InStr(c.HadThreadFrees & ",", "," & frees(k) & ",") = 0 Then Exit For
+        Next
+        If k > UBound(frees) Then frees = Split(Mid$(c.HadThreadFrees, 2), ",")
+    End If
+    For k = 0 To UBound(frees)
+        t.AppendLine "  call void " & frees(k) & "(ptr %tb)"
+        threadDecls = threadDecls & "declare void " & frees(k) & "(ptr)" & vbLf
     Next
     t.AppendLine "  ret void"
     t.AppendLine "}"
