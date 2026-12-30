@@ -483,6 +483,11 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Else
         msg = proj.Load(libRoot & PathSeparator() & "win-lib" & PathSeparator() & "WinLib.ube", True)
     End If
+    If msg = "" And proj.GtkControls Then
+        If mBare Then Say "ubec: error: a program without an operating system has no GTK (GtkControls=1)": Compile = 2: Exit Function
+        msg = proj.Load(libRoot & PathSeparator() & "gtk-lib" & PathSeparator() & IIf(Linux, "GtkLinux.ube", "GtkWindows.ube"), True)
+        If msg = "" Then msg = proj.Load(libRoot & PathSeparator() & "gtk-lib" & PathSeparator() & "GtkLib.ube", True)
+    End If
     If msg <> "" Then Say "ubec: error: " & msg & mLibFrom: Compile = 2: Exit Function
 
     ' ---- compiler constants: std-lib sees the predefined ones; the program also its CondComp and -d
@@ -490,6 +495,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Dim libConsts As CondTable, userConsts As CondTable
     Set libConsts = PredefinedConsts(Linux)
     If Debugging Then libConsts.SetConst "DebugBuild", CK_BOOLEAN, -1, ""          ' (only std-lib sees it)
+    If proj.GtkControls Then libConsts.SetConst "GtkControls", CK_BOOLEAN, -1, ""
     If mBare Then Set userConsts = BareConsts() Else Set userConsts = PredefinedConsts(Linux)
     msg = userConsts.AddList(proj.CondComp)
     If msg <> "" Then Say "ubec: error: " & IIf(ext = "bas", "#Set CONDCOMP: ", "the project's CondComp: ") & msg: Compile = 2: Exit Function
@@ -1130,6 +1136,7 @@ Private Function ParseOne(ByVal Proj As ProjectFile, ByVal i As Long, ByVal Diag
     If Proj.ModForm(i) Then
         Set ff = New FormFile
         ff.OwnControls = Proj.ControlNames
+        ff.HasGtk = Proj.GtkControls
         ff.OwnPages = Proj.PageNames
         ff.IsControl = Proj.ModOuter(i + 1)
         ff.IsPage = Proj.ModPage(i)

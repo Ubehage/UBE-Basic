@@ -1,0 +1,55 @@
+-- items
+Pear,apple,Fig,Orange,banana,Cherry,Grape,Kiwi,Lemon,Mango,Nut,Quince,
+apple,banana,Cherry,Fig,Grape,Kiwi,Lemon,Mango,Nut,Orange,Pear,Quince,
+1 13 Secondapple
+77 -1 -1
+List1 Click 3 Orange
+3 Changed
+2 Changed
+-1 []
+List1 Click 5 Kiwi
+3 Fig
+RemoveItem: 5 Invalid procedure call or argument
+ListIndex: 380 Invalid property value
+ItemData: 381 Invalid property array index
+Text: 383 'Text' property is read-only
+SelStart: 380 Invalid property value
+-- by code
+List2 Click 1 1
+List2 Click 3 2
+List2 Click 3 1
+1 True
+List3 ItemCheck 2 True
+List3 Click -1
+Combo1 Change own -1
+Combo1 Click Fig 2
+Combo2 Click apple 1
+Combo2 Click Mango 9
+-- keys
+List1
+List1 Click 6 Lemon
+List1 Click 7 Mango
+Top 3 True
+List2 3
+List2 Click 4 2
+List3
+List3 Click 0
+List3 ItemCheck 0 True
+List3 Click 0
+List4 Click 0 1
+List4 Click 1 2
+Combo1
+Combo1 Change x -1
+Combo1 Click Pear 0
+Combo1 DropDown
+Combo2 Click Nut 10
+Combo2 Click Pear 0
+Combo3 Click Pear
+0 4
+-- many
+20000 True
+List4 Click 15000 0
+15000 True False
+List1 Click -1 
+-1 []
+Forms 0

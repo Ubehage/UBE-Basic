@@ -1779,7 +1779,14 @@ End Function
 ' statements" says, so a missing library is a run-time error of the call, as in VB6.
 Private Function IsLoadedDeclare(ByVal ProcIndex As Long) As Boolean
     If Not c.ProcIsDeclare(ProcIndex) Then Exit Function
-    IsLoadedDeclare = Not c.Module(c.ProcModule(ProcIndex)).IsLibrary Or c.Module(c.ProcModule(ProcIndex)).ComKind <> 0
+    IsLoadedDeclare = Not c.Module(c.ProcModule(ProcIndex)).IsLibrary Or c.Module(c.ProcModule(ProcIndex)).ComKind <> 0 Or IsGtkDeclare(ProcIndex)
+End Function
+
+' One of std-lib's for GTK (Lib "~gtk"): loaded at its first call too, by std-lib's own GtkCalls.GtkAddress, which knows what its files are named.
+Private Function IsGtkDeclare(ByVal ProcIndex As Long) As Boolean
+    With c.Module(c.ProcModule(ProcIndex))
+        If .IsLibrary Then IsGtkDeclare = Left$(.Text2(c.ProcNode(ProcIndex)), 1) = "~"
+    End With
 End Function
 
 ' The slot that keeps the address of program Declare ProcIndex.
@@ -5050,7 +5057,7 @@ End Sub
 Private Function IsControlArray(ByVal Ty As Long) As Boolean
     If Not c.IsClassType(Ty) Then Exit Function
     With c.Module(Ty - TY_CLASS)
-        IsControlArray = .IsLibrary And .ModuleName = "ControlArray"
+        IsControlArray = .IsLibrary And (.ModuleName = "ControlArray" Or .ModuleName = "GtkControlArray")
     End With
 End Function
 
@@ -7808,7 +7815,10 @@ Private Function GenDeclCall(ByVal Pi As Long, ByVal pm As SourceModule, ByVal p
             Exit Function
         End If
     End If
-    If IsLoadedDeclare(Pi) Then
+    If IsGtkDeclare(Pi) Then
+        CalleeRef = RuntimeValue("GtkAddress", "ptr " & DeclSlotName(Pi) & ", i64 " & PtrToInt(StringConst(pm.Text2(pn))) & _
+            ", i64 " & PtrToInt(StringConst(pm.Text3(pn))), "ptr")
+    ElseIf IsLoadedDeclare(Pi) Then
         ' the library is loaded and the entry found at the first call
         CalleeRef = RuntimeValue("DeclAddress", "ptr " & DeclSlotName(Pi) & ", i64 " & PtrToInt(StringConst(pm.Text2(pn))) & _
             ", i64 " & PtrToInt(StringConst(pm.Text3(pn))), "ptr")
@@ -7836,7 +7846,7 @@ Private Function GenDeclCall(ByVal Pi As Long, ByVal pm As SourceModule, ByVal p
         it = " (" & it & "...)"
     End If
     r = EmitDeclCall(ResTy, isFn, it, CalleeRef, args)
-    If IsLoadedDeclare(Pi) Then RuntimeCallNoCheck "DeclDone", ""
+    If IsLoadedDeclare(Pi) Then If Not IsGtkDeclare(Pi) Then RuntimeCallNoCheck "DeclDone", ""
     If isFn Then
         GenDeclCall = r
         If ResTy = TY_VARIANT Then
@@ -9181,7 +9191,7 @@ Private Function IsOpen(ByVal K As Long) As Boolean
     If m.IsLibrary Or Not c.Module(K).IsLibrary Then Exit Function
     If c.Module(K).ComUnknown Then IsOpen = True: Exit Function
     Select Case c.Module(K).ModuleName
-    Case "Form", "MDIForm", "Control": IsOpen = Not Privileged()
+    Case "Form", "MDIForm", "Control", "GtkForm", "GtkControl": IsOpen = Not Privileged()
     End Select
 End Function
 
@@ -9980,6 +9990,7 @@ Private Function RuntimeCallRaw(ByVal Name As String, ByVal Args As String, ByVa
     If pi < 0 Then pi = c.FindRuntime("Records", Name)
     If pi < 0 Then pi = c.FindRuntime("Components", Name)
     If pi < 0 Then pi = c.FindRuntime("DebugTalk", Name)
+    If pi < 0 Then pi = c.FindRuntime("GtkCalls", Name)
     If pi < 0 Then c.Lacks "Runtime." & Name
     If c.HasCopies Then pi = ToCopy(pi, "")
     NeedDeclare pi

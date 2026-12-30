@@ -4,6 +4,9 @@ Option Explicit
 
 ' Loads a form without showing it. (A form that is loaded stays as it is.)
 Public Sub Load(ByVal Object As Object)
+#If GtkControls Then
+    If GtkLoads(Object) Then Exit Sub
+#End If
     If TypeOf Object Is Control Then
         AsControl(Object).Ready
         If AsControl(Object).ElementIndex >= 0 Then FormError 360
@@ -14,6 +17,9 @@ End Sub
 
 Public Sub Unload(ByVal Object As Object)
     Dim c As Control
+#If GtkControls Then
+    If GtkUnloads(Object) Then Exit Sub
+#End If
     If TypeOf Object Is Control Then
         Set c = Object
         c.Ready
@@ -114,7 +120,11 @@ Public Property Get Forms() As Object
     Dim s As ObjectList
     If Loaded Is Nothing Then Set Loaded = New Collection
     Set s = New ObjectList
+#If GtkControls Then
+    s.Start GtkAndOthers(Loaded)
+#Else
     s.Start Loaded
+#End If
     Set Forms = s
 End Property
 

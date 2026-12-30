@@ -1,0 +1,288 @@
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "GtkComboBox"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Fixed", "Sorted Style"
+' ComboBox. Style 2 is GTK's drop-down list; for the others GTK has nothing (any more): an entry with a button that opens the list (0), or with
+' the list below it (1).
+Option Explicit
+Inherits GtkListBase
+
+Public Event Change()
+Public Event DropDown()
+
+Private mStyle As Long
+Private mLocked As Boolean
+Private mWords As String          ' the text, until there is a widget
+Private mEntry As LongLong
+Private mButton As LongLong       ' Style 0: GtkMenuButton, and the list that it opens
+Private mList As LongLong
+Private mQuiet As Boolean
+
+Friend Sub Reset()
+    ResetList
+    mStyle = 0: mLocked = False: mWords = ""
+End Sub
+
+Friend Sub CopyFrom(ByVal Other As GtkControl)
+    Dim o As GtkComboBox
+    CopyList Other
+    Set o = Other
+    mStyle = o.Style: mLocked = o.Locked
+    If mStyle <> 2 Then mWords = o.Text
+End Sub
+
+Friend Sub StartSize()
+    StartAs 1200, 420
+End Sub
+
+Friend Sub Build()
+    Dim w As LongLong, p As LongLong
+    If mStyle = 2 Then
+        w = gtk_drop_down_new(MakeModel(), 0)
+        PutWidget w, True
+        Listen gtk_widget_get_first_child(w), "toggled", ObjPtr(Me), sgOpened
+        TakeFirst
+        MakeCurrent -1
+        Listen w, "notify::selected", ObjPtr(Me), sgSelected, 1
+        Exit Sub
+    End If
+    mEntry = gtk_entry_new()
+    gtk_editable_set_width_chars mEntry, 1
+    gtk_widget_set_hexpand mEntry, 1
+    mList = MakeView()
+    If mStyle = 1 Then
+        w = gtk_box_new(1, 0)
+        gtk_box_append w, mEntry
+        gtk_widget_set_vexpand mList, 1
+        gtk_box_append w, mList
+    Else
+        w = gtk_box_new(0, 0)
+        gtk_widget_add_css_class w, U("linked")
+        gtk_box_append w, mEntry
+        mButton = gtk_menu_button_new()
+        p = gtk_popover_new()
+        gtk_popover_set_has_arrow p, 0
+        gtk_widget_set_halign p, 2                                  ' GTK_ALIGN_END: it ends where the button does
+        gtk_popover_set_child p, mList
+        gtk_scrolled_window_set_propagate_natural_height mList, 1
+        gtk_scrolled_window_set_max_content_height mList, 240
+        gtk_widget_set_focusable mButton, 0
+        gtk_menu_button_set_popover mButton, p
+        gtk_scrolled_window_set_has_frame mList, 0
+        gtk_widget_add_css_class p, U("ube")
+        gtk_widget_add_css_class p, U("ubelist")
+        gtk_box_append w, mButton
+        Listen p, "show", ObjPtr(Me), sgOpened
+    End If
+    PutWidget w, True
+    TakeFirst
+    gtk_editable_set_text mEntry, U(mWords & "")
+    mWords = ""
+    PutLock
+    Listen mEntry, "changed", ObjPtr(Me), sgChanged
+End Sub
+
+Friend Sub Ended()
+    EndList
+    mEntry = 0: mButton = 0: mList = 0
+End Sub
+
+Friend Property Get FocusWidget() As LongLong
+    FocusWidget = IIf(mStyle = 2, Widget, mEntry)
+End Property
+
+Friend Property Get PickedFrom() As LongLong
+    PickedFrom = Widget
+End Property
+
+Friend Function BackParts() As String
+    BackParts = IIf(mStyle = 2, " > button", " entry")
+End Function
+
+Private Sub PutLock()
+    If mEntry <> 0 Then gtk_editable_set_editable mEntry, IIf(mLocked, 0, 1)
+End Sub
+
+Private Function Words() As String
+    If Widget = 0 Then
+        Words = mWords
+    ElseIf mEntry = 0 Then
+        Words = ItemText(Current())
+    Else
+        Words = GtkText(gtk_editable_get_text(mEntry))
+    End If
+End Function
+
+Private Sub PutWords(ByRef NewText As String)
+    mQuiet = True
+    gtk_editable_set_text mEntry, U(NewText & "")
+    mQuiet = False
+End Sub
+
+' The user or the program chose an item: its text is the text.
+Friend Sub Picked()
+    If mEntry <> 0 And Current() >= 0 Then
+        PutWords ItemText(Current())
+        If GtkFocus = ObjPtr(Me) Then gtk_editable_select_region mEntry, 0, -1
+    End If
+    RaiseClick
+End Sub
+
+Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
+    Dim k As Long
+    Select Case What
+    Case sgOpened
+        If mStyle = 2 Then If gtk_toggle_button_get_active(A) = 0 Then Exit Function
+        If mStyle = 0 Then
+            gtk_widget_set_size_request mList, gtk_widget_get_width(Widget), -1
+            Reveal Current()
+        End If
+        RaiseEvent DropDown
+    Case sgChanged
+        If mQuiet Then Exit Function
+        Hush True
+        MakeCurrent -1                                              ' (a text of one's own is no item)
+        Hush False
+        RaiseEvent Change
+    Case sgSelected
+        If IsHushed Then Exit Function
+        If mButton <> 0 Then gtk_menu_button_popdown mButton
+        Picked
+    Case sgKeyDown
+        Signal = ControlSignal(What, A, B, C, X, Y)
+        If Signal <> 0 Or Widget = 0 Then Exit Function
+        k = KeyCodeOf(A, B)
+        If (k = 115 And ShiftIn(C) = 0) Or (k = 40 And ShiftIn(C) = 4) Then
+            If mButton <> 0 Then gtk_menu_button_popup mButton: Signal = 1
+            Exit Function
+        End If
+        If mStyle = 2 Then
+            If ListKey(k, ShiftIn(C), gdk_keyval_to_unicode(A)) Then Signal = 1
+        ElseIf k = 38 Or k = 40 Or k = 33 Or k = 34 Then
+            If StepBy(Choose(k - 32, -8, 8, 0, 0, 0, -1, 0, 1)) Then Signal = 1
+        End If
+    Case Else
+        Signal = ListSignal(What, A, B, C, X, Y)
+    End Select
+End Function
+
+Private Function StepBy(ByVal Count As Long) As Boolean
+    Dim n As Long
+    StepBy = True
+    If CountNow = 0 Then Exit Function
+    n = Current() + Count
+    If n < 0 Then n = 0
+    If n >= CountNow Then n = CountNow - 1
+    If n = Current() Then Exit Function
+    MakeCurrent n
+    Picked
+End Function
+
+' ---------------------------------------------------------------- the members
+
+Public Property Get Text() As String
+Attribute Text.VB_UserMemId = 0
+    Ready
+    Text = Words()
+End Property
+
+' With Style 2 only the text of an item.
+Public Property Let Text(ByVal NewText As String)
+    Dim i As Long
+    Ready
+    If Widget = 0 Then mWords = NewText: Exit Property
+    If mEntry = 0 Then
+        i = FindItem(NewText)
+        If i < 0 Then FormError 383, "Text"
+        MakeCurrent i
+        RaiseClick
+        Exit Property
+    End If
+    If NewText = Words() Then Exit Property
+    PutWords NewText
+    MakeCurrent -1
+    RaiseEvent Change
+End Property
+
+' The marked part of the text, in characters: error 380 with Style 2, that has no text to mark.
+Private Sub Marked(ByRef First As Long, ByRef Last As Long)
+    Ready
+    If mEntry = 0 Then RaiseNumber 380
+    If gtk_editable_get_selection_bounds(mEntry, VarPtr(First), VarPtr(Last)) = 0 Then First = gtk_editable_get_position(mEntry): Last = First
+    First = UnitsAt(Words(), First): Last = UnitsAt(Words(), Last)
+End Sub
+
+Private Sub Mark(ByVal First As Long, ByVal Last As Long)
+    gtk_editable_select_region mEntry, CharactersAt(Words(), First), CharactersAt(Words(), Last)
+End Sub
+
+Public Property Get SelStart() As LongLong
+    Dim a As Long, b As Long
+    Marked a, b
+    SelStart = a
+End Property
+
+Public Property Let SelStart(ByVal NewStart As LongLong)
+    Dim a As Long, b As Long
+    Marked a, b
+    If NewStart < 0 Then RaiseNumber 380
+    If NewStart > Len(Words()) Then NewStart = Len(Words())
+    Mark NewStart, NewStart
+End Property
+
+Public Property Get SelLength() As LongLong
+    Dim a As Long, b As Long
+    Marked a, b
+    SelLength = b - a
+End Property
+
+Public Property Let SelLength(ByVal NewLength As LongLong)
+    Dim a As Long, b As Long
+    Marked a, b
+    If NewLength < 0 Then RaiseNumber 380
+    If NewLength > Len(Words()) - a Then NewLength = Len(Words()) - a
+    Mark a, a + NewLength
+End Property
+
+Public Property Get SelText() As String
+    Dim a As Long, b As Long
+    Marked a, b
+    SelText = Mid$(Words(), a + 1, b - a)
+End Property
+
+Public Property Let SelText(ByVal NewText As String)
+    Dim a As Long, b As Long, s As String
+    Marked a, b
+    If NewText = "" And a = b Then Exit Property
+    s = Words()
+    PutWords Strings.Left$(s, a) & NewText & Mid$(s, b + 1)
+    Mark a + Len(NewText), a + Len(NewText)
+    RaiseEvent Change
+End Property
+
+Public Property Get Locked() As Boolean
+    Ready
+    Locked = mLocked
+End Property
+
+Public Property Let Locked(ByVal NewLocked As Boolean)
+    Ready
+    mLocked = NewLocked
+    PutLock
+End Property
+
+Public Property Get Style() As Integer
+    Ready
+    Style = mStyle
+End Property
+
+Friend Property Let Style(ByVal NewStyle As Integer)
+    If NewStyle < 0 Or NewStyle > 2 Then RaiseNumber 380
+    mStyle = NewStyle
+End Property

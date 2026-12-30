@@ -104,6 +104,9 @@ End Sub
 Public Function DoEvents() As Integer
     SysDoEvents
     If FormMessage <> 0 Then ObjDefault FormMessage, 0, 0
+#If GtkControls Then
+    GtkTurn
+#End If
     DoEvents = VisibleForms
 End Function
 

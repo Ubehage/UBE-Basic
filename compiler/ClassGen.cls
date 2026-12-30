@@ -188,7 +188,7 @@ Private Function TypeNameOf(ByVal M As Long) As String
     TypeNameOf = Replace(c.Module(M).ModuleName, "@", "")
     If Left$(TypeNameOf, 1) = COM_MARK Then TypeNameOf = Mid$(TypeNameOf, InStrRev(TypeNameOf, COM_MARK) + 1)
     If c.Module(M).IsLibrary And (TypeNameOf = "StdPicture" Or TypeNameOf = "StdFont") Then TypeNameOf = Mid$(TypeNameOf, 4)
-    If c.Module(M).IsLibrary And TypeNameOf = "ControlArray" Then TypeNameOf = "Object"
+    If c.Module(M).IsLibrary And (TypeNameOf = "ControlArray" Or TypeNameOf = "GtkControlArray") Then TypeNameOf = "Object"
 End Function
 
 Private Function Sym(ByVal Name As String) As String
@@ -979,7 +979,7 @@ Private Sub WriteAdapter(ByVal Name As String, ByVal Pi As Long, ByVal sm As Sou
         before.AppendLine "  %fs = alloca ptr, align 8"
         before.AppendLine "  store ptr null, ptr %fs, align 8"
         before.AppendLine "  %mi = ptrtoint ptr %me to i64"
-        before.AppendLine "  %s0 = call i32 " & cg.ProcRef(c.NeedRuntime("FormData", "ElementForm")) & "(ptr %tb, i64 %mi, ptr %ix, ptr %fs)"
+        before.AppendLine "  %s0 = call i32 " & cg.ProcRef(c.NeedRuntime(IIfS(mm.FormKind = "GtkForm", "GtkData", "FormData"), "ElementForm")) & "(ptr %tb, i64 %mi, ptr %ix, ptr %fs)"
         before.AppendLine "  %bad0 = icmp ne i32 %s0, 0"
         before.AppendLine "  br i1 %bad0, label %fail0, label %found"
         before.AppendLine "fail0:"

@@ -26,6 +26,7 @@ Public LookNames As String       ' and its properties that the standard pages sh
 Public BoundNames As String      ' and those that can show a field of a record, in the same way
 Public OwnPages As String        ' "|name|name|": and its property pages, in small letters
 Public OwnControls As String     ' "|name|name|": the program's UserControls
+Public HasGtk As Boolean         ' the project has GtkControls=1
 Public HostLines As String       ' the Object= lines of its header, a line each: the number of the line, a blank, what it says
 Public FarControls As String     ' "|Library.Class|...": the ActiveX controls on it
 Public Predeclared As Boolean    ' Attribute VB_PredeclaredId = True
@@ -63,6 +64,7 @@ Private mNames As String            ' the names of the controls, "|" after each
 Private mArrays As String           ' those of the control arrays, each with "=" and its class
 Private mElements As String      ' the elements of control arrays so far: |Name(Index)| of each
 Private mJoins As Boolean           ' a control has a DataSource
+Private mGtk As Boolean             ' the form is one that GTK draws
 Private mArrayNew As String         ' and the lines of @new for them
 
 Private Sub Class_Initialize()
@@ -216,7 +218,12 @@ Private Sub ReadForm()
         BaseClass = "UserDocument"
         If LCase$(cls) <> "userdocument" Then Bad "a document's file holds a VB.UserDocument, not " & cls: Exit Sub
     Else
-        If LCase$(cls) <> "form" And LCase$(cls) <> "mdiform" Then Bad "a form file holds a VB.Form or a VB.MDIForm, not " & cls: BaseClass = "Form": Exit Sub
+        If LCase$(cls) = "gtkform" Then
+            cls = "GtkForm"
+            mGtk = True
+            If Not HasGtk Then Bad "a GtkForm needs the line GtkControls=1 in the project": BaseClass = "Form": Exit Sub
+        End If
+        If LCase$(cls) <> "form" And LCase$(cls) <> "mdiform" And Not mGtk Then Bad "a form file holds a VB.Form or a VB.MDIForm, not " & cls: BaseClass = "Form": Exit Sub
         BaseClass = cls
     End If
     If LCase$(cls) = "form" Then isChild = IsMdiChild()
@@ -257,7 +264,7 @@ Private Sub ReadForm()
         Out made(i), mDeclLine(i)
     Next
     If mArrayNew = "" Then Exit Sub
-    Out "Friend Function [@new](ByVal Name As String) As [~Control]", first
+    Out "Friend Function [@new](ByVal Name As String) As [~" & IIf(mGtk, "GtkControl", "Control") & "]", first
     Out "Select Case Name", first
     made = Split(mArrayNew, vbLf)
     For i = 0 To UBound(made) - 1
@@ -367,7 +374,7 @@ Private Sub ReadElement(ByVal Class As String, ByVal Name As String, ByVal Index
     If p = 0 Then
         mArrays = mArrays & Name & "=" & Class & "|"
         mNames = mNames & Name & "|"
-        Declare1 "Public " & n & " As [~ControlArray]"
+        Declare1 "Public " & n & " As [~" & IIf(mGtk, "GtkControlArray", "ControlArray") & "]"
         Declare1 "Friend Property Get [" & Name & "@](ByVal Index As Integer) As " & ty
         Declare1 "Me.Ready"
         Declare1 "Set [" & Name & "@] = " & n & ".Item(Index)"
@@ -376,7 +383,7 @@ Private Sub ReadElement(ByVal Class As String, ByVal Name As String, ByVal Index
     ElseIf InStr(1, mArrays, "|" & Name & "=" & Class & "|", vbTextCompare) = 0 Then
         Bad "the controls of the array " & Name & " are of different kinds"
     End If
-    Make "If " & n & " Is Nothing Then Set " & n & " = [~FormData].NewArray(Me, """ & Name & """, [@Table](""" & Name & """), [@Offset](""" & Name & """))"
+    Make "If " & n & " Is Nothing Then Set " & n & " = [~" & IIf(mGtk, "GtkData", "FormData") & "].NewArray(Me, """ & Name & """, [@Table](""" & Name & """), [@Offset](""" & Name & """))"
     If InStr(1, mElements, "|" & Name & "(" & Val(Index) & ")|", vbTextCompare) > 0 Then Bad "two controls " & Name & " have the Index " & Val(Index)
     mElements = mElements & "|" & Name & "(" & Val(Index) & ")|"
     Make n & ".Attach " & Index & ", " & Owner & ", False"
@@ -389,6 +396,11 @@ Private Sub ReadControl(ByVal Owner As String)
     Dim cls As String, nm As String, ix As String
     BeginLine cls, nm
     If nm = "" Then Exit Sub
+    If mGtk <> (LCase$(Left$(cls, 3)) = "gtk" And InStr(cls, ".") = 0) Then
+        If mGtk Then Bad "a GtkForm holds only controls that GTK draws (VB.GtkCommandButton ...), not " & cls Else Bad cls & " stands only on a GtkForm"
+        SkipControl
+        Exit Sub
+    End If
     If LCase$(BaseClass) = "mdiform" And Owner = "Me" And InStr(cls, ".") = 0 Then
         If InStr("|menu|timer|picturebox|data|sysinfo|", "|" & LCase$(cls) & "|") = 0 Then Bad "a " & cls & " cannot stand on an MDI form itself, only on a PictureBox there"
     End If
@@ -406,6 +418,19 @@ Private Sub ReadControl(ByVal Owner As String)
     Make "With [" & nm & "]"
     Make ".Attach " & Owner & ", """ & nm & """"
     ReadItems "[" & nm & "]", False, KindOf(cls)
+End Sub
+
+' The control that begins at this line is not read, nor what stands on it.
+Private Sub SkipControl()
+    Dim depth As Long, w As String, start As Long
+    start = mAt + 1
+    depth = 1
+    Do While depth > 0
+        mAt = mAt + 1
+        If mAt > UBound(mLines) Then mAt = UBound(mLines): mDiag.Add mFile, start, "this Begin has no End": Exit Sub
+        w = LCase$(Spaced(mLines(mAt)))
+        If Left$(w, 6) = "begin " Then depth = depth + 1 Else If w = "end" Then depth = depth - 1
+    Loop
 End Sub
 
 ' As it stands in the source: std-lib's own class, or Library.Class.

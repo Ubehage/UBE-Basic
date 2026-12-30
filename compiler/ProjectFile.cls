@@ -56,6 +56,7 @@ Public OlderPlace As String      ' the line that names it: "file(line)",
 Public OlderMode As Long         ' and CompatibleMode=: 1 its library's and classes', 2 so that programs made for it go on running
 Public VisualStyles As Boolean   ' the controls have the look of today's Windows (VisualStyles=0: the classic one; Driver, ResFile)
 Public StylesAsked As Boolean    ' there is a line VisualStyles=
+Public GtkControls As Boolean    ' GtkControls=1: the program has forms and controls that GTK draws (std-lib/gtk-lib is part of it)
 Public ManifestPath As String    ' Manifest=file: the program's manifest; "none": it has none
 Private mManName(0 To 15) As String, mManValue(0 To 15) As String, mManCount As Long     ' the other lines of the manifest
 Public Bare As Boolean           ' Bare=Yes: a program without an operating system, as the option -bare,
@@ -265,6 +266,7 @@ End Property
 ' CompatibleEXE32="old.dll"   CompatibleMode="0", "1" or "2" (a component: compiler/DESIGN.md)
 ' Bare=Yes   Address=&H100000 (UBE: a program without an operating system)
 ' VisualStyles=0 (UBE: Windows' controls with the classic look, and not the present one), and the other lines of the manifest (ManifestSetting)
+' GtkControls=1 (UBE: forms and controls that GTK draws)
 ' Internal=Mod1,Mod2 (UBE: modules whose public names only std-lib sees). Other lines (VB6's own) are
 ' skipped.
 Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
@@ -357,6 +359,7 @@ Private Function TakeLine(ByVal Path As String, ByVal Index As Long, ByVal Name 
             If Not Console And LCase$(Unquote(Value)) <> "no" Then Fault Path, Index, "Console takes Yes (a console program) or No (a windowed one), not " & Unquote(Value)
         End If
     Case "visualstyles": If Not IsLibrary Then VisualStyles = TakeYes(Path, Index, Name, Unquote(Value)): StylesAsked = True
+    Case "gtkcontrols": If Not IsLibrary Then GtkControls = TakeYes(Path, Index, Name, Unquote(Value))
     Case "manifest"
         If Not IsLibrary Then
             ManifestPath = Unquote(Value)
@@ -539,7 +542,7 @@ Private Function SettingLine(ByVal Name As String) As String
     Case "exename": SettingLine = "texename32"
     Case "majorver", "minorver", "revisionver", "maxnumberofthreads", "compatiblemode": SettingLine = "n" & Name
     Case "major", "minor", "revision": SettingLine = "n" & Name & "ver"
-    Case "unattended", "requirelicensekey", "threadperobject", "visualstyles", "uiaccess", "gdiscaling", "longpathaware", "highresolutionscrolling", "printerdriverisolation", "disablewindowfiltering"
+    Case "unattended", "requirelicensekey", "threadperobject", "visualstyles", "gtkcontrols", "uiaccess", "gdiscaling", "longpathaware", "highresolutionscrolling", "printerdriverisolation", "disablewindowfiltering"
         SettingLine = "y" & Name
     Case "manifest", "executionlevel", "dpiawareness", "activecodepage", "heaptype": SettingLine = "t" & Name
     Case "version", "console", "bare", "address", "type": SettingLine = "a" & Name

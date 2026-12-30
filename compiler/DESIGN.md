@@ -1939,6 +1939,89 @@ parameters and meaning of Windows' functions. Behind it stand these parts, each 
 - **Tests:** what is compared on Windows runs there with the control's or drawing's own test program (`tests/step9/linux/`); the forms' tests run on Linux in
   the VM "UBE Build Mint".
 
+### Controls drawn by GTK (`GtkControls=1`; owner, 2026-12-30)
+
+A separate, optional set of controls that GTK 4 draws, the same on Windows and Linux. It exists only in a project that asks for it; every other program is the same to
+the byte as before, and needs no library besides the system's.
+
+**In a project:** the line `GtkControls=1`, in the code `#Set GtkControls = Yes`, on the command line `-set GtkControls=1`. The compiler then adds `std-lib/gtk-lib`:
+`GtkLib.ube`, and `GtkWindows.ube` or `GtkLinux.ube`, which has the module `GtkSys` of that system. The rest of std-lib has a few lines behind
+`#If GtkControls Then`: only std-lib sees that constant, and without the line in the project nothing is there. With `-bare` the line is an error.
+
+**The form** is one of its own, GtkForm; it holds only controls of GTK, and those stand only on it. Its file is an ordinary `.frm`:
+
+    Begin VB.GtkForm Form1
+       Caption         =   "Hello"
+       ClientHeight    =   3000
+       Begin VB.GtkCommandButton Command1
+
+- The classes are named as VB's with `Gtk` in front, and have VB's property, method and event names. `Command1_Click` is as always; the form's own events begin with
+  its class, `GtkForm_Load`, as `MDIForm_Load` does.
+- GtkForm and GtkControl do not extend Form and Control: their members of windows, drawing and OLE have no meaning here. So a variable `As Form` cannot hold a GtkForm
+  (error 13); `As GtkForm`, `As Form1` and `As Object` can. `Load`, `Unload` and `Forms` know both kinds, `DoEvents` serves both.
+- FormFile makes the same source from the file as for a Form, with GtkData and GtkControlArray in place of FormData and ControlArray.
+
+**GTK is loaded, never linked.** The Declares of `GtkCalls.bas` have a library name with `~` (`"~gtk"`, `"~glib"`): the compiler calls `GtkCalls.GtkAddress` for those,
+which loads the library at the first call. `GtkSys.GtkFiles` knows the names of the files (`libgtk-4.so.1`; `gtk-4-1.dll` of gvsbuild, `libgtk-4-1.dll` of MSYS2). So
+the program starts without GTK. The first use of a GtkForm raises error 53, "This program needs GTK 4, which was not found on this computer (gtk-4-1.dll)", which a
+program can catch. When GTK is there but does not load, the text names the file that it needs in vain: `GtkSys.MissingFile` reads what the DLLs import; a GTK that lacks a function gives 453 with its name. Texts go as UTF-8 through `U` and `GtkText`, whatever the program's code page.
+
+**One loop.** GTK has no loop of its own any more: GLib's main context says what it waits for, and does its work when it is asked to.
+- *Windows* (`GtkSysWin.bas`): a hidden window does that work when a message comes to it. Two hooks of the thread (WH_GETMESSAGE, WH_CALLWNDPROCRET) and one wait of the system's thread pool
+  on GLib's own handle and time send it that message. So GTK's forms live in every loop there is: DoEvents, MsgBox, the menus and the dragging of windows, a modal form
+  of the other set. GDK empties the thread's queue while it works; keys and the mouse that are for other windows are kept and posted again.
+- *Linux* (`GtkSysLin.bas`): GTK is one more partner in the list of `Partners.bas`, which all loops of lin-lib serve. An epoll descriptor stands for all that GLib waits for.
+- A modal form of either set, and MsgBox, hold the forms of both.
+
+**Places and sizes** are the program's, in twips, to the pixel. GTK's layout is not used: each control is a widget in a cell with a layout of its own (`gtk_custom_layout_new`). The style
+sheet of the library takes the theme's smallest sizes away (`min-height: 0`); what still does not fit is cut off at the cell's edge. GTK 4 has no function for the
+place of a window: Windows and X11 have, so on Linux GTK always uses X11 (`gdk_set_allowed_backends`), also in a Wayland session. On Windows the windows have Windows'
+own frame (`GTK_CSD=0`), so that they look like the others there and have the sizes that a Form has. There a visible window is sized by Windows (`GtkSys.PutExtent`):
+GTK 4.24 gives its widgets the size of `gtk_window_set_default_size`, but leaves such a window as it is, and goes back to that at the next change.
+
+**Fonts and colors** are the theme's until the program sets one: then the control gets a style sheet of its own. FontName and FontSize give GTK's font, not MS Sans Serif 8.
+
+**Threads.** GTK may be called only by the thread that started it: the first one that uses a GtkForm. A public member of a class of gtk-lib that is called on another thread is
+carried to that one and answered from there. There is to be one mechanism for that, the one that forms of the other set get (section "Threads" when that work is merged), with GTK's
+thread the same as the thread of the forms; stage 8 makes it cover the classes of gtk-lib. **Until then a GtkForm is for one thread only.**
+
+**The designer** shows a picture: a process of its own loads the form, and gives `gtk_widget_paintable_new` of its area, drawn with `gsk_renderer_render_texture`,
+to the IDE. GTK is never loaded into the IDE. The set is in the toolbox when the project has the line and GTK is found.
+
+**What an author ships.** On Linux nothing: GTK 4 is a package of the system (`libgtk-4-1`). On Windows the files beside the program: 29 DLLs of 36 MB with gvsbuild's GTK
+4.24, and Microsoft's `vcruntime140.dll` and `vcruntime140_1.dll`, which are not part of Windows (its redistributable package has them). The icons (7 MB) and the schemas are not needed by these
+controls. gvsbuild is the source to recommend: MSYS2's package brings 73 packages (563 MB, up to 140 DLLs), needs no vcruntime, but `libgcc_s_seh-1`, `libstdc++-6` and
+`libwinpthread-1` (read from its package lists, not tried). GTK, GLib, Pango and cairo are under the LGPL: the program may have any licence, but its author has to say that it uses them, add the licence texts of all these
+libraries, offer their source, and let the user replace the files, which is so when they are DLLs beside the program.
+
+**What it costs**, the same small form with 20 lines in a list (VMs of this PC, 2026-12-30):
+
+| | UBE's own controls | GTK |
+|---|---|---|
+| Windows: until it is seen | 70-119 ms | 746-920 ms |
+| Windows: memory (working set, own) | 12 MB, 3 MB | 65-73 MB, 35 MB |
+| Linux: until it is seen | 46-56 ms | 596-1156 ms |
+| Linux: memory (resident) | 12 MB | 124 MB |
+
+**Stages:** 1 the loop, form, label, buttons, check and option boxes, frame, text box, timer; 2 list and combo boxes; 3 scroll bars; 4 picture box and image; 5 menus; 6 the rest (file, folder and drive
+lists, shape and line, drag and drop, data binding); 7 the designer and the IDE; 8 calls from other threads. The tests are in `tests/step13/gtk`.
+
+**State (2026-12-30):** stages 1, 2 and 3 are written and pass their tests on both systems. The owner still has to choose the names of the classes, the title bar and the font without a
+setting; each is in one place: the names of the classes in `GtkKinds.bas` and `GtkLib.ube`, `GtkSys.BeforeStart` (`GTK_CSD`), and the style sheet in `GtkData.bas`.
+
+Known gaps:
+- A form's Icon is not shown; menus are not there yet (GtkForm has the places for them: `Menus`, `BarChanged`).
+- Characters made with dead keys give Change, but no KeyPress. Choosing the same item again in a DropDown list gives no Click.
+- Screen.ActiveForm and ActiveControl know only the other set. On Linux a form of that set that is shown after a GtkForm does not come before it.
+- GtkListBox has no Columns and no IntegralHeight.
+- On Windows a selected item of a window that is not the active one is white on light gray, which is hard to read: GTK's own style there.
+
+How to go on:
+- *Stage 4, picture box and image:* a class of gtk-lib that inherits Visual, as Printer does, can use the library's Canvas in memory (AutoRedraw) on both systems; its bits go to GTK as a
+  GdkMemoryTexture (alpha 255, rows from the top), at most once for each turn of the loop. So all of PSet, Line, Circle, Print and PaintPicture is there without a second writing.
+- *Stage 5, menus:* a GtkPopoverMenuBar, or buttons with popovers, above the form's area in `BoxWidget`; its height goes to `BarHeight`, so that the area keeps its size.
+- At each stage: programs without the set the same to the byte (`cmp`, both systems), the seed, the fixed point, the three test programs.
+
 ## Dates
 
 - **Storage:** a Double (`TY_DATE`, `double` in LLVM): days since 1899-12-30. `IsFloat` is true for it, so it takes the

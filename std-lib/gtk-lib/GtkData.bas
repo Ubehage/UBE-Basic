@@ -1,0 +1,501 @@
+Attribute VB_Name = "GtkData"
+' What the forms and controls that GTK draws share (compiler/DESIGN.md "Controls drawn by GTK"): the start of GTK, what it calls, and the lists.
+Option Explicit
+
+' What a signal of GTK means for the object that hears it (GtkVisual.Signal)
+Public Enum GtkSignals
+    sgClose = 1
+    sgActive
+    sgPlaces              ' the children of a widget get their places: A its width, B its height
+    sgCell                ' the same for the widget that a control is in
+    sgPress               ' a mouse button: A which one, B how often; X and Y
+    sgRelease
+    sgBroken
+    sgMove
+    sgEnter
+    sgLeave
+    sgWheel
+    sgKeyDown             ' A the key's symbol, B its code, C the state of Shift, Ctrl and Alt
+    sgKeyUp
+    sgFormKey             ' the same, before a control of the form gets it
+    sgFormPress
+    sgFocus
+    sgBlur
+    sgMnemonic
+    sgClicked
+    sgChanged
+    sgToggled
+    sgSelected
+    sgActivated
+    sgInsert
+    sgBind
+    sgSetup
+    sgScrolled
+    sgBarSized
+    sgOpened
+    sgTimer
+    sgSized
+End Enum
+
+Public GtkForms As Collection            ' the loaded forms, in the order of loading
+Public GtkActive As LongLong             ' the active form, an address, or 0
+Public GtkFocus As LongLong              ' the control with the focus, or 0
+Public GtkModal As LongLong              ' the newest form shown modally, or 0
+Public GtkThread As LongLong             ' the thread that called GTK first: only that one may
+Private mStarted As Boolean
+Private mCell As LongLong                ' the key under which a widget knows its object
+Private mNames As Long
+Private mFonts As String                 ' GTK's own font: its name and its size in points
+Private mSize As Double
+Private mHoldWas As LongLong             ' Runtime.OthersAtModal before GTK
+
+' ---------------------------------------------------------------- the start
+
+Public Sub GtkStart()
+    Dim css As LongLong
+    If mStarted Then
+        If GtkThread <> SysThreadId() Then RaiseNumber 5
+        Exit Sub
+    End If
+    GtkSys.BeforeStart
+    gdk_set_allowed_backends U(GtkSys.GtkBackend())
+    If gtk_init_check() = 0 Then Err.Raise 5, , "GTK 4 finds no screen"
+    mStarted = True
+    GtkThread = SysThreadId()
+    Set GtkForms = New Collection
+    css = gtk_css_provider_new()
+    ' the sizes that the program gives count, not the smallest ones of the theme
+    gtk_css_provider_load_from_data css, U(".ube button, .ube entry, .ube checkbutton, .ube scrolledwindow, .ube scrollbar, .ube dropdown > button { min-height: 0; min-width: 0; } " & _
+        ".ube button { padding: 0 4px; } .ube entry { padding: 0 6px; } .ube checkbutton { padding: 0; } .ube frame > label { margin: 0 6px; } " & _
+        ".ube .plain { border: none; box-shadow: none; outline: none; background: none; border-radius: 0; } " & _
+        ".ube listview > row { padding: 1px 4px; min-height: 0; } .ubelist > contents { padding: 0; } .ube textview { padding: 2px 4px; } .ube .edged { border: 1px solid alpha(currentColor, 0.4); }"), -1
+    gtk_style_context_add_provider_for_display gdk_display_get_default(), css, 600
+    If g_main_context_acquire(0) = 0 Then Err.Raise 5, , "GTK's work belongs to another thread"
+    If FormMessage = 0 Then FormMessage = AddressOf PlainMessage
+    mHoldWas = OthersAtModal
+    OthersAtModal = AddressOf BoxHolds
+    GtkSys.GuestStart AddressOf Turn
+End Sub
+
+' As Runtime.FormMessage, for a program without other forms.
+Private Function PlainMessage(ByVal Block As LongLong, ByVal Msg As LongLong) As Long
+    GtkSys.OneMessage Msg
+End Function
+
+' GTK's own font.
+Public Sub GtkFont(ByRef Name As String, ByRef Points As Double)
+    Dim v(0 To 2) As LongLong, i As Long, s As String
+    If mFonts = "" Then
+        GtkStart
+        g_object_get_property gtk_settings_get_default(), U("gtk-font-name"), VarPtr(v(0))
+        s = GtkText(g_value_get_string(VarPtr(v(0))))
+        g_value_unset VarPtr(v(0))
+        i = InStrRev(s, " ")
+        If i > 0 Then mSize = Val(Mid$(s, i + 1))
+        If mSize <= 0 Then mSize = 10 Else s = Left$(s, i - 1)
+        If Right$(s, 1) = "," Then s = Left$(s, Len(s) - 1)
+        mFonts = s
+        If mFonts = "" Then mFonts = "Sans"
+    End If
+    Name = mFonts: Points = mSize
+End Sub
+
+' ---------------------------------------------------------------- places. GTK counts in units of which several pixels may make one
+
+Public Function UnitsOf(ByVal Twips As Double) As Long
+    UnitsOf = Int(Twips * ScreenDpi() / (1440 * GtkSys.GtkScale()) + 0.5)
+End Function
+
+Public Function TwipsOf(ByVal Units As Double) As Double
+    TwipsOf = Units * GtkSys.GtkScale() * 1440# / ScreenDpi()
+End Function
+
+' ---------------------------------------------------------------- objects by their address
+
+Public Function GtkAt(ByVal Address As LongLong) As GtkVisual
+    Dim v As GtkVisual
+    If Address = 0 Then Exit Function
+    MemLongLong(VarPtr(v)) = Address      ' borrowed
+    Set GtkAt = v
+    MemLongLong(VarPtr(v)) = 0
+End Function
+
+Public Function GtkFormAt(ByVal Address As LongLong) As GtkForm
+    Dim f As GtkForm
+    If Address = 0 Then Exit Function
+    MemLongLong(VarPtr(f)) = Address
+    Set GtkFormAt = f
+    MemLongLong(VarPtr(f)) = 0
+End Function
+
+Public Function GtkControlAt(ByVal Address As LongLong) As GtkControl
+    Dim c As GtkControl
+    If Address = 0 Then Exit Function
+    MemLongLong(VarPtr(c)) = Address
+    Set GtkControlAt = c
+    MemLongLong(VarPtr(c)) = 0
+End Function
+
+' A name for a widget in the style sheets.
+Public Function NewName() As String
+    mNames = mNames + 1
+    NewName = "ube" & mNames
+End Function
+
+' ---------------------------------------------------------------- what GTK calls
+
+' Signal of Widget means What for Owner. Kind: 0 (widget), 1 (widget, parameter), 2 mouse button (gesture, times, x, y),
+' 3 (controller, x, y), 4 a key (controller, symbol, code, state), 5 (selection, first item, how many), 6 (controller, event): only a mouse button that goes up
+' is told. (A gesture is silent about that when another one, as that of a button or of a text, has taken the mouse.)
+Public Sub Listen(ByVal Widget As LongLong, ByRef Signal As String, ByVal Owner As LongLong, ByVal What As GtkSignals, Optional ByVal Kind As Long)
+    Dim p As LongLong, h As LongLong
+    ' (GTK gives back one address: a block that says whom and what, freed with the connection)
+    p = SysAlloc(16)
+    If p = 0 Then RaiseNumber 7
+    MemLongLong(p) = Owner
+    MemLongLong(p + 8) = What
+    Select Case Kind
+    Case 0: h = AddressOf OnPlain
+    Case 1: h = AddressOf OnOther
+    Case 2: h = AddressOf OnButton
+    Case 3: h = AddressOf OnPlace
+    Case 4: h = AddressOf OnKey
+    Case 5: h = AddressOf OnRange
+    Case 6: h = AddressOf OnEvent
+    End Select
+    h = g_signal_connect_data(Widget, U(Signal), h, p, AddressOf OnGone, 0)
+End Sub
+
+Private Sub OnGone(ByVal Data As LongPtr, ByVal Closure As LongPtr)
+    SysFree Data
+End Sub
+
+' The program's code may run now: it may have loops of its own.
+Private Function Tell(ByVal Data As LongLong, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
+    Dim v As GtkVisual, w As Long
+    Set v = GtkAt(MemLongLong(Data))
+    If v Is Nothing Then Exit Function
+    If v.Widget = 0 Then Exit Function                      ' (it goes)
+    w = GtkSys.EnterCode()
+    Tell = v.Signal(MemLongLong(Data + 8), A, B, C, X, Y)
+    GtkSys.LeaveCode w
+End Function
+
+Private Function OnPlain(ByVal Widget As LongPtr, ByVal Data As LongPtr) As Long
+    OnPlain = Tell(Data, Widget, 0, 0, 0, 0)
+End Function
+
+Private Function OnOther(ByVal Widget As LongPtr, ByVal A As LongPtr, ByVal Data As LongPtr) As Long
+    OnOther = Tell(Data, Widget, A, 0, 0, 0)
+End Function
+
+Private Sub OnButton(ByVal Gesture As LongPtr, ByVal Times As Long, ByVal X As Double, ByVal Y As Double, ByVal Data As LongPtr)
+    If Tell(Data, gtk_gesture_single_get_current_button(Gesture), Times, gtk_event_controller_get_current_event_state(Gesture), X, Y) <> 0 Then
+        Times = gtk_gesture_set_state(Gesture, 1)            ' GTK_EVENT_SEQUENCE_CLAIMED: nobody else gets it
+    End If
+End Sub
+
+Private Function OnPlace(ByVal Controller As LongPtr, ByVal X As Double, ByVal Y As Double, ByVal Data As LongPtr) As Long
+    OnPlace = Tell(Data, 0, 0, gtk_event_controller_get_current_event_state(Controller), X, Y)
+End Function
+
+Private Function OnKey(ByVal Controller As LongPtr, ByVal Symbol As Long, ByVal Code As Long, ByVal State As Long, ByVal Data As LongPtr) As Long
+    OnKey = Tell(Data, Symbol, Code, State, 0, 0)
+End Function
+
+Private Function OnEvent(ByVal Controller As LongPtr, ByVal Ev As LongPtr, ByVal Data As LongPtr) As Long
+    Dim x As Double, y As Double, a As Double, b As Double, w As LongLong, n As LongLong, k As Long
+    If gdk_event_get_event_type(Ev) <> 3 Then Exit Function                    ' GDK_BUTTON_RELEASE
+    w = gtk_event_controller_get_widget(Controller)
+    n = gtk_widget_get_native(w)
+    k = gdk_event_get_position(Ev, VarPtr(x), VarPtr(y))
+    gtk_native_get_surface_transform n, VarPtr(a), VarPtr(b)
+    k = gtk_widget_translate_coordinates(n, w, x - a, y - b, VarPtr(x), VarPtr(y))
+    OnEvent = Tell(Data, gdk_button_event_get_button(Ev), 1, gdk_event_get_modifier_state(Ev), x, y)
+End Function
+
+Private Sub OnRange(ByVal Model As LongPtr, ByVal First As Long, ByVal Count As Long, ByVal Data As LongPtr)
+    First = Tell(Data, First, Count, 0, 0, 0)
+End Sub
+
+Private Function OnTime(ByVal Data As LongPtr) As Long
+    OnTime = Tell(Data, 0, 0, 0, 0, 0)
+End Function
+
+' A timer of GLib's loop for Owner; TimeEnds with its number and block ends it.
+Public Function TimeStart(ByVal Owner As LongLong, ByVal Every As Long, ByRef Block As LongLong) As Long
+    Block = SysAlloc(16)
+    If Block = 0 Then RaiseNumber 7
+    MemLongLong(Block) = Owner
+    MemLongLong(Block + 8) = sgTimer
+    TimeStart = g_timeout_add(Every, AddressOf OnTime, Block)
+End Function
+
+Public Sub TimeEnds(ByVal Id As Long, ByVal Block As LongLong)
+    Id = g_source_remove(Id)
+    SysFree Block
+End Sub
+
+' ---- widgets that hold others at the places that the program gives them
+
+' Makes Widget one: Owner hears What when its children are to get their places.
+Public Sub MakeArea(ByVal Widget As LongLong, ByVal Owner As LongLong, ByVal What As GtkSignals)
+    If mCell = 0 Then mCell = g_strdup(U("ube-owner"))
+    g_object_set_data Widget, mCell, Owner + What            ' (addresses of objects are multiples of 8)
+    gtk_widget_set_overflow Widget, 1                        ' GTK_OVERFLOW_HIDDEN
+    gtk_widget_set_layout_manager Widget, gtk_custom_layout_new(0, AddressOf OnMeasure, AddressOf OnAllocate)
+End Sub
+
+' The object of an area, for one of the widgets that it is made of.
+Public Function OwnerOf(ByVal Widget As LongLong) As GtkVisual
+    Dim p As LongLong
+    Do While Widget <> 0
+        p = g_object_get_data(Widget, mCell)
+        If p <> 0 Then Set OwnerOf = GtkAt(p And -8): Exit Function
+        Widget = gtk_widget_get_parent(Widget)
+    Loop
+End Function
+
+' ---- the order of what stands in an area, from below: its floor, if it has one, those without the focus (GtkControl.IsLight), the rail, the others
+
+Public Function RailOf(ByVal Area As LongLong) As LongLong
+    RailOf = g_object_get_data(Area, U("ube-rail"))
+    If RailOf <> 0 Then Exit Function
+    RailOf = gtk_box_new(0, 0)
+    gtk_widget_set_visible RailOf, 0
+    gtk_box_append Area, RailOf
+    g_object_set_data Area, U("ube-rail"), RailOf
+End Function
+
+Public Function FloorOf(ByVal Area As LongLong) As LongLong
+    FloorOf = g_object_get_data(Area, U("ube-floor"))
+End Function
+
+Public Sub FloorIs(ByVal Area As LongLong, ByVal Floor As LongLong)
+    g_object_set_data Area, U("ube-floor"), Floor
+End Sub
+
+Private Sub OnMeasure(ByVal Widget As LongPtr, ByVal Way As Long, ByVal ForSize As Long, ByVal Least As LongPtr, ByVal Natural As LongPtr, _
+        ByVal LeastBase As LongPtr, ByVal NaturalBase As LongPtr)
+    MemLong(Least) = 1
+    MemLong(Natural) = 1
+End Sub
+
+Private Sub OnAllocate(ByVal Widget As LongPtr, ByVal Wide As Long, ByVal High As Long, ByVal BaseLine As Long)
+    Dim v As GtkVisual, p As LongLong
+    p = g_object_get_data(Widget, mCell)
+    Set v = GtkAt(p And -8)
+    If v.Widget <> 0 Then v.PutPlaces p And 7, Wide, High
+End Sub
+
+' Widget gets a place in its area; no less than it can be drawn in.
+Public Sub PutAt(ByVal Widget As LongLong, ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Long)
+    Dim a(0 To 3) As Long, n As Long
+    If gtk_widget_get_visible(Widget) = 0 Then Exit Sub
+    gtk_widget_measure Widget, 0, -1, VarPtr(n), 0, 0, 0
+    If W < n Then W = n
+    gtk_widget_measure Widget, 1, W, VarPtr(n), 0, 0, 0
+    If H < n Then H = n
+    a(0) = X: a(1) = Y: a(2) = W: a(3) = H
+    gtk_widget_size_allocate Widget, VarPtr(a(0)), -1
+End Sub
+
+' ---------------------------------------------------------------- one loop for all
+
+' GtkSys asks this in every loop there is. What: 0 do what waits; 1 how many milliseconds until there is something (-1: no limit), with the
+' descriptors that say so at Place (Room of them; how many before them); 2 the windows cannot be used for a while, 3 they can again; 4 the active
+' window, to Place; 5 a window that can be used gets the keys (1: there is one); 6 may the program end (1: yes); 7 it ends; 9 how many are loaded.
+Private Function Turn(ByVal What As Long, ByVal Place As LongLong) As Long
+    Dim f As GtkForm, i As Long, p As Long, wait As Long, x As LongLong
+    Select Case What
+    Case 0
+        Do While g_main_context_iteration(0, 0) <> 0 And i < 50: i = i + 1: Loop
+    Case 1
+        i = g_main_context_prepare(0, VarPtr(p))
+        MemLongLong(Place) = g_main_context_query(0, p, VarPtr(wait), Place + 8, 16)
+        If i <> 0 Then wait = 0
+        Turn = wait
+    Case 2, 3
+        For Each f In GtkForms: f.Hold What = 2: Next
+    Case 4
+        Set f = GtkFormAt(GtkActive)
+        If Not f Is Nothing Then x = f.Handle
+        If x <> 0 Then MemLongLong(Place) = x
+    Case 5
+        For i = GtkForms.Count To 1 Step -1
+            Set f = GtkForms.At(i)
+            If f.CanBeUsed Then f.ComeForward: Turn = 1: Exit Function
+        Next
+    Case 6
+        Turn = 1
+        For Each f In GtkForms
+            If Not f.AskUnload(2) Then Turn = 0: Exit Function
+        Next
+    Case 7
+        Do While GtkForms.Count > 0
+            Set f = GtkForms.At(1)
+            f.TearDown
+        Loop
+    Case 9
+        Turn = GtkForms.Count
+    End Select
+End Function
+
+' A modal form of the other set is about to be shown (A = 1) or has gone (2): Runtime.OthersAtModal. (On Linux Partners.bas has taken its place, which
+' asks Turn; there MsgBox and the like come this way too. On Windows they hold all windows of the thread by themselves.)
+Private Function BoxHolds(ByVal Block As LongLong, ByVal A As LongLong, ByVal B As LongLong) As Long
+    Dim f As GtkForm
+    If mHoldWas <> 0 Then ObjDefault mHoldWas, A, B
+    For Each f In GtkForms: f.Hold A = 1: Next
+End Function
+
+' The other forms of the program wait for a modal one that GTK draws: those that do, for FormsGo.
+Public Function FormsWait() As Collection
+    Dim f As Form
+    Set FormsWait = New Collection
+    If Loaded Is Nothing Then Exit Function
+    For Each f In Loaded
+        FormsWait.Put f
+        f.Block True
+    Next
+End Function
+
+Public Sub FormsGo(ByVal Which As Collection)
+    Dim f As Form
+    For Each f In Which
+        If f.IsLoaded Then f.Block False
+    Next
+End Sub
+
+' ---------------------------------------------------------------- what the compiler calls for a control array
+
+Public Function NewArray(ByVal Owner As GtkForm, ByVal Name As String, ByVal Table As LongLong, ByVal Offset As LongLong) As GtkControlArray
+    Dim a As GtkControlArray
+    Set a = New GtkControlArray
+    a.Start ObjPtr(Owner), Name, Table, Offset
+    Owner.AddArray a
+    Set NewArray = a
+End Function
+
+Public Function ElementForm(ByVal Element As LongLong, ByRef Index As Integer) As GtkForm
+    Dim c As GtkControl
+    Set c = GtkControlAt(Element)
+    Index = c.ElementIndex
+    Set ElementForm = GtkFormAt(c.FormAddress)
+End Function
+
+' ---------------------------------------------------------------- keys and texts
+
+' Shift 1, Ctrl 2, Alt 4 of a state of GDK; the mouse buttons 1 left, 2 right, 4 middle.
+Public Function ShiftIn(ByVal State As Long) As Integer
+    If (State And 1) <> 0 Then ShiftIn = 1
+    If (State And 4) <> 0 Then ShiftIn = ShiftIn Or 2
+    If (State And 8) <> 0 Then ShiftIn = ShiftIn Or 4
+End Function
+
+Public Function ButtonsIn(ByVal State As Long) As Integer
+    If (State And 256) <> 0 Then ButtonsIn = 1
+    If (State And 1024) <> 0 Then ButtonsIn = ButtonsIn Or 2
+    If (State And 512) <> 0 Then ButtonsIn = ButtonsIn Or 4
+End Function
+
+Public Function PressedButton(ByVal Number As Long) As Integer
+    Select Case Number
+    Case 1: PressedButton = 1
+    Case 2: PressedButton = 4
+    Case 3: PressedButton = 2
+    Case 8: PressedButton = 8
+    Case 9: PressedButton = 16
+    End Select
+End Function
+
+' The KeyCode of a key with the symbol Symbol (GDK_KEY_...).
+Public Function KeyCodeOf(ByVal Symbol As Long, ByVal Code As Long) As Integer
+    Select Case Symbol
+    Case 48 To 57, 65 To 90, 32: KeyCodeOf = Symbol
+    Case 97 To 122: KeyCodeOf = Symbol - 32
+    Case &HFF08&: KeyCodeOf = 8
+    Case &HFF09&, &HFE20&: KeyCodeOf = 9
+    Case &HFF0D&, &HFF8D&: KeyCodeOf = 13
+    Case &HFF13&: KeyCodeOf = 19
+    Case &HFF14&: KeyCodeOf = 145
+    Case &HFF1B&: KeyCodeOf = 27
+    Case &HFF50&, &HFF95&: KeyCodeOf = 36
+    Case &HFF51&, &HFF96&: KeyCodeOf = 37
+    Case &HFF52&, &HFF97&: KeyCodeOf = 38
+    Case &HFF53&, &HFF98&: KeyCodeOf = 39
+    Case &HFF54&, &HFF99&: KeyCodeOf = 40
+    Case &HFF55&, &HFF9A&: KeyCodeOf = 33
+    Case &HFF56&, &HFF9B&: KeyCodeOf = 34
+    Case &HFF57&, &HFF9C&: KeyCodeOf = 35
+    Case &HFF9D&: KeyCodeOf = 12
+    Case &HFF61&: KeyCodeOf = 44
+    Case &HFF63&, &HFF9E&: KeyCodeOf = 45
+    Case &HFF67&: KeyCodeOf = 93
+    Case &HFF7F&: KeyCodeOf = 144
+    Case &HFFAA&: KeyCodeOf = 106
+    Case &HFFAB&: KeyCodeOf = 107
+    Case &HFFAD&: KeyCodeOf = 109
+    Case &HFFAC&, &HFFAE&: KeyCodeOf = 110
+    Case &HFFAF&: KeyCodeOf = 111
+    Case &HFFB0& To &HFFB9&: KeyCodeOf = Symbol - &HFFB0& + 96
+    Case &HFFBE& To &HFFD5&: KeyCodeOf = Symbol - &HFFBE& + 112
+    Case &HFFE1&, &HFFE2&: KeyCodeOf = 16
+    Case &HFFE3&, &HFFE4&: KeyCodeOf = 17
+    Case &HFFE5&: KeyCodeOf = 20
+    Case &HFFE9&, &HFFEA&, &HFE03&: KeyCodeOf = 18
+    Case &HFFEB&: KeyCodeOf = 91
+    Case &HFFEC&: KeyCodeOf = 92
+    Case &HFFFF&, &HFF9F&: KeyCodeOf = 46
+    Case Else: KeyCodeOf = GtkSys.OtherKey(Symbol, Code)
+    End Select
+End Function
+
+' A caption with & as GTK wants it, with _.
+Public Function Underlined(ByVal Text As String) As String
+    Dim i As Long, c As String
+    If InStr(Text, "&") = 0 And InStr(Text, "_") = 0 Then Underlined = Text: Exit Function
+    i = 1
+    Do While i <= Len(Text)
+        c = Mid$(Text, i, 1)
+        If c = "_" Then
+            c = "__"
+        ElseIf c = "&" Then
+            i = i + 1
+            c = Mid$(Text, i, 1)
+            If c <> "&" And c <> "" Then c = "_" & c
+        End If
+        Underlined = Underlined & c
+        i = i + 1
+    Loop
+End Function
+
+' GTK counts characters, a String has two units for some of them.
+Public Function UnitsAt(ByRef Text As String, ByVal Characters As Long) As Long
+    Dim n As Long
+    Do While Characters > 0 And n < Len(Text)
+        If IsPair(Text, n + 1) Then n = n + 1
+        n = n + 1
+        Characters = Characters - 1
+    Loop
+    UnitsAt = n
+End Function
+
+Public Function CharactersAt(ByRef Text As String, ByVal Units As Long) As Long
+    Dim n As Long
+    Do While n < Units And n < Len(Text)
+        If IsPair(Text, n + 1) Then n = n + 1
+        n = n + 1
+        CharactersAt = CharactersAt + 1
+    Loop
+End Function
+
+Private Function IsPair(ByRef Text As String, ByVal At As Long) As Boolean
+    IsPair = (AscW(Mid$(Text, At, 1)) And &HFC00) = &HD800 And At < Len(Text)
+End Function
+
+' A color for a style sheet.
+Public Function CssColor(ByVal Color As Long) As String
+    Color = RealColor(Color)
+    CssColor = "rgb(" & (Color And 255) & "," & ((Color \ 256) And 255) & "," & ((Color \ 65536) And 255) & ")"
+End Function

@@ -1,0 +1,281 @@
+Attribute VB_Name = "GtkSys"
+' GTK's work on Linux (GtkSysWin.bas has the same procedures for Windows). GTK is one more partner in the list of lin-lib/Partners.bas: every loop
+' there is (DoEvents, MsgBox, menus, the forms of the other set) serves it. All that GLib waits for stands behind one epoll descriptor.
+' GTK uses X11, also in a Wayland session: only there a program can say where its windows are.
+Option Explicit
+
+Private Declare Function CPoll Lib "libc.so.6" Alias "poll" (ByVal fds As LongPtr, ByVal count As LongPtr, ByVal timeout As Long) As Long
+Private Declare Function epoll_create1 Lib "libc.so.6" (ByVal flags As Long) As Long
+Private Declare Function epoll_ctl Lib "libc.so.6" (ByVal ep As Long, ByVal op As Long, ByVal fd As Long, ByVal ev As LongPtr) As Long
+Private Declare Function usleep Lib "libc.so.6" (ByVal micro As Long) As Long
+Private Declare Function dlerror Lib "libc.so.6" () As LongPtr
+Private Declare Function gdk_x11_surface_get_xid Lib "~gtk" (ByVal surface As LongPtr) As LongPtr
+Private Declare Function gdk_x11_display_get_xdisplay Lib "~gtk" (ByVal display As LongPtr) As LongPtr
+Private Declare Sub gdk_x11_surface_set_skip_taskbar_hint Lib "~gtk" (ByVal surface As LongPtr, ByVal skips As Long)
+Private Declare Sub gdk_x11_surface_set_skip_pager_hint Lib "~gtk" (ByVal surface As LongPtr, ByVal skips As Long)
+Private Declare Function XDefaultScreen Lib "~x11" (ByVal dpy As LongPtr) As Long
+Private Declare Function XDisplayWidth Lib "~x11" (ByVal dpy As LongPtr, ByVal screen As Long) As Long
+Private Declare Function XDisplayHeight Lib "~x11" (ByVal dpy As LongPtr, ByVal screen As Long) As Long
+Private Declare Function XDefaultRootWindow Lib "~x11" (ByVal dpy As LongPtr) As LongPtr
+Private Declare Function XCreateSimpleWindow Lib "~x11" (ByVal dpy As LongPtr, ByVal parent As LongPtr, ByVal x As Long, ByVal y As Long, ByVal w As Long, ByVal h As Long, _
+    ByVal border As Long, ByVal lineColor As LongPtr, ByVal backColor As LongPtr) As LongPtr
+Private Declare Function XDestroyWindow Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr) As Long
+Private Declare Function XMoveWindow Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal x As Long, ByVal y As Long) As Long
+Private Declare Function XGetGeometry Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal root As LongPtr, ByVal x As LongPtr, ByVal y As LongPtr, _
+    ByVal w As LongPtr, ByVal h As LongPtr, ByVal border As LongPtr, ByVal depth As LongPtr) As Long
+Private Declare Function XTranslateCoordinates Lib "~x11" (ByVal dpy As LongPtr, ByVal from As LongPtr, ByVal into As LongPtr, ByVal x As Long, ByVal y As Long, _
+    ByVal outX As LongPtr, ByVal outY As LongPtr, ByVal child As LongPtr) As Long
+Private Declare Function XInternAtom Lib "~x11" (ByVal dpy As LongPtr, ByVal name As LongPtr, ByVal onlyIfThere As Long) As LongPtr
+Private Declare Function XGetWindowProperty Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal prop As LongPtr, ByVal offset As LongPtr, ByVal length As LongPtr, _
+    ByVal delete As Long, ByVal kind As LongPtr, ByVal gotKind As LongPtr, ByVal gotFormat As LongPtr, ByVal count As LongPtr, ByVal after As LongPtr, ByVal data As LongPtr) As Long
+Private Declare Function XChangeProperty Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal prop As LongPtr, ByVal kind As LongPtr, ByVal format As Long, _
+    ByVal mode As Long, ByVal data As LongPtr, ByVal count As Long) As Long
+Private Declare Function XSendEvent Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal propagate As Long, ByVal mask As LongPtr, ByVal ev As LongPtr) As Long
+Private Declare Function XFlush Lib "~x11" (ByVal dpy As LongPtr) As Long
+Private Declare Function XFree Lib "~x11" (ByVal data As LongPtr) As Long
+
+Private Const SETTLES As LongLong = 500    ' how long a window may be on its way to a new place, in ms
+Private mTurn As LongLong
+Private mForms As LongLong
+Private mEpoll As Long
+Private mFds(0 To 15) As LongLong        ' what the descriptor watches: GPollFD (the descriptor, then what to wait for)
+Private mFdCount As Long
+Private mFrame(0 To 3) As Long           ' what the window manager puts around a window
+Private mFrameKnown As Boolean
+Private mMoved As LongLong               ' the window that was given a place last, and when
+Private mMovedAt As LongLong
+
+' ---------------------------------------------------------------- what is different here
+
+Public Function GtkFiles(ByRef Name As String) As String
+    Select Case Name
+    Case "gtk": GtkFiles = "libgtk-4.so.1"
+    Case "glib": GtkFiles = "libglib-2.0.so.0"
+    Case "gobject": GtkFiles = "libgobject-2.0.so.0"
+    Case "gio": GtkFiles = "libgio-2.0.so.0"
+    Case "x11": GtkFiles = "libX11.so.6"
+    End Select
+End Function
+
+' The file that is missing when File cannot be loaded: itself or one that it needs. The loader's words: "libname.so.1: cannot open ..."
+Public Function MissingFile(ByRef File As String) As String
+    Dim s As String, i As Long
+    s = GtkText(dlerror())
+    i = InStr(s, ": ")
+    If i > 1 And InStr(s, "No such file") > 0 Then MissingFile = Left$(s, i - 1)
+End Function
+
+Public Function GtkBackend() As String
+    GtkBackend = "x11"
+End Function
+
+Public Sub BeforeStart()
+End Sub
+
+Private Function Dpy() As LongLong
+    Dpy = gdk_x11_display_get_xdisplay(gdk_display_get_default())
+End Function
+
+Private Function AtomOf(ByRef Name As String) As LongLong
+    AtomOf = XInternAtom(Dpy, U(Name), 0)
+End Function
+
+Public Sub ScreenOf(R() As Long)
+    R(0) = 0: R(1) = 0
+    R(2) = XDisplayWidth(Dpy, XDefaultScreen(Dpy)): R(3) = XDisplayHeight(Dpy, XDefaultScreen(Dpy))
+End Sub
+
+' _NET_FRAME_EXTENTS of a window: left, right, top, bottom, each in 8 bytes. F is left, top, right, bottom.
+Private Function ReadFrame(ByVal Window As LongLong, F() As Long) As Boolean
+    Dim kind As LongLong, form As Long, n As LongLong, after As LongLong, p As LongLong
+    If XGetWindowProperty(Dpy, Window, AtomOf("_NET_FRAME_EXTENTS"), 0, 4, 0, 6, VarPtr(kind), VarPtr(form), VarPtr(n), VarPtr(after), VarPtr(p)) <> 0 Then Exit Function
+    If n = 4 And form = 32 Then
+        F(0) = MemLong(p): F(2) = MemLong(p + 8): F(1) = MemLong(p + 16): F(3) = MemLong(p + 24)
+        ReadFrame = True
+    End If
+    If p <> 0 Then XFree p
+End Function
+
+' What the frame of a window with this BorderStyle will take at the four sides. The window manager says it when it is asked (_NET_REQUEST_FRAME_EXTENTS).
+Public Sub WindowFrameGuess(ByVal Border As Long, F() As Long)
+    Dim w As LongLong, e(0 To 23) As LongLong, root As LongLong, i As Long
+    If Border = 0 Then F(0) = 0: F(1) = 0: F(2) = 0: F(3) = 0: Exit Sub
+    If Not mFrameKnown Then
+        mFrameKnown = True
+        root = XDefaultRootWindow(Dpy)
+        w = XCreateSimpleWindow(Dpy, root, 0, 0, 100, 100, 0, 0, 0)
+        MemLong(VarPtr(e(0))) = 33                                   ' ClientMessage
+        e(4) = w: e(5) = AtomOf("_NET_REQUEST_FRAME_EXTENTS")
+        MemLong(VarPtr(e(6))) = 32
+        i = XSendEvent(Dpy, root, 0, &H180000^, VarPtr(e(0)))        ' SubstructureNotifyMask, SubstructureRedirectMask
+        XFlush Dpy
+        For i = 1 To 50
+            If ReadFrame(w, mFrame) Then Exit For
+            usleep 2000
+        Next
+        XDestroyWindow Dpy, w
+    End If
+    For i = 0 To 3: F(i) = mFrame(i): Next
+End Sub
+
+' How many pixels one of GTK's units has.
+Public Function GtkScale() As Double
+    GtkScale = Val(Environ$("GDK_SCALE"))
+    If GtkScale < 1 Then GtkScale = ScreenDpi() \ 96
+    If GtkScale < 1 Then GtkScale = 1
+End Function
+
+' The KeyCode of a key by its symbol and X's code.
+Public Function OtherKey(ByVal Symbol As Long, ByVal Code As Long) As Integer
+    OtherKey = XEvents.KeyOfSym(Symbol, Code, False)
+End Function
+
+Public Function WindowHandle(ByVal Window As LongLong) As LongLong
+    WindowHandle = gtk_native_get_surface(Window)
+    If WindowHandle <> 0 Then WindowHandle = gdk_x11_surface_get_xid(WindowHandle)
+End Function
+
+' The place of a window on the screen with its frame, in pixels: left, top, right, bottom. False: not known yet, as the window manager has not
+' had its turn; then the place that it was given counts.
+Public Function WindowPlace(ByVal Handle As LongLong, R() As Long) As Boolean
+    Dim f(0 To 3) As Long, x As Long, y As Long, w As Long, h As Long, k As LongLong, n As Long, d As Long
+    If Handle = mMoved Then If SysMilliseconds() - mMovedAt < SETTLES Then Exit Function
+    If Not ReadFrame(Handle, f) Then Exit Function
+    If XGetGeometry(Dpy, Handle, VarPtr(k), VarPtr(x), VarPtr(y), VarPtr(w), VarPtr(h), VarPtr(n), VarPtr(d)) = 0 Then Exit Function
+    If XTranslateCoordinates(Dpy, Handle, k, 0, 0, VarPtr(x), VarPtr(y), VarPtr(k)) = 0 Then Exit Function
+    R(0) = x - f(0): R(1) = y - f(1): R(2) = x + w + f(2): R(3) = y + h + f(3)
+    WindowPlace = True
+End Function
+
+Public Sub WindowFrame(ByVal Handle As LongLong, F() As Long)
+    Dim now_(0 To 3) As Long, i As Long
+    If Not ReadFrame(Handle, now_) Then Exit Sub
+    For i = 0 To 3: F(i) = now_(i): Next
+End Sub
+
+Public Sub PutPlace(ByVal Handle As LongLong, ByVal X As Long, ByVal Y As Long)
+    XMoveWindow Dpy, Handle, X, Y
+    XFlush Dpy
+    mMoved = Handle
+    mMovedAt = SysMilliseconds()
+End Sub
+
+' (GTK does it.)
+Public Sub PutExtent(ByVal Handle As LongLong, ByVal Wide As Long, ByVal High As Long)
+End Sub
+
+' The buttons of its title: bits 1 ControlBox, 2 minimize, 4 maximize (_MOTIF_WM_HINTS: which of them there are, functions, decorations).
+Public Sub PutBoxes(ByVal Handle As LongLong, ByVal Boxes As Long, ByVal InBar As Boolean)
+    Dim h(0 To 4) As LongLong, a As LongLong
+    h(0) = 3
+    h(1) = 2 Or 4: h(2) = 2 Or 4 Or 8                                ' resize and move; border, handles, title
+    If (Boxes And 1) <> 0 Then h(1) = h(1) Or 32: h(2) = h(2) Or 16
+    If (Boxes And 3) = 3 Then h(1) = h(1) Or 8: h(2) = h(2) Or 32
+    If (Boxes And 5) = 5 Then h(1) = h(1) Or 16: h(2) = h(2) Or 64
+    a = AtomOf("_MOTIF_WM_HINTS")
+    XChangeProperty Dpy, Handle, a, a, 32, 0, VarPtr(h(0)), 5
+End Sub
+
+' It has no button in the task bar.
+Public Sub PutBar(ByVal Window As LongLong, ByVal InBar As Boolean)
+    gdk_x11_surface_set_skip_taskbar_hint gtk_native_get_surface(Window), IIf(InBar, 0, 1)
+    gdk_x11_surface_set_skip_pager_hint gtk_native_get_surface(Window), IIf(InBar, 0, 1)
+End Sub
+
+' A window does not take part while another one is answered. (GtkForm keeps the keys and the mouse from its controls; X has nothing for the window.)
+Public Sub HoldWindow(ByVal Handle As LongLong, ByVal Held As Boolean)
+End Sub
+
+' ---------------------------------------------------------------- the loop
+
+Public Sub GuestStart(ByVal Turn As LongPtr)
+    mTurn = Turn
+    mEpoll = epoll_create1(524288)                                    ' EPOLL_CLOEXEC
+    JoinGuest AddressOf Partner
+End Sub
+
+Public Sub Ask()
+End Sub
+
+Public Function EnterCode() As Long
+End Function
+
+Public Sub LeaveCode(ByVal Was As Long)
+End Sub
+
+' What the partners ask (XEvents.Turn has the numbers): GtkData.Turn, but the place for what to wait for has room for four descriptors only.
+Private Function Partner(ByVal What As Long, ByVal Place As LongLong) As Long
+    Dim f(0 To 32) As LongLong, i As Long, r As Long, n As Long, e(0 To 2) As Long
+    Partner = ComCall(mTurn, -1, What, IIf(What = 1, VarPtr(f(0)), Place))
+    If What <> 1 Then Exit Function
+    MemLongLong(Place) = mEpoll + 4294967296^                         ' POLLIN
+    For i = 1 To 3: MemLongLong(Place + 8 * i) = 4294967295^: Next     ' (-1: none)
+    n = f(0)
+    For i = 1 To n: f(i) = f(i) And &HFFFFFFFFFFFF^: Next              ' (without what came)
+    If n = mFdCount Then
+        For i = 1 To n
+            If f(i) <> mFds(i - 1) Then Exit For
+        Next
+        If i > n Then Exit Function
+    End If
+    For i = 0 To mFdCount - 1: r = epoll_ctl(mEpoll, 2, mFds(i) And &HFFFFFFFF^, VarPtr(e(0))): Next      ' EPOLL_CTL_DEL
+    For i = 1 To n
+        e(0) = f(i) \ 4294967296^                                     ' (the bits of poll are those of epoll)
+        r = epoll_ctl(mEpoll, 1, f(i) And &HFFFFFFFF^, VarPtr(e(0)))
+        mFds(i - 1) = f(i)
+    Next
+    mFdCount = n
+End Function
+
+Public Sub OneMessage(ByVal Msg As LongLong)
+End Sub
+
+' Before a form is shown: the program runs while there is one.
+Public Sub GuestLoop()
+    Dim own As LongLong
+    own = AddressOf RunAll
+    If FormLoop <> own Then mForms = FormLoop: FormLoop = own
+End Sub
+
+Private Function RunAll(ByVal Block As LongLong, ByVal A As LongLong, ByVal B As LongLong) As Long
+    If Block = -1 Then RunAll = Loaded(): Exit Function
+    If Block = -2 Then RunAll = Loaded() + 1: Exit Function
+    Do While Loaded() > 0
+        GuestWait
+    Loop
+End Function
+
+Private Function Loaded() As Long
+    GuestLoop                                                         ' (the first other form may have come since)
+    Loaded = ComCall(mTurn, -1, 9, 0^)
+    If mForms <> 0 Then Loaded = Loaded + ComCall(mForms, -1, -1, 0^, 0^)
+End Function
+
+' Waits until one of all has something to do, and lets them do it.
+Public Sub GuestWait()
+    Dim f(0 To 35) As LongLong, p As LongLong, n As Long, k As Long, most As Long
+    most = -1
+    p = NextPartner(0)
+    Do While p <> 0 And n < 8
+        k = AskPartner(p, 1, VarPtr(f(4 * n)))
+        If k >= 0 And (most < 0 Or k < most) Then most = k
+        n = n + 1
+        p = NextPartner(p)
+    Loop
+    p = OwnPartner()
+    If p <> 0 Then
+        k = AskPartner(p, 1, VarPtr(f(4 * n)))
+        If k >= 0 And (most < 0 Or k < most) Then most = k
+        n = n + 1
+    End If
+    If most <> 0 Then k = CPoll(VarPtr(f(0)), 4 * n, most)
+    k = PartnersTurn(0, 0, 0)
+    p = OwnPartner()
+    If p <> 0 Then k = AskPartner(p, 0, 0)
+End Sub
+
+' DoEvents: until nothing waits.
+Public Sub GuestTurn()
+    Dim n As Long
+    n = ComCall(mTurn, -1, 0, 0^)
+End Sub

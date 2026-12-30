@@ -1,0 +1,81 @@
+Main
+Load Ann True 13
+Resize 6600 4800
+Activate
+Text1 GotFocus
+Forms 1 GMain Text1
+-- places
+3600 3240 1335 420
+6600 4800 True True
+Moved 2250 2400
+Resize 6900 4800
+Wider 6900
+-- keys
+Text1 KeyPress 120
+Text1 KeyPress 97
+Text1 Change A
+Text1 KeyPress 98
+Text1 Change Ab
+Text1 KeyUp F1
+Form KeyDown 35 0
+2 0
+0 2 Ab
+Text1 KeyPress 122
+Text1 Change z
+Text1 Change no
+-- Validate keeps the focus
+Text1 Validate
+Text1
+Text1 Change yes
+-- Tab, Enter and Esc
+Text1 Validate
+Text1 LostFocus
+Text2 GotFocus
+Text2
+Command1 GotFocus
+Command1 Click
+Command2 Click
+Check1
+Check1 Click 1
+Check2 Click 1
+Option1 1
+Option1 Click 0 True False
+Text1 GotFocus
+Text1
+-- values by code
+Check1 Click 2
+Option1 Click 1 False True
+Command1 Click
+Text2 Change 8
+Two 5
+-- control arrays and Controls.Add
+Option1 Click 2 False False
+3 2 Frame1
+15 Added Object
+Unload: 362 Can't unload controls created at design time
+Load: 360 Object already loaded
+Item: 340 Control array element '7' doesn't exist
+Move: 380 Invalid property value
+SetFocus: 5 Invalid procedure call or argument
+As Form: 13 Type mismatch
+2 13
+-- timer
+right
+True
+-- modal
+QueryUnload 1
+Forms 1
+Text1 LostFocus
+Yes
+Activate
+Text1 GotFocus
+after it True 1
+Visible False
+QueryUnload 1
+Unload
+Forms 0
+Load Ann True 13
+Ann .
+QueryUnload 1
+Unload
+Forms 0

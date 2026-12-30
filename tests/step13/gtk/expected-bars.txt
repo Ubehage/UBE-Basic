@@ -1,0 +1,34 @@
+-- mouse
+Command1 MouseDown 1 True
+Command1 MouseUp 1 True
+Command1 Click
+Command1 MouseDown 2 True
+Command1 MouseUp 2 True
+Check1 Click 1
+Form MouseDown 1 True
+Form MouseUp 1
+Form Click
+Label1 Click
+Label1 Click
+Label1 DblClick
+Label1 Click
+Text1 MouseUp 1
+Text1 Click
+List1 MouseUp 1
+List1 Click 0
+List1 MouseUp 1
+List1 Click 0
+-- bars
+20 50
+HScroll1 Change 21
+HScroll1 Change 31
+HScroll1 Change 100
+HScroll1 Change 0
+VScroll1 Change 45
+VScroll1 Change 25
+HScroll1 Change 50
+HScroll1 Change 0
+Scrolls True True
+HScroll1 Change 42
+380 Invalid property value
+Forms 0
