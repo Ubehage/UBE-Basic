@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/drivelistbox.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
-<header class="page-head"><h1>DriveListBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>DriveListBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">A list of the drives of the computer.</p>
 <!-- body -->
 <section id="overview">
@@ -126,7 +126,9 @@ Private Sub ShowDrive()
     Dim Root As String, Entry As String
     Dim Folders As Long, Files As Long
 
-    Root = Left$(drvAll.Drive, 1) &amp; ":\"
+    Root = drvAll.Drive                     ' for example "c: [Data]"
+    If InStr(Root, " ") &gt; 0 Then Root = Left$(Root, InStr(Root, " ") - 1)
+    If Right$(Root, 1) &lt;&gt; "/" Then Root = Root &amp; "\"
     ' GetAttr raises an error if the drive contains no disk
     If (GetAttr(Root) And vbDirectory) = 0 Then Exit Sub
     Entry = Dir$(Root &amp; "*", vbDirectory)

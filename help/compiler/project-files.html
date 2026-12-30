@@ -5,11 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#compiler/project-files.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
-<header class="page-head"><h1>Project files</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Project files</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">List the modules and settings of a program in a project file.</p>
 <!-- body -->
 <section id="overview">
-<p>A project file is a text file that lists the source files and settings of a program. It is required if the program consists of more than one source file. A program in a single <code>.bas</code> file does not need one. Project files have the extension <code>.ube</code>.</p>
+<p>A project file is a text file that lists the source files and settings of a program. It is required if the program consists of more than one source file. A program in a single <code>.bas</code> file does not need one; it can contain the settings as <a href="../reference/set-directive.html">#Set</a> lines. Project files have the extension <code>.ube</code>.</p>
 <pre class="plain"><code>Type=Exe
 Module=Main; Main.bas
 Module=Prices; Prices.bas
@@ -50,7 +50,7 @@ IconForm="FMain"</code></pre>
 <p>The icon is the <code>Icon</code> property in the form file. It refers to a <code>.frx</code> file, a binary file that Visual Basic 6 creates for the pictures and other data of a form:</p>
 <pre class="plain"><code>Begin VB.Form FMain
    Icon            =   "FMain.frx":0000</code></pre>
-<p>The number after the colon is the position of the icon in the <code>.frx</code> file. The file must be in the folder of the form file. If there is no <code>IconForm=</code> line, or the form has no icon, the program has the icon of UBE. A <a href="../forms/resources.html">resource file</a> that contains an icon takes precedence over the form. A program in a single <code>.bas</code> file sets its icon with <a href="../reference/set-icon.html">#Set ICON</a>. An icon that is assigned at run time changes only the window. See <a href="../forms/form-files.html">Form files and form classes</a>.</p>
+<p>The number after the colon is the position of the icon in the <code>.frx</code> file. The file must be in the folder of the form file. If there is no <code>IconForm=</code> line, or the form has no icon, the program has the icon of UBE. A <a href="../forms/resources.html">resource file</a> that contains an icon takes precedence over the form. A program in a single <code>.bas</code> file sets its icon with <a href="../reference/set-directive.html#icon">#Set ICON</a>. An icon that is assigned at run time changes only the window. See <a href="../forms/form-files.html">Form files and form classes</a>.</p>
 </section>
 <section><h2 id="example">Example</h2>
 <p>This project consists of three files in one folder. The project file is <code>Shop.ube</code>:</p>

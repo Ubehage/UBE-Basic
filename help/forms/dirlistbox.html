@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/dirlistbox.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
-<header class="page-head"><h1>DirListBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>DirListBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">A list of folders, displayed as a tree.</p>
 <!-- body -->
 <section id="overview">
@@ -141,7 +141,7 @@ Attribute VB_PredeclaredId = True
 Option Explicit
 
 Private Sub Form_Load()
-    dirAll.Path = Environ$("SystemRoot")
+    dirAll.Path = "C:\"            ' on Linux: the root folder /
     ShowPaths
 End Sub
 
@@ -172,7 +172,7 @@ Private Sub ShowPaths()
     lblSelected.Caption = "Selected: " &amp; dirAll.List(dirAll.ListIndex)
     cmdUp.Enabled = dirAll.List(-2) &lt;&gt; ""       ' "": no parent folder
 End Sub</code></pre>
-<p>The list displays the Windows folder and its subfolders. Click a subfolder: only the line "Selected" changes. Double-click it, or click Open: the subfolder is opened, and the line "Open" displays its path and the number of its subfolders.</p>
+<p>The list displays the root folder of drive C and its subfolders, or on Linux the root folder of the file system. Click a subfolder: only the line "Selected" changes. Double-click it, or click Open: the subfolder is opened, and the line "Open" displays its path and the number of its subfolders.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/drivelistbox.html">DriveListBox</a><a href="../forms/filelistbox.html">FileListBox</a><a href="../reference/dir.html">Dir</a><a href="../reference/curdir.html">CurDir</a></div></section>
 <!-- /body -->

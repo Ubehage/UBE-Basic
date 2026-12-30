@@ -16,7 +16,7 @@ ube source output -bare [-address number] [-d name=number[:name=number]...]
     [-keep]</code></pre>
 <dl>
 <dt><code>source</code></dt><dd>The source to build: a <code>.bas</code> file or a <a href="../compiler/project-files.html">project file</a> (<code>.ube</code> or <code>.vbp</code>).</dd>
-<dt><code>output</code></dt><dd>The program file to create. It can be omitted if the project has an <code>ExeName32=</code> line.</dd>
+<dt><code>output</code></dt><dd>The program file to create. It can be omitted if the project has an <code>ExeName32=</code> line, or the <code>.bas</code> file a <a href="../reference/set-directive.html">#Set</a> <code>EXENAME</code> line.</dd>
 <dt><code>-target</code></dt><dd>The operating system for which the program is built. The default is the current system.</dd>
 <dt><code>-d</code></dt><dd>Defines <a href="../reference/conditional-const.html">compiler constants</a> for <code>#If</code> directives.</dd>
 <dt><code>-library</code></dt><dd>Uses the <a href="../compiler/changing-library.html">standard library</a> in another folder, relative to the current folder. This option overrides the <code>Library=</code> line of the project.</dd>
@@ -32,6 +32,7 @@ ube source output -bare [-address number] [-d name=number[:name=number]...]
 <li>Options can appear in any position on the command line and are case-insensitive.</li>
 <li>Enclose file names that contain spaces in quotation marks: <code>ube "My shop.ube"</code>.</li>
 <li>The name of the output file is used exactly as specified. On Windows, include the extension <code>.exe</code>. Linux programs have no extension.</li>
+<li>Options take precedence over the lines of the project file and over <a href="../reference/set-directive.html">#Set</a> lines.</li>
 <li>An existing file with this name is overwritten. The folder must exist.</li>
 <li>When a project is built for Linux, the extension is removed from the name in the project file: <code>ExeName32="Shop.exe"</code> becomes <code>Shop</code>.</li>
 </ul>
@@ -81,9 +82,10 @@ ube: error: Nope.bas was not found
 ube: error: unknown option -quiet
 ube: error: unknown target mac
 ube: error: -d: the compiler constant DEMO has no "= value"
-ube: error: name the program to make, or give the project an ExeName32= line</code></pre>
+ube: error: name the program to make, or give the project an ExeName32= line
+ube: error: name the program to make, or write #Set EXENAME="name" in the file</code></pre>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/project-files.html">Project files</a><a href="../compiler/linux-target.html">Building for Linux</a><a href="../tables/compiler-constants.html">Compiler constants</a></div></section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/project-files.html">Project files</a><a href="../reference/set-directive.html">#Set</a><a href="../compiler/linux-target.html">Building for Linux</a><a href="../tables/compiler-constants.html">Compiler constants</a></div></section>
 <!-- /body -->
 <nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/index.html">&larr; The compiler</a><a class="next" href="../compiler/project-files.html">Project files &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>

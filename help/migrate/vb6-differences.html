@@ -25,7 +25,6 @@
 <tr><td><code>Dim Left As Long</code> hides the function <code>Left</code></td><td>Compiler error: a variable cannot have the name of a function</td><td><a href="../tables/reserved-words.html">Reserved words</a></td></tr>
 <tr><td>Handles and addresses have the type <code>Long</code></td><td>They have the type <code>LongPtr</code></td><td><a href="../migrate/declares.html">Declare statements in 64-bit programs</a></td></tr>
 <tr><td><code>GoTo</code> into a <code>With</code> or <code>For Each</code> block fails at run time</td><td>Compiler error</td><td><a href="../reference/goto.html">GoTo</a></td></tr>
-<tr><td><code>CallNew</code> and <code>SyncLock</code> can be used as names</td><td>They are keywords</td><td><a href="../migrate/new-features.html">New in UBE</a></td></tr>
 <tr><td>A variable that is not declared is created without a message</td><td>It is also created, but the compiler displays a warning</td><td><a href="../reference/option-explicit.html">Option Explicit</a></td></tr>
 </table>
 </section>
@@ -79,14 +78,14 @@
 <tr><td><code>hWnd</code> and <code>hDC</code> are of type <code>Long</code></td><td>They are of type <code>LongPtr</code></td><td><a href="../migrate/declares.html">Declare statements in 64-bit programs</a></td></tr>
 <tr><td>Controls and the Clipboard use the code page of the computer</td><td>They use Unicode, so text can contain every language</td><td><a href="../language/unicode.html">Unicode</a></td></tr>
 <tr><td><code>LoadPicture</code> does not support PNG files</td><td>PNG files are supported</td><td><a href="../forms/loadpicture.html">LoadPicture</a></td></tr>
-<tr><td>No events for the mouse wheel</td><td><code>MouseWheel</code>, <code>MouseTilt</code>, <code>MouseEnter</code> and <code>MouseLeave</code></td><td><a href="../forms/mouse-events.html">Mouse events and pointer</a></td></tr>
+<tr><td>No events for the mouse wheel</td><td><code>MouseWheel</code>, <code>MouseTilt</code>, and events for touch input, input methods and windows</td><td><a href="../forms/system-events.html">Events beyond VB6</a></td></tr>
 <tr><td>The <code>Shortcut</code> of a menu item can be set only in the form file</td><td>It can also be read and set at run time</td><td><a href="../forms/menu.html">Menu</a></td></tr>
 <tr><td>The items of <code>Printers</code> are read-only</td><td>Each item can be changed and printed on, several at the same time</td><td><a href="../forms/printers.html">Printers</a></td></tr>
 <tr><td>If another program is using the Clipboard, error 521 is raised immediately</td><td>UBE waits up to one second first</td><td><a href="../forms/clipboard.html">Clipboard</a></td></tr>
 </table>
 </section>
 <section id="missing"><h2>Not yet implemented</h2>
-<p>A few features of VB6 are not implemented, for example DDE, licenses for controls and the designers for databases and reports. For the complete list, see <a href="../about/status.html">Implementation status</a>.</p>
+<p>A few features of VB6 are not implemented, for example DDE, right-to-left display and the designers for databases and reports. For the complete list, see <a href="../about/status.html">Implementation status</a>.</p>
 <p>An OCX or DLL that was created with VB6 is a 32-bit file, which a 64-bit program cannot load. An ActiveX EXE runs in a process of its own, so you can use it by name with <a href="../reference/createobject.html">CreateObject</a>.</p>
 </section>
 <section id="example"><h2>Example</h2>

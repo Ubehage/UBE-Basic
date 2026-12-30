@@ -3,11 +3,11 @@
 #   -Show    print the output of every example, also when it is right
 #   -Fill    write the real output into the page where it differs. Read it afterwards!
 #   -Part 2/5   only the second of five parts, to run the parts at the same time (at most five)
-# The compiler is temp/helpwork/head4/ube.com, or -Compiler. The rules are in help/AUTHORING.md.
+# The compiler is temp/helpwork/head5/ube.com, or -Compiler. The rules are in help/AUTHORING.md.
 param([string[]]$Page = @('*'), [switch]$Show, [switch]$Fill, [string]$Compiler, [string]$Part = '1/1')
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path; $help = "$repo\help"
-if (!$Compiler) { $Compiler = "$repo\temp\helpwork\head4\ube.com" }
+if (!$Compiler) { $Compiler = "$repo\temp\helpwork\head5\ube.com" }
 $utf8 = New-Object Text.UTF8Encoding $false
 $llvm = Split-Path (Get-Command clang.exe, 'C:\Program Files\LLVM\bin\clang.exe' -ErrorAction SilentlyContinue | Select-Object -First 1).Source   # for the .rc files
 $mine, $of = $Part.Split('/') | ForEach-Object { [int]$_ }; $number = 0
@@ -69,13 +69,14 @@ foreach ($file in Get-ChildItem $help -Recurse -Filter *.html) {
       if ($shown) { $source = $shown[-1] } else { $source = 'Example.ube'; [IO.File]::WriteAllText("$dir\$source", $project, $utf8) }
     } else { $source = 'Example.bas'; [IO.File]::WriteAllText("$dir\$source", $first.Code.Replace("`n","`r`n") + "`r`n", $utf8) }
     $flags = Attr $first.Tag 'data-flags'
+    $exe = if ($flags -match '-address') { 'Example.bin' } elseif ($flags -match '-bare') { 'Example.efi' } else { 'Example.exe' }   # a bare program cannot be an .exe
     $held = $gate.WaitOne(120000)
     try { foreach ($s in $shown) { if ($s -ne $source) { $r = Run $Compiler $s $dir '' 120; if ($r.Code) { "FAIL $id : $s does not compile`n$(Norm $r.Text)"; $bad++ } } }
-      $r = Run $Compiler "$source Example.exe $flags" $dir '' 120 } finally { if ($held) { [void]$gate.Release() } }
+      $r = Run $Compiler "$source $exe $flags" $dir '' 120 } finally { if ($held) { [void]$gate.Release() } }
     $fails = $first.Tag -match '\bdata-fails\b'
     if ($fails) { if ($r.Code -eq 0) { "FAIL $id : compiles, but should not"; $bad++; continue } }
     elseif ($r.Code -ne 0) { "FAIL $id : does not compile`n$(Norm $r.Text)"; $bad++; continue }
-    elseif ($first.Tag -match '\bdata-window\b') { "BUILT $id : has a window, run and look at it yourself ($dir\Example.exe)"; $ok++; continue }
+    elseif ($first.Tag -match '\bdata-window\b') { "BUILT $id : has a window, run and look at it yourself ($dir\$exe)"; $ok++; continue }
     else { $r = Run "$dir\Example.exe" (Attr $first.Tag 'data-args') $dir (Attr $first.Tag 'data-input') 20 }
     $real = Norm $r.Text
     if ($Show) { "---- $id (exit code $($r.Code))`n$real" }

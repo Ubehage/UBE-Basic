@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/filelistbox.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
-<header class="page-head"><h1>FileListBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>FileListBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">A list of the files in a folder.</p>
 <!-- body -->
 <section id="overview">
@@ -146,10 +146,10 @@ Option Explicit
 
 Private Sub Form_Load()
     cboPattern.AddItem "*.*"
-    cboPattern.AddItem "*.exe;*.com"
-    cboPattern.AddItem "*.ini;*.txt;*.log"
+    cboPattern.AddItem "*.frm;*.bas"
+    cboPattern.AddItem "*.exe;*.ube"
     cboPattern.ListIndex = 0
-    dirAll.Path = Environ$("SystemRoot")
+    dirAll.Path = App.Path
 End Sub
 
 Private Sub drvAll_Change()
@@ -195,7 +195,7 @@ Private Sub ShowInfo()
     lblInfo.Caption = Folder &amp; vbCrLf &amp; filAll.ListCount &amp; " files, " &amp; _
         Count &amp; " selected (" &amp; Format$(Bytes, "#,##0") &amp; " bytes)"
 End Sub</code></pre>
-<p>The window displays the files of the Windows folder. Select the pattern <code>*.exe;*.com</code>: only the programs remain in the list. Select several files with Shift or Ctrl: the text at the bottom displays their number and their total size.</p>
+<p>The window displays the files in the folder of the program. Select the pattern <code>*.frm;*.bas</code>: only the source files remain in the list. Select several files with Shift or Ctrl: the text at the bottom displays their number and their total size.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/drivelistbox.html">DriveListBox</a><a href="../forms/dirlistbox.html">DirListBox</a><a href="../forms/listbox.html">ListBox</a><a href="../reference/dir.html">Dir</a><a href="../reference/getattr.html">GetAttr</a><a href="../examples/find-files.html">Finding files</a></div></section>
 <!-- /body -->

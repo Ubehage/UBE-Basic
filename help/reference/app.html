@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/app.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Program and system</p>
-<header class="page-head"><h1>App object</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>App object</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Provides information about the program, such as its path and version.</p>
 <!-- body -->
 <section id="overview">
@@ -36,7 +36,7 @@
 </ul>
 <h3>Title and version</h3>
 <ul>
-<li><code>Title</code>, the version and the descriptive information are defined in the <a href="../tables/project-lines.html">project file</a>. If it contains no title, <code>Title</code> is the name of the project or of the source file. The default version is 1.0.0.</li>
+<li><code>Title</code>, the version and the descriptive information are defined in the <a href="../tables/project-lines.html">project file</a>, or with <a href="../reference/set-directive.html">#Set</a> in a single <code>.bas</code> file. If it contains no title, <code>Title</code> is the name of the project or of the source file. The default version is 1.0.0.</li>
 <li>A value assigned to <code>Title</code> applies until the program terminates.</li>
 <li>Only <code>Title</code>, <code>HelpFile</code>, <code>ExitCode</code>, <code>TaskVisible</code> and the members that begin with <code>Ole</code> can be set. See <a href="../compiler/version-info.html">Version information</a>.</li>
 </ul>

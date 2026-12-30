@@ -5,11 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/project-lines.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
-<header class="page-head"><h1>Project file lines</h1><div class="metadata"><span class="badge ">Table</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Project file lines</h1><div class="metadata"><span class="badge ">Table</span></div></header>
 <p class="lede">All lines that a project file can contain, and their effect.</p>
 <!-- body -->
 <section id="overview">
-<p>Each line of a <a href="../compiler/project-files.html">project file</a> has the form <code>name=value</code>. The names are case-insensitive. Strings can be enclosed in quotation marks; a quotation mark within the string is written twice.</p>
+<p>Each line of a <a href="../compiler/project-files.html">project file</a> has the form <code>name=value</code>. The names are case-insensitive. Strings can be enclosed in quotation marks; a quotation mark within the string is written twice. A program in a single <code>.bas</code> file can contain most of these settings as <a href="../reference/set-directive.html">#Set</a> lines.</p>
 <h2>Source files</h2>
 <table>
 <tr><th>Line</th><th>Description</th></tr>
@@ -74,7 +74,7 @@
 <li>Paths use <code>\</code> as the separator and are relative to the folder of the project file. On Linux, UBE converts the separator to <code>/</code>.</li>
 </ul>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/project-files.html">Project files</a><a href="../compiler/command-line.html">Command line</a><a href="../reference/app.html">App object</a></div></section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/project-files.html">Project files</a><a href="../compiler/command-line.html">Command line</a><a href="../reference/app.html">App object</a><a href="../reference/set-directive.html">#Set</a></div></section>
 <!-- /body -->
 <nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/project-files.html">&larr; Project files</a><a class="next" href="../compiler/program-kinds.html">Console and windowed programs &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>

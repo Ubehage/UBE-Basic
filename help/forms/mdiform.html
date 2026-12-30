@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/mdiform.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Forms</p>
-<header class="page-head"><h1>MDIForm</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>MDIForm</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">A window that contains child windows.</p>
 <!-- body -->
 <section id="overview">
@@ -24,7 +24,7 @@ mdiForm.Arrange arrangement</code></pre>
 <ol>
 <li>Create the MDI form: a <a href="../forms/form-files.html">form file</a> that begins with <code>Begin VB.MDIForm</code> instead of <code>Begin VB.Form</code>. A project can have one MDI form.</li>
 <li>In the form file of each child form, add the line <code>MDIChild = -1  'True</code>. Other forms of the project remain ordinary windows.</li>
-<li>Write <code>Option Explicit</code> in each child form. In the current version, a child form without it causes the warning <code>@MDIForm is not declared</code>, and loading the form raises error 424 (Object required).</li>
+<li>Write <code>Option Explicit</code> in each child form. The compiler then reports misspelled names.</li>
 <li>Show the MDI form in <code>Main</code>. Create a new instance of the child form for each document: <code>Dim Doc As New FDoc</code>, then <code>Doc.Show</code>.</li>
 </ol>
 </section>

@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/mouse-events.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
-<header class="page-head"><h1>Mouse events and pointer</h1><div class="metadata"><span class="badge library">Event</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Mouse events and pointer</h1><div class="metadata"><span class="badge library">Event</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">MouseDown, MouseMove, MouseUp, MousePointer and MouseIcon.</p>
 <!-- body -->
 <section id="overview">
@@ -20,7 +20,7 @@ object.MousePointer [= pointer]
 Set object.MouseIcon = picture</code></pre>
 <dl>
 <dt><code>object</code></dt><dd><code>Form</code> or the name of a control.</dd>
-<dt><code>Button</code></dt><dd><code>vbLeftButton</code> (1), <code>vbRightButton</code> (2) or <code>vbMiddleButton</code> (4). In <code>MouseMove</code>, the sum of all buttons that are held down, or 0.</dd>
+<dt><code>Button</code></dt><dd><code>vbLeftButton</code> (1), <code>vbRightButton</code> (2), <code>vbMiddleButton</code> (4), or for the side buttons of a mouse <code>vbXButton1</code> (8) and <code>vbXButton2</code> (16). In <code>MouseMove</code>, the sum of all buttons that are held down, or 0.</dd>
 <dt><code>Shift</code></dt><dd>The modifier keys that are held down: the sum of <code>vbShiftMask</code> (1), <code>vbCtrlMask</code> (2) and <code>vbAltMask</code> (4).</dd>
 <dt><code>X</code>, <code>Y</code></dt><dd>The position of the pointer, relative to the upper left corner of the object.</dd>
 <dt><code>pointer</code></dt><dd>A value from the <a href="../forms/mouse-events.html#pointer">table below</a>.</dd>
