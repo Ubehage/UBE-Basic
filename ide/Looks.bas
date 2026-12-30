@@ -31,6 +31,7 @@ Private Declare Function SetWindowTheme Lib "uxtheme" (ByVal hWnd As LongPtr, By
 Private Declare Function SetPreferredAppMode Lib "uxtheme" Alias "#135" (ByVal Mode As Long) As Long
 Private Declare Function AllowDarkModeForWindow Lib "uxtheme" Alias "#133" (ByVal hWnd As LongPtr, ByVal Allow As Long) As Long
 Private Declare Sub FlushMenuThemes Lib "uxtheme" Alias "#136" ()
+Private Declare Sub RefreshImmersiveColorPolicyState Lib "uxtheme" Alias "#104" ()
 Private Declare Sub RtlGetNtVersionNumbers Lib "ntdll" (ByRef Major As Long, ByRef Minor As Long, ByRef Build As Long)
 Private Declare Function SetWindowPos Lib "user32" (ByVal hWnd As LongPtr, ByVal After As LongPtr, ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Long, ByVal Flags As Long) As Long
 Private Declare Function DrawMenuBar Lib "user32" (ByVal hWnd As LongPtr) As Long
@@ -87,6 +88,7 @@ Public Sub DressFrame(ByVal hWnd As LongPtr)
     On Error Resume Next                    ' (a Windows without one of them)
     SetPreferredAppMode IIf(IsDark, 2, 3)   ' ForceDark, ForceLight
     FlushMenuThemes
+    RefreshImmersiveColorPolicyState        ' (for the system's own dialogs)
     AllowDarkModeForWindow hWnd, yes
     If DwmSetWindowAttribute(hWnd, 20, yes, 4) <> 0 Then DwmSetWindowAttribute hWnd, 19, yes, 4        ' DWMWA_USE_IMMERSIVE_DARK_MODE
     SetWindowPos hWnd, 0, 0, 0, 0, 0, &H37                                                             ' FRAMECHANGED, and nothing else

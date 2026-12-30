@@ -1,0 +1,7 @@
+Type=Exe
+Form=FAccess.frm
+Module=Inputs; ../../events/Inputs.bas
+Module=AccessMain; AccessMain.bas
+Startup="Sub Main"
+Name="Access"
+ExeName32="Access.exe"

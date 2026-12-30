@@ -1161,7 +1161,7 @@ Friend Function AccessKey(ByVal Letter As Long) As Boolean
         k = k + 1
         If k >= n Then k = 0
         Set c = ControlAt(list(k))
-        If c.OwnShown And c.IsOn Then
+        If c.IsOpen() Then
             If c.HasLetter(Letter) Then
                 count = count + 1
                 If count = 1 Then Set first = c
