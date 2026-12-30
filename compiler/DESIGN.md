@@ -981,6 +981,14 @@ m132), in std-lib's `Late.bas`.
   text and source of the error, and VbLet without a value is 449 (446).
 - **A member used in a way it does not have** (a Get of a method, a call of a property, a Set without one): 438 for the library's classes, 450 for
   the program's, as in VB6 (vb6-lang's m184). `LF_LIBRARY` in the table says whose it is. A required argument left out stays 449 there too (VB6: 450).
+- **Read-only properties of forms, controls, App, Screen and Printer** (vb6-lang's m185): 383, or 382 for one that only the design sets; one that gives an
+  object passes a Let on to that object. Read: 393 or 394 for what only the form file knows (`Timer.Left`, `ClientHeight`); 385 without its index.
+  A std-lib class says which with `Attribute VB_Ext_KEY = "Fixed", "Name Name ..."` (382, 393) and `"Unread"` (383, 394); the first also marks it and
+  what extends it as such a class. `CodeGen.AddRefusals` puts one shared record per error (`Refusal`, without an adapter) where the use would be, so
+  a program does not grow by the number of properties. Differs from VB6 on purpose: `LinkMode` of a form and `Shortcut` of a menu can be set.
+  Not the same: `x.Parent = value` is 438 or 450 (13), `Forms.Count = 1` 438 (380), an argument for a property without index 382, 383 or 451 (385).
+- **A Let of an object by name** gives the member the object when its Let takes one (`LF_OBJECT`: `Image1.Picture = p`, a Variant of a class of the
+  program), and else the value of its default member (`LetsObject`, `InvokeValue`). Another program's object gets the object, as from VB6.
 - **Not yet:** `CallNew` of a member found by name.
 - **Tested** in `tests/step8`: `LateCalls` and vb6-lang's m132 are compiled by VB6 and by UBE and differ only as named above.
   `LateUse` checks objects that come and go, errors in the middle of the arguments, With, For Each, interfaces, objects in arrays in
@@ -1208,6 +1216,120 @@ from one program to another: there it is an ordinary program, with a warning.
     which takes calls meanwhile: a thread that ends may let go objects of the first one). What the module variables hold is freed while the thread still has
     COM, objects first.
 - **Tested** in `tests/step8/threads` (objects on threads) and `tests/step8/server`: the classes of `tests/step8/component` with the same client, and `Life`, which looks at when processes start and end.
+
+## Plan: forms on every thread of an ActiveX EXE
+
+**A plan, nothing of it is built** (2026-12-30; whether it is wanted is the owner's decision). It is about projects with `ThreadPerObject=-1` or
+`MaxNumberOfThreads=` of 2 or more. Today one thread at a time can have forms there, another one gets error 5.
+
+### What VB6 does
+
+From Microsoft's "Apartment-Model Threading in Visual Basic"; nothing was measured (an ActiveX EXE may not be built with VB6 here).
+
+- Forms, UserControls and UserDocuments work on every thread. Each thread has its own copy of the global data, also of what "global objects such as the App
+  object" give. That `Forms`, `Screen` and `Printer` are per thread too follows from this sentence; the page does not name them.
+- `Show vbModal` is modal "only to code and forms on that thread".
+- Drag and drop between controls, and DDE between forms, work only within a thread; OLE drag and drop works everywhere.
+- MDI forms are not allowed in such a project: VB6 gives an error.
+
+### The way: per thread only in these projects
+
+- **A mark of its own** for std-lib's variables, `PerFormThread` (only std-lib may use it, as `Hides`). `Compilation.PlaceThreadVars` makes such a variable
+  `PerThread` when `OwnPerThread` is set, else it is an ordinary shared one.
+- **What the code does differently** stands behind a constant that the compiler knows (as `ProjectStyled`), so that it is not in other programs.
+- **So every other program stays the same, byte for byte.** That is the condition of the first stage, and can be tested with `cmp`: no slower, no larger.
+- **Not chosen:** simply `PerThread` for all programs. Measured with a copy of std-lib in which 69 variables were changed (size in bytes, before / after):
+
+  | Program | Windows | Linux |
+  |---|---|---|
+  | `tests/step1/Hello.bas` | 31,744 / 31,744 | 38,640 / 38,672 |
+  | `tests/step9/forms/FormUse.vbp` | 960,000 / 960,512 | 2,756,184 / 2,756,520 |
+  | `tests/step9/data/DataTest.vbp` | 1,823,232 / 1,823,744 | 4,139,872 / 4,140,528 |
+  | `tests/step9/oledrag/OleTwo.vbp` | 1,340,416 / 1,341,440 | 3,330,920 / 3,331,752 |
+
+  Little, but it can be measured, and only these projects gain from it. The speed was not measured, as with the mark there is nothing to compare.
+
+### What belongs to whom
+
+**Per thread** (with the mark):
+
+| Where | What |
+|---|---|
+| `FormData.bas` | `GuiThread`, `MainWindow`, `mClosing`, `Loaded`, `ModalForm`; the focus and activation (`mActive`, `mActiveChild`, `mFocus`, `mMoves`, `mPath`, `mTakenKey`), MouseHover, `ScreenPointer`, `ScreenIcon`, `PopupForm`, `Dragging`, `DragCount`, `MenuKeyOver`, `AccessNow`, `Carried`, `MenuFrame`, `MenuResult` |
+| `Runtime.bas` | `VisibleForms` (what DoEvents gives) |
+| `Timers.bas`, `Tips.bas` | everything: timers and tips hang on the thread's hidden window |
+| `Drags.bas`, `OleCarry.bas` | everything: a drag is followed by one thread |
+| `win-lib/OleDrag.bas`, `OleBox.bas` | `mReady` (OLE is started for each thread); the menus of the object that is open |
+| `DataSets.bas`, `Feeds.bas` | the lists of recordsets, whose objects belong to a thread |
+| predeclared objects | `Screen` (with its list of fonts), `Printer`, and `App` with the texts of `AppData.bas` |
+
+**Shared, no lock needed:** addresses of procedures and tables of them (`DragProc`, `OleProc`, `ControlProc`, `SiteTable` ...): every thread writes the same
+value. `FormData.mDpi` and `Styles.mKnown` likewise. `SeeThroughs` is only ever set.
+
+**Shared, with a lock or an atomic step:**
+- `FormData.MARK` is a String: it must be written once, before a second thread can read it. The window classes are registered at the same moment.
+- `FontTurn` is counted by every thread that hears of new fonts.
+- Already right: `Desktop.Boxes`, `FontHolds`, `PrintData`, `SysInfos`, the live lists of `Runtime`.
+
+**Nothing to do:** the clipboard (Windows gives it to one window at a time; on Linux a thread of its own has it, behind a gate), `MsgBox` and `InputBox`,
+`SysEvents`, DDE (`SysLinks`), touches and compositions are per thread already. Modal loops, menus and scroll bars run in the loop of the thread whose window it is.
+
+### Where the code must change
+
+- **`GuiStart`** starts the forms once for each thread; error 5 stays for the other kinds of project.
+- **The end of the program:** `SysOffer.OfferRun` asks how many forms are loaded, and means all. It needs one shared count, else the program ends under a form
+  of another thread (seen in the code, not tried). `SysOffer`'s first thread must be woken when that count becomes 0.
+- **The end of a thread:** first the program's variables go, then the forms' hidden window, then the library's variables. Now `ThreadVarsDone` does the first
+  and the last together, before `GuiStop`.
+- **`End` and the end of the Windows session** already reach every thread: each has a hidden window that is asked.
+- **MDI** in such a project becomes a compile error, as in VB6. (To be asked: it is accepted today.)
+- **App.Title and the like** set by one thread are not seen by another one then, as in VB6. (To be asked together with the rest.)
+
+### Linux
+
+- An ActiveX EXE is an ordinary program there, but each `CallNew` thread of such a project has its own module variables already, so it gets forms of its own too.
+- **One X connection for each thread, as now** (`XServer`, `XEvents`, `XWindows`, `WinPos`, `MenuBars` are `PerThread` already). One shared connection would
+  need a lock around every call of Xlib and a thread that hands out the events; it would be slower for all.
+- To be looked at one by one: `lin-lib/OleDrag.bas` (26 shared variables: per thread), `Gdi.bas` (stock objects made at first use), `GdiFonts.bas` (its list of
+  looks), the class tables that a control fills at first use. `GdiHandles`, `FreeType` and the list of top windows have their locks.
+
+### Forms on CallNew threads of ordinary programs: the present rule stays
+
+One thread has the forms, error 5 on another. Reasons:
+- **Their module variables are shared**, and so is the object behind the name of a form: `Form1` on two threads would be one form, used by both. In an
+  apartment each thread has its own `Form1`; that is what makes VB6's forms safe there.
+- **A thread needs a message loop.** In the server std-lib runs it; a `CallNew` procedure that does not call DoEvents would have a dead window.
+- It would cost every program with forms the bytes above. VB6 has no such threads, so nothing is missing compared to it.
+
+It is not impossible: the trial below did it. With the mark it could later be a line in the project file, for who wants it; that is another decision.
+An ActiveX DLL or OCX keeps its rule as well: its module variables are one for all threads. (VB6 has them per thread there too, when its ThreadingModel is Apartment.
+That is a difference of its own, wider than forms.)
+
+### The trial
+
+A copy of std-lib with the 69 variables `PerThread`, and nothing else changed but two tests for a list that is gone (not committed).
+- **Windows, ThreadPerObject:** five objects show a form each, on five threads. While a sixth thread computes without a pause, each of the five has 21 timer ticks
+  in a second. `Forms.Count` is 1 on each, `Screen.ActiveForm` its own form, `Screen.MousePointer` set on one is unchanged on the others. Two modal forms on two threads
+  leave the third form working. 200 threads with a form one after another: no error.
+- **Ordinary program, three `CallNew` threads with a form each and DoEvents:** works on Windows and on Linux (seen). With std-lib as it is: error 5 on two of them.
+- **Not good yet:** in one of eight runs the server was gone just after the two modal forms closed; the cause is not known (Windows' log of crashes
+  was not read for that run). And each thread leaves 2 GDI handles, where std-lib as it is leaves none. So the variables alone are not the whole work.
+
+### Stages
+
+Each is tested and committed by itself.
+
+1. **The mark and the constant,** used by nobody. *Test:* all programs of the regression are the same byte for byte, on both systems; the seed gives the same compiler.
+2. **The core on Windows:** `FormData`, `Timers`, `Tips`, `VisibleForms`, `GuiStart`, the order at the end of a thread, the shared count. *Test:* the trial's programs as
+   `tests/step8/threads/forms`; modal forms on several threads 200 times in a row; a program that must stay for a form of another thread; handles before and after 200
+   threads the same. The lost server and the handles must be explained, not only gone. Other programs still the same bytes.
+3. **The rest on Windows:** drags, OLE drag and drop, the OLE container, the Data control, UserDocuments, `Screen`, `Printer`, `App`. *Test:* each on two threads at once, with
+   mouse and keys, and pictures.
+4. **Linux:** the list above. *Test:* four threads that open, draw and close forms for a minute, with pictures; then the regression.
+5. **MDI's error, the debug build, the help, this section rewritten as what is.** *Test:* the debugger stops in a form of a second thread; the old check for error 5 in
+   `tests/step8/threads` becomes one for no error.
+
+If the lost server of stage 2 is not understood after three tries, the work stops there and the present rule stays: stage 1 costs nobody anything.
 
 ## ActiveX controls
 
@@ -1534,7 +1656,7 @@ What a form does is fixed in vb6-lang `20` to `22`; what names mean inside a for
   when first needed, so a program that draws nothing carries no drawing code.
 - **Each class has exactly VB6's members.** `Hides name name ...` in a std-lib class takes inherited members and events away from
   programs, `Shows ...` gives them back to a class further down. A hidden member is unknown to the program: a compile error, error 438 when
-  late, and `Combo1_MouseDown` is an ordinary procedure.
+  late, and `Combo1_MouseDown` is an ordinary procedure. `Shows` does not make a Friend member Public.
 - **The `.frm` header** (`FormFile.cls` reads it, and `.frx`) becomes UBE source after the user's code, so line numbers stay right:
   a `WithEvents` variable for each control, and hidden procedures that make the controls and set their properties.
   No program carries a reader of form files. Properties that are read-only when the program runs have Friend Lets for this.

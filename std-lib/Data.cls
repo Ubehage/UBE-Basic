@@ -7,6 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Fixed", "Negotiate"
 ' VB6's Data control (vb6-lang/22-controls-b.md "Data control"): four buttons that go through the records of a database, which other controls show.
 ' The database is DAO's (Microsoft's Access Database Engine); without that, and on Linux, every open gives error 429.
 Option Explicit

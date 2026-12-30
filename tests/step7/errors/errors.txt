@@ -8,7 +8,7 @@ tests/step7/errors/AppErr2.bas(11): error: ColorRGB needs at least one of its ar
 tests/step7/errors/AppErr2.bas(14): error: Console has no member Colour
 tests/step7/errors/AppErr2.bas(17): error: the argument Text of WriteText is missing
 tests/step7/errors/AppErr2.bas(20): error: unknown procedure WriteLine
-tests/step7/errors/AppErr2.bas(23): error: App has no Property Let Path
+tests/step7/errors/AppErr2.bas(23): error: Can't assign to read-only property App.Path
 tests/step7/errors/AppErr2.bas(26): error: unknown procedure Mine
 tests/step7/errors/AppErr2.bas(29): error: unknown procedure Nowhere
 tests/step7/errors/AppErr2.bas(32): error: unknown name Nowhere

@@ -22,7 +22,9 @@ text is in the making.
 
 May differ from run to run, and between the systems:
 
-- MouseHover comes before or after another event of the same step, or not at all when the step is over sooner.
+- MouseHover comes 400 ms (the system's time) after the last movement or click, whatever else happens then. Measured with a VB6 text box whose program
+  asks Windows for WM_MOUSEHOVER: a menu key within 400 ms after the click gives WM_CONTEXTMENU first, from 410 ms on the hover is first. VB6 itself has
+  neither event. The steps of `Events.ube` therefore wait until the hover has come; on a very slow machine it can still land in the next step.
 - How many times Sizing, Move and Resize come while the user drags; on Linux a last Move and Resize come when the button is let go, because only
   then the limits of Sizing take effect.
 - Touch: Windows zooms and turns after a first movement only (3.5 and 39 degrees in all, Linux 4.6 and 45); places differ by one pixel

@@ -30,9 +30,9 @@ image-set: Form1.frm(22): error: Form1 has no Property Set Image
 new-picture: ubec: made temp/names/n.exe
 new-font: ubec: made temp/names/n.exe
 font-picture: ubec: made temp/names/n.exe
-hdc-let: Form1.frm(22): error: Form1 has no Property Let hDC
-style-let: Form1.frm(22): error: CommandButton has no Property Let Style
-hasdc-let: Form1.frm(22): error: Form1 has no Property Let HasDC
+hdc-let: Form1.frm(22): error: Can't assign to read-only property Form1.hDC
+style-let: Form1.frm(22): error: Can't assign to read-only property CommandButton.Style
+hasdc-let: Form1.frm(22): error: Can't assign to read-only property Form1.HasDC
 button-picture: ubec: made temp/names/n.exe
 with-line: ubec: made temp/names/n.exe
 currentx-pair: ubec: made temp/names/n.exe

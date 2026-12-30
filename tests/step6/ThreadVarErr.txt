@@ -8,7 +8,7 @@ tests/step6/ThreadVarErr.bas(53): error: Thread has no member ID
 tests/step6/ThreadVarErr.bas(57): error: a Variant cannot be given to the ParamArray of a Declare: say what to pass with CLng, CDbl or CStr
 tests/step6/ThreadVarErr.bas(61): error: an argument for the ParamArray of a Declare cannot be left out
 tests/step6/ThreadVarErr.bas(65): error: type mismatch: a whole array cannot be given here (as VB6; give its first element)
-tests/step6/ThreadVarErr.bas(69): error: Thread has no Property Let Result
+tests/step6/ThreadVarErr.bas(69): error: Can't assign to read-only property Thread.Result
 tests/step6/ThreadVarErr.bas(73): error: the argument A of Two is not Optional and cannot be left out
 tests/step6/ThreadVarErr.bas(77): error: unknown procedure NoSuch
 tests/step6/ThreadVarErr.bas(81): error: Two has no argument named C

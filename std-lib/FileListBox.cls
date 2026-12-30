@@ -7,6 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Fixed", "MultiSelect"
 ' VB6's FileListBox (vb6-lang/22-controls-b.md "FileListBox Path, Pattern, FileName"): the files in a folder.
 Option Explicit
 Inherits BoxList

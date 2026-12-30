@@ -7,6 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Fixed", "HasDC Negotiate"
 ' VB6's PictureBox (vb6-lang/21-controls-a.md "PictureBox"): an area to draw on that also holds other controls.
 Option Explicit
 Inherits Control

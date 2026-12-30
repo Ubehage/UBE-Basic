@@ -33,9 +33,9 @@ Left -> error 438 (Object doesn't support this property or method)
 hWnd -> error 438 (Object doesn't support this property or method)
 TabIndex -> error 438 (Object doesn't support this property or method)
 Shortcut -> Long 14
-NegotiatePosition -> error 438 (Object doesn't support this property or method)
-WindowList = True -> error 451 (Property let procedure not defined and property get procedure did not return an object)
-Name =  -> error 451 (Property let procedure not defined and property get procedure did not return an object)
+NegotiatePosition -> error 393 (Get not supported at runtime)
+WindowList = True -> error 382 (Set not supported at runtime)
+Name =  -> error 382 (Set not supported at runtime)
 SetFocus -> error 438 (Object doesn't support this property or method)
 Tag -> String "t" (len 1)
 HelpContextID -> Long 70000

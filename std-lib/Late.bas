@@ -7,7 +7,8 @@ Attribute VB_Name = "Late"
 '   a member: +0 its class info, +8 its name in lower case, +16 the hash of the name, +24 what a call uses (a Sub or
 '   Function), +32 its Get, +40 its Let, +48 its Set (0: it has none);
 '   one of these: +0 the adapter, +8 the number of parameters (without the value of a Let or Set), +16 how many of them
-'   must be given, +24 LF_ flags, +32 the parameters' names in lower case;
+'   must be given, +24 LF_ flags, +32 the parameters' names in lower case; or, where +0 is 0, a use that is refused: +8 the number of the
+'   error, +16 1: a value that is no number is error 13 before that, 2: a missing index error 385;
 '   a place that calls: +0 the name, +8 its hash, +16 the member found last (its class info tells for which class: one
 '   address, so that threads may look and store without a lock), +24 the name as it is written.
 ' An object of another program (ObjForeign) is called through COM instead (SysCom), where names may count their letters' case.
@@ -35,6 +36,8 @@ Private Const LF_PARAMARRAY As Long = 1
 Private Const LF_SUB As Long = 2             ' gives no value
 Private Const LF_FIELD As Long = 4           ' a Public variable
 Private Const LF_LIBRARY As Long = 8         ' a member of the library's, not of a class of the program
+Private Const LF_OBJECT As Long = 16         ' a Let that takes an object: it gets the object, any other the value of its default member
+Private Const LF_OWN As Long = 32            ' a property with an index of VB6's own forms and controls
 
 ' What a call wants (VbCallType): a method and a Get may both be taken.
 Private Const LK_METHOD As Long = 1
@@ -308,6 +311,7 @@ Private Sub Invoke(ByVal P As LongLong, ByVal R As LongLong, ByVal Kind As Long,
             End If
         Else
             d = MemLongLong(R + LR_LET)
+            If VtOf(MemLongLong(Args + 8 * Count)) >= VT_OBJECT Then If LetsObject(d, MemLongLong(Args + 8 * Count)) Then InvokeValue P, R, Kind, Args, Count, Names, NameCount, Out, Depth: Exit Sub
         End If
         If g = 0 Then g = MemLongLong(R + LR_GET)
         If d = 0 Then
@@ -317,6 +321,7 @@ Private Sub Invoke(ByVal P As LongLong, ByVal R As LongLong, ByVal Kind As Long,
     Case Else
         RaiseNumber 438
     End Select
+    If MemLongLong(d) = 0 Then Refuse d, Args, Count
     If Count > MemLongLong(d + LD_PARAMS) And (MemLongLong(d + LD_FLAGS) And LF_PARAMARRAY) = 0 Then
         ' arguments after a member that takes none are for what it gives
         If MemLongLong(d + LD_PARAMS) <> 0 Or Kind = (LK_METHOD Or LK_BYNAME) Then RaiseNumber 450
@@ -326,6 +331,41 @@ Private Sub Invoke(ByVal P As LongLong, ByVal R As LongLong, ByVal Kind As Long,
         Exit Sub
     End If
     Run P, d, Args, Count, Names, NameCount, Kind And (LK_LET Or LK_SET), Out
+End Sub
+
+' The value at V is an object, of which the Let D takes the value.
+Private Function LetsObject(ByVal D As LongLong, ByVal V As LongLong) As Boolean
+    Dim b As Box
+    If D = 0 Then Exit Function
+    If MemLongLong(D) = 0 Or (MemLongLong(D + LD_FLAGS) And LF_OBJECT) <> 0 Then Exit Function
+    If IsRef(V) Then V = VarView(V, VarPtr(b))
+    LetsObject = (VtOf(V) = VT_OBJECT)
+    If LetsObject Then If MemLongLong(V + 8) = 0 Then RaiseNumber 13
+End Function
+
+' Invoke with the value of that object.
+Private Sub InvokeValue(ByVal P As LongLong, ByVal R As LongLong, ByVal Kind As Long, ByVal Args As LongLong, ByVal Count As Long, _
+    ByVal Names As LongLong, ByVal NameCount As Long, ByVal Out As LongLong, ByVal Depth As Long)
+    Dim t As Box
+    LateReadValue VarPtr(t), MemLongLong(Args + 8 * Count)
+    On Error GoTo Failed
+    MemLongLong(Args + 8 * Count) = VarPtr(t)
+    Invoke P, R, Kind, Args, Count, Names, NameCount, Out, Depth
+    VarFree VarPtr(t)
+    Exit Sub
+Failed:
+    VarFree VarPtr(t)
+    RaisePending
+End Sub
+
+' The use D of a member is always an error.
+Private Sub Refuse(ByVal D As LongLong, ByVal Args As LongLong, ByVal Count As Long)
+    Dim b As Box, fits As Boolean
+    Select Case MemLongLong(D + LD_REQUIRED)
+    Case 1: fits = VarToBoolean(LateView(MemLongLong(Args + 8 * Count), VarPtr(b)), 0, 0)
+    Case 2: If Count = 0 Then RaiseNumber 385
+    End Select
+    RaiseNumber MemLongLong(D + LD_PARAMS)
 End Sub
 
 ' The member R cannot be used in this way: a Get of a method, a call of a property. In VB6 its own objects answer 438, those of the program 450.
@@ -351,16 +391,21 @@ End Function
 ' gives (G: its Function or Get, or 0).
 Private Sub NoStore(ByVal P As LongLong, ByVal R As LongLong, ByVal G As LongLong, ByVal Kind As Long, ByVal Args As LongLong, _
     ByVal Count As Long, ByVal Names As LongLong, ByVal NameCount As Long, ByVal Out As LongLong, ByVal Depth As Long)
-    Dim method As Boolean
+    Dim method As Boolean, own As Boolean
     method = MemLongLong(R + LR_METHOD) <> 0
-    If OfLibrary(R) Then If (Kind And (LK_SET Or LK_BYNAME)) <> 0 Or (method And Count = 0) Then RaiseNumber 438
+    own = OfLibrary(R)
+    If own Then
+        ' (a property of a form or control that gives an object passes the value on to it)
+        If (Kind And LK_SET) <> 0 Or (method And Count = 0) Then RaiseNumber 438
+        If (Kind And LK_BYNAME) <> 0 And MemLongLong(R + LR_SET) = 0 Then RaiseNumber 438
+    End If
     If (Kind And 15) = LK_SET Then
         If method And MemLongLong(TableOf(P) + LT_DEFAULT) = R Then RaiseNumber 438
         If method Then RaiseNumber 450
         RaiseNumber 451
     End If
     If G = 0 Then RaiseNumber 450
-    If (Kind And LK_BYNAME) <> 0 Then
+    If (Kind And LK_BYNAME) <> 0 And Not own Then
         If method Or MemLongLong(R + LR_SET) <> 0 Then RaiseNumber 450
         RaiseNumber 451
     End If
@@ -473,7 +518,7 @@ Private Sub PlaceArgs(ByVal P As LongLong, ByVal D As LongLong, ByVal Args As Lo
         MemLongLong(at + 8 * k) = MemLongLong(Args + 8 * (Count - NameCount + j))
     Next
     For k = 0 To need - 1
-        If MemLongLong(at + 8 * k) = 0 Then RaiseNumber 449
+        If MemLongLong(at + 8 * k) = 0 Then RaiseNumber IIf((MemLongLong(D + LD_FLAGS) And LF_OWN) <> 0, 385, 449)
     Next
     If params Then
         list = ListOf(Args + 8 * fixed, Count - fixed)
@@ -857,7 +902,7 @@ Public Sub LateByName(ByVal Obj As LongLong, ByVal Name As LongLong, ByVal Writt
         ' the last argument is the value
         If N = 0 Then RaiseNumber 449
         N = N - 1
-        If Kind = LK_LET Then LateReadValue VarPtr(t), Args + 24 * N Else VarCopy VarPtr(t), Args + 24 * N
+        VarCopy VarPtr(t), Args + 24 * N
         MemLongLong(at + 8 * N) = VarPtr(t)
     End If
     If p = 0 Then

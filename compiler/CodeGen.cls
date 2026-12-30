@@ -173,6 +173,7 @@ Private Const DEBUG_ENTRY As String = "{ ptr, ptr, i64, i64, ptr, i64, i64, ptr,
 Private Const FIELD_ENTRY As String = "{ ptr, ptr, i64, i64, i64, ptr, i64, i64, ptr }"
 Private mFieldTables As Boolean    ' this module has the tables of WriteFieldTables
 Private mLateUse() As String       ' GenerateLate: per procedure, what LateUse gave for it
+Private mRefusals As String        ' GenerateLate: "|number|" of every Refusal that is written
 Private mCollectPath As String     ' the same while CollectLabels walks
 Private mJumps As String           ' CollectLabels: every jump to a label, "label=path of the jump|"
 Private mEntered As String         ' the blocks that a jump from outside them goes into, "|n|m|"
@@ -2761,7 +2762,8 @@ Private Function GenLate(ByVal Obj As String, ByVal Name As String, ByVal Args A
     If ValueNode <> 0 Then
         v = Eval(ValueNode, vty, ts)
         If mProcFailed Then Exit Function
-        If (Kind And 8) <> 0 Then v = HoldVariant(v, vty, ts, ValueNode) Else v = LetVariant(v, vty, ts, ValueNode)
+        ' (Late reads an object's value for a Let, unless the property wants the object)
+        If Name <> "" Or (Kind And 8) <> 0 Then v = HoldVariant(v, vty, ts, ValueNode) Else v = LetVariant(v, vty, ts, ValueNode)
         If mProcFailed Then Exit Function
         p = NewTmp(): Emit p & " = getelementptr inbounds i8, ptr " & list & ", i64 " & (8 * n)
         Emit "store ptr " & v & ", ptr " & p & ", align 8"
@@ -2825,6 +2827,7 @@ Public Function GenerateLate(ByVal Comp As Compilation, ByVal Names As String, B
     mOut.AppendLine FunctionAttributes()
     mIdx = -1                    ' no module's own: every procedure and class info is declared
     ReDim mLateUse(0 To c.ProcCount)
+    mRefusals = "|"
     mFieldTables = True
     StartSeen
     For i = 0 To c.ModuleCount - 1
@@ -2876,6 +2879,7 @@ Private Sub WriteLateTable(ByVal K As Long, ByVal Names As String)
             End If
         End If
     Next
+    AddRefusals K, Names, all, nm, hash, uses, n
     ReDim sym(0 To 2)
     sym(0) = "null": sym(1) = "null"
     NeedClassInfo K
@@ -2894,6 +2898,74 @@ Private Sub WriteLateTable(ByVal K As Long, ByVal Names As String)
     mConsts.AppendLine SymRef(m.SymbolName & ".$late") & " = constant { i64, ptr, ptr, [" & n & " x ptr] } { i64 " & n & ", ptr " & sym(0) & _
         ", ptr " & sym(1) & ", [" & n & " x ptr] " & list & " }, align 8"
 End Sub
+
+' The properties of the library's class K that have no Let: those of VB6's own objects answer 382 or 383 (one that gives an object passes a Let on to
+' that), and those that only the design knows 393 or 394 when they are read; other classes' answer 438.
+Private Sub AddRefusals(ByVal K As Long, ByVal Names As String, ByVal All As Boolean, nm() As String, hash() As Long, uses() As String, ByRef n As Long)
+    Dim i As Long, w As String, j As Long, r As Long, p() As String, k2 As Long, ty As Long, check As Long, marks As Long, own As Boolean
+    For i = 0 To n - 1
+        If uses(4 * i + PK_GET) <> "" And uses(4 * i + PK_LET) = "" And uses(4 * i + PK_SET) = "" And uses(4 * i + PK_PLAIN) = "" Then
+            w = Replace(nm(i), STD_MARK, "")
+            If w = "" Then w = LCase$(c.ClassDefault(K))
+            j = c.FindSlot(K, w, PK_GET)
+            If j >= 0 Then
+                If c.SlotOfLibrary(K, j) And c.SlotProc(K, j) >= 0 Then
+                    r = c.Refuses(K, w)
+                    own = (r >= 0)
+                    r = IIfL(own, IIfL(r = 2, 382, 383), 438)
+                    ty = c.Module(c.ProcModule(c.SlotProc(K, j))).TypeId(c.ProcNode(c.SlotProc(K, j)))
+                    check = 0
+                    If c.Module(c.ProcModule(c.SlotProc(K, j))).A(c.ProcNode(c.SlotProc(K, j))) <> 0 Then
+                        check = IIfL(own, 2, -1)
+                    ElseIf c.IsClassType(ty) And Not own Then
+                        check = -1
+                    ElseIf c.IsClassType(ty) Then
+                        uses(4 * i + PK_SET) = Refusal(r, 0)
+                        ' (a picture is a value here)
+                        If c.Module(ty - TY_CLASS).ModuleName <> "StdPicture" Then check = -1
+                    ElseIf ty = TY_VARIANT And Not own Then
+                        check = -1
+                    ElseIf ty <> TY_STRING And ty <> TY_VARIANT And own Then
+                        check = 1
+                    End If
+                    If check >= 0 Then uses(4 * i + PK_LET) = Refusal(r, check)
+                End If
+            End If
+        End If
+    Next
+    ' (from outside nobody sees what a UserControl of the program inherits)
+    If c.IsControlClass(K) Then Exit Sub
+    p = Split(c.RefusedNames(K), " ")
+    For i = 0 To UBound(p)
+        If p(i) = "" Then r = 0 Else r = c.Refuses(K, p(i))
+        If r >= 2 Then
+            For marks = 0 To IIfL(c.HasCopies, 1, 0)
+                w = p(i) & IIfS(marks = 1, STD_MARK, "")
+                If All Or InStr(Names, "|" & w & "|") > 0 Then
+                    For k2 = 0 To n - 1
+                        If nm(k2) = w Then Exit For
+                    Next
+                    If k2 = n Then
+                        If n >= UBound(nm) Then ReDim Preserve nm(0 To n + 16): ReDim Preserve hash(0 To n + 16): ReDim Preserve uses(0 To 4 * n + 80)
+                        PutLate nm, hash, uses, n, w, PK_GET, Refusal(IIfL(r = 2, 393, 394), 0)
+                        PutLate nm, hash, uses, n, w, PK_LET, Refusal(IIfL(r = 2, 382, 383), 1)
+                    End If
+                End If
+            Next
+        End If
+    Next
+End Sub
+
+' What stands where the use of a member would (LateUse) that is always error Number. Check 1: a value that is no number is error 13 before that; 2: a
+' missing index is error 385.
+Private Function Refusal(ByVal Number As Long, ByVal Check As Long) As String
+    Dim w As String
+    w = Number & "." & Check
+    Refusal = "@late.no." & w
+    If InStr(mRefusals, "|" & w & "|") > 0 Then Exit Function
+    mRefusals = mRefusals & w & "|"
+    mConsts.AppendLine Refusal & " = internal constant { ptr, i64, i64, i64, ptr } { ptr null, i64 " & Number & ", i64 " & Check & ", i64 8, ptr null }, align 8"
+End Function
 
 ' Use is what the member W is for one kind of call. The table is in the order of the hashes.
 Private Sub PutLate(nm() As String, hash() As Long, uses() As String, ByRef n As Long, ByVal W As String, ByVal Kind As Long, ByVal Use As String)
@@ -2975,7 +3047,10 @@ Private Function LateUse(ByVal K As Long, ByVal j As Long) As String
         If (m.Flags(pn) And PF_FUNCTION) = 0 Then flags = 2
         p = m.A(pn)
         Do While p <> 0
-            If m.NextNode(p) = 0 And kind >= PK_LET Then Exit Do      ' the value
+            If m.NextNode(p) = 0 And kind >= PK_LET Then              ' the value
+                If kind = PK_LET And (c.IsClassType(m.TypeId(p)) Or (m.TypeId(p) = TY_VARIANT And Not m.IsLibrary)) Then flags = flags Or 16
+                Exit Do
+            End If
             n = n + 1
             If (m.Flags(p) And PM_PARAMARRAY) <> 0 Then
                 flags = flags Or 1
@@ -2990,6 +3065,7 @@ Private Function LateUse(ByVal K As Long, ByVal j As Long) As String
         flags = 4
     End If
     If m.IsLibrary Then flags = flags Or 8
+    If pi >= 0 And kind <> PK_PLAIN And n > 0 Then If c.Refuses(c.ProcModule(pi), "") >= 0 Then flags = flags Or 32
     mStrCount = mStrCount + 1
     If n > 0 Then mConsts.AppendLine "@late.p." & mStrCount & " = internal constant [" & n & " x ptr] [" & list & "], align 8"
     LateUse = "@late.u." & mStrCount
@@ -9307,6 +9383,8 @@ Private Function MemberTarget(ByVal Member As Long, ByVal P As String, ByVal K A
                 Err1 Member, "a control array has no member " & nm & " (its elements have: Name(index)." & nm & ")"
             ElseIf Kind = PK_PLAIN Then
                 Err1 Member, Replace(c.Module(K).ModuleName & " has no member " & nm, "@", "")
+            ElseIf Kind = PK_LET And IsReadOnly(K, nm) Then
+                Err1 Member, "Can't assign to read-only property " & Replace(c.Module(K).ModuleName, "@", "") & "." & nm
             Else
                 Err1 Member, Replace(c.Module(K).ModuleName, "@", "") & " has no " & KindWord(Kind) & " " & nm
             End If
@@ -9325,6 +9403,11 @@ Private Function MemberTarget(ByVal Member As Long, ByVal P As String, ByVal K A
     End If
     FindMember K, j, P, Fn, Mv
     If c.SlotProc(K, j) >= 0 Then MemberTarget = c.SlotProc(K, j)
+End Function
+
+' Programs see a Property Get Name of class K and no way to store into it.
+Private Function IsReadOnly(ByVal K As Long, ByVal Name As String) As Boolean
+    IsReadOnly = MemberSlot(K, Name, PK_GET) >= 0 And MemberSlot(K, Name, PK_SET) < 0
 End Function
 
 ' Where slot j of the object P (of class K) is called: Fn its address from the vtable and Mv the start of the object. Fn is ""

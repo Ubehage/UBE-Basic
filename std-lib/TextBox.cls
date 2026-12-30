@@ -7,6 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Fixed", "HideSelection MultiLine ScrollBars"
 ' VB6's TextBox (vb6-lang/21-controls-a.md "TextBox"): Windows' edit control.
 Option Explicit
 Inherits Control

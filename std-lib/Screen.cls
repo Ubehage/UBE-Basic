@@ -7,6 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Fixed", "ActiveControl ActiveForm FontCount Height Width"
 ' The primary screen and what is active on it (vb6-lang/24-app-and-globals.md "Screen object").
 Option Explicit
 
@@ -49,7 +50,7 @@ Private Sub ListFonts()
     Win32.ReleaseDC 0, dc
 End Sub
 
-' The program's form that was active last, and its control with the focus; Nothing when there is none.
+' The program's form that is active or was so last, and its control with the focus; Nothing when there is none.
 Public Property Get ActiveForm() As Form
     Set ActiveForm = FormWithFocus()
 End Property

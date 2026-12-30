@@ -7,6 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Fixed", "IntegralHeight MultiSelect Sorted Style"
 ' VB6's ListBox (vb6-lang/21-controls-a.md "ListBox"). With Style 1 each item has a check box: UBE draws the items and does what the
 ' mouse means, and Selected is whether an item is checked.
 Option Explicit
@@ -234,7 +235,7 @@ End Property
 Public Property Let Columns(ByVal NewColumns As Integer)
     Ready
     If NewColumns < 0 Then RaiseNumber 380
-    If Not IsRaw And (NewColumns = 0) <> (ColumnsNow = 0) Then RaiseNumber 380
+    If Not IsRaw And (NewColumns = 0 Or ColumnsNow = 0) Then RaiseNumber 380
     ColumnsNow = NewColumns
     ColumnsAgain
 End Property

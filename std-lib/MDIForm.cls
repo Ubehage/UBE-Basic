@@ -7,10 +7,12 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Fixed", "ScrollBars"
 ' VB6's MDIForm (vb6-lang/20-forms.md "MDI"): the window that holds the windows of the project's MDI children. Between its aligned
 ' controls lies Windows' MDI client, which arranges them; what the user does on that is the MDI form's mouse event.
 Option Explicit
 Inherits Form
+Hides NegotiateMenus
 Hides AutoRedraw BorderStyle ClipControls ControlBox CurrentX CurrentY DrawMode DrawStyle DrawWidth FillColor FillStyle Font FontBold FontItalic
 Hides FontName FontSize FontStrikethru FontTransparent FontUnderline ForeColor HasDC hDC Image KeyPreview MaxButton MDIChild MinButton PaletteMode
 Hides ScaleLeft ScaleMode ScaleTop ScaleX ScaleY Scale ShowInTaskbar WhatsThisButton Circle Cls Line PaintPicture Point [@Print] PrintForm PSet Refresh
@@ -21,6 +23,7 @@ Private Const FIRST_CHILD As Long = 57344      ' the numbers of the windows in a
 Private mClient As LongLong       ' the MDI client's window
 Private mClientProc As LongLong   ' what Windows does with its messages
 Private mChild As LongLong        ' the active child, 0 for none
+Private mKept As LongLong         ' its own control that had the focus before a child got it: it gets it back when no child is left
 Private mAuto As Boolean          ' AutoShowChildren
 Private mBars As Boolean          ' ScrollBars
 Private mTools As Boolean         ' NegotiateToolbars
@@ -28,7 +31,7 @@ Private mNoBar As LongLong        ' an empty menu bar
 
 Friend Sub ResetMore()
     ResetShared vbButtonText, vbApplicationWorkspace
-    mClient = 0: mChild = 0: mNoBar = 0
+    mClient = 0: mChild = 0: mNoBar = 0: mKept = 0
     mAuto = True: mBars = True: mTools = True
 End Sub
 
@@ -129,6 +132,9 @@ Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As Long
         If c Is Nothing And mChild <> 0 Then
             Win32.SetFocus FormObject(mChild).Handle
             OnMessage = True
+        ElseIf c Is Nothing And CanTake(StillOn(mKept)) Then
+            GiveFocus StillOn(mKept).Handle
+            OnMessage = True
         Else
             OnMessage = FormMessage(Msg, W, L, Result)
         End If
@@ -151,6 +157,10 @@ Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As Long
     Case Else
         OnMessage = FormMessage(Msg, W, L, Result)
     End Select
+End Function
+
+Private Function CanTake(ByVal Box As Control) As Boolean
+    If Not Box Is Nothing Then CanTake = Box.CanFocus()
 End Function
 
 Friend Function FrameKey(ByVal Place As LongLong) As Boolean
@@ -196,6 +206,7 @@ End Sub
 
 ' The focus is on Child: its own controls no longer have it, and Child is the active one.
 Friend Sub ChildHasFocus(ByVal Child As Form)
+    If FocusedAt <> 0 Then mKept = FocusedAt
     ForgetControl
     If mChild <> ObjPtr(Child) Then Win32.SendMessageW mClient, 546, Child.Handle, 0
 End Sub

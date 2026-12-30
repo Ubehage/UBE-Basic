@@ -7,6 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Fixed", "NegotiatePosition WindowList"
 ' VB6's Menu (vb6-lang/20-forms.md "Menus"): a title of a form's menu bar, or an item of a menu. One with items under it is a menu itself.
 Option Explicit
 Inherits Control
@@ -209,7 +210,7 @@ End Property
 
 Public Property Let Checked(ByVal NewCheck As Boolean)
     Ready
-    If Not IsRaw Then If BoxAddress = FormAddress Or IsBar Or Not mRow Is Nothing Then FormError 387, "Checked"
+    If NewCheck And Not IsRaw Then If BoxAddress = FormAddress Or IsBar Or Not mRow Is Nothing Then FormError 387, "Checked"
     mChecked = NewCheck
     Changed
 End Property

@@ -5,8 +5,8 @@ All of these show windows and take the focus: run them in the virtual machine "U
 - **FormUse.vbp**: collections, instances, `WithEvents` on controls, modal and owned forms, text boxes, labels, buttons, validation, the end of
   the program. VB6 and UBE compile the same source; it writes `results.txt` next to itself. `vb6.txt` is VB6's output, `expected.txt` UBE's.
   They differ on purpose in these lines: `FMain.Text1` alone does load a form in UBE; `FMain.Enabled` is the form's own setting while a
-  modal form is up; VB6 makes a text box anew when `Alignment` changes and fires stray Change events; `MultiLine = False` found by name is
-  error 438 (VB6 382); a label's `Width = 700` stays (VB6 720); the decimal point.
+  modal form is up; VB6 makes a text box anew when `Alignment` changes and fires stray Change events; a label's
+  `Width = 700` stays (VB6 720); the decimal point.
 - **Looks.vbp**: one form with the styles of the three controls. Compared by eye with VB6's (screenshots of both, enlarged). A label
   with `AutoSize` has the size of its text from the start; VB6 leaves that to its designer.
 - **names/run.sh**: what names mean inside a form, compile errors included; runs anywhere. The same cases as `vb6-lang/measure/m134-form-names`.
@@ -21,3 +21,8 @@ constants, procedures, parameters, controls, members and labels, and uses the li
 `graycheck/GrayCheck.ube` reads the pixels of flat and 3D check boxes from the screen: the frame and the mark are there with each value and after a new
 caption, Enabled, the focus, Visible, Refresh and the space bar (Windows' own button shows no box for a flat grayed one). It writes `results.txt`:
 `graycheck/expected.txt`, the same on both systems. It must end by itself. `show` on the command line leaves the window open.
+
+`activeform/ActiveUse.vbp` moves the focus between two forms, an MDI form and its children in every way there is (Show, AppActivate, SetFocus, ZOrder,
+Hide, Unload, on Windows also SetForegroundWindow, SetActiveWindow and SetFocus of user32), and writes to `ActiveUse.txt` what Screen.ActiveForm and
+Screen.ActiveControl say in the next statement and after DoEvents, and which events came. `vb6.txt` is VB6's output, and UBE's on Windows is the same;
+`expected-linux.txt` is without the steps with user32. Start it from a console that is in front: Windows gives the focus to no other program.

@@ -103,7 +103,8 @@ Private Sub Drive()
     ClickAt 2, X0 + 60, Y0 + 180: Tell "menu: button"
     ClickAt 1, X0 + 300, Y0 + 40: Drop
     Refuse = True
-    ClickAt 2, X0 + 300, Y0 + 40: Tell "menu: text, cancelled"
+    ' (the mouse has rested 400 ms after the last click: MouseHover belongs to this step, not to the menu key's)
+    ClickAt 2, X0 + 300, Y0 + 40: Pause 400: Tell "menu: text, cancelled"
     KeyPress 93: Tell "menu key: text, cancelled"
     KeyPress 121, 16: Tell "Shift+F10: text, cancelled"
     KeyPress 112: Tell "F1: text, cancelled"
@@ -127,9 +128,9 @@ Private Sub Drive()
     ClickAt 1, X0 + 240, Y0 + 170: Drop
     KeyPress 65, 17: KeyPress 67, 17: Tell "Ctrl+C in the combo box"
     MouseTo X0 + 40, Y0 + 120
-    Press 1, True: Pause 900: Press 1, False: Tell "a dialog while the button is down on the picture"
+    Press 1, True: Pause 1300: Press 1, False: Tell "a dialog while the button is down on the picture"
     MouseTo X0 + 300, Y0 + 280
-    Press 4, True: Pause 900: Press 4, False: Tell "a dialog while the middle button is down on the form"
+    Press 4, True: Pause 1300: Press 4, False: Tell "a dialog while the middle button is down on the form"
     ClickAt 1, X0 + 14, Y0 - 10: Tell "menu bar"
     KeyPress 40: Tell "down"
     KeyPress 40: Tell "down again"
