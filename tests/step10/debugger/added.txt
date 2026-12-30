@@ -1,0 +1,122 @@
+# lines, procedures and variables that are added in break mode; the program is made with -edit
+start $prog
+break Changes 53
+break Changes 46
+# only lines that move: the program goes on with the code it has
+insert Changes.bas 3 ' one
+insert Changes.bas 3 ' two
+insert Changes.bas 47 
+patch $make $hereChanges.ube $prog -library $lib -edit e
+stack
+clear Changes 53
+clear Changes 46
+break Changes 49
+break Changes 56
+go
+stack
+go
+locals
+into
+go
+# a procedure, variables, a constant, a Static, a Type, an Enum and a Declare; other procedures use them
+insert Changes.bas 18 Private mAdded As String, mSeen As Collection, mNumbers() As Long, mPairs(1 To 4) As Pair
+insert Changes.bas 18 Private Const STEP_BY = 5
+insert Changes.bas 18 End Enum
+insert Changes.bas 18     Three = 3
+insert Changes.bas 18 Private Enum Few
+insert Changes.bas 18 End Type
+insert Changes.bas 18     B As String
+insert Changes.bas 18     A As Long
+insert Changes.bas 18 Private Type Pair
+change Changes.bas 65     Longer = Longer & Fresh(N)
+insert Changes.bas 60 End Function
+insert Changes.bas 60     Fresh = mAdded & "/" & mSeen.Count & "/" & mPairs(2).B & UBound(mNumbers) & "/" & Hex$(k)
+insert Changes.bas 60     mPairs(2).A = k: mPairs(2).B = mPairs(2).B & Chr$(64 + N)
+insert Changes.bas 60     mNumbers(N) = k
+insert Changes.bas 60     ReDim Preserve mNumbers(0 To N)
+insert Changes.bas 60     mSeen.Add N
+insert Changes.bas 60     If mSeen Is Nothing Then Set mSeen = New Collection
+insert Changes.bas 60     mAdded = mAdded & StrReverse(CStr(10 + k))
+insert Changes.bas 60     k = k + STEP_BY * Three
+insert Changes.bas 60     Static k As Long
+insert Changes.bas 60 Private Function Fresh(ByVal N As Long) As String
+patch $make $hereChanges.ube $prog -library $lib -edit e
+clearall
+go
+do ? Fresh(2)
+value mAdded
+value STEP_BY
+open mPairs
+value mPairs(2).B
+break Changes 62
+whenchanged mAdded
+go
+over
+stack
+locals
+into
+go
+clearall
+unwatch 1
+# the new ones are changed in turn, their values stay
+change Changes.bas 62     k = k + 1000
+insert ChangeMe.cls 18 End Function
+insert ChangeMe.cls 18     Extra = N * RATE
+insert ChangeMe.cls 18 Private Function Extra(ByVal N As Long) As Double
+insert ChangeMe.cls 18 
+insert ChangeMe.cls 11 Private Const RATE = 7
+change ChangeMe.cls 17     Worth = Half(N) + Extra(N)
+patch $make $hereChanges.ube $prog -library $lib -edit e
+go
+value mAdded
+value mSeen.Count
+# a variable is taken out, and comes back as another one
+change Changes.bas 69     Fresh = k
+change Changes.bas 63     k = k + 1
+change Changes.bas 26 Private mSeen As Collection, mNumbers() As Long, mPairs(1 To 4) As Pair
+patch $make $hereChanges.ube $prog -library $lib -edit e
+go
+change Changes.bas 63     k = k + 1: mAdded = mAdded + 1
+change Changes.bas 69     Fresh = k & " " & mAdded
+change Changes.bas 26 Private mSeen As Collection, mNumbers() As Long, mPairs(1 To 4) As Pair, mAdded As Double
+patch $make $hereChanges.ube $prog -library $lib -edit e
+go
+# functions of the library and the system that the program did not have
+change Changes.bas 69     Fresh = Round(Pmt(0.1, 12, 1000), 3) & " " & Join(Filter(Array("ab", "cd", "ae"), "a"), "+") & (Timer > 0) & (Len(CurDir$) > 0) & GetSetting("UBE no such", "a", "b", "none")
+patch $make $hereChanges.ube $prog -library $lib -edit e
+go
+go
+insert Changes.bas 10 Private Declare Function toupper Lib "msvcrt" (ByVal N As Long) As Long
+insert Changes.bas 8 Private Declare Function toupper Lib "libc.so.6" (ByVal N As Long) As Long
+change Changes.bas 71     Fresh = toupper(96 + N)
+patch $make $hereChanges.ube $prog -library $lib -edit e
+go
+change Changes.bas 71     Fresh = toupper(96 + N) + 1
+patch $make $hereChanges.ube $prog -library $lib -edit e
+go
+remove Changes.bas 11
+remove Changes.bas 8
+change Changes.bas 69     Fresh = ""
+# names outside ASCII
+insert Changes.bas 26 Private mÅrhøj As Long
+change Changes.bas 70     mÅrhøj = mÅrhøj + N: Fresh = "æ" & mÅrhøj
+patch $make $hereChanges.ube $prog -library $lib -edit e
+go
+value mÅrhøj
+change Changes.bas 70     mÅrhøj = mÅrhøj + 100: Fresh = "æ" & mÅrhøj
+patch $make $hereChanges.ube $prog -library $lib -edit e
+go
+# what needs a new start
+insert ChangeMe.cls 13 Private mMore As Long
+patch $make $hereChanges.ube $prog -library $lib -edit e
+remove ChangeMe.cls 13
+insert Changes.bas 18 Private PerThread mEach As Long
+patch $make $hereChanges.ube $prog -library $lib -edit e
+remove Changes.bas 18
+change Changes.bas 19     A As Integer
+patch $make $hereChanges.ube $prog -library $lib -edit e
+change Changes.bas 19     A As Long
+insert ChangeMe.cls 14 End Sub
+insert ChangeMe.cls 14 Public Sub Offer()
+patch $make $hereChanges.ube $prog -library $lib -edit e
+end

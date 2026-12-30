@@ -1,0 +1,186 @@
+> start $prog
+  [stop] Changes.Main, line 26
+> break Changes 53
+> break Changes 46
+> insert Changes.bas 3 ' one
+> insert Changes.bas 3 ' two
+> insert Changes.bas 47
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> stack
+  Changes | Main | 28
+> clear Changes 53
+> clear Changes 46
+> break Changes 49
+> break Changes 56
+> go
+  [breakpoint] Changes.Number, line 49
+> stack
+  Changes | Number | 49
+  Changes | Main | 30
+> go
+  [breakpoint] Changes.Longer, line 56
+> locals
+  + Changes =  : Changes
+    N = 1 : Long
+    Longer = "a" : String
+  + big =  : Long(1 to 3000)
+> into
+  [step] Changes.Longer, line 57
+> go
+  Debug.Print: round 1  2  5  7  9  .5  .5  2  a1kept 1  1 
+  [stop] Changes.Main, line 28
+> insert Changes.bas 18 Private mAdded As String, mSeen As Collection, mNumbers() As Long, mPairs(1 To 4) As Pair
+> insert Changes.bas 18 Private Const STEP_BY = 5
+> insert Changes.bas 18 End Enum
+> insert Changes.bas 18     Three = 3
+> insert Changes.bas 18 Private Enum Few
+> insert Changes.bas 18 End Type
+> insert Changes.bas 18     B As String
+> insert Changes.bas 18     A As Long
+> insert Changes.bas 18 Private Type Pair
+> change Changes.bas 65     Longer = Longer & Fresh(N)
+> insert Changes.bas 60 End Function
+> insert Changes.bas 60     Fresh = mAdded & "/" & mSeen.Count & "/" & mPairs(2).B & UBound(mNumbers) & "/" & Hex$(k)
+> insert Changes.bas 60     mPairs(2).A = k: mPairs(2).B = mPairs(2).B & Chr$(64 + N)
+> insert Changes.bas 60     mNumbers(N) = k
+> insert Changes.bas 60     ReDim Preserve mNumbers(0 To N)
+> insert Changes.bas 60     mSeen.Add N
+> insert Changes.bas 60     If mSeen Is Nothing Then Set mSeen = New Collection
+> insert Changes.bas 60     mAdded = mAdded & StrReverse(CStr(10 + k))
+> insert Changes.bas 60     k = k + STEP_BY * Three
+> insert Changes.bas 60     Static k As Long
+> insert Changes.bas 60 Private Function Fresh(ByVal N As Long) As String
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> clearall
+> go
+  Debug.Print: round 2  4  5  7  9  1  1  4  a52/1/B2/F 3  2 
+  [stop] Changes.Main, line 37
+> do ? Fresh(2)
+  = 5204/2/BB2/1E
+> value mAdded
+    mAdded = "5204" : String
+> value STEP_BY
+    STEP_BY = 5 : Integer
+> open mPairs
+  + (1) =  : Pair
+  + (2) =  : Pair
+  + (3) =  : Pair
+  + (4) =  : Pair
+> value mPairs(2).B
+    mPairs(2).B = "BB" : String
+> break Changes 62
+> whenchanged mAdded
+  number 1
+> go
+  [breakpoint] Changes.Fresh, line 62
+> over
+  [step] Changes.Fresh, line 63
+> stack
+  Changes | Fresh | 63
+  Changes | Longer | 76
+  Changes | Main | 39
+> locals
+  + Changes =  : Changes
+    N = 3 : Long
+    Fresh = "" : String
+    k = 45 : Long
+> into
+  [step] Changes.Fresh, line 64 (watch 1)
+> go
+  Debug.Print: round 3  6  5  7  9  1.5  1.5  6  a520455/3/BBC3/2D 6  3 
+  [stop] Changes.Main, line 37
+> clearall
+> unwatch 1
+> change Changes.bas 62     k = k + 1000
+> insert ChangeMe.cls 18 End Function
+> insert ChangeMe.cls 18     Extra = N * RATE
+> insert ChangeMe.cls 18 Private Function Extra(ByVal N As Long) As Double
+> insert ChangeMe.cls 18
+> insert ChangeMe.cls 11 Private Const RATE = 7
+> change ChangeMe.cls 17     Worth = Half(N) + Extra(N)
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: round 4  8  5  7  9  30  30  8  a5204555501/4/BBCD4/415 10  4 
+  [stop] Changes.Main, line 37
+> value mAdded
+    mAdded = "5204555501" : String
+> value mSeen.Count
+    mSeen.Count = 4 : Collection
+> change Changes.bas 69     Fresh = k
+> change Changes.bas 63     k = k + 1
+> change Changes.bas 26 Private mSeen As Collection, mNumbers() As Long, mPairs(1 To 4) As Pair
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: round 5  10  5  7  9  37.5  37.5  10  a2046 15  5 
+  [stop] Changes.Main, line 37
+> change Changes.bas 63     k = k + 1: mAdded = mAdded + 1
+> change Changes.bas 69     Fresh = k & " " & mAdded
+> change Changes.bas 26 Private mSeen As Collection, mNumbers() As Long, mPairs(1 To 4) As Pair, mAdded As Double
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: round 6  12  5  7  9  45  45  12  a3047 1 21  6 
+  [stop] Changes.Main, line 37
+> change Changes.bas 69     Fresh = Round(Pmt(0.1, 12, 1000), 3) & " " & Join(Filter(Array("ab", "cd", "ae"), "a"), "+") & (Timer > 0) & (Len(CurDir$) > 0) & GetSetting("UBE no such", "a", "b", "none")
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: round 7  14  5  7  9  52.5  52.5  14  a-146.763 ab+aeTrueTruenone 28  7 
+  [stop] Changes.Main, line 37
+> go
+  Debug.Print: round 8  16  5  7  9  60  60  16  a-146.763 ab+aeTrueTruenone 36  8 
+  [stop] Changes.Main, line 37
+> insert Changes.bas 10 Private Declare Function toupper Lib "msvcrt" (ByVal N As Long) As Long
+> insert Changes.bas 8 Private Declare Function toupper Lib "libc.so.6" (ByVal N As Long) As Long
+> change Changes.bas 71     Fresh = toupper(96 + N)
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: round 9  18  5  7  9  67.5  67.5  18  a73 45  9 
+  [stop] Changes.Main, line 39
+> change Changes.bas 71     Fresh = toupper(96 + N) + 1
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: round 10  20  5  7  9  75  75  20  a75 55  10 
+  [stop] Changes.Main, line 39
+> remove Changes.bas 11
+> remove Changes.bas 8
+> change Changes.bas 69     Fresh = ""
+> insert Changes.bas 26 Private mÅrhøj As Long
+> change Changes.bas 70     mÅrhøj = mÅrhøj + N: Fresh = "æ" & mÅrhøj
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: round 11  22  5  7  9  82.5  82.5  22  aæ11 66  11 
+  [stop] Changes.Main, line 38
+> value mÅrhøj
+    mÅrhøj = 11 : Long
+> change Changes.bas 70     mÅrhøj = mÅrhøj + 100: Fresh = "æ" & mÅrhøj
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: round 12  24  5  7  9  90  90  24  aæ111 78  12 
+  [stop] Changes.Main, line 38
+> insert ChangeMe.cls 13 Private mMore As Long
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: the variable mMore is new, and objects of the class may exist
+> remove ChangeMe.cls 13
+> insert Changes.bas 18 Private PerThread mEach As Long
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: its PerThread variables are others
+> remove Changes.bas 18
+> change Changes.bas 19     A As Integer
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: the declaration of Pair is another
+> change Changes.bas 19     A As Long
+> insert ChangeMe.cls 14 End Sub
+> insert ChangeMe.cls 14 Public Sub Offer()
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: the members or variables of ChangeMe are others
+> end
+  [ended] exit code 0

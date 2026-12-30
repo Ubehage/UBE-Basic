@@ -1,0 +1,392 @@
+> break Running 37
+> start $prog
+  [breakpoint] Running.Locals, line 37
+> change Running.bas 32     Dim s As String, o As Counted, added As String, v As Variant
+> change Running.bas 35     ' (gone)
+> change Running.bas 37     Debug.Print "one, changed"; Alive; added; "."
+> insert Running.bas 38     added = added & "new": Debug.Print "added "; added; o.Name
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> stack
+  Running | Locals | 37
+  Running | Main | 12
+> locals
+  + Running =  : Running
+    N = 3 : Long
+    s = "text3" : String
+  + o =  : Counted/Counted
+    added = "" : String
+    v = "text3!" : Variant/String
+> do added = "from outside "
+> over
+  Debug.Print: one, changed 2 from outside .
+  [step] Running.Locals, line 38
+> over
+  [step] Running.Locals, line 38 column 28
+> over
+  Debug.Print: added from outside newn1
+  [step] Running.Locals, line 39
+> locals
+  + Running =  : Running
+    N = 3 : Long
+    s = "text3" : String
+  + o =  : Counted/Counted
+    added = "from outside new" : String
+    v = "text3!" : Variant/String
+> clear Running 37
+> break Running 46
+> go
+  Debug.Print: two text3 text3!n1
+  Debug.Print: locals 0 
+  [breakpoint] Running.Loops, line 46
+> over
+  [step] Running.Loops, line 47
+> into
+  [breakpoint] Running.Loops, line 46
+> remove Running.bas 38
+> change Running.bas 45         total = total + i * j * 1000
+> insert Running.bas 45         Debug.Print "j"; j
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> over
+  [step] Running.Loops, line 47
+> over
+  [step] Running.Loops, line 45
+> over
+  Debug.Print: j 30 
+  [breakpoint] Running.Loops, line 46
+> value total
+    total = 20010 : Long
+> change Running.bas 46         total = total + i * j
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> clear Running 46
+> break Running 49
+> go
+  Debug.Print: i 1  20040 
+  [breakpoint] Running.Loops, line 49
+> change Running.bas 48         Debug.Print "i now"; i; total: total = 0
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> stack
+  Running | Loops | 49
+  Running | Main | 14
+> clear Running 49
+> break Running 51
+> go
+  Debug.Print: j 10 
+  Debug.Print: j 20 
+  Debug.Print: j 30 
+  Debug.Print: i now 2  20160 
+  Debug.Print: j 10 
+  Debug.Print: j 20 
+  Debug.Print: j 30 
+  Debug.Print: i now 3  180 
+  Debug.Print: j 10 
+  Debug.Print: j 20 
+  Debug.Print: j 30 
+  Debug.Print: i now 4  240 
+  [breakpoint] Running.Loops, line 51
+> change Running.bas 50     For v = 1 To 5 Step 0.5
+> change Running.bas 51         Debug.Print "variant "; v
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: variant  1 
+  [breakpoint] Running.Loops, line 51
+> go
+  Debug.Print: variant  1.5 
+  [breakpoint] Running.Loops, line 51
+> clear Running 51
+> remove Running.bas 45
+> break Running 58
+> go
+  Debug.Print: variant  2 
+  Debug.Print: loops 0 
+  [breakpoint] Running.Eaches, line 58
+> change Running.bas 56     For k = 1 To 3: a(k) = "b"
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> over
+  [breakpoint] Running.Eaches, line 58
+> over
+  [step] Running.Eaches, line 59
+> over
+  [step] Running.Eaches, line 56 column 21
+> clear Running 58
+> break Running 61
+> go
+  [breakpoint] Running.Eaches, line 61
+> change Running.bas 61         o.Name = o.Name & "x": Debug.Print "changed "; o.Name
+> insert Running.bas 60     k = 0
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> over
+  [step] Running.Eaches, line 62 column 32
+> clear Running 61
+> break Running 65
+> go
+  Debug.Print: changed n1x
+  Debug.Print: changed n2x
+  Debug.Print: changed n3x
+  [breakpoint] Running.Eaches, line 65
+> change Running.bas 65         k = k + 1: Debug.Print "changed "; x; k
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: changed a1 5 
+  [breakpoint] Running.Eaches, line 65
+> clear Running 65
+> break Running 74
+> go
+  Debug.Print: changed a2 6 
+  Debug.Print: changed a3 7 
+  Debug.Print: eaches 0 
+  [breakpoint] Running.Withs, line 74
+> change Running.bas 74         .Name = .Name & "!": Debug.Print "changed "; .Name
+> insert Running.bas 72     Debug.Print "not now"
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> change Running.bas 73     With o
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  no: the With or SyncLock block that Withs is in is another
+> change Running.bas 73     With New Counted
+> over
+  [step] Running.Withs, line 75 column 30
+> over
+  Debug.Print: changed with!
+  [step] Running.Withs, line 76
+> remove Running.bas 72
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> over
+  [step] Running.Withs, line 76
+> clear Running 74
+> change Running.bas 76     With New Counted
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> over
+  [step] Running.Withs, line 77
+> over
+  [step] Running.Withs, line 78
+> value .Name
+    .Name = "other" : String
+> clear Running 76
+> break Running 90
+> go
+  Debug.Print: in other
+  Debug.Print: withs 0 
+  [breakpoint] Running.Handlers, line 90
+> insert Running.bas 85     Debug.Print "a new line"
+> change Running.bas 91     Debug.Print "changed error"; Err.Number; Erl
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> over
+  Debug.Print: changed error 11  0 
+  [step] Running.Handlers, line 92
+> over
+  [step] Running.Handlers, line 93
+> over
+  [step] Running.Handlers, line 93 column 19
+> over
+  [step] Running.Handlers, line 87
+> clear Running 90
+> break Running 91
+> go
+  Debug.Print: after 1 
+  [breakpoint] Running.Handlers, line 91
+> change Running.bas 84     On Error GoTo Other
+> insert Running.bas 90 Other:
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  no: the error handler or GoSub that Handlers is in is another
+> remove Running.bas 90
+> change Running.bas 84     On Error GoTo Wrong
+> remove Running.bas 88
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  no: the error handler or GoSub that Handlers is in is another
+> insert Running.bas 88     Err.Raise 1000, , "raised"
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  nothing has changed
+> clear Running 91
+> break Running 103
+> go
+  Debug.Print: changed error 1000  0 
+  Debug.Print: handlers 0 
+  [breakpoint] Running.Subs, line 103
+> remove Running.bas 85
+> insert Running.bas 97     n = 100: GoSub First
+> change Running.bas 96     Dim n As Integer
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  no: the declaration of n is another, and Subs is running
+> change Running.bas 96     Dim n As Long
+> change Running.bas 103     n = n + 5
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> over
+  [step] Running.Subs, line 104
+> over
+  [step] Running.Subs, line 99
+> stack
+  Running | Subs | 99
+  Running | Main | 22
+> clear Running 102
+> clear Running 103
+> break Running 106
+> go
+  [breakpoint] Running.Subs, line 106
+> value n
+    n = 5 : Long
+> change Running.bas 99     ' (no GoSub: asks)
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  no: the error handler or GoSub that Subs is in is another
+> change Running.bas 99     GoSub Second
+> change Running.bas 106     n = n * 2
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> clear Running 106
+> over
+  [step] Running.Subs, line 107
+> over
+  [step] Running.Subs, line 103
+> over
+  [step] Running.Subs, line 104
+> over
+  [step] Running.Subs, line 108
+> over
+  [step] Running.Subs, line 100
+> over
+  Debug.Print: back 15 
+  [step] Running.Subs, line 101
+> break Running 116
+> go
+  Debug.Print: subs 0 
+  [breakpoint] Running.Deep, line 116
+> stack
+  Running | Deep | 116
+  Running | Deep | 115 | 19
+  Running | Deep | 115 | 19
+  Running | Deep | 115 | 19
+  Running | Main | 24
+> remove Running.bas 97
+> change Running.bas 115     Deep = s & "|" & N: Debug.Print "leaves"; N; o.Name; " "; more
+> insert Running.bas 114     s = s & "+": more = more & N
+> change Running.bas 111     Dim s As String, more As String, o As Counted
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> stack
+  Running | Deep | 116
+  Running | Deep | 115 | 19
+  Running | Deep | 115 | 19
+  Running | Deep | 115 | 19
+  Running | Main | 24
+> frame 2
+> locals
+  + Running =  : Running
+    N = 2 : Long
+    Deep = "" : String
+    s = "<2" : String
+    more = "" : String
+  + o =  : Counted/Counted
+> do more = "from the third"
+> frame 0
+> clear Running 116
+> break Running 122
+> go
+  Debug.Print: leaves 4 n4 
+  Debug.Print: leaves 3 n3 
+  Debug.Print: leaves 2 n2 from the third
+  Debug.Print: leaves 1 n1 
+  Debug.Print: deep<1<2<3<4|4|3|2|1 0 
+  Debug.Print: then
+  [breakpoint] Running.Branches, line 122
+> remove Running.bas 122
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> stack
+  Running | Branches | 124
+  Running | Main | 25
+> clear Running 122
+> break Running 127
+> over
+  [step] Running.Branches, line 125
+> go
+  [breakpoint] Running.Branches, line 127
+> remove Running.bas 127
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> stack
+  Running | Branches | 129
+  Running | Main | 25
+> clear Running 127
+> over
+  [step] Running.Branches, line 130
+> break Running 140
+> go
+  Debug.Print: else
+  Debug.Print: case 2
+  [breakpoint] Running.Ask, line 140
+> stack
+  Running | Ask | 140
+  Running | Arrivals | 145
+  Running | Main | 26 | 17
+> insert Running.bas 148         Debug.Print "first in else"
+> insert Running.bas 147         Debug.Print "not this"
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: first in else
+  Debug.Print: no
+  Debug.Print: loop 1 
+  [breakpoint] Running.Ask, line 140
+> insert Running.bas 153         Debug.Print "first in the loop"
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: first in the loop
+  Debug.Print: loop 2 
+  [breakpoint] Running.Ask, line 140
+> go
+  [breakpoint] Running.Ask, line 140
+> insert Running.bas 161     Debug.Print "first in the handler"
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> stack
+  Running | Ask | 140
+  Running | Arrivals | 158
+  Running | Main | 26 | 17
+> clear Running 140
+> break Running 136
+> go
+  Debug.Print: first in the handler
+  Debug.Print: wrong
+  [breakpoint] Running.Large, line 136
+> change Running.bas 133     Dim b As Big, c As Big
+> change Running.bas 136     c = b: c.N(1) = 100: Large = 1 \ (c.N(1) - 100)
+> change Running.bas 28     Debug.Print "over, and changed"; Alive; more: more = "."
+> insert Running.bas 28     Dim more As String: more = "more"
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> clear Running 136
+> stack
+  Running | Large | 137
+  Running | Main | 27
+> go
+  [error] Running.Large, line 137 column 26: error 11, Division by zero
+> change Running.bas 137     c = b: c.N(1) = 100: Stop: Large = 1
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> stack
+  Running | Large | 137 | 26
+  Running | Main | 27
+> next 137
+  next is Running.Large, line 137
+> go
+  [stop] Running.Large, line 137 column 26
+> change Running.bas 137     c = b: c.N(1) = 100: Stop: Large = c.N(1) + c.N(5) + Len(c.Text)
+> patch $make $hereRunning.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: large 110  0 
+  Debug.Print: over, and changed 0 more
+  [ended] exit code 0
+> end

@@ -11,7 +11,12 @@ Option Explicit
 
 Public Const DF_AT As Long = 16
 Public Const DF_ME As Long = 24
+#If EditBuild Then
+Private Const DF_MORE As Long = 64           ' 0, or its code has changed since it began (the X_ below)
+Private Const DF_VARS As Long = 72
+#Else
 Public Const DF_VARS As Long = 64
+#End If
 Private Const DF_LEFT As Long = 20
 Private Const DF_MODE As Long = 32
 Private Const DF_HANDLER As Long = 40
@@ -25,6 +30,60 @@ Private Const DP_COUNT As Long = 16
 Private Const DP_STATEMENTS As Long = 24     ' for each its line, 1 it can stop there + 2 first of the line + 256 * its block, and its column (0: the first)
 Private Const DP_FLAGS As Long = 48          ' 1 an event's procedure, 2 of a class, 4 a Function
 Private Const DP_BLOCKS As Long = 56         ' for each the one around it, and 1 a With, 2 a SyncLock
+#If EditBuild Then
+Private Const DP_PLACE As Long = 64          ' where line 0 would be in the map, or (0: they are together)
+Private Const DP_SLOTS As Long = 72          ' where that of each statement is
+Private Const DP_NEWER As Long = 80          ' its code has changed: the entry in the list of UbePatch (E_), else 0
+Private Const DP_BYTES As Long = 88
+
+Private Const E_OLD As Long = 0              ' a procedure that is another: where the first one begins, the new one, the table of the one in use, the new
+Private Const E_OLDTABLE As Long = 16        ' table, what a running one needs (O_; 0: it cannot go on), and why
+Private Const E_NEWTABLE As Long = 24
+Private Const E_OVER As Long = 32
+Private Const E_WHY As Long = 40
+Private Const E_BYTES As Long = 48
+
+Private Const O_FORM As Long = 0             ' the form of the new version that goes on in the old one's frame,
+Private Const O_MAP As Long = 8              ' and lists: which statement is now which (M_), where each variable is, which handler and which GoSub is which,
+Private Const O_VARS As Long = 16
+Private Const O_HANDS As Long = 24
+Private Const O_SITES As Long = 32
+Private Const O_COUNTS As Long = 40          ' how long these four are,
+Private Const O_CELLS As Long = 72           ' the numbers of five hidden variables in the new version (C_; -1: it has none), then those in the old one
+Private Const C_MODE As Long = 0
+Private Const C_HAND As Long = 1
+Private Const C_INSIDE As Long = 2
+Private Const C_ERROR As Long = 3
+Private Const C_GOSUB As Long = 4
+Private Const IS_HEADER As Long = &H40000000 ' (it begins a block that is another)
+Private Const M_FOLLOW As Long = 4           ' a statement's record: +0 which it is now (negative: it is gone, and what is after it), which one follows it in the
+Private Const M_AFTER As Long = 8            ' old code, which one follows it now, and where to go on when the old code comes to it from elsewhere
+Private Const M_ARRIVE As Long = 12
+Private Const M_BYTES As Long = 16
+
+' What a frame has when its procedure's code changed while it runs. The frame has the new version's table then, but the old code runs until its next
+' statement: the numbers of statements that it writes are the old ones.
+Private Const X_FORM As Long = 0             ' (the code that CodeGen makes takes these two from here)
+Private Const X_VARS As Long = 8             ' the addresses of the variables, as the new version numbers them
+Private Const X_STATE As Long = 16
+Private Const X_NEXT As Long = 20            ' the statement of the new version to go on with (Set Next Statement); 0: as the map says
+Private Const X_LISTS As Long = 24           ' the map, the handlers and the GoSubs, from the code that runs to the newest,
+Private Const X_LENGTHS As Long = 48         ' and how long they are
+Private Const X_CELLS As Long = 72           ' where the five hidden variables of the code that runs are
+Private Const X_LEVEL As Long = 112          ' how many forms have been called in the frame and have not come back
+Private Const X_BEFORE As Long = 120         ' an earlier one of these: the code that it had may still be waiting for its variables
+Private Const X_BLOCKS As Long = 128         ' the memory of new variables
+Private Const X_OVER As Long = 136
+Private Const X_ARRIVE As Long = 144         ' as the map, but for a statement that the old code comes to; and for the one that it was in the middle of
+Private Const X_FOLLOW As Long = 152         ' what follows it in the old code, and in the newest
+Private Const X_AFTER As Long = 156
+Private Const X_BYTES As Long = 160
+Private Const XS_WAITS As Long = 1           ' the old code has not come to its next statement yet
+Private Const XS_RUNS As Long = 2
+Private Const XS_LEFT As Long = 3            ' the procedure is over, and the forms go back one by one
+Private Const DM_PROCS As Long = 120         ' how many tables of procedures, then they
+Private Const DM_BYTES As Long = 128
+#End If
 
 Public Const DM_FLAGS As Long = 32           ' a module's table: +0 its name, +8 its file; 1 a class, 2 a form
 Private Const DM_MAP As Long = 16
@@ -81,6 +140,12 @@ Private SkipFrame As LongLong                ' this statement is run without ano
 Private SkipAt As Long
 Private Watches() As Watch
 Private WatchCount As Long
+#If EditBuild Then
+Private LookOnce As Long                     ' a procedure's code changed while it runs: the next statement asks
+Private UndoFrame() As LongLong              ' BringAll: the frames that it changed, and the tables that they had
+Private UndoTable() As LongLong
+Private UndoCount As Long
+#End If
 Private Const MOST_THREADS As Long = 1024
 Private ListLock As LongLong
 Private ListCount As Long
@@ -113,7 +178,14 @@ End Sub
 Public Sub DebugLeave(ByVal F As LongLong, ByVal Failed As Long)
     Dim p As LongLong, k As Long, id As Long
     If MemLongLong(F + DF_DEPTH) = 0 Then Exit Sub       ' (it did not get as far as DebugEnter)
+#If EditBuild Then
+    If MemLongLong(F + DF_MORE) <> 0 Then If IsLeft(F) Then Exit Sub
+#End If
     p = MemLongLong(F)
+#If EditBuild Then
+    ' (the one that called it may have to change over in the middle of a line)
+    If p <> 0 And State = 2 Then If IsOld(p) Then MemByte(Map + MAP_LOOK) = 1
+#End If
     If p <> 0 Then
         Top = p
         If Failed <> 0 Then MemLong(p + DF_LEFT) = MemLongLong(F + DF_TELL) Else MemLong(p + DF_LEFT) = 0
@@ -142,15 +214,44 @@ Private Function Statement(ByVal F As LongLong, ByVal At As Long) As LongLong
     Statement = MemLongLong(MemLongLong(F + 8) + DP_STATEMENTS) + 12 * CLngLng(At)
 End Function
 
+#If EditBuild Then
+' Where the record is of the statement that F is at.
+Private Function AtNow(ByVal F As LongLong) As LongLong
+    AtNow = Statement(F, NumberNow(F))
+End Function
+
+Private Function NumberNow(ByVal F As LongLong) As Long
+    Dim x As LongLong
+    x = MemLongLong(F + DF_MORE)
+    NumberNow = MemLong(F + DF_AT)
+    If x = 0 Then Exit Function
+    If MemLong(x + X_STATE) <> XS_WAITS Then Exit Function
+    If MemLong(x + X_NEXT) <> 0 Then NumberNow = MemLong(x + X_NEXT) Else NumberNow = PlainNumber(Listed(x, 0, NumberNow))
+End Function
+
+' Where the addresses of the variables of F are.
+Public Function DebugVars(ByVal F As LongLong) As LongLong
+    If MemLongLong(F + DF_MORE) = 0 Then DebugVars = F + DF_VARS Else DebugVars = MemLongLong(MemLongLong(F + DF_MORE) + X_VARS)
+End Function
+#End If
+
 Private Function DebugColumn(ByVal F As LongLong) As Long
+#If EditBuild Then
+    If F <> 0 Then DebugColumn = MemLong(AtNow(F) + 8)
+#Else
     If F <> 0 Then DebugColumn = MemLong(Statement(F, MemLong(F + DF_AT)) + 8)
+#End If
 End Function
 
 ' The number of the With block around the statement that F is at, or around block After; 0: there is none.
 Public Function DebugWith(ByVal F As LongLong, ByVal After As Long) As Long
     Dim b As LongLong
     b = MemLongLong(MemLongLong(F + 8) + DP_BLOCKS)
+#If EditBuild Then
+    If After = 0 Then DebugWith = MemLong(AtNow(F) + 4) \ 256 Else DebugWith = MemLong(b + 8 * After)
+#Else
     If After = 0 Then DebugWith = MemLong(Statement(F, MemLong(F + DF_AT)) + 4) \ 256 Else DebugWith = MemLong(b + 8 * After)
+#End If
     Do While DebugWith <> 0
         If MemLong(b + 8 * DebugWith + 4) = 1 Then Exit Function
         DebugWith = MemLong(b + 8 * DebugWith)
@@ -167,7 +268,11 @@ Public Function DebugGlobal(ByVal Low As String) As LongLong
 End Function
 
 Public Function DebugLine(ByVal F As LongLong) As Long
+#If EditBuild Then
+    DebugLine = MemLong(AtNow(F))
+#Else
     DebugLine = MemLong(Statement(F, MemLong(F + DF_AT)))
+#End If
 End Function
 
 Public Function DebugText(ByVal P As LongLong) As String
@@ -240,11 +345,24 @@ Public Function DebugStep(ByVal F As LongLong, ByVal P As LongLong) As Long
         Leave
         Exit Function
     End If
+#If EditBuild Then
+    ' its code is an old one: the new one goes on from here, and asks again
+    If IsOld(F) Then
+        BringUp F
+        If GoOver(F, True) Then DebugStep = -3: Leave: Exit Function
+    End If
+    r = AtNow(F)
+#Else
     r = Statement(F, MemLong(F + DF_AT))
+#End If
     info = MemLong(r + 4)
     If (info And 2) <> 0 Then
+#If EditBuild Then
+        b = MemByte(Map + SlotOf(MemLongLong(F + 8), NumberNow(F)))
+#Else
         m = MemLongLong(MemLongLong(F + 8) + DP_MODULE)
         b = MemByte(Map + MemLongLong(m + DM_MAP) + MemLong(r))
+#End If
     End If
     If MemByte(Map + MAP_OVER) <> 0 Then MemByte(Map + MAP_OVER) = 0: StepMode = 0
     wish = MemByte(Map + MAP_BREAK)
@@ -268,6 +386,10 @@ Public Function DebugStep(ByVal F As LongLong, ByVal P As LongLong) As Long
     ' (every watch is looked at, so that "changed" means since the last statement)
     If WatchCount > 0 Then more = Watched(F)
     If why = "" And more <> "" Then why = "watch"
+#If EditBuild Then
+    ' (it was asked only because of a change, IsOld: from now on not at every statement)
+    If why = "" And StepMode = 0 And WatchCount = 0 And SkipFrame = 0 Then MemByte(Map + MAP_LOOK) = 0
+#End If
     If why <> "" Then DebugStep = Stopped(F, why, 0, more, 0)
     Leave
 End Function
@@ -355,6 +477,14 @@ End Function
 ' waits for an event (F may be 0).
 Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number As Long, ByVal Text As String, ByVal What As Long) As Long
     Dim cmd As String, w() As String, was As Long, target As Long, n As Long
+#If EditBuild Then
+    Dim up As LongLong
+    up = Top
+    Do While up <> 0
+        If IsOld(up) Then BringUp up
+        up = MemLongLong(up)
+    Loop
+#End If
     MemByte(Map + MAP_BREAK) = 0
     CardCount = 0
     was = Halted
@@ -372,13 +502,21 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
         Case "into": StepMode = STEP_INTO: Exit Do
         Case "over": StepMode = STEP_OVER: Exit Do
         Case "out": StepMode = STEP_OUT: Exit Do
+#If EditBuild Then
+        Case "pass": What = 4: Exit Do
+#Else
         Case "pass": What = 0: Exit Do
+#End If
         Case "end": Stopped = -1: Exit Do
         Case "next"
             If What <> 3 Then n = NextAt(F, CLng(w(1)), Val(w(2))) Else n = 0
             If n > 0 Then
                 target = n
+#If EditBuild Then
+                If IsWaiting(F) Then MemLong(MemLongLong(F + DF_MORE) + X_NEXT) = n Else MemLong(F + DF_AT) = n
+#Else
                 MemLong(F + DF_AT) = n
+#End If
                 Tell "ok" & vbTab & Position(F)
             Else
                 Tell "no" & vbTab & IIf(n = 0, "that line is not a statement of the procedure", "that line is in a With or SyncLock block that is not entered, or outside the one that is")
@@ -388,12 +526,25 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
         Case "threads": Tell ThreadText()
         Case "locals", "open", "value", "do": AskFrame w(1), cmd
         Case "watch": SetWatches PlainText(w(1)): Tell "ok"
+#If EditBuild Then
+        Case "base": Tell "ok" & vbTab & CStr(Program)
+        Case "patch": Tell Patched(PlainText(w(1)), F, What)
+#End If
         Case Else: Tell "no" & vbTab & "unknown: " & DebugField(w(0))
         End Select
     Loop
     StepThread = Owner
     If What = 3 And StepMode <> 0 Then StepMode = STEP_INTO
     If F <> 0 Then StepDepth = MemLongLong(F + DF_DEPTH)
+#If EditBuild Then
+    ' its code has changed: the new one goes on here. (After an error that is passed on, or a Stop, the old one ends its statement first)
+    If Stopped <> -1 And F <> 0 And (What < 2 Or target <> 0) Then
+        If IsWaiting(F) Then
+            If GoOver(F, False) Then Stopped = -3: SkipFrame = F: SkipAt = MemLong(F + DF_AT)
+            target = 0: What = 0
+        End If
+    End If
+#End If
     If Stopped <> -1 Then
         If target = 0 And What = 1 Then target = MemLong(F + DF_AT)          ' the statement is tried again
         If target <> 0 Then
@@ -402,7 +553,12 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
             SkipAt = target
         End If
     End If
+#If EditBuild Then
+    MemByte(Map + MAP_LOOK) = IIf(StepMode <> 0 Or WatchCount > 0 Or SkipFrame <> 0 Or LookOnce <> 0, 1, 0)
+    LookOnce = 0
+#Else
     MemByte(Map + MAP_LOOK) = IIf(StepMode <> 0 Or WatchCount > 0 Or SkipFrame <> 0, 1, 0)
+#End If
     Tell "run"
     Halted = was
     Exit Function
@@ -436,7 +592,11 @@ Private Function NextAt(ByVal F As LongLong, ByVal Line As Long, ByVal Col As Lo
         If MemLong(r) = Line And (MemLong(r + 4) And 1) <> 0 And (Col = 0 Or MemLong(r + 8) = Col) Then Exit For
     Next
     If k > MemLongLong(p + DP_COUNT) Then Exit Function
+#If EditBuild Then
+    If Not MayGo(MemLongLong(p + DP_BLOCKS), MemLong(AtNow(F) + 4) \ 256, MemLong(r + 4) \ 256) Then NextAt = -1: Exit Function
+#Else
     If Not MayGo(MemLongLong(p + DP_BLOCKS), MemLong(Statement(F, MemLong(F + DF_AT)) + 4) \ 256, MemLong(r + 4) \ 256) Then NextAt = -1: Exit Function
+#End If
     NextAt = k
 End Function
 
@@ -449,6 +609,423 @@ Private Function MayGo(ByVal Blocks As LongLong, ByVal A As Long, ByVal B As Lon
     Loop
     MayGo = True
 End Function
+
+#If EditBuild Then
+' ---------------------------------------------------------------- changed code (compiler/DESIGN.md "Changing code in break mode")
+' File is a library that the compiler made (PatchMaker.bas). Its UbePatch has three lists, each as its length and its address:
+' - procedures that are others: +0 where each begins in the program, +8 its new version, +16 the table of the version that is in use, +24 the new
+'   table, +32 what a running one needs to go on. A procedure of the program begins with two bytes that do nothing, and has 16 free ones before it: there goes
+'   a jump, and the two become one to that. Whoever has the procedure's address gets the new version so.
+' - tables of procedures whose code stays, but not its lines or names: where it is, and what is written over it.
+' - the same for the tables of modules.
+
+Private Function Patched(ByVal File As String, ByVal F As LongLong, ByVal What As Long) As String
+    Dim h As LongLong, t As LongLong, e As LongLong, k As LongLong, why As String, first As Integer, jump As LongLong, all As LongLong, isHere As Boolean
+    h = SysDebugLoad(File, t)
+    If h = 0 Then Patched = "no" & vbTab & "the library with the changes cannot be loaded": Exit Function
+    all = MemLongLong(t + 8)
+    For k = 0 To MemLongLong(t) - 1
+        e = all + E_BYTES * k
+        first = MemInteger(MemLongLong(e))
+        If first <> &H9066 And first <> &HF0EB Then why = DebugText(MemLongLong(MemLongLong(e + E_NEWTABLE))) & " has no room for a jump": Exit For
+        why = Elsewhere(e)
+        If why <> "" Then Exit For
+    Next
+    ' the procedures of this thread that run and are others: they get the new tables, and give them back if one of them cannot go on
+    If why = "" Then why = BringAll(t, F, What, isHere)
+    If why <> "" Then PutBack: SysDebugUnload h: Patched = "no" & vbTab & DebugField(why): Exit Function
+    jump = &H25FF^                                      ' jmp to the address in the next eight bytes
+    first = &HF0EB                                      ' jmp to 14 bytes before the procedure
+    For k = 0 To MemLongLong(t) - 1
+        e = all + E_BYTES * k
+        If Not SysDebugWrite(MemLongLong(e) - 14, VarPtr(jump), 6) Then Exit For
+        If Not SysDebugWrite(MemLongLong(e) - 8, e + 8, 8) Then Exit For
+        If Not SysDebugWrite(MemLongLong(e), VarPtr(first), 2) Then Exit For
+        If MemLongLong(e + E_OVER) <> 0 Then
+            ' whoever still runs the old one learns it at the next line
+            If Not SysDebugWrite(MemLongLong(e + E_OLDTABLE) + DP_NEWER, VarPtr(e), 8) Then Exit For
+            AskAtEachLine MemLongLong(e + E_OLDTABLE)
+        End If
+    Next
+    ' (the library stays: a procedure before the one that failed may lead there)
+    If k < MemLongLong(t) Then PutBack: Patched = "no" & vbTab & "the system does not let the program's code be changed": Exit Function
+    UndoCount = 0
+    If isHere Then LookOnce = 1
+    all = MemLongLong(t + 24)
+    For k = 0 To MemLongLong(t + 16) - 1
+        MoveTable MemLongLong(all + 16 * k), MemLongLong(all + 16 * k + 8)
+    Next
+    all = MemLongLong(t + 40)
+    For k = 0 To MemLongLong(t + 32) - 1
+        If Not SysDebugWrite(MemLongLong(all + 16 * k), MemLongLong(all + 16 * k + 8), DM_BYTES) Then why = "x"
+    Next
+    ' (where it stands now, and for the debugger the lines of these modules)
+    Patched = "ok" & vbTab & CStr(t) & vbTab & CStr(IIf(F = 0, 0, DebugLine(F))) & vbTab & CStr(DebugColumn(F))
+    For k = 0 To MemLongLong(t + 32) - 1
+        Patched = Patched & vbLf & Places(MemLongLong(all + 16 * k))
+    Next
+End Function
+
+' Where statement At of the procedure with table T has its byte in the map.
+Private Function SlotOf(ByVal T As LongLong, ByVal At As Long) As Long
+    If MemLongLong(T + DP_SLOTS) <> 0 Then
+        SlotOf = MemLong(MemLongLong(T + DP_SLOTS) + 4 * CLngLng(At))
+    Else
+        SlotOf = MemLongLong(MemLongLong(T + DP_PLACE)) + MemLong(MemLongLong(T + DP_STATEMENTS) + 12 * CLngLng(At))
+    End If
+End Function
+
+' The table Changed is written over T. The code is as before, so it looks at the bytes in the map that it always did.
+Private Sub MoveTable(ByVal T As LongLong, ByVal Changed As LongLong)
+    Dim b(0 To 10) As LongLong, slots As LongLong, k As Long, n As Long
+    n = MemLongLong(T + DP_COUNT)
+    slots = MemAlloc(4 * CLngLng(n) + 4)
+    For k = 0 To n
+        MemLong(slots + 4 * CLngLng(k)) = SlotOf(T, k)
+    Next
+    MemCopy VarPtr(b(0)), Changed, DP_BYTES
+    b(9) = slots
+    slots = MemLongLong(T + DP_SLOTS)
+    If SysDebugWrite(T, VarPtr(b(0)), DP_BYTES) Then If slots <> 0 Then MemFree slots
+End Sub
+
+' The lines of module M that one can stop at, each with its place in the map.
+Private Function Places(ByVal M As LongLong) As String
+    Dim all As LongLong, k As LongLong, j As Long, t As LongLong, r As LongLong, w() As String, n As Long
+    all = MemLongLong(M + DM_PROCS)
+    ReDim w(0 To 255)
+    For k = 1 To MemLongLong(all)
+        t = MemLongLong(all + 8 * k)
+        For j = 1 To MemLongLong(t + DP_COUNT)
+            r = MemLongLong(t + DP_STATEMENTS) + 12 * CLngLng(j)
+            If (MemLong(r + 4) And 2) <> 0 Then
+                If n > UBound(w) Then ReDim Preserve w(0 To 2 * n)
+                w(n) = MemLong(r) & ":" & SlotOf(t, j)
+                n = n + 1
+            End If
+        Next
+    Next
+    If n = 0 Then w(0) = "" Else ReDim Preserve w(0 To n - 1)
+    Places = DebugField(DebugText(MemLongLong(M))) & vbTab & Join(w, " ")
+End Function
+
+' Why another thread keeps the procedure of entry E from being changed: it runs it, and it could not go on where that is. Each thread changes its own frames, at
+' its next statement (DebugStep); here they are only read.
+Private Function Elsewhere(ByVal E As LongLong) As String
+    Dim k As Long, f As LongLong, id As Long, t As LongLong, n As Long, o As LongLong, runs As Boolean
+    id = SysThreadId()
+    SysLockEnter ListLock
+    runs = (ListCount = MOST_THREADS)
+    For k = 0 To ListCount - 1
+        If ListId(k) <> id Then
+            f = MemLongLong(ListTop(k))
+            Do While f <> 0
+                t = MemLongLong(f + 8)
+                If t = MemLongLong(E + E_OLDTABLE) Then
+                    runs = True
+                    o = MemLongLong(E + E_OVER)
+                    n = NumberNow(f)
+                    If o <> 0 And n > 0 And n < MemLongLong(o + O_COUNTS) Then
+                        n = MemLong(MemLongLong(o + O_MAP) + M_BYTES * CLngLng(n))
+                        If n = 0 Or (Abs(n) And IS_HEADER) <> 0 Then Elsewhere = InBlock(E)
+                    End If
+                Else
+                    Do While MemLongLong(t + DP_NEWER) <> 0
+                        t = MemLongLong(MemLongLong(t + DP_NEWER) + E_NEWTABLE)
+                        If t = MemLongLong(E + E_OLDTABLE) Then runs = True
+                    Loop
+                End If
+                f = MemLongLong(f)
+            Loop
+        End If
+    Next
+    SysLockLeave ListLock
+    If runs And MemLongLong(E + E_OVER) = 0 Then Elsewhere = DebugText(MemLongLong(E + E_WHY))
+End Function
+
+Private Function InBlock(ByVal E As LongLong) As String
+    InBlock = "the With or SyncLock block that " & DebugText(MemLongLong(MemLongLong(E + E_NEWTABLE))) & " is in is another"
+End Function
+
+' ---- a running procedure whose code is another now
+' It goes on in the new version, with its variables: std-lib's part of PatchMaker.WriteOver. BringUp gives the frame the new version's table, and a list
+' of where its variables are, as that numbers them; the old code runs on to its next statement, asks there (DebugStep), and GoOver has it call the new
+' version's form (CodeGen's "dbg.over"). That works in the same frame, so there is one line for it in the call stack; when it comes back
+' the old one only lets go what the new one did not know.
+
+' F runs a code that is not the newest.
+Private Function IsOld(ByVal F As LongLong) As Boolean
+    If MemLongLong(MemLongLong(F + 8) + DP_NEWER) <> 0 Then IsOld = True Else IsOld = IsWaiting(F)
+End Function
+
+Private Function IsWaiting(ByVal F As LongLong) As Boolean
+    Dim x As LongLong
+    x = MemLongLong(F + DF_MORE)
+    If x <> 0 Then IsWaiting = (MemLong(x + X_STATE) = XS_WAITS)
+End Function
+
+Private Function PlainNumber(ByVal N As Long) As Long
+    PlainNumber = Abs(N) And Not IS_HEADER
+End Function
+
+' Number N in list Which (0 the statements, 1 the handlers, 2 the GoSubs) of X; 0: there is none.
+Private Function Listed(ByVal X As LongLong, ByVal Which As Long, ByVal N As Long) As Long
+    If N > 0 And N < MemLongLong(X + X_LENGTHS + 8 * Which) Then Listed = MemLong(MemLongLong(X + X_LISTS + 8 * Which) + 4 * CLngLng(N))
+End Function
+
+' Every change since F began.
+Private Sub BringUp(ByVal F As LongLong)
+    Dim e As LongLong
+    Do
+        e = MemLongLong(MemLongLong(F + 8) + DP_NEWER)
+        If e = 0 Then Exit Do
+        If MemLongLong(e + E_OVER) = 0 Then Exit Do
+        BringOne F, e
+    Loop
+End Sub
+
+' F gets the table of entry E, and a record of what its code needs to go over.
+Private Sub BringOne(ByVal F As LongLong, ByVal E As LongLong)
+    Dim x As LongLong, was As LongLong, o As LongLong, vars As LongLong, old As LongLong, r As LongLong, b As LongLong, k As LongLong, n As LongLong, p As LongLong, j As Long, v As Long, waits As Boolean
+    o = MemLongLong(E + E_OVER)
+    was = MemLongLong(F + DF_MORE)
+    waits = IsWaiting(F)
+    old = DebugVars(F)
+    x = MemAlloc(X_BYTES)
+    MemLongLong(x + X_FORM) = MemLongLong(o + O_FORM)
+    MemLongLong(x + X_OVER) = o
+    MemLongLong(x + X_BEFORE) = was
+    n = MemLongLong(o + O_COUNTS + 8)
+    vars = MemAlloc(8 * n + 8)
+    MemLongLong(x + X_VARS) = vars
+    For k = 0 To n - 1
+        r = MemLongLong(o + O_VARS) + 24 * k
+        If MemLongLong(r) >= 0 Then
+            MemLongLong(vars + 8 * k) = MemLongLong(old + 8 * MemLongLong(r))
+        ElseIf MemLongLong(r + 8) <> 0 Then
+            MemLongLong(vars + 8 * k) = MemLongLong(r + 8)
+        ElseIf MemLongLong(r + 16) <> 0 Then
+            b = MemAlloc(MemLongLong(r + 16) + 16)
+            MemLongLong(b) = MemLongLong(x + X_BLOCKS)
+            MemLongLong(x + X_BLOCKS) = b
+            MemLongLong(vars + 8 * k) = b + 16
+        End If
+    Next
+    For k = 0 To n - 1
+        r = MemLongLong(o + O_VARS) + 24 * k
+        If MemLongLong(r) < -1 Then MemLongLong(vars + 8 * k) = MemLongLong(vars + 8 * (-2 - MemLongLong(r)))
+    Next
+    ' (0 the statements, 1 the handlers, 2 the GoSubs; O_COUNTS has the variables between)
+    For j = 0 To 2
+        If waits Then n = MemLongLong(was + X_LENGTHS + 8 * j) Else n = MemLongLong(o + O_COUNTS + IIf(j = 0, 0, 8 + 8 * j))
+        p = MemAlloc(4 * n + 4)
+        MemLongLong(x + X_LISTS + 8 * j) = p
+        For k = 1 To n - 1
+            If waits Then v = Listed(was, j, k) Else v = k
+            MemLong(p + 4 * k) = Through(o, j, v)
+        Next
+        If j = 0 Then
+            MemLongLong(x + X_ARRIVE) = MemAlloc(4 * n + 4)
+            For k = 1 To n - 1
+                If waits Then v = MemLong(MemLongLong(was + X_ARRIVE) + 4 * k) Else v = k
+                MemLong(MemLongLong(x + X_ARRIVE) + 4 * k) = InMap(o, v, M_ARRIVE)
+            Next
+        End If
+        MemLongLong(x + X_LENGTHS + 8 * j) = n
+    Next
+    For j = 0 To 4
+        If waits Then
+            MemLongLong(x + X_CELLS + 8 * j) = MemLongLong(was + X_CELLS + 8 * j)
+        Else
+            k = MemLongLong(o + O_CELLS + 40 + 8 * j)
+            If k >= 0 Then MemLongLong(x + X_CELLS + 8 * j) = MemLongLong(old + 8 * k)
+        End If
+    Next
+    j = MemLong(F + DF_AT)
+    If waits Then
+        MemLong(x + X_FOLLOW) = MemLong(was + X_FOLLOW)
+        j = Listed(was, 0, j)
+        If j > 0 Then MemLong(x + X_AFTER) = InMap(o, PlainNumber(j), M_AFTER) Else MemLong(x + X_AFTER) = InMap(o, MemLong(was + X_AFTER), M_ARRIVE)
+    Else
+        MemLong(x + X_FOLLOW) = InMap(o, j, M_FOLLOW)
+        MemLong(x + X_AFTER) = InMap(o, j, M_AFTER)
+    End If
+    If waits Then If MemLong(was + X_NEXT) <> 0 Then MemLong(x + X_NEXT) = PlainNumber(Through(o, 0, MemLong(was + X_NEXT)))
+    If was <> 0 Then MemLong(x + X_LEVEL) = MemLong(was + X_LEVEL)
+    MemLong(x + X_STATE) = XS_WAITS
+    MemLongLong(F + 8) = MemLongLong(E + E_NEWTABLE)
+    MemLongLong(F + DF_MORE) = x
+End Sub
+
+' What record O says about statement N.
+Private Function InMap(ByVal O As LongLong, ByVal N As Long, ByVal What As Long) As Long
+    If N > 0 And N < MemLongLong(O + O_COUNTS) Then InMap = MemLong(MemLongLong(O + O_MAP) + M_BYTES * CLngLng(N) + What)
+End Function
+
+' What V, a number that an earlier change gave, is after the change with record O. For statements: negative when one of them is not the same any more.
+Private Function Through(ByVal O As LongLong, ByVal Which As Long, ByVal V As Long) As Long
+    Dim n As Long, r As Long
+    n = PlainNumber(V)
+    If n = 0 Or n >= MemLongLong(O + O_COUNTS + IIf(Which = 0, 0, 8 + 8 * Which)) Then Exit Function
+    If Which = 0 Then r = InMap(O, n, 0) Else r = MemLong(MemLongLong(O + O_HANDS - 8 + 8 * Which) + 4 * CLngLng(n))
+    If r = 0 Then Exit Function
+    Through = PlainNumber(r) Or ((Abs(V) Or Abs(r)) And IS_HEADER)
+    If V < 0 Or r < 0 Then Through = -Through
+End Function
+
+' The frames of this thread that run a procedure of the patch at T. Gives why one cannot go on; IsHere: there are some.
+Private Function BringAll(ByVal T As LongLong, ByVal F As LongLong, ByVal What As Long, IsHere As Boolean) As String
+    Dim up As LongLong, k As LongLong, e As LongLong, n As Long, x As LongLong
+    up = Top
+    Do While up <> 0
+        For k = 0 To MemLongLong(T) - 1
+            e = MemLongLong(T + 8) + E_BYTES * k
+            If MemLongLong(e + E_OLDTABLE) = MemLongLong(up + 8) Then
+                If MemLongLong(e + E_OVER) = 0 Then BringAll = DebugText(MemLongLong(e + E_WHY)): Exit Function
+                BringOne up, e
+                x = MemLongLong(up + DF_MORE)
+                Undo up, e
+                IsHere = True
+                n = Listed(x, 0, MemLong(up + DF_AT))
+                If MemLong(x + X_NEXT) <> 0 Then n = MemLong(x + X_NEXT)
+                ' (one that is in the middle of a statement ends it in the old code: that must not lead into a block that is another)
+                If n = 0 Or ((up <> F Or What > 1) And (Abs(n) And IS_HEADER) <> 0) Then BringAll = InBlock(e): Exit Function
+                If Not Fits(x) Then BringAll = "the error handler or GoSub that " & DebugText(MemLongLong(MemLongLong(e + E_NEWTABLE))) & " is in is another": Exit Function
+                Exit For
+            End If
+        Next
+        up = MemLongLong(up)
+    Loop
+End Function
+
+Private Sub Undo(ByVal F As LongLong, ByVal E As LongLong)
+    If UndoCount = 0 Then ReDim UndoFrame(0 To 31): ReDim UndoTable(0 To 31)
+    If UndoCount > UBound(UndoFrame) Then ReDim Preserve UndoFrame(0 To 2 * UndoCount): ReDim Preserve UndoTable(0 To 2 * UndoCount)
+    UndoFrame(UndoCount) = F
+    UndoTable(UndoCount) = MemLongLong(E + E_OLDTABLE)
+    UndoCount = UndoCount + 1
+End Sub
+
+Private Sub PutBack()
+    Dim x As LongLong
+    Do While UndoCount > 0
+        UndoCount = UndoCount - 1
+        x = MemLongLong(UndoFrame(UndoCount) + DF_MORE)
+        MemLongLong(UndoFrame(UndoCount) + DF_MORE) = MemLongLong(x + X_BEFORE)
+        MemLongLong(UndoFrame(UndoCount) + 8) = UndoTable(UndoCount)
+        FreeOne x
+    Loop
+End Sub
+
+' What the old code left of On Error and GoSub has its place in the new one.
+Private Function Fits(ByVal X As LongLong) As Boolean
+    Dim c As LongLong, o As LongLong, p As LongLong, mode As Long
+    o = MemLongLong(X + X_OVER)
+    c = MemLongLong(X + X_CELLS)
+    If c <> 0 Then
+        mode = MemLong(c)
+        If mode = 1 Then If Listed(X, 1, MemLong(MemLongLong(X + X_CELLS + 8 * C_HAND))) = 0 Then Exit Function
+        If MemLong(MemLongLong(X + X_CELLS + 8 * C_INSIDE)) <> 0 Then
+            ' (Resume goes back to the statement of the error: it must be there)
+            If Listed(X, 0, MemLong(MemLongLong(X + X_CELLS + 8 * C_ERROR))) <= 0 Then Exit Function
+            mode = 1
+        End If
+        If mode <> 0 And MemLongLong(o + O_CELLS) < 0 Then Exit Function
+    End If
+    c = MemLongLong(X + X_CELLS + 8 * C_GOSUB)
+    If c <> 0 Then
+        p = MemLongLong(c)
+        If p <> 0 And MemLongLong(o + O_CELLS + 8 * C_GOSUB) < 0 Then Exit Function
+        Do While p <> 0
+            If Listed(X, 2, MemLong(p + 8)) = 0 Then Exit Function
+            p = MemLongLong(p)
+        Loop
+    End If
+    Fits = True
+End Function
+
+' The old code of F is at a statement, and goes over to the new one: True. False: not here, it is in a block that is another. Comes: it has ended
+' another statement since the change and comes to this one; else it stands before it.
+Private Function GoOver(ByVal F As LongLong, ByVal Comes As Boolean) As Boolean
+    Dim x As LongLong, o As LongLong, vars As LongLong, n As Long, c(0 To 4) As LongLong, d(0 To 4) As LongLong, j As Long, p As LongLong
+    x = MemLongLong(F + DF_MORE)
+    If x = 0 Then Exit Function
+    j = MemLong(F + DF_AT)
+    n = PlainNumber(Listed(x, 0, j))
+    If Comes And n <> 0 Then
+        n = MemLong(MemLongLong(x + X_ARRIVE) + 4 * CLngLng(j))
+        If j = MemLong(x + X_FOLLOW) And MemLong(x + X_AFTER) <> 0 Then n = MemLong(x + X_AFTER)
+    End If
+    If MemLong(x + X_NEXT) <> 0 Then n = MemLong(x + X_NEXT)
+    If n = 0 Then Exit Function
+    If Not Fits(x) Then Exit Function
+    o = MemLongLong(x + X_OVER)
+    vars = MemLongLong(x + X_VARS)
+    For j = 0 To 4
+        c(j) = MemLongLong(x + X_CELLS + 8 * j)
+        If MemLongLong(o + O_CELLS + 8 * j) >= 0 Then d(j) = MemLongLong(vars + 8 * MemLongLong(o + O_CELLS + 8 * j))
+    Next
+    ' (where both have one of the five it is the same place)
+    If c(C_MODE) <> 0 And d(C_MODE) <> 0 Then
+        MemLong(d(C_HAND)) = Listed(x, 1, MemLong(c(C_HAND)))
+        MemLong(d(C_ERROR)) = PlainNumber(Listed(x, 0, MemLong(c(C_ERROR))))
+    End If
+    If c(C_GOSUB) <> 0 Then
+        p = MemLongLong(c(C_GOSUB))
+        Do While p <> 0
+            MemLong(p + 8) = Listed(x, 2, MemLong(p + 8))
+            p = MemLongLong(p)
+        Loop
+    End If
+    MemLongLong(F + DF_MODE) = d(C_MODE)
+    MemLongLong(F + DF_HANDLER) = d(C_INSIDE)
+    MemLong(F + DF_AT) = n
+    MemLong(x + X_NEXT) = 0
+    MemLong(x + X_STATE) = XS_RUNS
+    MemLong(x + X_LEVEL) = MemLong(x + X_LEVEL) + 1
+    GoOver = True
+End Function
+
+' F, whose code changed while it ran, leaves. False: the procedure ends, and has to be taken from the list. True: that was done, by a form in the same frame.
+Private Function IsLeft(ByVal F As LongLong) As Boolean
+    Dim x As LongLong, n As LongLong
+    x = MemLongLong(F + DF_MORE)
+    IsLeft = (MemLong(x + X_STATE) = XS_LEFT)
+    If IsLeft Then MemLong(x + X_LEVEL) = MemLong(x + X_LEVEL) - 1
+    MemLong(x + X_STATE) = XS_LEFT
+    If MemLong(x + X_LEVEL) > 0 Then Exit Function
+    MemLongLong(F + DF_MORE) = 0
+    Do While x <> 0
+        n = MemLongLong(x + X_BEFORE)
+        FreeOne x
+        x = n
+    Loop
+End Function
+
+Private Sub FreeOne(ByVal X As LongLong)
+    Dim j As Long, b As LongLong, n As LongLong
+    For j = 0 To 2
+        MemFree MemLongLong(X + X_LISTS + 8 * j)
+    Next
+    MemFree MemLongLong(X + X_VARS)
+    MemFree MemLongLong(X + X_ARRIVE)
+    b = MemLongLong(X + X_BLOCKS)
+    Do While b <> 0
+        n = MemLongLong(b)
+        MemFree b
+        b = n
+    Loop
+    MemFree X
+End Sub
+
+' The old code with table T asks at each of its lines from now on. (These bytes are its own: the new version has others.)
+Private Sub AskAtEachLine(ByVal T As LongLong)
+    Dim k As Long
+    For k = 1 To MemLongLong(T + DP_COUNT)
+        If (MemLong(MemLongLong(T + DP_STATEMENTS) + 12 * CLngLng(k) + 4) And 2) <> 0 Then MemByte(Map + SlotOf(T, k)) = MemByte(Map + SlotOf(T, k)) Or 4
+    Next
+End Sub
+#End If
 
 ' ---------------------------------------------------------------- watches
 

@@ -497,7 +497,11 @@ Private Sub InWith(R As Reader, P As Place)
     e = EntryOf(MemLongLong(t + DP_VARS), MemLongLong(t + DP_VARCOUNT), "." & CStr(b))
     If e = 0 Then Syntax "the With block is not known"
     k = (e - MemLongLong(t + DP_VARS)) \ DV_BYTES
+#If EditBuild Then
+    Variable P, e, MemLongLong(DebugVars(R.Frame) + 8 * k)
+#Else
     Variable P, e, MemLongLong(R.Frame + DF_VARS + 8 * k)
+#End If
 End Sub
 
 ' The record named Name (lower case) of the N at List, or 0.
@@ -592,10 +596,18 @@ Private Sub Name(R As Reader, P As Place)
                 ' (the Function's own name with arguments calls it)
                 If k > 0 Or Mid$(LTrim$(Mid$(R.Text, R.At)), 1, 1) <> "(" Or MemLongLong(e + DV_DIMS) <> 0 Or IsName(t, low) = False Then
                     If Not calls Then
+#If EditBuild Then
+                        If Not Beside(R, e) Then Variable P, e, MemLongLong(DebugVars(f) + 8 * k): Exit Sub
+#Else
                         If Not Beside(R, e) Then Variable P, e, MemLongLong(f + DF_VARS + 8 * k): Exit Sub
+#End If
                         calls = True
                         near = e
+#If EditBuild Then
+                        nearAt = MemLongLong(DebugVars(f) + 8 * k)
+#Else
                         nearAt = MemLongLong(f + DF_VARS + 8 * k)
+#End If
                     End If
                 End If
             End If
@@ -1327,7 +1339,11 @@ Public Function EvalLocals(ByVal F As LongLong) As String
     End If
     For k = 0 To MemLongLong(t + DP_VARCOUNT) - 1
         e = MemLongLong(t + DP_VARS) + DV_BYTES * k
+#If EditBuild Then
+        If (MemLongLong(e + DV_FLAGS) And DV_CONST) = 0 And MemInteger(MemLongLong(e)) <> 46 Then EvalLocals = EvalLocals & vbLf & RowOf(e, MemLongLong(DebugVars(F) + 8 * k), "")
+#Else
         If (MemLongLong(e + DV_FLAGS) And DV_CONST) = 0 And MemInteger(MemLongLong(e)) <> 46 Then EvalLocals = EvalLocals & vbLf & RowOf(e, MemLongLong(F + DF_VARS + 8 * k), "")
+#End If
     Next
     DebugQuiet = DebugQuiet - 1
     BackErr VarPtr(er), was

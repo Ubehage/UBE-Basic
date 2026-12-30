@@ -2057,10 +2057,13 @@ Private Function ParseIf() As Long
     End If
     EndStatement
     m.B(n) = ParseBlock("elseif", "else", "end if", "")
+    ' (for the debugger: the lines of the Else and of the End If)
+    If Not IsWord("end") Then m.Text2(n) = TokLine() & ":"
     If IsWord("elseif") Then
         m.C(n) = ParseIf()   ' the ElseIf chain ends at the same End If
         m.Text3(n) = m.Text3(m.C(n))
         m.Text3(m.C(n)) = ""
+        m.Text2(n) = m.Text2(n) & Val(m.Text3(n))
         ParseIf = n
         Exit Function
     ElseIf AcceptWord("else") Then
@@ -2068,6 +2071,7 @@ Private Function ParseIf() As Long
         m.C(n) = ParseBlock("end if", "", "", "")
     End If
     NoteEnd n
+    If m.Text2(n) <> "" Then m.Text2(n) = m.Text2(n) & TokLine()
     If IsWord("end") And LowAt(1) = "if" Then
         Advance
         Advance
