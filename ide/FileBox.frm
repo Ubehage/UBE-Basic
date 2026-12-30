@@ -22,10 +22,10 @@ Begin VB.Form FileBox
    End
    Begin VB.TextBox NameText
       Height          =   345
-      Left            =   1200
+      Left            =   1440
       TabIndex        =   1
       Top             =   4830
-      Width           =   7020
+      Width           =   6780
    End
    Begin VB.Label Label1
       Caption         =   "&Folder:"
@@ -37,10 +37,10 @@ Begin VB.Form FileBox
    End
    Begin VB.TextBox FolderText
       Height          =   345
-      Left            =   1200
+      Left            =   1440
       TabIndex        =   3
       Top             =   180
-      Width           =   5940
+      Width           =   5700
    End
    Begin VB.CommandButton UpIt
       Caption         =   "&Up"
@@ -63,14 +63,14 @@ Begin VB.Form FileBox
       Left            =   180
       TabIndex        =   6
       Top             =   5355
-      Width           =   1020
+      Width           =   1200
    End
    Begin VB.ComboBox FilterList
-      Left            =   1200
+      Left            =   1440
       Style           =   2  'Dropdown List
       TabIndex        =   7
       Top             =   5295
-      Width           =   7020
+      Width           =   6780
    End
    Begin VB.CommandButton TakeIt
       Caption         =   "Open"

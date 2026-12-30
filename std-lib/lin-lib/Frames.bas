@@ -76,8 +76,9 @@ End Sub
 
 ' Draws all of it; 0, 0 of Dc is the window's corner.
 Public Sub FramePaint(ByVal hWnd As LongPtr, ByVal Dc As LongPtr)
-    Dim r(0 To 3) As Long, style As LongLong, ex As LongLong, color As Long, d As FrameBars, size As Long
+    Dim r(0 To 3) As Long, style As LongLong, ex As LongLong, color As Long, d As FrameBars, size As Long, look As Long
     style = StyleOf(hWnd): ex = ExStyleOf(hWnd)
+    If ProjectStyled <> 0 Then look = WindowLook(hWnd)
     InnerPart hWnd, 0, r
     If IsRaised(style, ex) Then
         GlyphFrame Dc, r, 22, 21                                                     ' COLOR_3DLIGHT, COLOR_3DDKSHADOW
@@ -90,7 +91,10 @@ Public Sub FramePaint(ByVal hWnd As LongPtr, ByVal Dc As LongPtr)
     If size > 0 Then GlyphFrame Dc, r, color, color, size
     color = IIf(IsRaised(style, ex) Or (ex And EX_CLIENTEDGE) <> 0, 15, 6)           ' COLOR_3DFACE, COLOR_WINDOWFRAME
     If HasLine(style, ex) Then GlyphFrame Dc, r, color, color
-    If ex And EX_CLIENTEDGE Then
+    If (ex And EX_CLIENTEDGE) <> 0 And look <> LOOK_CLASSIC Then
+        StyledLines Dc, r, GroundOf(hWnd), True
+        GlyphShrink r, 2
+    ElseIf ex And EX_CLIENTEDGE Then
         GlyphFrame Dc, r, 16, 20
         GlyphFrame Dc, r, 21, 22
     End If
@@ -100,6 +104,7 @@ Public Sub FramePaint(ByVal hWnd As LongPtr, ByVal Dc As LongPtr)
     If style And WS_HSCROLL Then BarDraw d.Across, Dc
     If (style And WS_VSCROLL) = 0 Or (style And WS_HSCROLL) = 0 Then Exit Sub
     r(0) = d.Down.X1: r(1) = d.Across.Y1: r(2) = d.Down.X2: r(3) = d.Across.Y2       ' the corner between them
+    If look <> LOOK_CLASSIC Then LookFill Dc, r(0), r(1), r(2), r(3), LookColor(look, LC_TRACK): Exit Sub
     If style And WS_THICKFRAME Then GlyphGrip Dc, r, (ex And EX_LEFTSCROLLBAR) <> 0 Else GlyphFill Dc, r(0), r(1), r(2), r(3), 15
 End Sub
 

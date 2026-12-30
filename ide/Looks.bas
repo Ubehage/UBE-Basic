@@ -6,14 +6,21 @@ Private mBar As Boolean                  ' the main window's menu bar is watched
 
 #If Linux Then
 
+' (the library's own: compiler/DESIGN.md "The look of the controls")
+Private Declare Function SetWindowTheme Lib "uxtheme" (ByVal hWnd As LongPtr, ByVal App As LongPtr, ByVal Ids As LongPtr) As Long
+
 Public Sub FindFont(ByRef Face As String, ByRef Points As Single)
     Face = UI_FACE: Points = UI_POINTS
 End Sub
 
+' The title bar and the menus.
 Public Sub DressFrame(ByVal hWnd As LongPtr)
+    If IsDark Then DressWindow hWnd, "DarkMode_Explorer" Else SetWindowTheme hWnd, 0, 0
 End Sub
 
 Private Sub DressWindow(ByVal hWnd As LongPtr, ByVal Name As String)
+    On Error Resume Next
+    SetWindowTheme hWnd, StrPtr(Name), 0
 End Sub
 
 Public Sub WatchBar(ByVal hWnd As LongPtr)
@@ -21,6 +28,7 @@ End Sub
 
 ' A control of a form that is designed, whose program has the looks of old Windows.
 Public Sub MakeClassic(ByVal hWnd As LongPtr)
+    DressWindow hWnd, " "
 End Sub
 
 #Else

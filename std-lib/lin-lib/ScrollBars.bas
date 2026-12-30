@@ -204,6 +204,7 @@ Public Sub BarDraw(ByVal D As ScrollData, ByVal Dc As LongLong)
     Dim r(0 To 3) As Long, size As Long
     BarLay D
     size = LengthOf(D)
+    If ProjectStyled <> 0 Then If WindowLook(D.Owner) <> LOOK_CLASSIC Then DrawFlat D, Dc, WindowLook(D.Owner), size: Exit Sub
     Piece D, r, 0, D.Arrow
     GlyphScroll Dc, r, ArrowLook(D, 1)
     Piece D, r, size - D.Arrow, size
@@ -217,6 +218,23 @@ Public Sub BarDraw(ByVal D As ScrollData, ByVal Dc As LongLong)
         GlyphThumb Dc, r
         GlyphFill Dc, r(0), r(1), r(2), r(3), 15
     End If
+End Sub
+
+' With today's look: two arrows and a bar on a plain ground.
+Private Sub DrawFlat(ByVal D As ScrollData, ByVal Dc As LongLong, ByVal Look As Long, ByVal Size As Long)
+    Dim r(0 To 3) As Long, k As Long, a As Long, held As Boolean
+    LookFill Dc, D.X1, D.Y1, D.X2, D.Y2, LookColor(Look, LC_TRACK)
+    For k = 0 To 1
+        If k = 0 Then Piece D, r, 0, D.Arrow Else Piece D, r, Size - D.Arrow, Size
+        held = D.Part = IIf(k = 0, 1, 5) And D.Inside
+        If held Then LookFill Dc, r(0), r(1), r(2), r(3), LookColor(Look, LC_HELD)
+        LookArrow Dc, r, IIf(D.Vertical, GLYPH_UP, GLYPH_LEFT) + k, LookColor(Look, IIf((D.Off And (k + 1)) <> 0, LC_OFFARROW, LC_ARROW))
+    Next
+    If D.ThumbSize = 0 Then Exit Sub
+    Piece D, r, D.Thumb, D.Thumb + D.ThumbSize
+    a = Win32.GetSystemMetrics(2) \ 8
+    If D.Vertical Then r(0) = r(0) + a: r(2) = r(2) - a Else r(1) = r(1) + a: r(3) = r(3) - a
+    LookFill Dc, r(0), r(1), r(2), r(3), LookColor(Look, IIf(D.Part = PART_THUMB, LC_HELD, LC_THUMB))
 End Sub
 
 ' How the arrow of a part is drawn.

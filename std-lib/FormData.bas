@@ -438,9 +438,7 @@ Public Function WindowProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As 
     If hWnd <> v.Handle Then native = v.PartProc(hWnd)
     If ProjectStyled <> 0 Then
         ' WM_NCPAINT: today's look has no sunken edges; the windows of Windows' own controls know that themselves, but not on a dark BackColor
-#If Not Linux Then
         If Msg = 133 Then dark = IsDark(RealColor(v.OwnBack))
-#End If
         If Msg = 133 And (native <> 0 Or v.NativeProc = 0 Or dark) Then
             If (Win32.GetWindowLongPtrW(hWnd, -20) And 512) <> 0 And (Win32.GetWindowLongPtrW(hWnd, -16) And &H40C00000) = &H40000000 And StylesOn(hWnd) Then
                 If native = 0 Then native = v.NativeProc

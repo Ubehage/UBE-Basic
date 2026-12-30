@@ -651,7 +651,11 @@ Private Sub PaintAll(ByVal Given As LongLong)
     If Not mQuiet Then
         Win32.GetClientRect mWnd, VarPtr(r(0))
         r(3) = mHigh + 6
-        Win32.DrawEdge dc, VarPtr(r(0)), 10, 15                                    ' EDGE_SUNKEN, BF_RECT
+        If StylesOn(mWnd) Then
+            StyledLines dc, r, GroundOf(mWnd), True
+        Else
+            Win32.DrawEdge dc, VarPtr(r(0)), 10, 15                                ' EDGE_SUNKEN, BF_RECT
+        End If
         r(0) = 2: r(1) = 2: r(2) = r(2) - 2: r(3) = mHigh + 4
         If mKind <> 1 Then If mRight Then r(0) = r(0) + Win32.GetSystemMetrics(2) Else r(2) = r(2) - Win32.GetSystemMetrics(2)
         If mKind = 3 And mRight Then r(0) = r(0) + 1: r(2) = r(2) + 1
@@ -724,6 +728,12 @@ Private Sub DrawButton(ByVal Dc As LongLong)
     Dim r(0 To 3) As Long, state As Long
     ButtonPlace r
     If mPressed Then state = GLYPH_PUSHED Or GLYPH_FLAT
+    If StylesOn(mWnd) Then
+        state = GroundOf(mWnd)
+        LookFill Dc, r(0), r(1), r(2), r(3), state
+        LookArrow Dc, r, GLYPH_DOWN, LookColor(IIf(IsDark(state), LOOK_DARK, LOOK_LIGHT), IIf(Win32.IsWindowEnabled(mWnd) = 0, LC_OFFARROW, LC_ARROW))
+        Exit Sub
+    End If
     If Win32.IsWindowEnabled(mWnd) = 0 Then state = state Or GLYPH_OFF
     GlyphCombo Dc, r, state
 End Sub

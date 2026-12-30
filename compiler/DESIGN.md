@@ -1612,7 +1612,12 @@ common controls 6, as VB6 programs do it. A manifest in the `.res` file decides 
   the Data control look like the others; sunken edges are a thin line (`FormData.WindowProc`, WM_NCPAINT); on a dark BackColor lines and disabled texts are made from the control's
   own colours.
 - **Property pages and dialogs of the library** take Segoe UI 9 then (`FormData.StyleFonts`). The fonts of the program's own forms stay as the project says.
-- **Linux:** the setting has no effect yet.
+- **Linux:** `lin-lib/Styles.bas` draws it itself, as there is no theme to ask: white faces with a gray line and round corners, thin edges, scroll bars without
+  raised parts, blue marks with soft edges. The controls' files (Buttons, ScrollBars, Frames, ComboState, MenuBars) ask `WindowLook`: `LOOK_CLASSIC`, `LOOK_LIGHT` or `LOOK_DARK`.
+  Without the setting nothing of it is in the program, and every pixel is as before.
+- **`SetWindowTheme` on Linux:** a program's `Declare ... Lib "uxtheme"` is answered by the library when the setting is on (`SysLin.SysLoadLibrary`). Names that begin with `DarkMode` give a window the
+  dark look, `""` and `" "` the classic one, 0 the project's. A top window gets a dark title bar too (`_GTK_THEME_VARIANT`). As on Windows it changes only that window, and the program sets BackColor and
+  ForeColor itself. Message boxes have one look.
 
 ### RightToLeft
 

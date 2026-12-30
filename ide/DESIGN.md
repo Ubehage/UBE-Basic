@@ -220,7 +220,7 @@ Behind the window:
 
 ### Looks
 
-The IDE is built with `VisualStyles=1`: Windows gives its controls the look of today. `Looks.bas` does the rest, and every dialog calls `Dress` before it is filled:
+The IDE is built with `VisualStyles=1`: Windows, and on Linux the library (`lin-lib/Styles.bas`), gives its controls the look of today. `Looks.bas` does the rest, and every dialog calls `Dress` before it is filled:
 
 - **Font.** All panes and dialogs have the font that Windows uses for messages (`UiFace`, `UiPoints`; on Linux DejaVu Sans). The dialogs are laid out for 9
   points; when the user has made the text of Windows larger, `Dress` makes every place and size of the dialog larger by as much.
