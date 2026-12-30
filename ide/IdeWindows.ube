@@ -1,4 +1,5 @@
 Type=Exe
+Form=AskBox.frm
 Form=ErrorBox.frm
 Form=FileBox.frm
 Form=FindBox.frm
@@ -12,7 +13,6 @@ Form=PagesBox.frm
 Form=NotesBox.frm
 Form=ProcBox.frm
 Form=ProjectBox.frm
-Form=SayBox.frm
 Form=WatchBox.frm
 Module=Host; ..\host\windows\HostWin.bas
 Module=Types; ..\compiler\Types.bas

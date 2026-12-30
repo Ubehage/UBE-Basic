@@ -192,13 +192,14 @@ End Sub
 #End If
 
 ' A dialog before it is filled and shown: the system's font (and all sizes with it, when the user has made that larger), and the dark theme.
-Public Sub Dress(ByVal Box As Form)
-    Dim c As Control, f As Double
+Public Sub Dress(ByVal Box As Form, Optional ByVal AsMessage As Boolean)
+    Dim c As Control, f As Double, dark As Boolean
     On Error Resume Next                    ' (controls without one of the properties)
+    dark = IsDark And Not AsMessage
     f = UiPoints / UI_POINTS
     If f > 1.05 Then Box.Move Box.Left, Box.Top, Box.Width - Box.ScaleWidth + Box.ScaleWidth * f, Box.Height - Box.ScaleHeight + Box.ScaleHeight * f
-    If IsDark Then Box.BackColor = cFace: Box.ForeColor = cInk
-    DressFrame Box.hWnd
+    If dark Then Box.BackColor = cFace: Box.ForeColor = cInk
+    If Not AsMessage Then DressFrame Box.hWnd
     For Each c In Box.Controls
         If TypeOf c Is TabRow Then
             If f > 1.05 Then c.Move c.Left * f, c.Top * f, c.Width * f, c.Height * f
@@ -207,7 +208,7 @@ Public Sub Dress(ByVal Box As Form)
             c.Font.Name = UiFace
             c.Font.Size = UiPoints
             If f > 1.05 Then c.Move c.Left * f, c.Top * f, c.Width * f: c.Height = c.Height * f
-            If IsDark Then DressDark c
+            If dark Then DressDark c
         End If
     Next
 End Sub
@@ -229,23 +230,14 @@ Private Sub DressDark(ByVal C As Control)
     End If
 End Sub
 
-' As the language's own, that has no dark theme.
-Public Function MsgBox(ByVal Prompt As String, Optional ByVal Buttons As VbMsgBoxStyle, Optional ByVal Title As String = IDE_NAME) As VbMsgBoxResult
-    Dim b As SayBox
-    If Not IsDark Then MsgBox = VBA.MsgBox(Prompt, Buttons, Title): Exit Function
-    Set b = New SayBox
-    MsgBox = b.Say(Prompt, Buttons, Title)
-    Unload b
-End Function
-
 Public Function InputBox(ByVal Prompt As String, ByVal Title As String, ByVal Default As String) As String
-    Dim b As SayBox
-    Set b = New SayBox
+    Dim b As AskBox
+    Set b = New AskBox
     InputBox = b.AskText(Prompt, Title, Default)
     Unload b
 End Function
 
-' The window that a message belongs to: the dialog that is open, else the main window.
+' The window that a question belongs to: the dialog that is open, else the main window.
 Public Function Asker() As Form
     On Error Resume Next
     Set Asker = Screen.ActiveForm
