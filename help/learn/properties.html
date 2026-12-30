@@ -78,7 +78,7 @@ Still 200
 <p>A <code>Public</code> variable of a class is a property without code. You can begin with a variable and later replace it with a <code>Property Get</code> and a <code>Property Let</code> of the same name. The code that uses the class does not have to change.</p>
 </section>
 <section><h2 id="readonly">Read-only properties</h2>
-<p>If you omit <code>Property Let</code>, the property is read-only. For the statement <code>Kitchen.IsHot = True</code>, the compiler reports <code>Oven has no Property Let IsHot</code>.</p>
+<p>If you omit <code>Property Let</code>, the property is read-only. For the statement <code>Kitchen.IsHot = True</code>, the compiler reports <code>Can't assign to read-only property Oven.IsHot</code>.</p>
 </section>
 <section><h2 id="objects">Properties that refer to objects</h2>
 <p>If the value of a property is an object, write a <a href="../reference/property.html">Property Set</a> procedure instead of <code>Property Let</code>. It runs when a statement such as <code>Set Thing.Part = Other</code> is executed.</p>

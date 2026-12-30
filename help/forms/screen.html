@@ -15,8 +15,8 @@
 <tbody>
 <tr><td><code>Width</code>, <code>Height</code></td><td>Single</td><td>The size of the primary screen in <a href="../about/glossary.html#twip">twips</a>. Read-only.</td></tr>
 <tr><td><code>TwipsPerPixelX</code>, <code>TwipsPerPixelY</code></td><td>Single</td><td>The width and height of a pixel in twips. Read-only.</td></tr>
-<tr><td><code>ActiveForm</code></td><td>Form</td><td>The active form of the program.</td></tr>
-<tr><td><code>ActiveControl</code></td><td>Control</td><td>The control that has the focus on the active form.</td></tr>
+<tr><td><code>ActiveForm</code></td><td>Form</td><td>The active form of the program. Read-only.</td></tr>
+<tr><td><code>ActiveControl</code></td><td>Control</td><td>The control that has the focus on the active form. Read-only.</td></tr>
 <tr><td><code>MousePointer</code></td><td>Integer</td><td>The shape of the mouse pointer over all windows of the program.</td></tr>
 <tr><td><code>MouseIcon</code></td><td><a href="../forms/stdpicture.html">Picture</a></td><td>A custom mouse pointer, which is used while <code>MousePointer</code> is <code>vbCustom</code> (99).</td></tr>
 <tr><td><code>FontCount</code></td><td>Long</td><td>The number of available fonts. Read-only.</td></tr>
@@ -33,10 +33,13 @@
 </ul>
 <p>To center a form on the screen, set its <code>StartUpPosition</code> property; see <a href="../forms/form.html">Form</a>. The same can be done in code:</p>
 <pre><code>Move (Screen.Width - Width) / 2, (Screen.Height - Height) / 2</code></pre>
-<h3>Active form and control</h3>
+<h3 id="active">Active form and control</h3>
+<p><code>ActiveForm</code> is the form of the program that has the focus, or that had it last if the user has switched to another program. <code>ActiveControl</code> is the control on this form that has the focus, or Nothing if no control has it.</p>
 <ul>
-<li><code>ActiveForm</code> and <code>ActiveControl</code> do not change when the user switches to another program.</li>
-<li>If no form is open, both are Nothing, and using their members raises error 91. Test them first: <code>If Not Screen.ActiveControl Is Nothing Then</code>.</li>
+<li>Both change immediately when a statement such as <code>Show</code>, <code>SetFocus</code>, <a href="../forms/refresh-zorder.html#form-order"><code>ZOrder</code></a>, <code>Hide</code>, <code>Unload</code> or <a href="../reference/appactivate.html">AppActivate</a> activates another form. The events <code>LostFocus</code>, <code>Deactivate</code>, <code>Activate</code> and <code>GotFocus</code> occur later, after the running procedure has ended or in <a href="../reference/doevents.html">DoEvents</a>. In all four, <code>ActiveForm</code> is already the new form.</li>
+<li>While a <a href="../forms/mdiform.html">child form of an MDI form</a> is active, <code>ActiveForm</code> returns the child form. While a control of the MDI form itself has the focus, for example in a toolbar, it returns the MDI form.</li>
+<li>If no form is open or none has been shown yet, both are Nothing, and using their members raises error 91. Test them first: <code>If Not Screen.ActiveControl Is Nothing Then</code>.</li>
+<li>In the <code>Click</code> procedure of a menu item, <code>Screen.ActiveControl</code> is the control to which the command applies, for example the text box into which <code>Paste</code> inserts text.</li>
 </ul>
 <h3>Mouse pointer</h3>
 <p><code>Screen.MousePointer = vbHourglass</code> displays the wait pointer over all windows of the program during a long operation. Reset it to <code>vbDefault</code> when the operation ends, including when it ends with an error. While the value is not <code>vbDefault</code>, the <code>MousePointer</code> properties of forms and controls have no effect. For the values, see <a href="../forms/mouse-constants.html">Mouse and drag constants</a>.</p>
@@ -83,6 +86,108 @@ End Sub</code></pre>
 Scale: 100 %
 A form is open: False</code></pre>
 <p>The first two lines depend on the screen. The last line is always False here, because the program has no form.</p>
+<h3>The active form</h3>
+<p>This program opens two notes and a status window that displays the active form and control. The button "Send to back" makes the next form the active one. The log shows that <code>ActiveForm</code> changes immediately, before the <code>Activate</code> event occurs.</p>
+<p class="file-name">FStatus.frm</p>
+<pre data-example="active" data-file="FStatus.frm" data-window><code>VERSION 5.00
+Begin VB.Form FStatus
+   Caption         =   "Status"
+   ClientHeight    =   3000
+   ClientWidth     =   5400
+   StartUpPosition =   0
+   Begin VB.Label lblActive
+      Height          =   300
+      Left            =   180
+      TabIndex        =   0
+      Top             =   180
+      Width           =   5000
+   End
+   Begin VB.ListBox lstLog
+      Height          =   2205
+      Left            =   180
+      TabIndex        =   1
+      Top             =   600
+      Width           =   5000
+   End
+   Begin VB.Timer tmrLook
+      Interval        =   200
+   End
+End
+Attribute VB_Name = "FStatus"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Public Sub AddLine(ByVal Text As String)
+    lstLog.AddItem Text
+    lstLog.TopIndex = lstLog.NewIndex
+End Sub
+
+Private Sub tmrLook_Timer()
+    Dim Text As String
+
+    If Screen.ActiveForm Is Nothing Then Exit Sub
+    Text = "Active form: " &amp; Screen.ActiveForm.Caption
+    If Not Screen.ActiveControl Is Nothing Then
+        Text = Text &amp; ", control: " &amp; Screen.ActiveControl.Name
+    End If
+    lblActive.Caption = Text
+End Sub</code></pre>
+<p class="file-name">FNote.frm</p>
+<pre data-example="active" data-file="FNote.frm"><code>VERSION 5.00
+Begin VB.Form FNote
+   Caption         =   "Note"
+   ClientHeight    =   1500
+   ClientWidth     =   3900
+   StartUpPosition =   0
+   Begin VB.TextBox txtText
+      Height          =   330
+      Left            =   180
+      TabIndex        =   0
+      Top             =   180
+      Width           =   3500
+   End
+   Begin VB.CommandButton cmdBack
+      Caption         =   "&amp;Send to back"
+      Height          =   420
+      Left            =   180
+      TabIndex        =   1
+      Top             =   720
+      Width           =   1600
+   End
+End
+Attribute VB_Name = "FNote"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub cmdBack_Click()
+    ZOrder vbSendToBack
+    FStatus.AddLine "sent back: " &amp; Caption &amp; _
+        ", now active: " &amp; Screen.ActiveForm.Caption
+End Sub
+
+Private Sub Form_Activate()
+    FStatus.AddLine "Activate: " &amp; Caption
+End Sub
+
+Private Sub Form_Unload(Cancel As Integer)
+    If Forms.Count = 2 Then Unload FStatus
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="active" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Note As FNote, i As Long
+
+    FStatus.Move 600, 600
+    FStatus.Show
+    For i = 1 To 2
+        Set Note = New FNote
+        Note.Caption = "Note " &amp; i
+        Note.Move 6600 + i * 600, i * 1500 - 600
+        Note.Show
+    Next i
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/coordinates.html">Coordinates</a><a href="../forms/form.html">Form</a><a href="../forms/mouse-events.html">Mouse events and pointer</a><a href="../forms/stdfont.html">StdFont</a><a href="../forms/printer.html">Printer</a></div></section>
 <!-- /body -->

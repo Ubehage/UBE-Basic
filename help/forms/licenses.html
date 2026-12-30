@@ -53,6 +53,7 @@
 <section id="create"><h2>Creating a licensed control</h2>
 <p>Add this line to the project file of an <a href="../forms/component-projects.html#controls">ActiveX control</a>:</p>
 <pre class="plain"><code>RequireLicenseKey=Yes</code></pre>
+<p>In the IDE, select "Require License Key" on the page General of Project &gt; Properties.</p>
 <p>The first build creates a random key and writes it to a license file beside the control, for example <code>Stamps.vbl</code> for <code>Stamps.ocx</code>. The key applies to all controls of the project.</p>
 <ul>
 <li>Keep the license file. Later builds read the key from it: from the folder of the control, the folder of the project or the folder of the file in <a href="../forms/component-projects.html#compatible"><code>CompatibleEXE32</code></a>. Without the file, the next build creates a new key, and programs with the earlier key can no longer create the control.</li>

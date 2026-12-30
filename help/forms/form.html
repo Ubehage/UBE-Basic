@@ -31,12 +31,12 @@ Unload form</code></pre>
 <aside class="callout"><strong>Partly implemented</strong><p>All features on this page work, except those listed under <a href="#missing">Not implemented</a>.</p></aside>
 </section>
 <section id="properties"><h2>Window properties</h2>
-<p>"Form file" means that the property can be set only in the form file. Code can read it, unless noted otherwise.</p>
+<p>"Form file" means that the property can be set only in the form file. Code can read it, unless noted otherwise. For the errors that an assignment raises, see <a href="../tables/readonly-properties.html">Properties that cannot be set at run time</a>.</p>
 <table>
 <thead><tr><th>Property</th><th>Value</th><th>Set in</th></tr></thead>
 <tbody><tr><td><code>Caption</code></td><td>The text of the title bar</td><td>Form file, code</td></tr>
 <tr><td><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code></td><td>The position on the screen and the size of the whole window, in twips</td><td>Code</td></tr>
-<tr><td><code>ClientLeft</code>, <code>ClientTop</code>, <code>ClientWidth</code>, <code>ClientHeight</code></td><td>The position and size of the client area, the inside of the window</td><td>Form file. Code cannot read them; use <code>ScaleWidth</code> and <code>ScaleHeight</code></td></tr>
+<tr><td><code>ClientLeft</code>, <code>ClientTop</code>, <code>ClientWidth</code>, <code>ClientHeight</code></td><td>The position and size of the client area, the inside of the window</td><td>Form file. Code cannot read them (error 394); use <code>ScaleWidth</code> and <code>ScaleHeight</code></td></tr>
 <tr><td><code>Icon</code></td><td>The icon in the title bar and on the taskbar: a <a href="../forms/stdpicture.html">picture</a> that <a href="../forms/loadpicture.html">LoadPicture</a> loads from an <code>.ico</code> file. By default, Windows displays a standard icon</td><td>Form file (in a <a href="../forms/form-files.html#frx">.frx file</a>), code</td></tr>
 <tr><td><code>WindowState</code></td><td><code>vbNormal</code> (0), <code>vbMinimized</code> (1), <code>vbMaximized</code> (2)</td><td>Form file, code</td></tr>
 <tr><td><code>Visible</code></td><td><code>True</code> if the form is shown</td><td>Form file, code</td></tr>
@@ -63,17 +63,17 @@ Unload form</code></pre>
 <table>
 <thead><tr><th>Property</th><th>Description</th></tr></thead>
 <tbody><tr><td><code>KeyPreview</code></td><td><code>True</code>: the form receives the <a href="../forms/keyboard-events.html">keyboard events</a> before the control that has the focus.</td></tr>
-<tr><td><code>ActiveControl</code></td><td>The control that has the focus, or <code>Nothing</code>.</td></tr>
-<tr><td><code>Controls</code>, <code>Count</code></td><td>The <a href="../forms/controls-collection.html">controls of the form</a> and their number. <code>Controls</code> is the default member, so <code>FMain("txtName")</code> returns the control with this name.</td></tr>
-<tr><td><code>hWnd</code></td><td>The window <a href="../about/glossary.html#handle">handle</a>, a <code>LongPtr</code>, for <a href="../learn/system-calls.html">calls to Windows functions</a>.</td></tr>
+<tr><td><code>ActiveControl</code></td><td>The control that has the focus, or <code>Nothing</code>. Read-only.</td></tr>
+<tr><td><code>Controls</code>, <code>Count</code></td><td>The <a href="../forms/controls-collection.html">controls of the form</a> and their number. Both are read-only. <code>Controls</code> is the default member, so <code>FMain("txtName")</code> returns the control with this name.</td></tr>
+<tr><td><code>hWnd</code></td><td>The window <a href="../about/glossary.html#handle">handle</a>, a <code>LongPtr</code>, for <a href="../learn/system-calls.html">calls to Windows functions</a>. Read-only.</td></tr>
 <tr><td><code>Picture</code></td><td>A <a href="../forms/stdpicture.html">picture</a> that is displayed in the upper-left corner of the form, behind the controls. It keeps its original size.</td></tr>
 <tr><td><code>Enabled</code>, <code>BackColor</code>, <code>MousePointer</code>, <code>MouseIcon</code>, <code>Tag</code>, <code>Name</code></td><td>As for controls: <a href="../forms/visible-enabled.html">Visible and Enabled</a>, <a href="../forms/appearance.html">Colors and borders</a>, <a href="../forms/mouse-events.html">Mouse events and pointer</a>, <a href="../forms/identity.html">Name, Tag, Parent and Container</a>.</td></tr>
 <tr><td><code>ScaleMode</code>, <code>ScaleWidth</code>, <code>ScaleHeight</code> and others</td><td>The coordinate system of the form. See <a href="../forms/scale.html">Scale members</a>.</td></tr>
 <tr><td><code>Font</code>, <code>ForeColor</code></td><td>The font and color for drawing on the form. Controls have their own.</td></tr>
-<tr><td><code>AutoRedraw</code>, <code>ClipControls</code>, <code>hDC</code>, <code>HasDC</code>, <code>Image</code></td><td>Determine how a drawing is kept, and return it as a picture. See <a href="../forms/autoredraw.html">AutoRedraw and ClipControls</a>.</td></tr>
+<tr><td><code>AutoRedraw</code>, <code>ClipControls</code>, <code>hDC</code>, <code>HasDC</code>, <code>Image</code></td><td>Determine how a drawing is kept, and return it as a picture. <code>HasDC</code> can be set only in the form file; <code>hDC</code> and <code>Image</code> are read-only. See <a href="../forms/autoredraw.html">AutoRedraw and ClipControls</a>.</td></tr>
 <tr><td><code>DrawMode</code>, <code>DrawStyle</code>, <code>DrawWidth</code>, <code>FillStyle</code>, <code>FillColor</code></td><td>The pen and the fill for drawing. See <a href="../forms/pens-fills.html">Pen and fill properties</a>.</td></tr>
 <tr><td><code>OLEDropMode</code></td><td>Specifies whether data of other programs can be dropped on the form. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
-<tr><td><code>LinkMode</code>, <code>LinkTopic</code></td><td>Provide the values of the controls to other Windows programs. See <a href="../forms/dde.html#source">DDE members</a>.</td></tr>
+<tr><td><code>LinkMode</code>, <code>LinkTopic</code></td><td>Provide the values of the controls to other Windows programs. Both can be set at run time. See <a href="../forms/dde.html#source">DDE members</a>.</td></tr>
 <tr><td><code>PaletteMode</code></td><td>Stored, but has no effect. See <a href="../forms/form-constants.html">Form constants</a>.</td></tr>
 </tbody></table>
 </section>
@@ -89,6 +89,7 @@ Unload form</code></pre>
 <section id="details"><h2>Details</h2>
 <ul>
 <li><code>Show</code> loads the form if necessary. If the form is already visible, <code>Show</code> brings it to the front.</li>
+<li><code>Show</code>, <code>SetFocus</code> and <code>ZOrder</code> make a visible form the <a href="../forms/screen.html#active">active form</a>. The effect of <code>ZOrder vbSendToBack</code> is described in <a href="../forms/refresh-zorder.html#form-order">ZOrder of a form</a>.</li>
 <li><code>Hide</code> is equivalent to <code>Visible = False</code>. When a modal form is hidden, execution continues after its <code>Show</code>.</li>
 <li><code>Left</code>, <code>Top</code>, <code>Width</code> and <code>Height</code> include the title bar and the borders. <code>ScaleWidth</code> and <code>ScaleHeight</code> return the size of the client area.</li>
 <li><code>Width</code> and <code>Height</code> cannot be smaller than the minimum size that Windows sets for a window with a title bar.</li>
@@ -107,7 +108,7 @@ Unload form</code></pre>
 <tr><td>401</td><td>Showing a form without <code>vbModal</code> while a modal form is open</td></tr>
 <tr><td>404</td><td><code>Show vbModal</code> for a child form of an <a href="../forms/mdiform.html">MDI form</a></td></tr>
 <tr><td>427, 428</td><td><code>PopupMenu</code> with an object that is not a menu, or with a menu that has no items</td></tr>
-<tr><td>451</td><td>Setting a property that can be set only in the form file through a variable of type <code>Form</code> or <code>Object</code>. If the type of the variable is the form module, the compiler reports <code>FMain has no Property Let ...</code></td></tr>
+<tr><td>382, 383</td><td>Setting a property that can be set only in the form file, or a read-only property, through a variable of type <code>Form</code> or <code>Object</code>. If the type of the variable is the form module, the compiler reports <code>Can't assign to read-only property FMain.MinButton</code></td></tr>
 </tbody></table>
 <h3 id="missing">Not implemented</h3>
 <ul>

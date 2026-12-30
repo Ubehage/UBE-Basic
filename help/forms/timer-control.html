@@ -41,7 +41,7 @@
 <li>The timer runs from the time its form is loaded until the form is unloaded, even if the form is not visible.</li>
 <li>To restart the interval, set <code>Enabled</code> to False and then to True.</li>
 <li>A new <code>Interval</code> takes effect after the next event. The pending event still occurs at the original time, even after <code>Interval = 0</code>. To stop the timer immediately, set <code>Enabled</code> to False. In the <code>Timer</code> procedure itself, no event is pending, so a new <code>Interval</code> takes effect immediately.</li>
-<li>In the form file, a timer can have the properties <code>Left</code> and <code>Top</code>, which VB6 writes. A program cannot use these properties.</li>
+<li>In the form file, a timer can have the properties <code>Left</code> and <code>Top</code>, which VB6 writes. A program cannot use these properties: the compiler reports <code>Timer has no Property Get Left</code>, and access through a variable of type <code>Control</code> or <code>Object</code> raises error 393 when the property is read and error 382 when it is set.</li>
 </ul>
 <h3>Accuracy</h3>
 <p>The timer is not suitable for exact time measurement. Intervals of less than 10 milliseconds are treated as 10, and Windows rounds each interval up to a multiple of about 16 milliseconds. The event is also delayed while other events are being processed.</p>

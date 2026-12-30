@@ -36,11 +36,11 @@ mdiForm.Arrange arrangement</code></pre>
 <thead><tr><th>Member</th><th>Description</th></tr></thead>
 <tbody>
 <tr><td><code>ScrollBars</code></td><td><code>True</code>, the default: scroll bars appear when a child form extends beyond the visible area. Can be set only in the form file.</td></tr>
-<tr><td><code>ScaleWidth</code>, <code>ScaleHeight</code></td><td>The size of the area for the child forms, in twips. Read-only: assigning a value raises error 383.</td></tr>
+<tr><td><code>ScaleWidth</code>, <code>ScaleHeight</code></td><td>The size of the area for the child forms, in twips. Read-only.</td></tr>
 <tr><td><code>BackColor</code>, <code>Picture</code></td><td>The background behind the child forms. The default color is <code>vbApplicationWorkspace</code>.</td></tr>
-<tr><td><code>ActiveControl</code></td><td>The control of the MDI form or of the active child form that has the focus.</td></tr>
+<tr><td><code>ActiveControl</code></td><td>The control of the MDI form or of the active child form that has the focus. Read-only.</td></tr>
 <tr><td><code>NegotiateToolbars</code></td><td>For the toolbars of OLE objects. Can be set only in the form file.</td></tr>
-<tr><td><code>Caption</code>, <code>Icon</code>, <code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code>, <code>Move</code>, <code>WindowState</code>, <code>StartUpPosition</code>, <code>Moveable</code>, <code>Visible</code>, <code>Enabled</code>, <code>Show</code>, <code>Hide</code>, <code>ZOrder</code>, <code>SetFocus</code>, <code>PopupMenu</code>, <code>Controls</code>, <code>Count</code>, <code>hWnd</code>, <code>Name</code>, <code>Tag</code></td><td>As for a <a href="../forms/form.html">form</a>.</td></tr>
+<tr><td><code>Caption</code>, <code>Icon</code>, <code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code>, <code>Move</code>, <code>WindowState</code>, <code>StartUpPosition</code>, <code>Moveable</code>, <code>Visible</code>, <code>Enabled</code>, <code>Show</code>, <code>Hide</code>, <code>ZOrder</code>, <code>SetFocus</code>, <code>PopupMenu</code>, <code>Controls</code>, <code>Count</code>, <code>hWnd</code>, <code>Name</code>, <code>Tag</code></td><td>As for a <a href="../forms/form.html">form</a>. <code>StartUpPosition</code> and <code>Moveable</code> can be set only in the form file; <code>Count</code>, <code>hWnd</code> and <code>Name</code> are read-only.</td></tr>
 </tbody></table>
 <p>An MDI form has no properties for the border and the buttons of the title bar, no <code>KeyPreview</code>, no font, and no <a href="../forms/drawing.html">drawing methods</a>.</p>
 <h3>Events</h3>
@@ -54,7 +54,8 @@ mdiForm.Arrange arrangement</code></pre>
 <li>When a child form is maximized, it fills the area for the child forms, its buttons appear in the menu bar, and the title bar displays <code>MDI form - [child form]</code>. If another child form becomes active, it is maximized instead.</li>
 <li>A minimized child form remains as a small title bar at the bottom of the MDI form.</li>
 <li><code>SetFocus</code>, <code>Show</code> and <code>ZOrder</code> make a visible child form the active one. <code>Activate</code> and <code>Deactivate</code> occur when the active child form changes.</li>
-<li>The property <code>MDIChild</code> can be read at run time, but not set.</li>
+<li>The property <code>MDIChild</code> can be read at run time, but not set (error 382).</li>
+<li><code>Screen.ActiveForm</code> returns the active child form, or the MDI form itself while one of its own controls, for example in a toolbar, has the focus. When the last child form is unloaded, the control of the MDI form that had the focus before receives it again.</li>
 </ul>
 <p>When the MDI form is closed, <code>QueryUnload</code> occurs first for the MDI form and then for every child form, with <code>UnloadMode</code> 4 (<code>vbFormMDIForm</code>). If one of them cancels, no form is closed. Then <code>Unload</code> occurs for every child form, and finally for the MDI form.</p>
 </section>
