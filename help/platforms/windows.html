@@ -37,7 +37,7 @@
 <p>UBE passes all file names and text to Windows as <a href="../about/glossary.html#unicode">Unicode</a>, so they can contain the characters of any language. Only a <a href="../reference/declare.html">Declare</a> without <code>Unicode</code> uses the code page of the computer.</p>
 </section>
 <section><h2 id="manifest">Version information, icon and manifest</h2>
-<p>Lines in the project file add <a href="../compiler/version-info.html">version information</a> and an <a href="../compiler/project-files.html#icon">icon</a> to the program. UBE does not add a manifest. If the program needs a manifest, place it in the folder of the program as a separate file, for example <code>Shop.exe.manifest</code>.</p>
+<p>Lines in the project file add <a href="../compiler/version-info.html">version information</a> and an <a href="../compiler/project-files.html#icon">icon</a> to the program. The line <code>VisualStyles=1</code> adds a manifest that gives the controls the look of current Windows programs; see <a href="../forms/visual-styles.html">Visual styles</a>. If the program needs a different manifest, add it to the <a href="../forms/visual-styles.html#manifest">resource file</a>.</p>
 </section>
 <section><h2 id="download">Security warnings for distributed programs</h2>
 <p>Windows and virus scanners may display a warning when a user starts an unknown program that was downloaded from the internet. This applies to programs from all compilers. To avoid the warning, sign the program with a certificate after the build. The tools for signing are available from Microsoft.</p>

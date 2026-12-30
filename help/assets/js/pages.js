@@ -445,6 +445,7 @@ window.UBE_PAGES = [
 "forms/index-property.html",
 "forms/focus-members.html",
 "forms/appearance.html",
+"forms/visual-styles.html",
 "forms/right-to-left.html",
 "forms/font-properties.html",
 "forms/picture-buttons.html",

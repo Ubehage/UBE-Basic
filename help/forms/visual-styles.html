@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/visual-styles.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Visual styles - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/visual-styles.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Visual styles</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Give the controls the appearance of current Windows programs.</p>
+<!-- body -->
+<section id="overview">
+<p>Visual styles give the controls of a program the appearance of the current version of Windows. Without them, the controls have the classic look of VB6 programs, with sunken borders and gray buttons. The classic look is the default. Visual styles are a setting of the project:</p>
+<pre class="syntax"><code>VisualStyles=1</code></pre>
+<p>A program that consists of a single <code>.bas</code> file specifies the setting with <a href="../reference/set-directive.html">#Set</a>:</p>
+<pre class="syntax"><code>#Set VisualStyles = Yes</code></pre>
+<p>In a <code>.vbp</code> file that you also use with VB6, write the line in the section <a href="../tables/project-lines.html#ube"><code>[UBE]</code></a> at the end of the file.</p>
+<p>The setting has no effect on Linux yet: the controls have the classic look there.</p>
+</section>
+<section id="effect"><h2>Effect</h2>
+<table>
+<thead><tr><th>Element</th><th>With visual styles</th></tr></thead>
+<tbody>
+<tr><td>Buttons, check boxes, option buttons, combo boxes, lists, scroll bars and frames</td><td>Drawn as in current Windows programs, including <a href="../forms/picture-buttons.html">picture buttons</a>, lists with check boxes and the <a href="../forms/data.html">Data control</a></td></tr>
+<tr><td>Controls with <code>Appearance = 1</code> and a border</td><td>A thin line instead of the sunken edge</td></tr>
+<tr><td><code>BackColor</code> and <code>ForeColor</code></td><td>Applied as in the classic look, also to check boxes, option buttons and frames</td></tr>
+<tr><td>A picture button with a <code>BackColor</code> of its own</td><td>Flat, with a thin border</td></tr>
+<tr><td><a href="../reference/msgbox.html">Message boxes</a>, and the <a href="../forms/propertypage.html">property pages</a> of UBE</td><td>Drawn with visual styles; the property pages use the font Segoe UI</td></tr>
+</tbody>
+</table>
+<p>Sizes, positions and fonts of your forms do not change. The default font of a form remains <code>MS Sans Serif</code>. To use the font of current Windows programs, set the <a href="../forms/font-properties.html">Font properties</a> of the form and its controls to <code>Segoe UI</code>, size 9.</p>
+</section>
+<section id="manifest"><h2>Programs with a manifest</h2>
+<p>A manifest is a text in the program file in which a program tells Windows its requirements. With <code>VisualStyles=1</code>, the compiler adds a manifest that requests version 6 of the Windows common controls. VB6 programs use visual styles in the same way, but you have to write the manifest yourself and add it to the <a href="../forms/resources.html">resource file</a>.</p>
+<ul>
+<li>If the resource file of the project contains a manifest, the compiler does not add another one, and this manifest alone determines the look. A VB6 project with such a resource file therefore has visual styles in UBE without <code>VisualStyles=1</code>.</li>
+<li>If the manifest does not request version 6 of the common controls, <code>VisualStyles=1</code> has no effect, and the compiler issues a warning.</li>
+<li>To specify other requirements, such as administrator rights, write a manifest of your own and include the common controls in it:</li>
+</ul>
+<p class="file-name">Shop.manifest</p>
+<pre class="plain"><code>&lt;?xml version="1.0" encoding="UTF-8" standalone="yes"?&gt;
+&lt;assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0"&gt;
+  &lt;dependency&gt;
+    &lt;dependentAssembly&gt;
+      &lt;assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls"
+        version="6.0.0.0" processorArchitecture="*"
+        publicKeyToken="6595b64144ccf1df" language="*"/&gt;
+    &lt;/dependentAssembly&gt;
+  &lt;/dependency&gt;
+&lt;/assembly&gt;</code></pre>
+<p>In the <code>.rc</code> file, the manifest is a resource of the type 24 with the number 1, or 2 for a DLL or OCX:</p>
+<pre class="plain"><code>1 24 "Shop.manifest"</code></pre>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>In a <a href="../forms/component-projects.html">component</a>, the setting applies to the controls of the component. They have the classic look if the program that uses the component does not support visual styles.</li>
+<li>To give a single control the classic look, call the Windows function <code>SetWindowTheme</code> with its <a href="../forms/identity.html"><code>hWnd</code></a> and two empty strings.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>In a VB6 program with a manifest, check boxes, option buttons and frames ignore some of their colors, and picture buttons keep the classic look. In UBE, the colors are applied, and all controls have the same look.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The last line of the project file enables visual styles for this form. Remove the line and build the program again to compare it with the classic look.</p>
+<p class="file-name">FTicket.frm</p>
+<pre data-example="main" data-file="FTicket.frm" data-window><code>VERSION 5.00
+Begin VB.Form FTicket
+   Caption         =   "Ticket"
+   ClientHeight    =   2700
+   ClientWidth     =   4200
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Frame fraClass
+      Caption         =   "Class"
+      ForeColor       =   &amp;H00C00000&amp;
+      Height          =   1215
+      Left            =   240
+      TabIndex        =   0
+      Top             =   180
+      Width           =   3720
+      Begin VB.OptionButton optClass
+         Caption         =   "Standard"
+         Height          =   300
+         Index           =   0
+         Left            =   180
+         TabIndex        =   1
+         Top             =   300
+         Value           =   -1  'True
+         Width           =   2400
+      End
+      Begin VB.OptionButton optClass
+         Caption         =   "Comfort"
+         Height          =   300
+         Index           =   1
+         Left            =   180
+         TabIndex        =   2
+         Top             =   690
+         Width           =   2400
+      End
+   End
+   Begin VB.CheckBox chkReturn
+      Caption         =   "Return ticket"
+      Height          =   300
+      Left            =   240
+      TabIndex        =   3
+      Top             =   1560
+      Width           =   2400
+   End
+   Begin VB.CommandButton cmdBuy
+      Caption         =   "Buy"
+      Default         =   -1  'True
+      Height          =   435
+      Left            =   2460
+      TabIndex        =   4
+      Top             =   2040
+      Width           =   1500
+   End
+End
+Attribute VB_Name = "FTicket"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub cmdBuy_Click()
+    Dim Price As Currency
+
+    Price = IIf(optClass(1).Value, 65, 40)
+    If chkReturn.Value = vbChecked Then Price = Price * 2
+    MsgBox "Price: " &amp; Price
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FTicket.Show
+End Sub</code></pre>
+<p class="file-name">Ticket.ube</p>
+<pre data-example="main" data-file="Ticket.ube"><code>Type=Exe
+Module=Main; Main.bas
+Form=FTicket.frm
+Startup="Sub Main"
+Name="Ticket"
+VisualStyles=1</code></pre>
+<p>The caption of the frame is blue in both cases. The button displays the price in a message box.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/appearance.html">Colors and borders</a><a href="../tables/project-lines.html">Project file lines</a><a href="../forms/resources.html">Resource files</a><a href="../platforms/windows.html">Windows</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/appearance.html">&larr; Colors and borders</a><a class="next" href="../forms/right-to-left.html">Right-to-left display &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>
