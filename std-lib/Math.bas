@@ -15,7 +15,6 @@ Attribute Sgn.UBE_NamedArgs = False
 End Function
 
 Public Function Sqr(ByVal Number As Double) As Double
-Attribute Sqr.UBE_NamedArgs = False
     Sqr = Sqr(Number)
 End Function
 
