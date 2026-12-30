@@ -19,9 +19,10 @@ Private Function JobFolder() As String
     JobFolder = JoinPath(StateFolder(), Purpose & "-" & ProcessId())
 End Function
 
-' Starts the compiler. Options: more of them, as they are written. Instead: the text that counts as that of the project's file. "" or why it cannot be started.
-Public Function Begin(ByVal From As Session, ByVal Project As ProjectDoc, ByVal Output As String, ByVal ForLinux As Boolean, ByVal Options As String, Optional ByVal Instead As String) As String
-    Dim args As String, texts As String, id As Long, exe As String
+' Starts the compiler. Options: more of them, as they are written. Instead: the text that counts as that of the project's file. Moved: what the compiler's option -moved is to read. "" or why it cannot be started.
+Public Function Begin(ByVal From As Session, ByVal Project As ProjectDoc, ByVal Output As String, ByVal ForLinux As Boolean, ByVal Options As String, Optional ByVal Instead As String, _
+    Optional ByVal Moved As String) As String
+    Dim args As String, texts As String, id As Long, exe As String, enc As Long
     On Error GoTo Failed
     mFolder = JobFolder()
     If FolderExists(mFolder) Then RemoveFolder mFolder
@@ -30,6 +31,11 @@ Public Function Begin(ByVal From As Session, ByVal Project As ProjectDoc, ByVal 
     args = "-ube """ & Project.PlaceForCompiler & """ """ & Output & """" & IIf(Project.IsBare, "", " -target " & IIf(ForLinux, "linux", "windows")) & " -log """ & JoinPath(mFolder, "log.txt") & """"
     If Options <> "" Then args = args & " " & Options
     If texts <> "" Then args = args & " -texts """ & texts & """"
+    If Moved <> "" Then
+        enc = ENC_UTF8
+        Moved = SaveText(JoinPath(mFolder, "moved.txt"), Moved, enc)
+        args = args & " -moved """ & JoinPath(mFolder, "moved.txt") & """"
+    End If
     exe = JoinPath(App.Path, App.EXEName)
     If PathSeparator() = "\" And LCase$(Right$(exe, 4)) <> ".exe" Then exe = exe & ".exe"
     mProcess = PortStart(exe, args, FolderPart(Project.PlaceForCompiler), "", id, True)

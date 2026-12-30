@@ -1,6 +1,6 @@
 > start $prog
   [stop] Changes.Main, line 26
-> patch $make $hereChanges.ube $prog -library $lib -edit e
+> patch $make $here./Changes.ube $prog -library $lib -edit e
   nothing has changed
 > change Changes.bas 46     Number = N + calls * 100
 > change Changes.bas 38     Compare = Sgn(A - B) * Downwards
@@ -62,7 +62,7 @@
   [stop] Changes.Main, line 26
 > change Changes.bas 16 Private mList(1 To 4) As Long
 > patch $make $hereChanges.ube $prog -library $lib -edit e
-  ubec: the running program cannot be changed: the declaration of mList is another
+  ubec: the running program cannot be changed: the declaration of mList has changed
 > change Changes.bas 16 Private mList(1 To 3) As Long
 > change Changes.bas 22     order = Address(AddressOf Compare) + 0
 > patch $make $hereChanges.ube $prog -library $lib -edit e
@@ -70,11 +70,11 @@
 > change Changes.bas 22     order = Address(AddressOf Compare)
 > change Changes.bas 41 Function Number(ByVal N As Integer) As Long
 > patch $make $hereChanges.ube $prog -library $lib -edit e
-  ubec: the running program cannot be changed: the declaration of Number is another
+  ubec: the running program cannot be changed: the declaration of Number has changed
 > change Changes.bas 41 Function Number(ByVal N As Long) As Long
 > change ChangeMe.cls 12 Private mAsked As Double
 > patch $make $hereChanges.ube $prog -library $lib -edit e
-  ubec: the running program cannot be changed: the declaration of mAsked is another
+  ubec: the running program cannot be changed: the declaration of mAsked has changed
 > change ChangeMe.cls 12 Private mAsked As Long
 > change Changes.bas 46     Number = N +
 > patch $make $hereChanges.ube $prog -library $lib -edit e

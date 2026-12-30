@@ -172,15 +172,15 @@
 > remove ChangeMe.cls 13
 > insert Changes.bas 18 Private PerThread mEach As Long
 > patch $make $hereChanges.ube $prog -library $lib -edit e
-  ubec: the running program cannot be changed: its PerThread variables are others
+  ubec: the running program cannot be changed: its PerThread variables have changed
 > remove Changes.bas 18
 > change Changes.bas 19     A As Integer
 > patch $make $hereChanges.ube $prog -library $lib -edit e
-  ubec: the running program cannot be changed: the declaration of Pair is another
+  ubec: the running program cannot be changed: the declaration of Pair has changed
 > change Changes.bas 19     A As Long
 > insert ChangeMe.cls 14 End Sub
 > insert ChangeMe.cls 14 Public Sub Offer()
 > patch $make $hereChanges.ube $prog -library $lib -edit e
-  ubec: the running program cannot be changed: the members or variables of ChangeMe are others
+  ubec: the running program cannot be changed: the members or variables of ChangeMe have changed
 > end
   [ended] exit code 0

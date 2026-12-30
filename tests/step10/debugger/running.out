@@ -5,7 +5,7 @@
 > change Running.bas 35     ' (gone)
 > change Running.bas 37     Debug.Print "one, changed"; Alive; added; "."
 > insert Running.bas 38     added = added & "new": Debug.Print "added "; added; o.Name
-> patch $make $hereRunning.ube $prog -library $lib -edit e
+> patch $make $here./Running.ube $prog -library $lib -edit e
   changed
 > stack
   Running | Locals | 37
@@ -149,7 +149,7 @@
   changed
 > change Running.bas 73     With o
 > patch $make $hereRunning.ube $prog -library $lib -edit e
-  no: the With or SyncLock block that Withs is in is another
+  no: the With or SyncLock block that Withs is in has changed or is gone
 > change Running.bas 73     With New Counted
 > over
   [step] Running.Withs, line 75 column 30
@@ -198,12 +198,12 @@
 > change Running.bas 84     On Error GoTo Other
 > insert Running.bas 90 Other:
 > patch $make $hereRunning.ube $prog -library $lib -edit e
-  no: the error handler or GoSub that Handlers is in is another
+  no: the error handler or GoSub that Handlers is in has changed or is gone
 > remove Running.bas 90
 > change Running.bas 84     On Error GoTo Wrong
 > remove Running.bas 88
 > patch $make $hereRunning.ube $prog -library $lib -edit e
-  no: the error handler or GoSub that Handlers is in is another
+  no: the error handler or GoSub that Handlers is in has changed or is gone
 > insert Running.bas 88     Err.Raise 1000, , "raised"
 > patch $make $hereRunning.ube $prog -library $lib -edit e
   nothing has changed
@@ -217,7 +217,7 @@
 > insert Running.bas 97     n = 100: GoSub First
 > change Running.bas 96     Dim n As Integer
 > patch $make $hereRunning.ube $prog -library $lib -edit e
-  no: the declaration of n is another, and Subs is running
+  no: the declaration of n has changed, and Subs is running
 > change Running.bas 96     Dim n As Long
 > change Running.bas 103     n = n + 5
 > patch $make $hereRunning.ube $prog -library $lib -edit e
@@ -238,7 +238,7 @@
     n = 5 : Long
 > change Running.bas 99     ' (no GoSub: asks)
 > patch $make $hereRunning.ube $prog -library $lib -edit e
-  no: the error handler or GoSub that Subs is in is another
+  no: the error handler or GoSub that Subs is in has changed or is gone
 > change Running.bas 99     GoSub Second
 > change Running.bas 106     n = n * 2
 > patch $make $hereRunning.ube $prog -library $lib -edit e

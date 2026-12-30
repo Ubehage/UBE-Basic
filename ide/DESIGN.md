@@ -282,14 +282,32 @@ The IDE is built with the manifest that UBE gives every program: Windows, and on
 A program that is stopped takes no messages. The IDE must therefore never wait for one of its windows. When it stops, the program allows the debugger to
 come to the front (`SysDebugYield`), and `AppActivate` joins the input of another program only when that one answers.
 
-## Changing code in break mode (PLAN; stages 1 to 3 are built)
+## Changing code in break mode (stages 1 to 4 are built)
 
-Today a change while the program is stopped leads to the question whether to restart. This is the plan for going on with the changed code, as VB6
-can. It rests on trials (below). What is built is in the compiler, the library and the debugger's engine (`compiler/DESIGN.md` "Changing code in break mode"), nothing in the IDE.
+Code can be changed while the program is stopped, and it goes on with the changed code, as in VB6. The patch is made by the compiler and taken by the library and the
+debugger's engine (`compiler/DESIGN.md` "Changing code in break mode"); what the IDE does is in "In the IDE" below. The rest is the plan, which rests on trials.
 
 **In short.** On F5 or F8 after a change, the compiler makes a small library (a *patch*) with only the changed and new procedures. The stopped
 program loads it and leads every call of an old procedure to the new one. A procedure that is running goes on in its new version, with its variables.
 What cannot be taken over safely asks, as VB6: "This action will reset your project, proceed anyway?". A normal build has nothing of all this.
+
+### In the IDE
+
+F5 compiles with `-edit` into the folder `edit-<process>-<n>` beside the other work folders; it goes when the program has ended, and `SweepLeftovers` removes one that was left.
+
+- **What the program has.** `TextBuffer.Keep` remembers the text that was compiled, and each line knows which of its lines it was. `IsOther`: the text is another now. `Moves`: how the
+  lines moved, for `-moved`. `LineShown` and `LineThere` turn a line of the program into one of the editor and back: the running line, the call stack and new breakpoints use them.
+  Lines that were cut and put elsewhere, or came back with Undo, are found by their text.
+- **Typing** needs no question, also while the program runs: the change waits until it is stopped and goes on.
+- **Going on** (F5, F8, Shift+F8, step out, Run To Cursor, Set Next Statement): when a text is another, `RunDesk.Waits` starts the compiler with `-patch` as F5 does, in the background,
+  and carries out the command when the patch is in. Ctrl+Break cancels, the program stays stopped. Mistakes are listed and the program stays stopped.
+- **The Immediate window** makes the patch only for a line that names a procedure of the project; when it cannot be made, the line runs the code as it was, and says so.
+- **Leaving a line** (`ChangeCheck`): the declarations of the line are compared, by their text, with what the program has. Only what is certain asks here, as in VB6: a variable or a
+  member of a Type with another type, a new variable of a class or form, and in a procedure on a call stack another type of a local, a parameter or the result.
+  OK ends the program and keeps the change; Cancel takes back what was changed in the line (`CodeBox.TakeBack`). The key that left the line is not carried out then.
+- **All else** is found by the compiler when the program goes on. `ChangeBox` says why, and has Restart, Go On without the Changes (every module gets the text that the program has,
+  as one step for Undo), and Cancel.
+- The design of a form, properties and the attributes of procedures ask at once: they cannot change while the program is on. Modules are added in design mode.
 
 ### What was tried
 
@@ -327,14 +345,14 @@ marked (1) or (2); "not known" means that neither says it.
 | A local of a running procedure gets another type | asks (1) | asks |
 | Declarations of a procedure that does not run | taken (1) | taken |
 | A new Private procedure | taken (1: only Public ones ask) | taken |
-| A new Public procedure, variable or constant | asks (1) | **decision 1** |
-| Name or parameters of a procedure | asks (1) | asks; **decision 1** for one that is not running |
+| A new Public procedure, variable or constant | asks (1) | taken |
+| Name or parameters of a procedure | asks (1) | taken for one that is not running, else asks |
 | A procedure removed | not known | taken when nothing uses it any more; while it runs it goes on to its end in the old code |
 | A new Private module variable | taken (2) | taken; it starts at zero |
 | A module variable gets another type | asks (2) | asks |
 | A module variable removed | not known | taken: what is left is not used |
 | A Private constant | not known | taken: every procedure whose code changes with it is made anew |
-| A Type or an Enum | asks (1) | a Type asks: variables of the old shape exist. An Enum: decision 1 |
+| A Type or an Enum | asks (1) | a Type asks: variables of the old shape exist. An Enum is taken |
 | A new Static local | Microsoft names adding one as an example that asks (for VBA) | in a module taken, in a class as a new field |
 | A Static local gets another type | not known | asks |
 | A new Private variable in a class or form (objects exist) | not known for classes | taken (stage 5), until then asks |
@@ -424,12 +442,15 @@ like a jump. For an event that std-lib left out there is no caller. Choice for s
 
 - A normal build: nothing. No attribute, no table, no byte.
 - A debug build: about 18 bytes and one more way out in each procedure, 8 bytes in each object, the map file and the fingerprints. No further test at a statement.
+- `-edit` (the build of F5) against `-debug`, measured 2026-12-30 on Windows: a console program that needs no COM 886272 to 956416 bytes (+8 %; 24576 of them, 2.6 %, let
+  a change use COM later), a console program with Declares +5 %, programs with forms +4.6 and +4.7 %. The time was the same within the noise of the PC
+  (3.0 to 4.4 s against 3.8 to 4.5 s for the smallest one). The folder kept while the program runs is about 16 MB; it goes when the program ends.
 - A change: clang and the linker took 170 to 260 ms for one procedure. Before that the compiler reads the program and makes its text; how long that takes alone was not
   measured (a whole debug build of a small program with its std-lib already compiled takes 3 to 4 s, in which all of this is contained). Stage 6 is about hiding it.
 
 ### Stages
 
-Each is finished, tested on both systems and committed before the next. Until stage 4 the IDE asks as now; the tests are scripts for `DebugScript` (a new line `patch`).
+Each is finished, tested on both systems and committed before the next. The tests of 1 to 3 are scripts for `DebugScript` (a new line `patch`).
 
 | | What | Tested by |
 |---|---|---|
@@ -443,12 +464,21 @@ Each is finished, tested on both systems and committed before the next. Until st
 After stage 3 it is known whether the hard part holds: it does, on both systems (`tests/step10/debugger/running.txt`, `running-lanes.txt`). For stage 4 the editor
 must keep, from one patch to the next, how the lines of each file moved, and give it with `-moved` (`compiler/DESIGN.md`); without it a running procedure asks.
 
+**Where the work stands (2026-12-30).** Stages 1 to 4 are done; 5 and 6 are not begun. Left from stage 4: the part `restart` of `tests/step11/ide/windows.txt` and `linux.txt`
+was changed (the program is ended with Run > End) and has not been run since. Known limits:
+
+- A caller, or another thread, that stands at the end of a Then part may miss lines newly added there.
+- A loop with no counterpart in the new text goes on, and its Next gives error 92.
+- A line in the Immediate window makes the patch only when it names a procedure of the project; otherwise it runs the code as it was.
+- On Windows a form first shown after going on from break mode can open behind the IDE.
+- The Run menu says "Start" in break mode, where VB6 says "Continue".
+
 ### Recommendation
 
 Build it, in this order. The parts most in doubt have been tried, both systems use the same way, a normal build pays nothing, and the restart stays wherever
 a change cannot be proved safe.
 
-**For the owner to decide**
+**Decided by the owner (2026-12-30): both as recommended**
 
 1. *When to ask.* VB6 asks for every change of something Public, also for a new Public Sub, because of how it was built. UBE can take those that harm nothing: a new Public Sub,
    variable or constant, an Enum's value, a changed parameter list of a procedure that is not running (its callers are made anew). Recommended: ask only when data or running calls would

@@ -172,8 +172,9 @@ Failed:
 End Function
 
 Public Sub TakeText(ByVal Text As String, ByVal Encoding As Long)
-    Dim n As Long, lines As Long
+    Dim n As Long, lines As Long, isFirst As Boolean
     n = HeadSize(Text, lines)
+    isFirst = (Buffer Is Nothing)
     If Buffer Is Nothing Then Set Buffer = New TextBuffer: Buffer.HidesNotes = True: Buffer.KeepsCopyMarks = (CopyOf <> "" Or IsLibrary)
     Buffer.Head = Left$(Text, n)
     Buffer.HeadLines = lines
@@ -183,6 +184,8 @@ Public Sub TakeText(ByVal Text As String, ByVal Encoding As Long)
     Buffer.Take Mid$(Text, n + 1)
     ' (a file of one line or none)
     If Buffer.Count = 1 And lines > 0 And InStr(Buffer.Head, vbCrLf) = 0 Then Buffer.LineEnd = vbLf
+    ' (read now, but the program that is on was made from it)
+    If isFirst And ProgramIsOn Then Buffer.Keep
 End Sub
 
 Public Function FileText() As String

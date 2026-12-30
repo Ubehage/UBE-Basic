@@ -67,6 +67,7 @@ Private mAL As Long, mAC As Long           ' the other end of what is selected
 Private mWish As Long                      ' the place in pixels that Up and Down keep, -1: none
 Private mTop As Long                       ' the first line that is seen
 Private mLeft As Long                      ' in pixels
+Private mEditSteps As Long              ' the buffer's StepsDone before those changes
 Private mFirstEdit As Long, mLastEdit As Long      ' the lines changed since the last LinesDone, -1: none
 Private mSettling As Boolean
 Private mOver As Boolean                   ' Insert: letters replace letters
@@ -813,6 +814,7 @@ Private Sub mBuffer_Changed(ByVal First As Long, ByVal Removed As Long, ByVal Ad
         Draw
     ElseIf mFirstEdit < 0 Then
         mFirstEdit = First: mLastEdit = First + Added - 1
+        mEditSteps = mBuffer.StepsDone - 1
     Else
         mFirstEdit = Least(mFirstEdit, First): mLastEdit = Most(mLastEdit, First + Added - 1)
     End If
@@ -853,11 +855,13 @@ Private Sub Settle()
         a = mFirstEdit: b = Least(mLastEdit, mBuffer.Count - 1)
         mSettling = True
         mFirstEdit = -1
+        mBuffer.StopTyping
         If mL >= a And mL <= b Then
             ' the line with the cursor waits until it is left
             If mL > a Then RaiseEvent LinesDone(a, mL - 1)
             If mL < b Then RaiseEvent LinesDone(mL + 1, b)
             mFirstEdit = mL: mLastEdit = mL
+            mEditSteps = mBuffer.StepsDone
         Else
             RaiseEvent LinesDone(a, b)
         End If
@@ -872,6 +876,15 @@ Private Sub Settle()
     RaiseEvent CaretMoved
 End Sub
 
+' In LinesDone: takes back what was changed in those lines.
+Public Sub TakeBack()
+    Dim l As Long, c As Long
+    If mBuffer.StepsDone <= mEditSteps Then Exit Sub
+    mBuffer.UndoTo mEditSteps, l, c
+    mL = l: mC = c: mAL = l: mAC = c
+    Inside mL, mC: Inside mAL, mAC
+End Sub
+
 ' The line with the cursor is as good as left (before saving, starting and the like).
 Public Sub Leave()
     Dim a As Long, b As Long
@@ -879,6 +892,7 @@ Public Sub Leave()
     a = mFirstEdit: b = Least(mLastEdit, mBuffer.Count - 1)
     mFirstEdit = -1
     mSettling = True
+    mBuffer.StopTyping
     RaiseEvent LinesDone(a, b)
     mSettling = False
     Inside mL, mC: Inside mAL, mAC

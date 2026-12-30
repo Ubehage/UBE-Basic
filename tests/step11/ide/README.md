@@ -46,7 +46,7 @@ looked at:
 | `tip` | the IDE in front, `[break]`, line 7 marked, `a = 10` at the mouse, `a` and `b` in Locals |
 | `immediate` | `30` and `Pressed` in the Immediate window; Quick Watch says that `a` is 7 |
 | `error` | "Run-time error '11': Division by zero" with End and Debug; `a` in Watches |
-| `restart` | "This change needs a restart. Restart now?" |
+| `restart` | after Debug in the error box, End on the Run menu: design mode |
 | `list` | `[design]`; the heading of `helper` in VB6's writing with its `End Sub`; the members of a Label |
 | `params` | `Label1.Caption = "[]{}@"`; the parameters of MsgBox with the first one bold |
 | `noend` | Errors (1): a Sub without End Sub |
@@ -54,6 +54,24 @@ looked at:
 | `make` | (Windows) "Made ...Demo in ... s.": a program for Linux |
 | `moved`, `left` | (Linux) the window at another place; then no window. Started again, the IDE stands where it was |
 | `leave` | "Save changes to the following files?" with FMain |
+
+`change-linux.txt` and `change-windows.txt` change the code of `change/Change.ube` while it is stopped:
+
+| Picture | What it must show |
+|-----|-----|
+| `start` | `[break]` at line 13, `s` is `"<1>"` |
+| `edited` | a line 13 more and `">!"` in Part; the yellow line is Debug.Print, 14 now, with its red point |
+| `next` | after "Compiling the changes" the program stops in the second round, `s` is `"<1><2>!+"` |
+| `immediate` | `? Part(9), s` gives `<9>!` |
+| `inplace` | the running line itself changed: `list 2 <1><2>!+x` in the Immediate window, line 15 is the next |
+| `leave`, `back` | "This change needs a restart: the declaration of s has changed."; after Cancel line 8 is as it was |
+| `refused` | "The program cannot go on with the changed code: the declaration of mList has changed." with three buttons |
+| `without`, `again` | the third round, line 4 as the program has it; after one Undo `1 To 4` is back |
+| `cancelled` | "Compiling the changes was cancelled: the program is still stopped." |
+| `form` | "This change needs a restart: the design of a form cannot change while the program runs." |
+| `local`, `step` | a new local `t` in the procedure that runs; F8 goes to Next and Locals shows `t` |
+| `mistake` | Errors (1): unknown name zz, still `[break]` |
+| `ended` | `[design]`; no folder `edit-...` is left among the IDE's folders |
 
 `copies/script.txt` works the IDE on either system with `copies/Used.ube` open, whose copy of `Left` says that it was made of another version:
 
