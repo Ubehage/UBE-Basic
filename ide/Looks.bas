@@ -32,6 +32,9 @@ Private Declare Function SetPreferredAppMode Lib "uxtheme" Alias "#135" (ByVal M
 Private Declare Function AllowDarkModeForWindow Lib "uxtheme" Alias "#133" (ByVal hWnd As LongPtr, ByVal Allow As Long) As Long
 Private Declare Sub FlushMenuThemes Lib "uxtheme" Alias "#136" ()
 Private Declare Sub RefreshImmersiveColorPolicyState Lib "uxtheme" Alias "#104" ()
+Private Declare Function SendMessageW Lib "user32" (ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As LongPtr, ByVal L As LongPtr) As LongPtr
+Private Declare Function GetActiveWindow Lib "user32" () As LongPtr
+Private Declare Function IsWindowVisible Lib "user32" (ByVal hWnd As LongPtr) As Long
 Private Declare Sub RtlGetNtVersionNumbers Lib "ntdll" (ByRef Major As Long, ByRef Minor As Long, ByRef Build As Long)
 Private Declare Function SetWindowPos Lib "user32" (ByVal hWnd As LongPtr, ByVal After As LongPtr, ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Long, ByVal Flags As Long) As Long
 Private Declare Function DrawMenuBar Lib "user32" (ByVal hWnd As LongPtr) As Long
@@ -92,6 +95,11 @@ Public Sub DressFrame(ByVal hWnd As LongPtr)
     AllowDarkModeForWindow hWnd, yes
     If DwmSetWindowAttribute(hWnd, 20, yes, 4) <> 0 Then DwmSetWindowAttribute hWnd, 19, yes, 4        ' DWMWA_USE_IMMERSIVE_DARK_MODE
     SetWindowPos hWnd, 0, 0, 0, 0, 0, &H37                                                             ' FRAMECHANGED, and nothing else
+    If BuildNumber() < 22000 And IsWindowVisible(hWnd) <> 0 Then     ' Windows 10 leaves the title bar half in the old colours until it changes to active or back
+        yes = Abs(GetActiveWindow() = hWnd)
+        SendMessageW hWnd, 134, 1 - yes, 0  ' WM_NCACTIVATE
+        SendMessageW hWnd, 134, yes, 0
+    End If
     If mBar Then DrawMenuBar hWnd
 End Sub
 
