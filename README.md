@@ -41,6 +41,16 @@ The result is a single file of about 110 KB on Windows and 115 KB on Linux. Ther
 A project gets UBE's icon until it has one of its own. A single `.bas` file can name one with `#Set ICON="app.ico"`; a `.png`, `.bmp`, `.cur` or
 `.icns` file works too.
 
+`#Set` gives a single `.bas` file everything else that a project file can say, too:
+
+```vb
+#Set VERSION = "2.5.7"
+#Set COMPANY = "Green Garden"
+#Set COPYRIGHT = "(c) 2026 Green Garden"
+#Set CONSOLE = Yes
+#Set EXENAME = "Shop.exe"
+```
+
 ## Vision
 
 Visual Basic 6 made programming approachable: readable code, a form, a button, and a working program within minutes. But

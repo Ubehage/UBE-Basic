@@ -12,6 +12,6 @@
 /*.md
 !/README.md
 /VB6.md
-/dismiss-vb6-message.ps1
+/*.ps1
 /vb6-lang/
 /vb6-RE/
