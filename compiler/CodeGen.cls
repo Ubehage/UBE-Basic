@@ -217,7 +217,8 @@ Private mSeenProc() As Boolean     ' noted before
 Private mSeenSlot() As Boolean
 Private mSeenModule() As Boolean
 Private mSeenClass() As Boolean
-Private Const WANT_PROC As Long = 1, WANT_CLASS As Long = 2, WANT_MODULE As Long = 3, WANT_SLOT As Long = 4
+Private mSeenNamed() As Boolean
+Private Const WANT_PROC As Long = 1, WANT_CLASS As Long = 2, WANT_MODULE As Long = 3, WANT_SLOT As Long = 4, WANT_NAMED As Long = 5
 
 ' ================================================================ what is used (compiler/DESIGN.md "Only what is used")
 
@@ -233,7 +234,7 @@ End Sub
 
 Private Sub StartSeen()
     ReDim mSeenProc(0 To c.ProcCount): ReDim mSeenSlot(0 To c.SlotTotal)
-    ReDim mSeenModule(0 To c.ModuleCount): ReDim mSeenClass(0 To c.ModuleCount)
+    ReDim mSeenModule(0 To c.ModuleCount): ReDim mSeenClass(0 To c.ModuleCount): ReDim mSeenNamed(0 To c.ModuleCount)
     mWantCount = 0
 End Sub
 
@@ -243,7 +244,8 @@ Private Sub WantProc(ByVal Pi As Long)
     Want WANT_PROC, Pi
 End Sub
 
-Private Sub WantClass(ByVal K As Long)
+' Class K is made: there can be objects of it.
+Friend Sub WantClass(ByVal K As Long)
     If mSeenClass(K) Then Exit Sub
     mSeenClass(K) = True
     Want WANT_CLASS, K
@@ -462,10 +464,10 @@ Friend Function ComSymbol(ByVal Name As String) As String
     End If
 End Function
 
-' The class info of class module Cm, declared in this module when it lives in another one.
+' The class info of class module Cm, declared in this module when it lives in another one. That alone makes no objects of it (WriteNamedClasses).
 Friend Sub NeedClassInfo(ByVal Cm As Long)
     Dim sym As String
-    WantClass Cm
+    If Not mSeenNamed(Cm) Then mSeenNamed(Cm) = True: Want WANT_NAMED, Cm
     If Cm = mIdx Then Exit Sub
     sym = c.Module(Cm).SymbolName & ".$ci"
     If InStr(mDeclared, "|" & sym & "|") > 0 Then Exit Sub
@@ -705,7 +707,20 @@ Private Sub WriteClassNames()
     Next
     If n = 0 Then list = "zeroinitializer" Else list = "[" & list & "]"
     mOut.AppendLine "@ube.classes = constant { i64, [" & n & " x { ptr, ptr }] } { i64 " & n & ", [" & n & " x { ptr, ptr }] " & list & " }, align 8"
+    WriteNamedClasses
     mOut.Append mConsts.ToText()
+End Sub
+
+' The class info of the classes of std-lib of which there are no objects: something to compare with, and a name for messages.
+Private Sub WriteNamedClasses()
+    Dim i As Long
+    For i = 0 To c.ModuleCount - 1
+        If c.ClassOnlyNamed(i) Then
+            mOut.AppendLine SymRef(c.Module(i).SymbolName & ".$ci") & " = constant { ptr, i64, ptr, ptr, i64, ptr, ptr, ptr } { ptr " & _
+                StringConst(Replace(c.Module(i).ModuleName, "@", "")) & ", i64 " & IIfS(i = c.ObjectClass, "-1", CStr(c.ClassSize(i))) & _
+                ", ptr null, ptr null, i64 0, ptr null, ptr null, ptr null }, align 8"
+        End If
+    Next
 End Sub
 
 ' The members this module calls by name.

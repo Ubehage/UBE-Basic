@@ -101,12 +101,13 @@ Private Const MAX_FIXLEN As Long = 536870911  ' the longest String * n: 1 GB of 
 Private mClassReady As Boolean
 
 ' What of std-lib goes into the program (compiler/DESIGN.md "Only what is used"): kinds of wants
-Private Const WANT_PROC As Long = 1, WANT_CLASS As Long = 2, WANT_MODULE As Long = 3, WANT_SLOT As Long = 4
+Private Const WANT_PROC As Long = 1, WANT_CLASS As Long = 2, WANT_MODULE As Long = 3, WANT_SLOT As Long = 4, WANT_NAMED As Long = 5
 Private mProcWanted() As Boolean
 Private mProcNext() As Long             ' the next procedure of the module's list of those still to be made, or -1
 Private mPendFirst() As Long
 Private mPendLast() As Long
 Private mClassWanted() As Boolean
+Private mClassNamed() As Boolean     ' asked for with TypeOf, Set and so on; without mClassWanted there is never an object of it
 Private mClassPending() As Boolean
 Private mModWanted() As Boolean
 Private mDebugMade() As Boolean       ' the module's tables for the debugger are made (also when no code of it is wanted, only a variable or constant)
@@ -2760,7 +2761,7 @@ Public Sub StartWants(ByVal Whole As Boolean)
     mWhole = Whole
     ReDim mProcWanted(0 To mProcCount): ReDim mProcNext(0 To mProcCount)
     ReDim mPendFirst(0 To mModCount): ReDim mPendLast(0 To mModCount)
-    ReDim mClassWanted(0 To mModCount): ReDim mClassPending(0 To mModCount): ReDim mModWanted(0 To mModCount)
+    ReDim mClassWanted(0 To mModCount): ReDim mClassPending(0 To mModCount): ReDim mModWanted(0 To mModCount): ReDim mClassNamed(0 To mModCount)
     ReDim mDebugMade(0 To mModCount)
     ReDim mSlotCalled(0 To mSlotCount)
     For i = 0 To mModCount - 1
@@ -2802,6 +2803,9 @@ Public Sub Take(ByVal Kind As Long, ByVal At As Long)
         mModWanted(At) = True
     Case WANT_SLOT
         mSlotCalled(At) = True
+    Case WANT_NAMED
+        ' (another program's classes, and the program's own, are made as before)
+        If Not mMod(At).IsLibrary Or mMod(At).ComKind <> 0 Or IsOutside(At) Then Take WANT_CLASS, At Else mClassNamed(At) = True
     End Select
 End Sub
 
@@ -2846,6 +2850,11 @@ End Sub
 
 Public Property Get ModuleWanted(ByVal M As Long) As Boolean
     ModuleWanted = mModWanted(M)
+End Property
+
+' Something asks whether an object is of class M of std-lib, but none is ever made.
+Public Property Get ClassOnlyNamed(ByVal M As Long) As Boolean
+    ClassOnlyNamed = mClassNamed(M) And Not mClassWanted(M)
 End Property
 
 Public Property Get ClassWanted(ByVal M As Long) As Boolean

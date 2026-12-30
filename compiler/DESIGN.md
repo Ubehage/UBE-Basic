@@ -1456,6 +1456,8 @@ Std-lib is large, and most programs use little of it. Its code is made only when
 - **Methods:** a method called through a vtable is made when some class that has it is made and the slot is called on that class or one
   it extends or implements (`SlotWanted`). Slots nobody calls are null, so `Console.WriteLine` alone does not bring the keys and colors.
   Late binding by name keeps the members of the class's table.
+- **A class that is only named** (`TypeOf x Is Form`, a variable of its type that is `Set`) and of which nothing makes an object brings none of its
+  members: `CodeGen.WriteNamedClasses` writes a class info for it that has only its name. So library code may ask about classes of any size.
 - A module nothing asked for makes no object file at all. The result does not depend on the number of threads: what is made is written in
   the order of the source.
 - **`-whole`** makes all of std-lib, so that errors anywhere in it are shown. For work on std-lib.
