@@ -177,6 +177,7 @@ window.UBE_PAGES = [
 "objects/interfaces.html",
 "objects/enumeration.html",
 "objects/errors.html",
+"objects/persistable.html",
 "objects/events.html",
 "objects/event-patterns.html",
 "reference/new.html",
