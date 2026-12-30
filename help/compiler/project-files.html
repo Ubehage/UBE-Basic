@@ -91,7 +91,7 @@ End Sub</code></pre>
 <p>For more information, see <a href="../migrate/index.html">Coming from another BASIC</a>.</p>
 </section>
 <section><h2 id="ube">Lines that only UBE uses</h2>
-<p>VB6 refuses a <code>.vbp</code> file that contains a line it does not know, such as <code>Console=Yes</code>. If you want to open the project in both, write these lines at the end of the file, in a section named <code>[UBE]</code>. VB6 ignores the section, and UBE reads its lines like all others:</p>
+<p>VB6 refuses a <code>.vbp</code> file that contains a line it does not know, such as <code>Console=Yes</code>. If you want to open the project in both, write these lines at the end of the file, in a section named <code>[UBE]</code>. This applies, for example, to <code>Console=</code>, <code>Library=</code> and the lines for the <a href="../compiler/manifest.html">manifest</a>. VB6 ignores the section, and UBE reads its lines like all others:</p>
 <pre class="plain"><code>Type=Exe
 Module=Main; Main.bas
 Startup="Sub Main"
