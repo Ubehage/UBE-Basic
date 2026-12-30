@@ -461,7 +461,13 @@ The rules are in `vb6-lang/03-threads.md`. How they are built:
 
 One block is one LLVM inline assembly statement in Intel's form (`GenAsm`). Every variable is a memory operand (`*m`), so LLVM writes
 its address; an address that is only known at run time takes one of the registers the block leaves free. The registers the block
-names go into the list of what it changes: LLVM saves those that must be kept, also without `Uses`. `# line` marks between the
+names go into the list of what it changes: LLVM saves those that must be kept, also without `Uses`.
+`SaveAll` lists all registers that the system keeps (rbx, rsi, rdi, r12 to r15, xmm6 to xmm15), since the code that a block calls may change them
+without the block naming them. No register is then left for an address that is only known at run time: these addresses wait in the frame, and one
+register that the block does not name gets the address anew in front of each instruction that needs it (`AsmThroughFrame`; a `mov`, so the flags
+stay). A block that names so many registers that too few are left goes the same way; the error comes only when it names all of rbx, rsi, rdi and
+r8 to r15. rsp and rbp must be the same after a call as before it.
+`# line` marks between the
 instructions give the assembler's messages the user's file and line. A procedure with Asm is not inlined and has no red zone.
 Tested in `tests/step7/asm`, on Linux Mint too.
 
