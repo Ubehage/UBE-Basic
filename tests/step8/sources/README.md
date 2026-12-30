@@ -12,6 +12,7 @@ a source in another process. The windows must be in sight. Each program writes w
     ubec bind/Bind.vbp Bind.exe
     ubec plain/Plain.ube Plain.exe
     ubec plain/Boxes.ube Boxes.exe
+    ubec plain/Twice.ube Twice.exe
 
 On Linux the first two and those of `plain`, with `-target linux` (`UbeGive.so`).
 
@@ -23,6 +24,7 @@ On Linux the first two and those of `plain`, with `-target linux` (`UbeGive.so`)
 | `Raw`, Windows only | calls the interfaces DataSource and IPropertyNotifySink of its own classes and writes what they answer |
 | `Bind`, Windows only | a BindingCollection with an ADO Recordset; writes what the properties get and what the record holds |
 | `Plain`, `Boxes` | 7 and 10 good, 0 wrong: programs that have nothing else of COM (`Boxes` has a form with a text box, that stays hidden) |
+| `Twice` | 11 good, 0 wrong: statements that the compiler completes, in a program whose code is made twice (its form is not shown) |
 | `Keys`, `Bound`, `Added`, `Unknown` | 4, 4, 6 and 6 good, 0 wrong: the same with the Licenses collection, a form whose text box shows records, and Controls.Add of a control of another library, which asks for things of the form; in `Unknown` its name is put together at run time |
 
 `Raw` and `Bind` are programs that were also run with VB6 (its BindingCollection is in MSBIND.DLL, 32-bit); their texts were compared line by line.

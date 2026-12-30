@@ -600,6 +600,11 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     ' the program's modules, and of std-lib what they and the start refer to, in rounds until nothing new comes up
     ' (compiler/DESIGN.md "Only what is used")
     comp.StartWants Whole Or mOwnLib
+    If comp.ComLevel < 2 And Not mCheck Then
+        For i = 0 To n - 1
+            comp.Module(i).KeepNodes                  ' (it may be made a second time, below)
+        Next
+    End If
     Set gen = New CodeGen
     If Not mOwnLib Then
         lateText = gen.GenerateEntry(comp, mainProc, diag, True)
@@ -642,6 +647,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
                 ' something of the library that is in the program needs COM: all is made again, with it (compiler/DESIGN.md "COM")
                 comp.TakeCom
                 For i = 0 To n - 1
+                    comp.Module(i).PutBack
                     If Not mGens(i) Is Nothing Then mGens(i).LetGo
                     Set mGens(i) = Nothing
                     Set mDiags(i) = New Diagnostics

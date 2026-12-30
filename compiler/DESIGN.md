@@ -1078,6 +1078,8 @@ win-lib's `SysCom.bas`; lin-lib has a module with the same procedures that gives
   interface (`ComCall` with slot 0, outside `SysCom`), or that has the mark `If [@Others](0) Then Exit Function` (always False). The mark is in `SysComQuery`
   and in all of `OleAut` that gets objects of other programs. When such a procedure turns up at a lower level, `Driver.Compile` makes the program again with
   level 2 (`TakeCom`). So a new class of the library needs no list; a new procedure that gets foreign objects in another way needs the mark.
+  Making the code changes the nodes of the program (`CodeGen.WriteDefault`, `LoadOfElement` and others put statements right), so `SourceModule` notes
+  each change from `KeepNodes` on, and `PutBack` undoes them before the second time. Tested by `tests/step8/sources/plain/Twice.ube`.
   `[@Handled]("@FACES", "")`: the program knows interfaces of a type library, or is a component.
 - **Calling out** (`SysComCall`): IDispatch from the object, GetIDsOfNames with the names as they are written (JScript tells `name` from
   `Name`), Invoke with the kind of use VB6 gives. The result is asked for only when it is used. A Let the object does not
