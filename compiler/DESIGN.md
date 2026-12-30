@@ -1623,6 +1623,12 @@ in m180; the test is `tests/step9/righttoleft`.
   style (`SideKind`: BS_RIGHT). `MakeWindow` puts them on (a text box gets them just after: made with them it has no bar below), `SideTurned` changes them in a window that exists; VB6 makes the window again, which loses what is selected.
 - **By the library:** Label, graphical buttons and lists with check boxes are drawn with DT_RTLREADING; `ScrollBar` counts from the other end.
 - **Menus:** `MenuRow` puts the items of the bar in from the last to the first, all at the right (MFT_RIGHTJUSTIFY); the rows of a popup have MFT_RIGHTORDER.
+- **On Linux** `lin-lib` gives those styles the meaning they have on Windows, at the start and when they change (WM_STYLECHANGED). The order of the characters of a line is
+  Unicode's with Windows' own rules for brackets and for numbers beside Hebrew (`FontText.LevelsOf`, `OrderOf`, `PlacesOf`); text box, list, menu and `TextOutW`
+  all use it, so a caret, a click and the arrow keys also go right in Hebrew text without RightToLeft. Every text of up to six characters of six kinds was
+  compared with Windows: 151 of 111972 differ, all with a bracket that has no partner or with pairs right after each other. In menus only what is drawn is mirrored; where they open
+  and the keys Left and Right are as always, as on Windows. One difference is meant: dragging out of a turned list with columns scrolls towards the mouse; Windows'
+  scrolls away from it. The comparisons are in `tests/step9/righttoleft/linux`.
 - **Not at all:** PictureBox, VScrollBar, what Print writes, and where controls stand.
 
 ### UserControls
