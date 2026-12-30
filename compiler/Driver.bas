@@ -1328,7 +1328,9 @@ Private Function BuildWindows(ByVal Work As String, ByRef LlFiles() As String, B
                     If LCase$(Right$(lib, 4)) = ".dll" Then lib = Left$(lib, Len(lib) - 4)
                     entry = Mid$(lines(i), p + 1)
                     If lib = names(k) And InStr(seen, "|" & entry & "|") = 0 Then
-                        def = def & "  " & entry & vbCrLf
+                        def = def & "  " & entry
+                        If Left$(entry, 1) = "#" Then def = def & " @" & Mid$(entry, 2) & " NONAME"      ' (Alias "#133": by its number)
+                        def = def & vbCrLf
                         seen = seen & entry & "|"
                     End If
                 End If
