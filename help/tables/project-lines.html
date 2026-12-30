@@ -45,7 +45,7 @@
 <tr><td><code>Unattended=1</code></td><td>The program displays no message boxes and writes their text to the system log instead. For programs that run without a user.</td><td>0: message boxes are displayed</td></tr>
 </table>
 <h2 id="manifest">Manifest</h2>
-<p>These lines determine how Windows runs the program. They do not exist in VB6 and have no effect on Linux. For descriptions, see <a href="../compiler/manifest.html">Application manifest</a>.</p>
+<p>These lines determine how Windows runs the program. They do not exist in VB6. On Linux, only <code>VisualStyles</code> has an effect. Lines with the values 0 and 1 also take <code>No</code> and <code>Yes</code>, or <code>False</code> and <code>True</code>. Any other value is an error. For descriptions, see <a href="../compiler/manifest.html">Application manifest</a>.</p>
 <table>
 <tr><th>Line</th><th>Values</th><th>Default</th></tr>
 <tr><td><code>VisualStyles=0</code></td><td>1: the controls have the look of current Windows programs. 0: the classic look. See <a href="../forms/visual-styles.html">Visual styles</a>.</td><td>1</td></tr>

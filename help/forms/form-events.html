@@ -62,6 +62,7 @@ Private Sub Form_Terminate()</code></pre>
 <p>All <code>QueryUnload</code> events occur first: that of the form, then those of the forms it owns. If any of them sets <code>Cancel</code>, no form is closed. Then the <code>Unload</code> events occur, those of the owned forms first. Therefore, ask the user for confirmation in <code>QueryUnload</code>, and save data in <code>Unload</code>.</p>
 <p>If a form stays open because of <code>Cancel</code>, no error is raised in the code that tried to close it.</p>
 <p><code>End</code> terminates the program without these events.</p>
+<p>If the user signs out while a <a href="../reference/msgbox.html">MsgBox</a> or <a href="../reference/inputbox.html">InputBox</a> is open and no form sets <code>Cancel</code>, the program terminates after the <code>Unload</code> events. The procedure that opened the box is not continued.</p>
 </section>
 <section id="details"><h2>Details</h2>
 <ul>

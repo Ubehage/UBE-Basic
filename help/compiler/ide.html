@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-doc-path="compiler/ide.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IDE - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#compiler/ide.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
+<header class="page-head"><h1>IDE</h1><div class="metadata"><span class="badge ">Tool</span></div></header>
+<p class="lede">Project settings, library copies, form designer tools and debugging in the IDE.</p>
+<!-- body -->
+<section id="overview">
+<p>The <strong>IDE</strong> (integrated development environment) combines an editor, a form designer, the compiler and the debugger in one program. Its layout, menus and keys follow those of Visual Basic 6. The lesson <a href="../learn/install.html#ide">Install UBE</a> describes how to start it and run a project. This page describes the features that VB6 does not have, or that work differently.</p>
+</section>
+<section id="properties"><h2>Project properties</h2>
+<p>Project &gt; Properties contains the settings of the project on the pages General and Make. The IDE writes them as <a href="../tables/project-lines.html">lines in the project file</a>. Settings marked with "UBE" do not exist in VB6. In a <code>.vbp</code> file, they are written in the section <code>[UBE]</code>, so that VB6 can still open the project.</p>
+<h3 id="manifest">Look and Manifest</h3>
+<p>The button "Look and Manifest (UBE)..." on the page General opens a dialog box that determines how Windows runs the program. The page General contains the look of the controls, the rights of the program and the behavior on scaled screens. The page Advanced contains the settings that few programs need.</p>
+<table>
+<thead><tr><th>Setting</th><th>Project line</th></tr></thead>
+<tbody>
+<tr><td>Look of the controls</td><td><code>VisualStyles</code></td></tr>
+<tr><td>Rights of the program</td><td><code>ExecutionLevel</code></td></tr>
+<tr><td>Screens with larger text or a high resolution</td><td><code>DpiAwareness</code></td></tr>
+<tr><td>Memory, long paths, sharp text, mouse wheel, printer drivers, EnumWindows, windows of administrators' programs, code page</td><td><code>HeapType</code>, <code>LongPathAware</code>, <code>GdiScaling</code>, <code>HighResolutionScrolling</code>, <code>PrinterDriverIsolation</code>, <code>DisableWindowFiltering</code>, <code>UIAccess</code>, <code>ActiveCodePage</code></td></tr>
+<tr><td>Manifest</td><td><code>Manifest</code></td></tr>
+</tbody>
+</table>
+<ul>
+<li>The first choice in each list is the default and is not written to the project file. Only settings that you change are written.</li>
+<li>The dialog box displays a message if the settings have no effect, for example because the <a href="../forms/resources.html">resource file</a> of the project contains a manifest.</li>
+<li>In a DLL or OCX project, only the look and a manifest of your own can be selected, because the program that uses the component determines the other settings.</li>
+<li>On Linux, only the look has an effect.</li>
+</ul>
+<p>For a description of each setting, see <a href="../compiler/manifest.html">Application manifest</a>.</p>
+</section>
+<section id="library"><h2>Changing the standard library</h2>
+<p>The source code of the <a href="../library/index.html">standard library</a> can be opened in the editor. The files themselves are never changed. If you start to edit one, the IDE offers two choices:</p>
+<ul>
+<li><strong>Copy the procedure into the project.</strong> The procedure at the cursor, and the private procedures that it requires, are copied to a file of the project. The code of the project then uses the copy; the library itself and other projects use the original. If the procedure cannot be copied, the dialog box states the reason.</li>
+<li><strong>Make a copy of the whole library for this project.</strong> The folder is copied beside the project, and the project uses the copy from then on. All files of the copy can be changed.</li>
+</ul>
+<p>The files with copied procedures are listed under "Library Copies" in the project list, and are saved with the project. The IDE writes the lines <code>LibraryCopy=</code> and <code>Library=</code>, which are described in <a href="../compiler/changing-library.html">Changing the standard library</a>.</p>
+<p>If a new version of UBE contains a changed version of a copied procedure, the IDE reports this when it opens the project. Project &gt; Compare with the Library displays both versions side by side, with the different lines highlighted. There you can keep your copy, or delete it and use the procedure of the library again.</p>
+</section>
+<section id="designer"><h2>Form designer</h2>
+<h3 id="colors">Custom colors</h3>
+<p>The color list of the Properties window contains 48 colors, and below them 16 boxes for custom colors. Right-click one of these boxes to define its color, by hue, saturation and luminance or by red, green and blue. The custom colors are available in all projects.</p>
+<h3 id="tab-order">Tab order</h3>
+<p>Format &gt; Tab Order displays the <a href="../forms/focus-members.html"><code>TabIndex</code></a> of each control as a number on the control. Click the controls in the order in which Tab is to select them: the first one becomes 0, the next one 1, and so on. The other controls are renumbered. To begin again at 0, click a control that already has its new number. Press Esc or Enter to finish. Undo restores the previous numbers, one at a time.</p>
+</section>
+<section id="debugging"><h2>Running and debugging</h2>
+<ul>
+<li>The program runs in a process of its own, but it terminates with the IDE. This also applies if the IDE is ended with the Task Manager.</li>
+<li>A program that <a href="../compiler/manifest.html#administrator">requires administrator rights</a> has the rights of the IDE when it is started from the IDE, and Windows does not ask for permission. To test it with administrator rights, start the IDE as administrator.</li>
+</ul>
+</section>
+<section id="appearance"><h2>Colors of the IDE</h2>
+<p>View &gt; Dark Colours switches between light and dark colors. Message boxes are those of the system and look the same in both cases. A form in the designer has the look that it will have in the program, not that of the IDE.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/install.html#ide">Start the IDE</a><a href="../compiler/debugger.html">Debugger</a><a href="../compiler/project-files.html">Project files</a><a href="../reference/attribute.html#dialog">Procedure Attributes</a><a href="../forms/own-controls.html#designer">User controls in the designer</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/debug-builds.html">&larr; Debug builds</a><a class="next" href="../compiler/debugger.html">Debugger &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

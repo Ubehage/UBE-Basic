@@ -43,6 +43,7 @@ window.UBE_WORDS = {
 "Base":[["reference/option-base.html","S"]],
 "Beep":[["reference/beep.html","S"]],
 "Binary":[["reference/option-compare.html","S"]],
+"BindingCollection":[["forms/bindingcollection.html","F"]],
 "Boolean":[["reference/boolean.html","T"]],
 "BorderStyleConstants":[["forms/control-constants.html","F"]],
 "ButtonConstants":[["forms/control-constants.html","F"]],

@@ -18,7 +18,7 @@
 <tr><td>Applies to</td><td>Calls in the project</td><td>The whole program, including the library itself</td></tr>
 <tr><td>Can change</td><td>The code of procedures</td><td>Everything</td></tr>
 </table>
-<p>In most cases, a procedure of your own is sufficient. If a module contains <code>Public Function Left</code>, the project uses it instead of the function in the library. Copies are required for the members of library classes, such as <code>TextBox.Text</code>, and for procedures that are based on other parts of the library.</p>
+<p>The <a href="../compiler/ide.html#library">IDE</a> creates both kinds of copies when you edit a file of the library, and compares them with later versions. This page describes how to do it without the IDE. In most cases, a procedure of your own is sufficient. If a module contains <code>Public Function Left</code>, the project uses it instead of the function in the library. Copies are required for the members of library classes, such as <code>TextBox.Text</code>, and for procedures that are based on other parts of the library.</p>
 </section>
 <section><h2 id="copy">Changed copies of procedures</h2>
 <ol>

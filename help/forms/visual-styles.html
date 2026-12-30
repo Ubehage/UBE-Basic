@@ -9,12 +9,12 @@
 <p class="lede">Give the controls the appearance of current Windows programs.</p>
 <!-- body -->
 <section id="overview">
-<p>Visual styles give the controls of a program the appearance of the current version of Windows. Every program has visual styles by default. The alternative is the classic look of VB6 programs, with sunken borders and gray buttons. To select it, write this line in the project file:</p>
+<p>Visual styles give the controls of a program the appearance of current Windows programs, on Windows and Linux. Every program has visual styles by default. The alternative is the classic look of VB6 programs, with sunken borders and gray buttons. To select it, write this line in the project file:</p>
 <pre class="syntax"><code>VisualStyles=0</code></pre>
 <p>A program that consists of a single <code>.bas</code> file specifies the setting with <a href="../reference/set-directive.html">#Set</a>:</p>
 <pre class="syntax"><code>#Set VisualStyles = No</code></pre>
-<p>In a <code>.vbp</code> file that you also use with VB6, write the line in the section <a href="../tables/project-lines.html#ube"><code>[UBE]</code></a> at the end of the file. In the IDE, use the check box "Modern look of the controls" under Project &gt; Properties. To compare both looks without changing the project, build it with <a href="../compiler/command-line.html#set"><code>-set VisualStyles=0</code></a>.</p>
-<p>The setting has no effect on Linux yet: the controls have the classic look there.</p>
+<p>In a <code>.vbp</code> file that you also use with VB6, write the line in the section <a href="../tables/project-lines.html#ube"><code>[UBE]</code></a> at the end of the file. In the IDE, the setting is in the dialog box <a href="../compiler/ide.html#manifest">Look and Manifest</a>. To compare both looks without changing the project, build it with <a href="../compiler/command-line.html#set"><code>-set VisualStyles=0</code></a>.</p>
+<p>On Linux, UBE draws the controls itself. They look much the same as on Windows.</p>
 </section>
 <section id="effect"><h2>Effect</h2>
 <table>
@@ -29,8 +29,38 @@
 </table>
 <p>The setting does not affect the sizes, positions and fonts of your forms. The default font of a form remains <code>MS Sans Serif</code>. To use the font of current Windows programs, set the <a href="../forms/font-properties.html">Font properties</a> of the form and its controls to <code>Segoe UI</code>, size 9.</p>
 </section>
+<section id="dark"><h2>Dark look</h2>
+<p>The function <code>SetWindowTheme</code> changes the look of a single window. This works on Windows and, with the same declaration, on Linux:</p>
+<pre class="plain"><code>Private Declare Function SetWindowTheme Lib "uxtheme" _
+    (ByVal hWnd As LongPtr, ByVal pszSubAppName As LongPtr, _
+    ByVal pszSubIdList As LongPtr) As Long
+
+Private Sub MakeDark(ByVal Box As Control)
+    Dim Theme As String
+
+    Theme = "DarkMode_Explorer"
+    SetWindowTheme Box.hWnd, StrPtr(Theme), 0
+    Box.BackColor = RGB(42, 46, 55)
+    Box.ForeColor = RGB(224, 230, 240)
+End Sub</code></pre>
+<table>
+<thead><tr><th><code>pszSubAppName</code></th><th>Look</th></tr></thead>
+<tbody>
+<tr><td><code>"DarkMode_Explorer"</code></td><td>Dark. For a combo box on Windows, use <code>"DarkMode_CFD"</code>.</td></tr>
+<tr><td>An empty string</td><td>Classic</td></tr>
+<tr><td>0 instead of a string</td><td>The look of the project</td></tr>
+</tbody>
+</table>
+<ul>
+<li>The call affects only the specified window. Call it for the form and for each control that has an <code>hWnd</code>.</li>
+<li>It does not change the colors. Set <code>BackColor</code> and <code>ForeColor</code> as well.</li>
+<li>On Linux, the title bar of a form also becomes dark, if the desktop supports this. On Windows, the title bar does not change.</li>
+<li>In a program with <code>VisualStyles=0</code>, the function has no effect.</li>
+<li>Microsoft does not document the names of the dark themes. They are available from Windows 10, version 1809.</li>
+</ul>
+</section>
 <section id="manifest"><h2>Programs with a manifest</h2>
-<p>Windows gives a program visual styles if its <a href="../compiler/manifest.html">manifest</a> requests version 6 of the common controls. The compiler creates this manifest. If the project contains a manifest of its own, that manifest determines the look instead:</p>
+<p>This section applies to Windows. Windows gives a program visual styles if its <a href="../compiler/manifest.html">manifest</a> requests version 6 of the common controls. The compiler creates this manifest. If the project contains a manifest of its own, that manifest determines the look instead:</p>
 <ul>
 <li>This applies to a manifest in the <a href="../forms/resources.html">resource file</a> and to the file in the line <code>Manifest=</code>.</li>
 <li>If this manifest does not request version 6 of the common controls, the program has the classic look. A line <code>VisualStyles=1</code> then has no effect and causes a warning.</li>
@@ -41,7 +71,6 @@
 <section id="details"><h2>Details</h2>
 <ul>
 <li>A DLL or OCX <a href="../forms/component-projects.html">component</a> has the look of the program that uses it. If its own project contains <code>VisualStyles=1</code>, it requests visual styles itself, but its controls still have the classic look in a program without them.</li>
-<li>To give a single control the classic look, call the Windows function <code>SetWindowTheme</code> with its <a href="../forms/identity.html"><code>hWnd</code></a> and two empty strings.</li>
 </ul>
 <h3>Differences from VB6</h3>
 <p>Programs built with VB6 have the classic look unless you add a manifest to them. In a VB6 program with a manifest, check boxes, option buttons and frames ignore some of their colors, and picture buttons keep the classic look. In UBE, the colors are applied, and all controls have the same look.</p>

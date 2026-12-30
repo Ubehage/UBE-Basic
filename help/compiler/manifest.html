@@ -17,6 +17,7 @@ LongPathAware=1</code></pre>
 #Set LongPathAware = Yes</code></pre>
 <p>The option <a href="../compiler/command-line.html#set"><code>-set</code></a> of the compiler applies a setting to one build and takes precedence over both:</p>
 <pre class="plain"><code>ubec Shop.ube -set ExecutionLevel=asInvoker</code></pre>
+<p>In the IDE, the settings are in the dialog box <a href="../compiler/ide.html#manifest">Look and Manifest</a>.</p>
 </section>
 <section id="settings"><h2>Settings</h2>
 <p>The values are case-insensitive. Settings that are turned off or on take 0 or 1, <code>No</code> or <code>Yes</code>, or <code>False</code> or <code>True</code>. Any other value is an error.</p>
@@ -54,6 +55,7 @@ LongPathAware=1</code></pre>
 <li>Store the program's own data in the folder <code>Environ$("LOCALAPPDATA")</code> or with <a href="../reference/savesetting.html">SaveSetting</a>. Neither requires administrator rights.</li>
 <li>Without a manifest, Windows assumes from a name such as <code>Setup.exe</code> that a program needs administrator rights. The default <code>asInvoker</code> prevents this, so an installation program must request the rights itself.</li>
 <li><a href="../reference/shell.html">Shell</a> cannot start a program that requires administrator rights from a program without them, and raises error 5. Use the Windows function <code>ShellExecute</code>, which asks the user.</li>
+<li>When the program is started from the <a href="../compiler/ide.html#debugging">IDE</a>, it has the rights of the IDE, and Windows does not ask.</li>
 <li>Windows starts a program with <code>UIAccess=1</code> only if it is digitally signed and installed in a protected folder such as <code>C:\Program Files</code>.</li>
 </ul>
 </section>
@@ -126,7 +128,7 @@ LongPathAware=1</code></pre>
 <section id="details"><h2>Details</h2>
 <ul>
 <li><strong>Components.</strong> A DLL or OCX runs with the settings of the program that uses it. It contains a manifest only if its project has the line <code>VisualStyles=1</code> or <code>Manifest=</code>; other lines cause a warning. An ActiveX EXE is a program and has a manifest of its own.</li>
-<li><strong>Linux and programs without an operating system.</strong> A manifest exists only in Windows programs. For other targets the lines have no effect, so the same project file can be used for both systems.</li>
+<li><strong>Linux and programs without an operating system.</strong> A manifest exists only in Windows programs. For Linux, only <code>VisualStyles</code> has an effect; without an operating system, none of the lines has. No error is reported, so the same project file can be used for both systems.</li>
 <li><strong>VB6.</strong> VB6 does not create manifests and does not recognize these lines. In a <code>.vbp</code> file that is also used with VB6, write them in the section <a href="../tables/project-lines.html#ube"><code>[UBE]</code></a>.</li>
 </ul>
 </section>
