@@ -98,8 +98,10 @@ End Sub
 ' The windows of the desktop, the front one first.
 Private Sub ListWindows(ByVal D As LongLong, ByRef List As WindowList, ByVal ByTitle As Boolean)
     Dim v() As LongLong, n As Long, k As Long
+    If Dpy <> 0 Then XLib.XSync Dpy, 0                                    ' (what this program did with its own windows counts already)
     n = Numbers(D, RootOf(D), "_NET_CLIENT_LIST_STACKING", v)
     If n = 0 Then n = Numbers(D, RootOf(D), "_NET_CLIENT_LIST", v)
+    AddOwn v, n
     If n = 0 Then RaiseNumber 5
     List.Count = n
     ReDim List.Items(0 To n - 1), List.Titles(0 To n - 1), List.Ids(0 To n - 1), List.Usable(0 To n - 1)
@@ -112,6 +114,28 @@ Private Sub ListWindows(ByVal D As LongLong, ByRef List As WindowList, ByVal ByT
     For k = 0 To n - 1
         BlockOwner D, List, List.Items(k)
     Next
+End Sub
+
+' The window manager needs a moment until it has a window that was just shown in its list: this thread's own ones stand in front then.
+Private Sub AddOwn(V() As LongLong, ByRef N As Long)
+    Dim w As WinData, i As Long, first As Long
+    If Dpy = 0 Then Exit Sub
+    first = N
+    Set w = Root.FirstKid
+    Do Until w Is Nothing
+        If w.AtMapped And w.Managed Then
+            For i = 0 To first - 1
+                If V(i) = w.Handle Then Exit For
+            Next
+            If i = first Then
+                If N = 0 Then ReDim V(0 To 0) Else ReDim Preserve V(0 To N)
+                For i = N To first + 1 Step -1: V(i) = V(i - 1): Next      ' (the last one is the front one)
+                V(first) = w.Handle
+                N = N + 1
+            End If
+        End If
+        Set w = w.NextKid
+    Loop
 End Sub
 
 Private Sub BlockOwner(ByVal D As LongLong, ByRef List As WindowList, ByVal Dialog As LongLong)

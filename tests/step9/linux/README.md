@@ -42,6 +42,7 @@ and to UBE's, and the answers and all pixels are compared. Each folder has a REA
 |-----|-----|
 | `clipboard` | the clipboard and OLE drag and drop with other programs (GTK, a partner that misbehaves) |
 | `dialogs` | MsgBox, InputBox, SendKeys, AppActivate, the error box |
+| `activate` | AppActivate with the program's own captions right after Show (`Activate`, part of `run.sh`; `expected.txt` is VB6's output, UBE on Windows gives the same) |
 | `menuend` | an open menu when a signal ends the program, its form is unloaded or another program is used (`MenuEnd`, part of `run.sh`; its `results.txt` must be `expected.txt`) |
 | `printer` | printing through CUPS |
 | `text` | fonts, metrics, layout of text |

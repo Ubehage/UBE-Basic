@@ -15,9 +15,10 @@ for p in $M/m135-*/M135Life.vbp $M/m136-*/M136Draw.vbp $M/m138-*/M138Pict.vbp $M
 done; wait
 mkdir -p "$O/pack/Texts"; "$O/lib/ubec.com" tests/step9/righttoleft/texts/Texts.ube "$O/pack/Texts/Texts" -target linux 2>&1 | grep -v ': made'     # (it needs no Declares)
 mkdir -p "$O/pack/MenuEnd"; "$O/lib/ubec.com" $H/menuend/MenuEnd.vbp "$O/pack/MenuEnd/MenuEnd" -target linux 2>&1 | grep -v ': made'; cp $H/menuend/run.sh "$O/pack/MenuEnd/"
+mkdir -p "$O/pack/Activate"; "$O/lib/ubec.com" $H/activate/Activate.vbp "$O/pack/Activate/Activate" -target linux 2>&1 | grep -v ': made'
 for f in $M/m138-pictures/*; do case $f in *.gif|*.png|*.ico|*.bmp|*.jpg|*.wmf|*.emf) cp "$f" "$O/pack/M138Pict/"; mkdir -p "$O/pack/m138-pictures"; cp "$f" "$O/pack/m138-pictures/";; esac; done
 for d in M142Seen M147Seen M148Keys M149Menus M150Mdi M151Drag M153OleDrag FormUse MdiUse; do cp $M/m138-pictures/{rgb24.bmp,icons.ico,clear.gif} $M/m138-pictures/shape.* "$O/pack/$d/"; done
-cp -r $H/windows $H/run.sh $H/compare.sh "$O/pack/"; cp $H/menuend/expected.txt "$O/pack/windows/MenuEnd.txt"
+cp -r $H/windows $H/run.sh $H/compare.sh "$O/pack/"; cp $H/menuend/expected.txt "$O/pack/windows/MenuEnd.txt"; cp $H/activate/expected.txt "$O/pack/windows/Activate.txt"
 for p in RightToLeft texts/Texts; do cp "$(dirname tests/step9/righttoleft/$p)/expected.txt" "$O/pack/windows/$(basename $p).txt"; done
 tar --force-local -czf "$O/linux-tests.tgz" -C "$O/pack" .
 echo "$O/linux-tests.tgz is ready: unpack it on Linux with a desktop and start run.sh there"

@@ -1,0 +1,9 @@
+Type=Exe
+Form=FA.frm
+Module=MainA; Main.bas
+Startup="Sub Main"
+ExeName32="Activate.exe"
+Name="Activate"
+MajorVer=1
+MinorVer=0
+CompilationType=0
