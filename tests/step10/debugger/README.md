@@ -32,7 +32,8 @@ its own with copies of `Changes.ube`, `Changes.bas` and `ChangeMe.cls` (`std-lib
     DebugScript.com changes.txt prog=Changes.com make=ubec lib=std-lib
 
 The changed lines are in the script: calls from the program, from the C library by the procedure's address and by name reach the new code, variables keep their
-values, and what cannot be taken over is refused with its reason.
+values, and what cannot be taken over is refused with its reason. `added.txt`, run in the same way, adds lines, procedures, variables, constants, a Type, a
+Declare, and uses functions of the library that the program did not have; breakpoints, watches and the Immediate window work in all of them.
 
 When `DebugScript` is ended by force, at a break or not, the program that it started must end too.
 

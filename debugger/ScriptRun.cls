@@ -17,6 +17,7 @@ Attribute VB_Exposed = False
 '   frame N: the procedure of the call stack that locals, open, value and do are for
 '   watch expression   whentrue expression   whenchanged expression   in Module Procedure (for the next watches; in * *)   unwatch N   watches
 '   change file N text: line N of a source file counts as text (the file stays as it is)
+'   insert file N text: a new line before line N   remove file N   (for all three: only the text that the compiler gets)
 '   patch compiler arguments: compiles with the changed lines, and the program takes what has changed (it is made with -edit)
 '   say text   # a remark
 Option Explicit
@@ -157,6 +158,8 @@ Private Sub Perform(ByVal Text As String)
     Case "unwatch": mDbg.RemoveWatch Val(w(1))
     Case "watches": WriteRows mDbg.Watches(mFrame)
     Case "change": ChangeLine w(1), Val(w(2)), Mid$(Text, Len(w(0)) + Len(w(1)) + Len(w(2)) + 4)
+    Case "insert": ChangeLine w(1), Val(w(2)), Mid$(Text, Len(w(0)) + Len(w(1)) + Len(w(2)) + 4), 1
+    Case "remove": ChangeLine w(1), Val(w(2)), "", -1
     Case "patch": PatchNow w(1), Trim$(Mid$(rest, Len(w(1)) + 1))
     Case "say": WriteOut "  " & rest
     Case Else: WriteOut "  unknown command"
@@ -183,7 +186,7 @@ Private Function TextOf(ByVal File As String) As String
     Close #n
 End Function
 
-Private Sub ChangeLine(ByVal File As String, ByVal N As Long, ByVal Text As String)
+Private Sub ChangeLine(ByVal File As String, ByVal N As Long, ByVal Text As String, Optional ByVal More As Long)
     Dim k As Long, all() As String
     For k = 0 To UBound(mFiles) - 1
         If mFiles(k) = File Or mFiles(k) = "" Then Exit For
@@ -191,8 +194,14 @@ Private Sub ChangeLine(ByVal File As String, ByVal N As Long, ByVal Text As Stri
     If mFiles(k) = "" Then mFiles(k) = File: mTexts(k) = Replace(TextOf(File), vbCr, "")
     all = Split(mTexts(k), vbLf)
     If N < 1 Or N > UBound(all) + 1 Then WriteOut "  there is no such line": Exit Sub
-    all(N - 1) = Text
-    mTexts(k) = Join(all, vbLf)
+    If More = 1 Then
+        all(N - 1) = Text & vbLf & all(N - 1)
+    ElseIf More = -1 Then
+        all(N - 1) = vbNullChar
+    Else
+        all(N - 1) = Text
+    End If
+    mTexts(k) = Replace(Join(all, vbLf), vbNullChar & vbLf, "")
 End Sub
 
 Private Sub PatchNow(ByVal Compiler As String, ByVal Arguments As String)

@@ -282,10 +282,10 @@ The IDE is built with the manifest that UBE gives every program: Windows, and on
 A program that is stopped takes no messages. The IDE must therefore never wait for one of its windows. When it stops, the program allows the debugger to
 come to the front (`SysDebugYield`), and `AppActivate` joins the input of another program only when that one answers.
 
-## Changing code in break mode (PLAN; stage 1 is built)
+## Changing code in break mode (PLAN; stages 1 and 2 are built)
 
 Today a change while the program is stopped leads to the question whether to restart. This is the plan for going on with the changed code, as VB6
-can. It rests on trials (below). Stage 1 is in the compiler, the library and the debugger's engine (`compiler/DESIGN.md` "Changing code in break mode"), nothing in the IDE.
+can. It rests on trials (below). What is built is in the compiler, the library and the debugger's engine (`compiler/DESIGN.md` "Changing code in break mode"), nothing in the IDE.
 
 **In short.** On F5 or F8 after a change, the compiler makes a small library (a *patch*) with only the changed and new procedures. The stopped
 program loads it and leads every call of an old procedure to the new one. A procedure that is running goes on in its new version, with its variables.
@@ -392,7 +392,7 @@ procedure calls it and leaves through its own exit. Freeing sets a variable to n
   Is the current line changed, its new text runs; is it deleted, the next statement is the current one; is there none, End Sub. (VB6: not known.)
 - Set Next Statement after a change makes the patch first, then moves. So does a line in the Immediate window: it sees the changed code.
 - A procedure's table of statements belongs to its version, so an old one that still runs shows its lines through a list "old line, new line". Lines that a module
-  did not have need room in the map: a debug build reserves some per module, and a module that outgrows it gets a new piece from its patch.
+  did not have need room in the map: each patch takes new bytes for the procedures that it changes, and the others keep theirs.
 - Watches are texts and are worked out again. One whose variable is gone says so, as it does now outside its procedure.
 
 ### Forms and classes

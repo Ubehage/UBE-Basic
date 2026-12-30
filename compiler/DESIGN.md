@@ -2284,32 +2284,42 @@ not beside the program, and other programs it starts, are not followed.
 stopped. Nothing of it is in a normal build, nor in one with only `-debug`: both are byte for byte what they were. `-patch addresses`, with the same command
 line, compiles the changed sources and makes a library with only the procedures that differ; the debugger has the program load it.
 
-**The folder.** `0/` keeps the LLVM text of every module of the program, its resources, the linker's map (`program.map`) and the place of each module in the
+**The folder.** `0/` keeps the LLVM text of every module of the program, its resources, the linker's map (`program.map`) and what is free of the
 debugger's map (`places.txt`). `n/` is the same for patch n, with `patch.dll` or `patch.so`. The addresses, with a comma between, say where the program lies
 (`dbg.program`) and each patch that it took (`UbePatch`); their number tells which texts are the newest.
 
 **In the program** (only with `-edit`):
 
-- The procedures and variables of its own modules are visible outside their object file. So LLVM may not assume what a variable holds, and all are in the map.
+- The procedures of its own modules and all module variables, std-lib's too, are visible outside their object file. So LLVM may not assume what a variable
+  holds, and all are in the map.
 - Each of its procedures begins with two bytes that do nothing and has 16 free bytes before it (LLVM's `patchable-function`).
 - Equal procedures are not folded into one (`/opt:noicf`; `ld.lld` does not do it).
-- Each module has more room in the debugger's map than lines, for lines that are added.
+- The debugger's map is 4 MB larger than the lines need. (It is shared memory: what is not used costs nothing.)
+- The table of each procedure says where its lines are in the map, and that of a module lists its procedures.
 
 **What has changed** (`compiler/PatchMaker.bas`). The texts are compared, definition by definition: all that decides what the program does is in them, so nothing
 can be overlooked. Two definitions are the same when they differ only in running numbers (`%t17`, `@str.4`), each kind moved by the same amount, and what a
 numbered constant holds is the same; and in the place of a line in the map (CodeGen marks it with `;@`). A procedure of the project's own that differs goes
-into the patch. **Any other difference is refused with its name** (exit code 4): a variable, a Type, a class's table, a procedure of the library, a resource.
+into the patch. **Any other difference is refused with its reason** (exit code 4): a class's table, a procedure of the library, a resource. The debugger's
+tables tell what the code does not show: a variable, a Type or a procedure that is in both must be declared alike, and a class must have the same variables.
 
-**The patch** has the changed procedures, their tables for the debugger, and the constants and private helpers they use. All else is written as its address, a
-number, so it needs no import and may lie anywhere. A private helper is never used by address: LLVM may have given it other parameters. What is neither in the
-program nor in the changed module is refused.
+**What is new** (a procedure, variable, constant, Static, Type or Declare; a procedure of std-lib that the program did not have) needs no check: only new code knows
+it. It goes into the patch when something refers to it, and later patches find it there by its address. A variable that was taken out and is there again is a new one.
+
+**The patch** has the changed and new procedures, their tables for the debugger, and the constants and private helpers they use. All else is written as its
+address, a number, so it may lie anywhere. A private helper is not used by address, but by a table: LLVM may have given it other parameters. Only functions of the
+system that the program did not call are imported.
+
+**Lines.** A procedure whose code is as before goes on looking at the same bytes of the debugger's map, whatever its lines are now. The patch has its new table,
+and `DebugTalk` writes that over the old one, with a list of where each statement's byte is. A changed procedure gets bytes that nobody used: the
+patch takes them from the free part of the map. The tables of the changed modules are written over the old ones too, so the Immediate window knows the new names.
+The answer to `patch` tells the debugger where the program stands now, and for each line of these modules where its bytes are; breakpoints are set there.
 
 **In the program, at a stop** (`DebugTalk.Patched`): it loads the library, asks whether one of the old procedures is on a thread's call stack, and only then writes:
 the jump into the free bytes, then the two bytes at the entry in one write. Whoever has the address of a procedure, AddressOf, an event or a class, gets
 the new version. A second change leads from the same first entry to the newest one. The commands of the conversation are `base` (where `dbg.program` is) and `patch file`.
 
-**Not yet**: what is new (a procedure, a variable, a constant, a Static, a function of std-lib that the program did not have), lines that moved, and
-procedures that are running. All of them are refused.
+**Not yet**: a changed procedure that is running, a new variable in a class, a new module. All of them are refused.
 
 ## The standard library
 

@@ -168,6 +168,7 @@ Private mWithPath As String        ' the With and For Each blocks around the sta
 Private Const DEBUG_CONSOLE As String = "App Collection"
 Private Const DEBUG_FORMS As String = "Screen Clipboard StdFont StdPicture VBGlobal.Load VBGlobal.Unload VBGlobal.Forms VBGlobal.LoadPicture FormData.LoadElement " & _
     "Interaction.DoEvents Interaction.Beep Desktop.MsgBox Desktop.InputBox"
+Private Const EDIT_ROOM As Long = 4194304        ' with -edit the debugger's map has so much more, for the lines of changed procedures (PatchMaker.MAP_ROOM)
 Private Const DEBUG_ENTRY As String = "{ ptr, ptr, i64, i64, ptr, i64, i64, ptr, ptr, i64, i64, i64 }"
 Private Const FIELD_ENTRY As String = "{ ptr, ptr, i64, i64, i64, ptr, i64, i64, ptr }"
 Private mFieldTables As Boolean    ' this module has the tables of WriteFieldTables
@@ -207,6 +208,8 @@ Private mDbgWithSlot() As String   ' the hidden variables for its With blocks (D
 Private mDbgWithEntry() As String
 Private mDbgWithCount As Long
 Private mDbgLines As TextBuilder   ' all lines of the module that one can stop at
+Private mDbgProcs As String        ' the tables of its procedures, with -edit
+Private mDbgProcCount As Long
 Private mDbgLineCount As Long
 Private mDbgDone As Boolean
 Private mAtNode As Long            ' the statement being made (BareRefuse)
@@ -291,7 +294,7 @@ Public Sub Start(ByVal Comp As Compilation, ByVal ModuleIndex As Long, ByVal Dia
     StartSeen
     ' module variables (a patch finds them all, and LLVM must not know what is written to them: compiler/DESIGN.md "Changing code in break mode")
     Dim isOpen As Boolean
-    If c.Edits Then isOpen = c.Debugged(mIdx)
+    isOpen = c.Edits
     n = m.A(m.RootNode)
     Do While n <> 0
         If m.Kind(n) = ND_DIM And m.Text2(n) <> "const" And Not m.IsClass And (m.Flags(n) And DF_PERTHREAD) = 0 Then
@@ -2270,8 +2273,16 @@ Private Sub DebugBlocks(ByVal Node As Long, ByVal Sym As String)
     mConsts.AppendLine SymRef("dbg.p." & Sym & ".s") & " = internal constant [" & (mStmtCount + 1) & " x { i32, i32, i32 }] [{ i32, i32, i32 } zeroinitializer" & mDbgList.ToText() & "], align 8"
     mConsts.AppendLine SymRef("dbg.p." & Sym & ".b") & " = internal constant [" & mDbgBlockCount & " x { i32, i32 }] [" & mDbgBlocks & "], align 8"
     mConsts.AppendLine SymRef("dbg.p." & Sym & ".l") & " = internal constant [" & n & " x " & DEBUG_ENTRY & "] " & IIfS(n = 0, "zeroinitializer", "[" & list & "]") & ", align 8"
-    mConsts.AppendLine info & " = internal constant { ptr, ptr, i64, ptr, i64, ptr, i64, ptr } { ptr " & StringConst(Unmarked(m.Text(Node))) & ", ptr " & SymRef("dbg.m." & m.SymbolName) & _
-        ", i64 " & mStmtCount & ", ptr " & SymRef("dbg.p." & Sym & ".s") & ", i64 " & n & ", ptr " & SymRef("dbg.p." & Sym & ".l") & ", i64 " & flags & ", ptr " & SymRef("dbg.p." & Sym & ".b") & " }, align 8"
+    mConsts.AppendLine info & " = internal constant { ptr, ptr, i64, ptr, i64, ptr, i64, ptr" & IIfS(c.Edits, ", ptr, ptr", "") & " } { ptr " & StringConst(Unmarked(m.Text(Node))) & ", ptr " & SymRef("dbg.m." & m.SymbolName) & _
+        ", i64 " & mStmtCount & ", ptr " & SymRef("dbg.p." & Sym & ".s") & ", i64 " & n & ", ptr " & SymRef("dbg.p." & Sym & ".l") & ", i64 " & flags & ", ptr " & SymRef("dbg.p." & Sym & ".b") & _
+        IIfS(c.Edits, ", ptr " & SymRef("dbg.p." & Sym & ".a") & ", ptr null", "") & " }, align 8"
+    If c.Edits Then
+        ' (where its lines are in the map; DebugTalk.Patched gives it a list in place of that when its lines move)
+        mConsts.AppendLine SymRef("dbg.p." & Sym & ".a") & " = internal constant i64 " & c.DebugAt(mIdx) & " ;@"
+        If mDbgProcCount > 0 Then mDbgProcs = mDbgProcs & ", "
+        mDbgProcs = mDbgProcs & "ptr " & info
+        mDbgProcCount = mDbgProcCount + 1
+    End If
 End Sub
 
 Private Function LoadStatus() As String
@@ -2480,10 +2491,10 @@ Private Sub WriteDebugModule()
                 DebugTable(sym & ".f" & i, f, DEBUG_ENTRY, list) & " }"
         End If
     Next
-    mConsts.AppendLine SymRef(sym) & " = constant { ptr, ptr, i64, i64, i64, i64, ptr, i64, ptr, i64, ptr, ptr, ptr, ptr, ptr } { ptr " & StringConst(m.ModuleName) & ", ptr " & _
+    mConsts.AppendLine SymRef(sym) & " = constant { ptr, ptr, i64, i64, i64, i64, ptr, i64, ptr, i64, ptr, ptr, ptr, ptr, ptr" & IIfS(c.Edits, ", ptr", "") & " } { ptr " & StringConst(m.ModuleName) & ", ptr " & _
         StringConst(IIfS(m.CopyAt > 0, m.CopyFile, m.FileName)) & ", i64 " & c.DebugAt(mIdx) & ", i64 0, i64 " & flags & ", i64 " & nv & ", ptr " & DebugTable(sym & ".v", nv, DEBUG_ENTRY, vars) & ", i64 " & np & _
         ", ptr " & DebugTable(sym & ".p", np, "{ ptr, i64, i64, ptr }", procs) & ", i64 " & nt & ", ptr " & DebugTable(sym & ".t", nt, "{ ptr, ptr, i64, ptr }", types) & _
-        ", ptr " & ci & ", ptr " & SymRef(sym & ".n") & ", ptr " & own & ", ptr " & maker & " }, align 8"
+        ", ptr " & ci & ", ptr " & SymRef(sym & ".n") & ", ptr " & own & ", ptr " & maker & IIfS(c.Edits, ", ptr " & SymRef(sym & ".q"), "") & " }, align 8"
 End Sub
 
 ' The lines of the module that one can stop at: how many, then they.
@@ -2492,6 +2503,8 @@ Private Sub WriteDebugLines()
     If mDbgLineCount > 0 Then t = "[" & mDbgLines.ToText() & "]" Else t = "zeroinitializer"
     mConsts.AppendLine SymRef("dbg.m." & m.SymbolName & ".n") & " = internal constant { i64, [" & mDbgLineCount & " x i32] } { i64 " & mDbgLineCount & _
         ", [" & mDbgLineCount & " x i32] " & t & " }, align 8"
+    If c.Edits Then mConsts.AppendLine SymRef("dbg.m." & m.SymbolName & ".q") & " = internal constant { i64, [" & mDbgProcCount & " x ptr] } { i64 " & mDbgProcCount & _
+        ", [" & mDbgProcCount & " x ptr] " & IIfS(mDbgProcCount = 0, "zeroinitializer", "[" & mDbgProcs & "]") & " }, align 8"
     mOut.AppendLine "@dbg.program = external global ptr, align 8"
 End Sub
 
@@ -2549,7 +2562,7 @@ Private Sub WriteDebugProgram()
     mOut.AppendLine "@dbg.modules = internal constant [" & n & " x ptr] " & IIfS(n = 0, "zeroinitializer", "[" & list & "]") & ", align 8"
     Set mConsts = New TextBuilder
     mOut.AppendLine "@dbg.globals = external constant i8"
-    mOut.AppendLine "@dbg.program = global { ptr, i64, i64, ptr, ptr, ptr } { ptr @dbg.first, i64 " & c.DebugBytes & ", i64 " & n & ", ptr @dbg.modules, ptr " & StringConst(c.LibraryConstants) & ", ptr @dbg.globals }, align 8"
+    mOut.AppendLine "@dbg.program = global { ptr, i64, i64, ptr, ptr, ptr } { ptr @dbg.first, i64 " & (c.DebugBytes + IIfL(c.Edits, EDIT_ROOM, 0)) & ", i64 " & n & ", ptr @dbg.modules, ptr " & StringConst(c.LibraryConstants) & ", ptr @dbg.globals }, align 8"
     mOut.Append mConsts.ToText()
 End Sub
 

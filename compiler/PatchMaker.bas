@@ -8,11 +8,17 @@ Option Explicit
 Private Type LlFile
     Name As String
     Same As Boolean                 ' both texts are the same
+    IsRead As Boolean               ' its definitions are noted
+    At As Long                      ' a module of the project's own: where the text says that its lines are in the debugger's map, and how many bytes; 0: it is none
+    Lines As Long
+    Place As Long                   ' and where they are to be
     Out As TextBuilder              ' what the patch has of it
     Head As String                  ' its first lines: attributes, types
     Queue() As Long                 ' the definitions to write
     Queued As Long
+    Written As Long
     Declared As String              ' the LLVM functions that it needs, "|name|name|"
+    Outside As String               ' what other texts of the patch have, or a system library
 End Type
 
 ' A text, as bytes: there are two of each file
@@ -33,9 +39,16 @@ Private Type LlDef
     Mate As Long                    ' the definition it was compared with + 1,
     IsSame As Boolean               ' and the result
     Taken As Boolean
+    Moved As Boolean                ' the table of a procedure whose code is as before: it is written over the one there is
 End Type
 
+' The debugger's map has so many bytes more with -edit (CodeGen.EDIT_ROOM).
+Public Const MAP_ROOM As Long = 4194304
 Private Const BUCKETS As Long = 65536
+Private Const TABLE_ENTRY As String = "{ ptr, ptr, i64, i64, ptr, i64, i64, ptr, ptr, i64, i64, i64 } "   ' CodeGen's DEBUG_ENTRY
+Private Const PROC_ENTRY As String = "{ ptr, i64, i64, ptr } "
+Private Const TYPE_ENTRY As String = "{ ptr, ptr, i64, ptr } "
+Private Const FOUR As String = "{ i64, ptr, i64, ptr }"
 
 Private mFiles() As LlFile
 Private mFileCount As Long
@@ -53,15 +66,27 @@ Private mLlvm As String             ' the declarations of LLVM's own functions, 
 Private mPrefix(0 To 31) As String  ' SameDef: the running numbers of a procedure, how far they moved
 Private mShift(0 To 31) As Long
 Private mShifts As Long
+Private mFree As Long               ' the debugger's map: its free part
+Private mFreeEnd As Long
+Private mImports As String          ' what the changed program calls of the system: lines "library|name"
+Private mNeeds As String            ' and what of that the patch calls
+Private mIsData As Boolean          ' a table is written, not a procedure
 
 ' Names: the texts "m3-Calls.ll|entry.ll|...". Folders: where the texts of the program are that runs, and those of the changed one, with a separator
 ' at the end. Maps: the linker's lists "file|file|", first the program's, then those of its patches; Anchors: for each the address of dbg.program or
-' UbePatch, with a comma between. Gives the texts of the patch in Files (Count = 0: nothing has changed); else the reason why not.
-Public Function MakePatch(ByVal Names As String, ByVal OldFolder As String, ByVal NewFolder As String, ByVal Maps As String, ByVal Anchors As String, _
-    ByVal Linux As Boolean, ByRef Files() As String, ByRef Count As Long) As String
-    Dim w() As String, a() As String, k As Long, n As Long, table As String, extern As String, entries As Long, before As LongLong, was As LongLong
+' UbePatch, with a comma between. Places: Compilation.Places. Imports: what the program calls of the system's libraries; only what the patch calls is
+' left of it. Gives the texts of the patch in Files (Count = 0: nothing has changed); else the reason why not.
+Public Function MakePatch(ByVal Names As String, ByVal Places As String, ByVal OldFolder As String, ByVal NewFolder As String, ByVal Maps As String, ByVal Anchors As String, _
+    ByVal Linux As Boolean, ByRef Imports As String, ByRef Files() As String, ByRef Count As Long) As String
+    Dim w() As String, a() As String, k As Long, n As Long, table As String, extern As String, entries As Long, before As LongLong, was As LongLong, s As String
+    Dim tables As String, tableCount As Long, mods As String, modCount As Long, more As Boolean
     Forget
     Count = 0
+    mImports = vbLf & Imports: Imports = ""
+    s = ReadTextFile(OldFolder & "places.txt")
+    k = InStr(s, "|")
+    If k = 0 Then MakePatch = "the folder " & OldFolder & " is not of this program": Exit Function
+    mFree = CLng(Left$(s, k - 1)): mFreeEnd = CLng(Mid$(s, k + 1))
     w = Split(Names, "|")
     ReDim mFiles(0 To UBound(w) + 1)
     ReDim mTexts(0 To 2 * UBound(w) + 3)
@@ -72,18 +97,29 @@ Public Function MakePatch(ByVal Names As String, ByVal OldFolder As String, ByVa
             If FileExists(OldFolder & w(k)) Then mTexts(2 * mFileCount).Size = ReadBytesFile(OldFolder & w(k), mTexts(2 * mFileCount).B)
             mTexts(2 * mFileCount + 1).Size = ReadBytesFile(NewFolder & w(k), mTexts(2 * mFileCount + 1).B)
             mFiles(mFileCount).Same = SameBytes(mFileCount)
+            If w(k) Like "m#*-*" Then
+                s = Mid$(w(k), 2, InStr(w(k), "-") - 2)
+                If InStr(Places, "|" & s & ":") > 0 Then
+                    a = Split(Mid$(Places, InStr(Places, "|" & s & ":") + 1), "|")
+                    a = Split(a(0), ":")
+                    mFiles(mFileCount).At = CLng(a(1)): mFiles(mFileCount).Lines = CLng(a(2))
+                End If
+            End If
             If Not mFiles(mFileCount).Same Then n = n + 1
             mFileCount = mFileCount + 1
         End If
     Next
     If n = 0 Then Forget: Exit Function
     For k = 0 To mFileCount - 1
-        If Not mFiles(k).Same Then ReadDefs k, 0: ReadDefs k, 1
+        If Not mFiles(k).Same Then ReadDefs k, 0: ReadDefs k, 1: mFiles(k).IsRead = True
     Next
-    ' what differs
-    For k = 0 To mDefCount - 1
-        If mDefs(k).Side = 1 Then If Not mFiles(mDefs(k).File).Same Then Look k
-        If mWhy <> "" Then Exit For
+    ' what differs: first the declarations, for the better reasons
+    n = mDefCount
+    For k = 0 To n - 1
+        If mDefs(k).Side = 1 And mWhy = "" Then If Left$(mDefs(k).Name, 6) = "dbg.m." And Not mDefs(k).IsHere Then LookModule k
+    Next
+    For k = 0 To n - 1
+        If mDefs(k).Side = 1 And mWhy = "" Then Look k
     Next
     If mWhy = "" Then
         w = Split(Maps, "|"): a = Split(Anchors, ",")
@@ -92,37 +128,61 @@ Public Function MakePatch(ByVal Names As String, ByVal OldFolder As String, ByVa
         Next
     End If
     ' the procedures, and all that they need and the program has not
-    For k = 0 To mFileCount - 1
-        n = 0
-        Do While n < mFiles(k).Queued And mWhy = ""
-            WriteDef mFiles(k).Queue(n)
-            n = n + 1
-        Loop
-    Next
+    Do
+        more = False
+        For k = 0 To mFileCount - 1
+            Do While mFiles(k).Written < mFiles(k).Queued And mWhy = ""
+                WriteDef mFiles(k).Queue(mFiles(k).Written)
+                mFiles(k).Written = mFiles(k).Written + 1
+                more = True
+            Loop
+        Next
+    Loop While more
     If mWhy <> "" Then MakePatch = mWhy: Forget: Exit Function
     ReDim Files(0 To mFileCount + 1)
     For k = 0 To mDefCount - 1
-        If mDefs(k).Taken And IsProc(k) Then
-            before = AddressOfName(mDefs(k).Name, False)
-            was = AddressOfName("dbg.p." & mDefs(k).Name, True)
-            If before = 0 Or was = 0 Then MakePatch = mDefs(k).Name & " is not in the program": Forget: Count = 0: Exit Function
-            If entries > 0 Then table = table & ", "
-            table = table & "{ i64, ptr, i64, ptr } { i64 " & before & ", ptr @""" & mDefs(k).Name & """, i64 " & was & ", ptr @""dbg.p." & mDefs(k).Name & """ }"
-            extern = extern & "@""" & mDefs(k).Name & """ = external global i8" & vbLf & "@""dbg.p." & mDefs(k).Name & """ = external global i8" & vbLf
-            entries = entries + 1
+        s = mDefs(k).Name
+        If Not mDefs(k).Taken Then
+        ElseIf IsProc(k) Then
+            ' (a new one needs no jump: only new code knows it)
+            before = AddressOfName(s, False)
+            If before <> 0 Then
+                was = AddressOfName("dbg.p." & s, True)
+                If was = 0 Then MakePatch = PlainName(s) & " is not in the program": Forget: Count = 0: Exit Function
+                If entries > 0 Then table = table & ", "
+                table = table & FOUR & " { i64 " & before & ", ptr @""" & s & """, i64 " & was & ", ptr @""dbg.p." & s & """ }"
+                extern = extern & "@""" & s & """ = external global i8" & vbLf & "@""dbg.p." & s & """ = external global i8" & vbLf
+                entries = entries + 1
+            End If
+        ElseIf mDefs(k).Moved Then
+            If tableCount > 0 Then tables = tables & ", "
+            tables = tables & "{ i64, ptr } { i64 " & AddressOfName(s, True) & ", ptr @""dbg.o." & Mid$(s, 7) & """ }"
+            extern = extern & "@""dbg.o." & Mid$(s, 7) & """ = external global i8" & vbLf
+            tableCount = tableCount + 1
+        ElseIf Left$(s, 6) = "dbg.m." And Not mDefs(k).IsHere Then
+            If modCount > 0 Then mods = mods & ", "
+            mods = mods & "{ i64, ptr } { i64 " & AddressOfName(s, False) & ", ptr @""" & s & """ }"
+            extern = extern & "@""" & s & """ = external global i8" & vbLf
+            modCount = modCount + 1
         End If
     Next
-    If entries > 0 Then
+    If entries + tableCount + modCount > 0 Then
         For k = 0 To mFileCount - 1
             If mFiles(k).Queued > 0 Then
                 Files(Count) = NewFolder & "patch-" & mFiles(k).Name
-                PutText Files(Count), mFiles(k).Head & Declares(mFiles(k).Declared) & mFiles(k).Out.ToText()
+                PutText Files(Count), mFiles(k).Head & Declares(mFiles(k).Declared) & Externals(k) & mFiles(k).Out.ToText()
                 Count = Count + 1
             End If
         Next
+        Imports = mNeeds
+        WriteTextFile NewFolder & "places.txt", mFree & "|" & mFreeEnd
         Files(Count) = NewFolder & "patch.ll"
         PutText Files(Count), "target triple = ""x86_64-pc-" & IIf(Linux, "linux-gnu", "windows-msvc") & """" & vbLf & extern & _
-            "@UbePatch = " & IIf(Linux, "", "dllexport ") & "constant { i64, [" & entries & " x { i64, ptr, i64, ptr }] } { i64 " & entries & ", [" & entries & " x { i64, ptr, i64, ptr }] [" & table & "] }, align 8" & vbLf & _
+            "@UbeProcs = internal constant [" & entries & " x " & FOUR & "] " & IIf(entries = 0, "zeroinitializer", "[" & table & "]") & ", align 8" & vbLf & _
+            "@UbeTables = internal constant [" & tableCount & " x { i64, ptr }] " & IIf(tableCount = 0, "zeroinitializer", "[" & tables & "]") & ", align 8" & vbLf & _
+            "@UbeModules = internal constant [" & modCount & " x { i64, ptr }] " & IIf(modCount = 0, "zeroinitializer", "[" & mods & "]") & ", align 8" & vbLf & _
+            "@UbePatch = " & IIf(Linux, "", "dllexport ") & "constant { i64, ptr, i64, ptr, i64, ptr } { i64 " & entries & ", ptr @UbeProcs, i64 " & tableCount & ", ptr @UbeTables, i64 " & _
+            modCount & ", ptr @UbeModules }, align 8" & vbLf & _
             IIf(Linux, "", Mover("memset", "i32") & Mover("memcpy", "ptr") & Mover("memmove", "ptr") & Prober() & "@_fltused = constant i32 39029, align 4" & vbLf)
         Count = Count + 1
     End If
@@ -131,7 +191,7 @@ End Function
 
 Private Sub Forget()
     Erase mFiles: Erase mTexts: Erase mDefs: Erase mBook: Erase mBookName: Erase mBookNext
-    mFileCount = 0: mDefCount = 0: mBookCount = 0: mWhy = "": mLlvm = "|"
+    mFileCount = 0: mDefCount = 0: mBookCount = 0: mWhy = "": mLlvm = "|": mNeeds = "": mImports = ""
     ReDim mFirst(0 To BUCKETS - 1): ReDim mBookFirst(0 To BUCKETS - 1)
     ReDim mDefs(0 To 1023): ReDim mBook(0 To 4095): ReDim mBookName(0 To 4095): ReDim mBookNext(0 To 4095)
 End Sub
@@ -311,35 +371,198 @@ Private Function IsProc(ByVal D As Long) As Boolean
     Loop
 End Function
 
-' Definition D of the changed program: is it as before? A procedure of the project's own may differ, nothing else.
+' Definition D of the changed program: is it as before? A procedure of the project's own may differ, and what is new is taken when something
+' needs it; nothing else.
 Private Sub Look(ByVal D As Long)
     Dim o As Long, s As String
     s = mDefs(D).Name
-    If IsNumbered(s) Or Left$(s, 6) = "dbg.p." Then Exit Sub
-    If Left$(s, 4) = "dbg." Then
-        ' (of the debugger's tables those of variables, Types and procedures say what cannot be seen in the code)
-        If Left$(s, 6) <> "dbg.m." Or Right$(s, 2) = ".n" Then Exit Sub
-        If Not Mid$(s, 7) Like "*.[vpt]" And Not Mid$(s, 7) Like "*.f#*" Then Exit Sub
-    End If
+    If IsNumbered(s) Or Left$(s, 4) = "dbg." Then Exit Sub
     o = FindDef(s, mDefs(D).File, 0)
     If o < 0 Then
-        If Not mDefs(D).IsHere Then mWhy = s & " is new"
+        If IsProc(D) Then Take D: Take FindDef("dbg.p." & s, mDefs(D).File, 1)
         Exit Sub
     End If
-    If SameDef(o, D) Then Exit Sub
-    If IsProc(D) And IsProc(o) Then
+    If Not SameDef(o, D) Then
+        If Not (IsProc(D) And IsProc(o)) Then mWhy = Reason(s): Exit Sub
         Take D
         Take FindDef("dbg.p." & s, mDefs(D).File, 1)
-    ElseIf Left$(s, 6) = "dbg.m." Then
-        Select Case Right$(s, 2)
-        Case ".v": mWhy = "the variables or constants of " & Mid$(s, 7, Len(s) - 8) & " are others"
-        Case ".p": mWhy = "the procedures of " & Mid$(s, 7, Len(s) - 8) & " are others, or have other parameters"
-        Case Else: mWhy = "a Type of " & Mid$(s, 7, InStrRev(s, ".") - 7) & " is another"
-        End Select
-    Else
-        mWhy = s & " is another"
+    ElseIf IsProc(D) Then
+        ' the same code: but its lines may have moved, or a variable has another name
+        If Not (SameTable(D, "") And SameTable(D, ".s") And SameTable(D, ".b") And SameTable(D, ".l")) Then
+            o = FindDef("dbg.p." & s, mDefs(D).File, 1)
+            If o >= 0 Then mDefs(o).Moved = True
+            Take o
+        End If
     End If
 End Sub
+
+' Why a difference in the definition Name of the text needs a new start.
+Private Function Reason(ByVal Name As String) As String
+    Dim p As Long
+    p = InStr(Name, ".$")
+    If Name = "ube.threadvars" Then
+        Reason = "its PerThread variables are others"
+    ElseIf Left$(Name, 4) = "std~" Then
+        Reason = "it needs " & PlainName(Mid$(Name, 5)) & " of the library made in another way"
+    ElseIf p > 1 Then
+        Reason = "the members or variables of " & PlainName(Left$(Name, p - 1)) & " are others"
+    ElseIf Left$(Name, 4) = "udt." Or Left$(Name, 5) = "udtn." Then
+        Reason = "the Type " & PlainName(Mid$(Name, InStr(Name, ".") + 1)) & " is another"
+    Else
+        Reason = PlainName(Name) & " is another"
+    End If
+End Function
+
+Private Function SameTable(ByVal D As Long, ByVal Part As String) As Boolean
+    SameTable = SameDef(FindDef("dbg.p." & mDefs(D).Name & Part, mDefs(D).File, 0), FindDef("dbg.p." & mDefs(D).Name & Part, mDefs(D).File, 1))
+End Function
+
+' D is the debugger's table of a module: are its declarations such that what exists can stay? The table itself is written over the old one.
+Private Sub LookModule(ByVal D As Long)
+    Dim f As Long, s As String, isClass As Boolean
+    f = mDefs(D).File
+    s = Mid$(mDefs(D).Name, 7)
+    If FindDef(mDefs(D).Name, f, 0) < 0 Then mWhy = "the module " & PlainName(s) & " is new": Exit Sub
+    isClass = FindDef(s & ".$ci", f, 1) >= 0
+    LookList mDefs(D).Name & ".v", f, TABLE_ENTRY, isClass
+    LookList mDefs(D).Name & ".p", f, PROC_ENTRY, False
+    LookList mDefs(D).Name & ".t", f, TYPE_ENTRY, False
+    If mWhy = "" Then Take D
+End Sub
+
+' The records of a table: what is in both must be the same; IsFixed: and nothing new or gone, but constants.
+Private Sub LookList(ByVal Name As String, ByVal F As Long, ByVal Kind As String, ByVal IsFixed As Boolean)
+    Dim o As Long, d As Long, oldAt() As Long, newAt() As Long, oldEnd() As Long, newEnd() As Long, oldKey() As String, newKey() As String, n As Long, m As Long, j As Long, k As Long, isConst As Boolean, seen() As Boolean, same As Boolean
+    If mWhy <> "" Then Exit Sub
+    o = FindDef(Name, F, 0): d = FindDef(Name, F, 1)
+    If o < 0 Or d < 0 Then mWhy = "a table of " & PlainName(Name) & " is missing": Exit Sub
+    n = Records(o, Kind, oldAt, oldEnd, oldKey)
+    m = Records(d, Kind, newAt, newEnd, newKey)
+    ReDim seen(0 To n)
+    For k = 0 To m - 1
+        isConst = HasText(2 * F + 1, newAt(k), newEnd(k), "@dbg.c.")
+        For j = 0 To n - 1
+            If oldKey(j) = newKey(k) Then Exit For
+        Next
+        If j = n Then
+            If IsFixed And Not isConst Then mWhy = "the variable " & KeyName(newKey(k)) & " is new, and objects of the class may exist": Exit Sub
+        Else
+            seen(j) = True
+            If Not (isConst And HasText(2 * F, oldAt(j), oldEnd(j), "@dbg.c.")) Then
+                If Kind = TYPE_ENTRY Then
+                    same = SameDef(FindDef(LastName(2 * F, oldAt(j), oldEnd(j)), F, 0), FindDef(LastName(2 * F + 1, newAt(k), newEnd(k)), F, 1))
+                Else
+                    same = SameText(2 * F, oldAt(j), oldEnd(j), 2 * F + 1, newAt(k), newEnd(k), F, False)
+                End If
+                If Not same Then mWhy = "the declaration of " & KeyName(newKey(k)) & " is another": Exit Sub
+            End If
+        End If
+    Next
+    If Not IsFixed Then Exit Sub
+    For j = 0 To n - 1
+        If Not seen(j) Then If Not HasText(2 * F, oldAt(j), oldEnd(j), "@dbg.c.") Then mWhy = "the variable " & KeyName(oldKey(j)) & " is gone, and objects of the class may exist": Exit Sub
+    Next
+End Sub
+
+' Where each record of table D begins and ends, and what is to be the same in both: the text that is its name, and of a procedure its kind.
+Private Function Records(ByVal D As Long, ByVal Kind As String, ByRef At() As Long, ByRef Past() As Long, ByRef Key() As String) As Long
+    Dim t As Long, depth As Long, i As Long, e As Long, n As Long, p As Long, q As Boolean, s As String, k As Long
+    t = 2 * mDefs(D).File + mDefs(D).Side
+    e = mDefs(D).At + mDefs(D).Size
+    ReDim At(0 To 15): ReDim Past(0 To 15): ReDim Key(0 To 15)
+    i = mDefs(D).At
+    Do While mTexts(t).B(i) <> 93 And i < e          ' (the type: [n x { ... }])
+        i = i + 1
+    Loop
+    Do While i < e
+        If mTexts(t).B(i) = 123 Then
+            If mTexts(t).B(i - 1) = 91 Or mTexts(t).B(i - 2) = 44 Then
+                If Starts(mTexts(t).B, i, Kind & "{ ") Then
+                    If n > UBound(At) Then ReDim Preserve At(0 To 2 * n): ReDim Preserve Past(0 To 2 * n): ReDim Preserve Key(0 To 2 * n)
+                    At(n) = i
+                    p = i + Len(Kind)
+                    depth = 0
+                    Do
+                        If mTexts(t).B(p) = 123 Then depth = depth + 1 Else If mTexts(t).B(p) = 125 Then depth = depth - 1
+                        p = p + 1
+                    Loop Until depth = 0
+                    Past(n) = p
+                    p = i
+                    Do Until Starts(mTexts(t).B, p, "@str.")
+                        p = p + 1
+                    Loop
+                    k = FindDef(NameAt(mTexts(t).B, p, p, q), mDefs(D).File, mDefs(D).Side)
+                    s = Piece(mTexts(t).B, mDefs(k).At, mDefs(k).Size)
+                    Key(n) = Mid$(s, InStr(s, " = "))
+                    If Kind = PROC_ENTRY Then
+                        Do Until Starts(mTexts(t).B, p, "), i64 ")
+                            p = p + 1
+                        Loop
+                        Key(n) = Key(n) & Piece(mTexts(t).B, p + 7, 1)
+                    End If
+                    n = n + 1
+                End If
+            End If
+        End If
+        i = i + 1
+    Loop
+    Records = n
+End Function
+
+Private Function HasText(ByVal T As Long, ByVal At As Long, ByVal Past As Long, ByVal What As String) As Boolean
+    Do While At < Past
+        If mTexts(T).B(At) = AscW(What) Then If Starts(mTexts(T).B, At, What) Then HasText = True: Exit Function
+        At = At + 1
+    Loop
+End Function
+
+' The last name in quotation marks between two places.
+Private Function LastName(ByVal T As Long, ByVal At As Long, ByVal Past As Long) As String
+    Dim q As Boolean, s As String
+    Do While At < Past
+        If mTexts(T).B(At) = 64 Then
+            s = NameAt(mTexts(T).B, At, At, q)
+            If q Then LastName = s
+        Else
+            At = At + 1
+        End If
+    Loop
+End Function
+
+' The letters of a constant, "... [i16 65, i16 66] ...".
+Private Function KeyName(ByVal Key As String) As String
+    Dim w() As String, k As Long, p As Long
+    p = InStr(Key, "[i16 ")
+    If p = 0 Then KeyName = "?": Exit Function
+    w = Split(Mid$(Key, p + 1, InStr(p, Key, "]") - p - 1), ", ")
+    For k = 0 To UBound(w)
+        KeyName = KeyName & ChrW$(CLng(Mid$(w(k), 5)))
+    Next
+End Function
+
+' A name of the text for a message: its bytes are UTF-8, and what is not the user's is said so.
+Private Function PlainName(ByVal Name As String) As String
+    Dim k As Long, c As Long, n As Long, v As Long
+    k = 1
+    Do While k <= Len(Name)
+        c = AscW(Mid$(Name, k, 1))
+        If c < &HC0 Then
+            v = c: n = 0
+        ElseIf c < &HE0 Then
+            v = c And 31: n = 1
+        ElseIf c < &HF0 Then
+            v = c And 15: n = 2
+        Else
+            v = c And 7: n = 3
+        End If
+        For n = n To 1 Step -1
+            k = k + 1
+            If k <= Len(Name) Then v = v * 64 + (AscW(Mid$(Name, k, 1)) And 63)
+        Next
+        If v > &HFFFF& Then PlainName = PlainName & "?" Else PlainName = PlainName & ChrW$(v)
+        k = k + 1
+    Loop
+End Function
 
 ' Two definitions are the same when only running numbers in them differ, and the place of a line in the map. What a number stands for must be the same.
 Private Function SameDef(ByVal O As Long, ByVal D As Long) As Boolean
@@ -347,14 +570,14 @@ Private Function SameDef(ByVal O As Long, ByVal D As Long) As Boolean
     If mDefs(D).Mate = O + 1 Then SameDef = mDefs(D).IsSame: Exit Function
     mDefs(D).Mate = O + 1
     mDefs(D).IsSame = True                      ' (while it is looked at: it may name itself)
-    SameDef = SameText(2 * mDefs(O).File, mDefs(O).At, mDefs(O).At + mDefs(O).Size, 2 * mDefs(D).File + 1, mDefs(D).At, mDefs(D).At + mDefs(D).Size, mDefs(D).File)
+    SameDef = SameText(2 * mDefs(O).File, mDefs(O).At, mDefs(O).At + mDefs(O).Size, 2 * mDefs(D).File + 1, mDefs(D).At, mDefs(D).At + mDefs(D).Size, mDefs(D).File, True)
     mDefs(D).IsSame = SameDef
 End Function
 
-Private Function SameText(ByVal T As Long, ByVal I As Long, ByVal IEnd As Long, ByVal U As Long, ByVal J As Long, ByVal JEnd As Long, ByVal F As Long) As Boolean
+Private Function SameText(ByVal T As Long, ByVal I As Long, ByVal IEnd As Long, ByVal U As Long, ByVal J As Long, ByVal JEnd As Long, ByVal F As Long, ByVal IsWhole As Boolean) As Boolean
     Dim c As Byte, a As String, b As String, q1 As Boolean, q2 As Boolean, p1 As Long, p2 As Long, isStart As Boolean, first As Boolean
     mShifts = 0
-    isStart = True: first = True
+    isStart = IsWhole: first = IsWhole         ' (the first name of a definition is its own)
     Do While I < IEnd And J < JEnd
         c = mTexts(T).B(I)
         If c <> mTexts(U).B(J) Then
@@ -544,7 +767,7 @@ Private Sub Take(ByVal D As Long)
     If mFiles(f).Queued = 0 Then
         ReDim mFiles(f).Queue(0 To 63)
         Set mFiles(f).Out = New TextBuilder
-        mFiles(f).Declared = "|"
+        mFiles(f).Declared = "|": mFiles(f).Outside = "|"
     ElseIf mFiles(f).Queued > UBound(mFiles(f).Queue) Then
         ReDim Preserve mFiles(f).Queue(0 To 2 * mFiles(f).Queued)
     End If
@@ -554,8 +777,9 @@ End Sub
 
 ' Writes definition D, with what it refers to by address or taken along.
 Private Sub WriteDef(ByVal D As Long)
-    Dim t As Long, i As Long, k As Long, e As Long, past As Long, s As String, q As Boolean, f As Long, head As String, isSelf As Boolean
+    Dim t As Long, i As Long, k As Long, e As Long, f As Long, head As String, isSelf As Boolean
     f = mDefs(D).File
+    mIsData = Not mDefs(D).IsFunc
     t = 2 * f + 1
     i = mDefs(D).At
     e = i + mDefs(D).Size
@@ -570,6 +794,8 @@ Private Sub WriteDef(ByVal D As Long)
         If mDefs(D).IsHere Then head = Replace(Replace(head, "define linkonce_odr hidden ", "define internal ", , 1), " comdat {", " {")
     ElseIf IsTable(D) Then
         head = Replace(head, " = internal constant ", " = constant ", , 1)
+        ' (its place is written over: it must not be found as the newest one)
+        If mDefs(D).Moved Then head = Replace(head, "@""dbg.p.", "@""dbg.o.", , 1)
     Else
         head = Replace(Replace(Replace(head, " = linkonce_odr hidden ", " = internal ", , 1), " = linkonce_odr ", " = internal ", , 1), ", comdat, align ", ", align ")
     End If
@@ -580,6 +806,7 @@ End Sub
 ' The debugger's table of a procedure (its parts, "dbg.p.name.s", are not).
 Private Function IsTable(ByVal D As Long) As Boolean
     Dim p As Long
+    If D < 0 Then Exit Function
     If Left$(mDefs(D).Name, 6) <> "dbg.p." Then Exit Function
     p = FindDef(Mid$(mDefs(D).Name, 7), mDefs(D).File, 1)
     If p >= 0 Then IsTable = IsProc(p)
@@ -600,7 +827,21 @@ Private Sub WritePiece(ByVal F As Long, ByRef B() As Byte, ByVal At As Long, ByV
     k = At
     Do While k < Past
         If B(k) = 64 Then
-            If k + 1 < Past Then If B(k + 1) = 34 Or IsWord(B(k + 1)) Then p = 1 Else p = 0 Else p = 0
+            p = 0
+            If k + 1 < Past Then If B(k + 1) = 34 Or IsWord(B(k + 1)) Then p = 1
+            If p = 0 And k - from > 3 Then
+                If B(k - 1) = 59 And B(k - 2) = 32 Then
+                    ' "i64 1234 ;@": a place in the debugger's map
+                    p = k - 2
+                    Do While B(p - 1) >= 48 And B(p - 1) <= 57
+                        p = p - 1
+                    Loop
+                    mFiles(F).Out.Append Piece(B, from, p - from)
+                    mFiles(F).Out.Append CStr(CLng(Piece(B, p, k - 2 - p)) + MapShift(F))
+                    from = k - 2
+                    p = 0
+                End If
+            End If
             If p <> 0 Then
                 s = NameAt(B, k, p, q)
                 mFiles(F).Out.Append Piece(B, from, k - from)
@@ -616,9 +857,19 @@ Private Sub WritePiece(ByVal F As Long, ByRef B() As Byte, ByVal At As Long, ByV
     mFiles(F).Out.Append Piece(B, from, Past - from)
 End Sub
 
+' How far the places in the debugger's map of file F's module move: its changed procedures get new ones, as those that stay keep theirs.
+Private Function MapShift(ByVal F As Long) As Long
+    If mFiles(F).Place = 0 Then
+        If mFree + mFiles(F).Lines > mFreeEnd Then mWhy = "it has been changed too often": Exit Function
+        mFiles(F).Place = mFree
+        mFree = mFree + mFiles(F).Lines
+    End If
+    MapShift = mFiles(F).Place - mFiles(F).At
+End Function
+
 ' How the patch names what file F of the changed program calls Name.
 Private Function RefText(ByVal F As Long, ByVal Name As String, ByVal Quoted As Boolean) As String
-    Dim d As Long, a As LongLong, brings As Boolean
+    Dim d As Long, a As LongLong, brings As Boolean, isNewest As Boolean, isNew As Boolean, p As Long, h As Long
     RefText = IIf(Quoted, "@""" & Name & """", "@" & Name)
     If Left$(Name, 5) = "llvm." Then
         If InStr(mFiles(F).Declared, "|" & Name & "|") = 0 Then mFiles(F).Declared = mFiles(F).Declared & Name & "|"
@@ -629,17 +880,72 @@ Private Function RefText(ByVal F As Long, ByVal Name As String, ByVal Quoted As 
         brings = True
     ElseIf Left$(Name, 6) = "dbg.p." Then
         brings = True
+        If IsTable(d) Then
+            ' (that of a procedure that stays is found where it is)
+            If Not mDefs(d).Taken Or mDefs(d).Moved Then brings = False: isNewest = True
+        End If
+    ElseIf Left$(Name, 6) = "dbg.m." And d >= 0 Then
+        brings = mDefs(d).IsHere
     ElseIf d >= 0 Then
-        ' (LLVM may give a function that only its module sees other parameters: its address is not used)
-        If mDefs(d).IsFunc Then brings = Starts(mTexts(2 * F + 1).B, mDefs(d).At, "define internal")
+        ' (LLVM may give a function that only its module sees other parameters: its address is not used, unless a table has it)
+        If mDefs(d).IsFunc And Not mIsData Then brings = Starts(mTexts(2 * F + 1).B, mDefs(d).At, "define internal")
     End If
     If Not brings Then
-        a = AddressOfName(Name, False)
+        ' (a variable that was taken out and is there again is another one than the old one of its name)
+        h = d
+        If h < 0 Then h = FindOutside(Name, False)
+        If h >= 0 Then
+            If Not mFiles(mDefs(h).File).Same And Not IsProc(h) And Left$(Name, 4) <> "dbg." Then isNew = FindDef(Name, mDefs(h).File, 0) < 0
+            If isNew Then d = h
+        End If
+        ' (a procedure's first address leads to the newest version; all else that a patch brought is there once, or once more after it was taken out)
+        If Left$(Name, 6) <> "dbg.m." Then If AddressOfName("dbg.p." & Name, False) = 0 Then isNewest = True
+        If Not isNew Then a = AddressOfName(Name, isNewest)
         If a <> 0 Then RefText = "inttoptr (i64 " & a & " to ptr)": Exit Function
-        If d >= 0 Then brings = mDefs(d).IsHere
+        If d < 0 Then d = FindOutside(Name, True)
+        If d >= 0 Then
+            brings = True
+            If mDefs(d).File <> F Then AddOutside F, Name
+        ElseIf InStr(mImports, "|" & Name & vbLf) > 0 Then
+            If InStr(vbLf & mNeeds, "|" & Name & vbLf) = 0 Then
+                p = InStr(mImports, "|" & Name & vbLf)
+                mNeeds = mNeeds & Mid$(mImports, InStrRev(mImports, vbLf, p) + 1, p - InStrRev(mImports, vbLf, p)) & Name & vbLf
+            End If
+            AddOutside F, Name
+            Exit Function
+        End If
     End If
     If brings And d >= 0 Then Take d: Exit Function
-    mWhy = Name & " is not in the program yet"
+    mWhy = PlainName(Name) & " is not in the program"
+End Function
+
+' The definition of Name in any text of the changed program (InAll: also in those that are as before): for what the program that runs has not,
+' a function of the library that is used for the first time.
+Private Function FindOutside(ByVal Name As String, ByVal InAll As Boolean) As Long
+    Dim k As Long
+    If InAll Then
+        For k = 0 To mFileCount - 1
+            If Not mFiles(k).IsRead Then ReadDefs k, 1: mFiles(k).IsRead = True
+        Next
+    End If
+    k = mFirst(HashOf(Name))
+    Do While k > 0
+        If mDefs(k - 1).Side = 1 And Not mDefs(k - 1).IsHere Then If mDefs(k - 1).Name = Name Then Exit Do
+        k = mDefs(k - 1).NextOne
+    Loop
+    FindOutside = k - 1
+End Function
+
+Private Sub AddOutside(ByVal F As Long, ByVal Name As String)
+    If InStr(mFiles(F).Outside, "|" & Name & "|") = 0 Then mFiles(F).Outside = mFiles(F).Outside & Name & "|"
+End Sub
+
+Private Function Externals(ByVal F As Long) As String
+    Dim w() As String, k As Long
+    w = Split(mFiles(F).Outside, "|")
+    For k = 0 To UBound(w)
+        If w(k) <> "" Then Externals = Externals & "@""" & w(k) & """ = external global i8" & vbLf
+    Next
 End Function
 
 Private Function Declares(ByVal Names As String) As String

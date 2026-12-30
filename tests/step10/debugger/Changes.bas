@@ -21,7 +21,7 @@ Sub Main()
     Set o = a
     order = Address(AddressOf Compare)
     mText = "kept"
-    For i = 1 To 9
+    For i = 1 To 20
         w(0) = 5: w(1) = 9: w(2) = 7
         Stop
         qsort w(0), 3, 4, order

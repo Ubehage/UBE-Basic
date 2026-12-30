@@ -53,6 +53,7 @@ Private Type ModuleInfo
     File As String
     At As Long                       ' where its lines are in the map
     Lines As String                  ' " 3 4 7 ": those one can stop at
+    Slots As String                  ' after a change of the code " 3:120 4:121 ": the same, with where each is
     Part As Long
 End Type
 Private Type BreakLine
@@ -232,6 +233,7 @@ Private Sub Welcome(ByVal Pipe As LongPtr)
             .File = Plain(w(1))
             .At = CLng(w(2))
             .Lines = w(4) & " "
+            .Slots = ""
             .Part = p
         End With
         mModCount = mModCount + 1
@@ -377,9 +379,10 @@ Private Sub ClearWishes()
     Next
     For k = 0 To mModCount - 1
         If mParts(mMods(k).Part).Pipe <> 0 Then
-            w = Split(Trim$(mMods(k).Lines), " ")
+            w = Split(Trim$(IIf(mMods(k).Slots <> "", mMods(k).Slots, mMods(k).Lines)), " ")
             For j = 0 To UBound(w)
-                a = mParts(mMods(k).Part).Map + mMods(k).At + CLng(w(j))
+                a = mParts(mMods(k).Part).Map
+                If InStr(w(j), ":") > 0 Then a = a + CLng(Mid$(w(j), InStr(w(j), ":") + 1)) Else a = a + mMods(k).At + CLng(w(j))
                 n = PortByte(a)
                 If (n And 2) <> 0 Then PortSetByte a, n And 1
             Next
@@ -521,32 +524,65 @@ Public Function PatchBases() As String
     PatchBases = mBases
 End Function
 
-' The program takes the library File, which the compiler made with -patch: "" when it is done, else why it cannot be.
+' The program takes the library File, which the compiler made with -patch: "" when it is done, else why it cannot be. Breakpoints stay on the lines with
+' their numbers: whoever knows how the lines moved sets them anew.
 Public Function ApplyPatch(ByVal File As String) As String
-    Dim r As String
+    Dim r As String, rows() As String, w() As String, k As Long, j As Long, name As String
     NeedBreak
     If PatchBases() = "" Then ApplyPatch = "the program is not made for changes": Exit Function
     r = Ask("patch" & vbTab & Field(File))
-    If Left$(r, 3) = "ok" & vbTab Then mBases = mBases & "," & Mid$(r, 4) Else ApplyPatch = Plain(Mid$(r, 4))
+    If Left$(r, 3) <> "ok" & vbTab Then ApplyPatch = Plain(Mid$(r, 4)): Exit Function
+    rows = Split(r, vbLf)
+    w = Split(rows(0), vbTab)
+    mBases = mBases & "," & w(1)
+    mNow.Line = CLng(w(2)): mNow.Column = CLng(w(3))
+    ' the lines of the changed modules are elsewhere in the map: the breakpoints move there
+    For k = 1 To UBound(rows)
+        w = Split(rows(k), vbTab)
+        name = Plain(w(0))
+        For j = 0 To mBreakCount - 1
+            If LCase$(mBreaks(j).Module) = LCase$(name) Then MarkLine name, mBreaks(j).Line, 1, False, mNow.Part
+        Next
+        For j = 0 To mModCount - 1
+            If mMods(j).Part = mNow.Part And mMods(j).Name = name Then mMods(j).Slots = " " & w(1) & " "
+        Next
+        For j = 0 To mBreakCount - 1
+            If LCase$(mBreaks(j).Module) = LCase$(name) Then MarkLine name, mBreaks(j).Line, 1, True, mNow.Part
+        Next
+    Next
 End Function
 
 ' ---------------------------------------------------------------- breakpoints, errors, watches
 
 ' Sets or clears the bit Bit of a line, in part Part or (-1) in all that have the module. False: no part has a statement there.
 Private Function MarkLine(ByVal Module As String, ByVal Line As Long, ByVal Bit As Long, ByVal IsOn As Boolean, ByVal Part As Long) As Boolean
-    Dim k As Long, a As LongPtr, n As Long
+    Dim k As Long, map As LongPtr, p As Long, mark As String
     For k = 0 To mModCount - 1
-        If LCase$(mMods(k).Name) = LCase$(Module) And (Part < 0 Or Part = mMods(k).Part) Then
-            If mParts(mMods(k).Part).Pipe <> 0 And InStr(mMods(k).Lines, " " & Line & " ") > 0 Then
-                a = mParts(mMods(k).Part).Map + mMods(k).At + Line
-                n = PortByte(a)
-                If IsOn Then n = n Or Bit Else n = n And Not Bit
-                PortSetByte a, n
+        If LCase$(mMods(k).Name) = LCase$(Module) And (Part < 0 Or Part = mMods(k).Part) And mParts(mMods(k).Part).Pipe <> 0 Then
+            map = mParts(mMods(k).Part).Map
+            If mMods(k).Slots <> "" Then
+                ' (a line may have several places: two procedures on it, of which one was changed)
+                mark = " " & Line & ":"
+                p = InStr(mMods(k).Slots, mark)
+                Do While p > 0
+                    MarkByte map + CLng(Mid$(mMods(k).Slots, p + Len(mark), InStr(p + 1, mMods(k).Slots, " ") - p - Len(mark))), Bit, IsOn
+                    MarkLine = True
+                    p = InStr(p + 1, mMods(k).Slots, mark)
+                Loop
+            ElseIf InStr(mMods(k).Lines, " " & Line & " ") > 0 Then
+                MarkByte map + mMods(k).At + Line, Bit, IsOn
                 MarkLine = True
             End If
         End If
     Next
 End Function
+
+Private Sub MarkByte(ByVal Address As LongPtr, ByVal Bit As Long, ByVal IsOn As Boolean)
+    Dim n As Long
+    n = PortByte(Address)
+    If IsOn Then n = n Or Bit Else n = n And Not Bit
+    PortSetByte Address, n
+End Sub
 
 ' Sets or clears a breakpoint, also while the program runs or before it is started. False: the program is there, and has no
 ' statement on that line.

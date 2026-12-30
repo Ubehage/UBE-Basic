@@ -42,8 +42,7 @@ Public DebugBytes As Long             ' the size of the debugger's map
 Private mDebugAt() As Long            ' and where the lines of each module start in it
 Public DebugBuild As Boolean           ' the option -debug: Debug.Print writes and Debug.Assert looks
 Public Edits As Boolean                ' the option -edit: its code can be changed while it runs (compiler/DESIGN.md "Changing code in break mode")
-Public Places As String                ' for that: "|module:place:room|..." in the debugger's map, of the program that runs or else of this one
-Public Outgrown As String              ' a module that has no room there for its lines, or is new
+Public Places As String                ' for that: "|number of the module:place:bytes|..." in the debugger's map
 Public ConsoleProgram As Boolean
 Public DefaultsTakeArgs As Boolean      ' a class of the program has a default member with parameters
 Public Project As ProjectFile
@@ -2224,7 +2223,7 @@ End Sub
 
 ' Where the lines of each module of the program are in the debugger's map (compiler/DESIGN.md "The debugger").
 Public Sub PlaceDebug()
-    Dim i As Long, was As String, p As Long, n As Long, w() As String
+    Dim i As Long
     ReDim mDebugAt(0 To mModCount)
     For i = 0 To mProcCount - 1
         ' (a Declare that gives an object: what its hidden procedure gives is Set)
@@ -2233,35 +2232,17 @@ Public Sub PlaceDebug()
         End If
     Next
     DebugBytes = 16
-    was = Places
-    If Edits Then Places = "|"
+    Places = "|"
     For i = 0 To mModCount - 1
         If Debugged(i) Then
-            If was <> "" Then
-                p = InStr(was, "|" & mMod(i).SymbolName & ":")
-                If p > 0 Then w = Split(Mid$(was, p + 1, InStr(p + 1, was, "|") - p - 1), ":"): DebugBytes = CLng(w(1))
-            End If
             mDebugAt(i) = DebugBytes
             If mMod(i).TokCount > 0 Then DebugBytes = DebugBytes + mMod(i).TokLine(mMod(i).TokCount - 1)
             If mMod(i).CodeLines > 0 Then DebugBytes = mDebugAt(i) + mMod(i).CodeLines
             If mMod(i).IsLibrary Then DebugBytes = mDebugAt(i) + mMod(i).TokLine(mMod(i).TokCount - 1) - mMod(i).CopyAt + 1
             DebugBytes = DebugBytes + 2
-            If Edits Then
-                n = DebugBytes - mDebugAt(i)
-                If was = "" Then
-                    n = n + n \ 2 + 200                 ' (for lines that are added)
-                    DebugBytes = mDebugAt(i) + n
-                    Places = Places & mMod(i).SymbolName & ":" & mDebugAt(i) & ":" & n & "|"
-                ElseIf p = 0 Then
-                    Outgrown = mMod(i).ModuleName
-                ElseIf n > CLng(w(2)) Then
-                    Outgrown = mMod(i).ModuleName
-                End If
-            End If
+            Places = Places & i & ":" & mDebugAt(i) & ":" & (DebugBytes - mDebugAt(i)) & "|"
         End If
     Next
-    If was <> "" Then Places = was: DebugBytes = CLng(Mid$(was, InStrRev(was, "|") + 1))
-    If Edits And was = "" Then Places = Places & DebugBytes
 End Sub
 
 Public Function DebugAt(ByVal M As Long) As Long

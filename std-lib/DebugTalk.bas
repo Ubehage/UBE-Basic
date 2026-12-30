@@ -25,6 +25,13 @@ Private Const DP_COUNT As Long = 16
 Private Const DP_STATEMENTS As Long = 24     ' for each its line, 1 it can stop there + 2 first of the line + 256 * its block, and its column (0: the first)
 Private Const DP_FLAGS As Long = 48          ' 1 an event's procedure, 2 of a class, 4 a Function
 Private Const DP_BLOCKS As Long = 56         ' for each the one around it, and 1 a With, 2 a SyncLock
+#If EditBuild Then
+Private Const DP_PLACE As Long = 64          ' where line 0 would be in the map, or (0: they are together)
+Private Const DP_SLOTS As Long = 72          ' where that of each statement is
+Private Const DP_BYTES As Long = 80
+Private Const DM_PROCS As Long = 120         ' how many tables of procedures, then they
+Private Const DM_BYTES As Long = 128
+#End If
 
 Public Const DM_FLAGS As Long = 32           ' a module's table: +0 its name, +8 its file; 1 a class, 2 a form
 Private Const DM_MAP As Long = 16
@@ -243,8 +250,12 @@ Public Function DebugStep(ByVal F As LongLong, ByVal P As LongLong) As Long
     r = Statement(F, MemLong(F + DF_AT))
     info = MemLong(r + 4)
     If (info And 2) <> 0 Then
+#If EditBuild Then
+        b = MemByte(Map + SlotOf(MemLongLong(F + 8), MemLong(F + DF_AT)))
+#Else
         m = MemLongLong(MemLongLong(F + 8) + DP_MODULE)
         b = MemByte(Map + MemLongLong(m + DM_MAP) + MemLong(r))
+#End If
     End If
     If MemByte(Map + MAP_OVER) <> 0 Then MemByte(Map + MAP_OVER) = 0: StepMode = 0
     wish = MemByte(Map + MAP_BREAK)
@@ -390,7 +401,7 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
         Case "watch": SetWatches PlainText(w(1)): Tell "ok"
 #If EditBuild Then
         Case "base": Tell "ok" & vbTab & CStr(Program)
-        Case "patch": Tell Patched(PlainText(w(1)))
+        Case "patch": Tell Patched(PlainText(w(1)), F)
 #End If
         Case Else: Tell "no" & vbTab & "unknown: " & DebugField(w(0))
         End Select
@@ -456,17 +467,20 @@ End Function
 
 #If EditBuild Then
 ' ---------------------------------------------------------------- changed code (compiler/DESIGN.md "Changing code in break mode")
-' File is a library that the compiler made (PatchMaker.bas): its UbePatch has the number of procedures and for each +0 where it begins in the
-' program, +8 its new version, +16 the table of the version that is in use, +24 the new table. Each procedure of the program begins with two bytes
-' that do nothing, and has 16 free ones before it: there goes a jump, and the two become one to that. Whoever has the procedure's address gets
-' the new version so.
+' File is a library that the compiler made (PatchMaker.bas). Its UbePatch has three lists, each as its length and its address:
+' - procedures that are others: +0 where each begins in the program, +8 its new version, +16 the table of the version that is in use, +24 the new
+'   table. A procedure of the program begins with two bytes that do nothing, and has 16 free ones before it: there goes a jump, and the two become one
+'   to that. Whoever has the procedure's address gets the new version so.
+' - tables of procedures whose code stays, but not its lines or names: where it is, and what is written over it.
+' - the same for the tables of modules.
 
-Private Function Patched(ByVal File As String) As String
-    Dim h As LongLong, t As LongLong, e As LongLong, k As LongLong, why As String, first As Integer, jump As LongLong
+Private Function Patched(ByVal File As String, ByVal F As LongLong) As String
+    Dim h As LongLong, t As LongLong, e As LongLong, k As LongLong, why As String, first As Integer, jump As LongLong, all As LongLong
     h = SysDebugLoad(File, t)
     If h = 0 Then Patched = "no" & vbTab & "the library with the changes cannot be loaded": Exit Function
+    all = MemLongLong(t + 8)
     For k = 0 To MemLongLong(t) - 1
-        e = t + 8 + 32 * k
+        e = all + 32 * k
         If IsRunning(MemLongLong(e + 16)) Then why = DebugText(MemLongLong(MemLongLong(e + 24))) & " is running": Exit For
         first = MemInteger(MemLongLong(e))
         If first <> &H9066 And first <> &HF0EB Then why = DebugText(MemLongLong(MemLongLong(e + 24))) & " has no room for a jump": Exit For
@@ -475,13 +489,69 @@ Private Function Patched(ByVal File As String) As String
     jump = &H25FF^                                      ' jmp to the address in the next eight bytes
     first = &HF0EB                                      ' jmp to 14 bytes before the procedure
     For k = 0 To MemLongLong(t) - 1
-        e = t + 8 + 32 * k
+        e = all + 32 * k
         If Not SysDebugWrite(MemLongLong(e) - 14, VarPtr(jump), 6) Then Exit For
         If Not SysDebugWrite(MemLongLong(e) - 8, e + 8, 8) Then Exit For
         If Not SysDebugWrite(MemLongLong(e), VarPtr(first), 2) Then Exit For
     Next
     ' (the library stays: a procedure before the one that failed may lead there)
-    If k < MemLongLong(t) Then Patched = "no" & vbTab & "the system does not let the program's code be changed" Else Patched = "ok" & vbTab & CStr(t)
+    If k < MemLongLong(t) Then Patched = "no" & vbTab & "the system does not let the program's code be changed": Exit Function
+    all = MemLongLong(t + 24)
+    For k = 0 To MemLongLong(t + 16) - 1
+        MoveTable MemLongLong(all + 16 * k), MemLongLong(all + 16 * k + 8)
+    Next
+    all = MemLongLong(t + 40)
+    For k = 0 To MemLongLong(t + 32) - 1
+        If Not SysDebugWrite(MemLongLong(all + 16 * k), MemLongLong(all + 16 * k + 8), DM_BYTES) Then why = "x"
+    Next
+    ' (where it stands now, and for the debugger the lines of these modules)
+    Patched = "ok" & vbTab & CStr(t) & vbTab & CStr(IIf(F = 0, 0, DebugLine(F))) & vbTab & CStr(DebugColumn(F))
+    For k = 0 To MemLongLong(t + 32) - 1
+        Patched = Patched & vbLf & Places(MemLongLong(all + 16 * k))
+    Next
+End Function
+
+' Where statement At of the procedure with table T has its byte in the map.
+Private Function SlotOf(ByVal T As LongLong, ByVal At As Long) As Long
+    If MemLongLong(T + DP_SLOTS) <> 0 Then
+        SlotOf = MemLong(MemLongLong(T + DP_SLOTS) + 4 * CLngLng(At))
+    Else
+        SlotOf = MemLongLong(MemLongLong(T + DP_PLACE)) + MemLong(MemLongLong(T + DP_STATEMENTS) + 12 * CLngLng(At))
+    End If
+End Function
+
+' The table Changed is written over T. The code is as before, so it looks at the bytes in the map that it always did.
+Private Sub MoveTable(ByVal T As LongLong, ByVal Changed As LongLong)
+    Dim b(0 To 9) As LongLong, slots As LongLong, k As Long, n As Long
+    n = MemLongLong(T + DP_COUNT)
+    slots = MemAlloc(4 * CLngLng(n) + 4)
+    For k = 0 To n
+        MemLong(slots + 4 * CLngLng(k)) = SlotOf(T, k)
+    Next
+    MemCopy VarPtr(b(0)), Changed, DP_BYTES
+    b(9) = slots
+    slots = MemLongLong(T + DP_SLOTS)
+    If SysDebugWrite(T, VarPtr(b(0)), DP_BYTES) Then If slots <> 0 Then MemFree slots
+End Sub
+
+' The lines of module M that one can stop at, each with its place in the map.
+Private Function Places(ByVal M As LongLong) As String
+    Dim all As LongLong, k As LongLong, j As Long, t As LongLong, r As LongLong, w() As String, n As Long
+    all = MemLongLong(M + DM_PROCS)
+    ReDim w(0 To 255)
+    For k = 1 To MemLongLong(all)
+        t = MemLongLong(all + 8 * k)
+        For j = 1 To MemLongLong(t + DP_COUNT)
+            r = MemLongLong(t + DP_STATEMENTS) + 12 * CLngLng(j)
+            If (MemLong(r + 4) And 2) <> 0 Then
+                If n > UBound(w) Then ReDim Preserve w(0 To 2 * n)
+                w(n) = MemLong(r) & ":" & SlotOf(t, j)
+                n = n + 1
+            End If
+        Next
+    Next
+    If n = 0 Then w(0) = "" Else ReDim Preserve w(0 To n - 1)
+    Places = DebugField(DebugText(MemLongLong(M))) & vbTab & Join(w, " ")
 End Function
 
 ' A thread runs the procedure with this table.

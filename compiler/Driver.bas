@@ -531,7 +531,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Set diag = New Diagnostics
     Set comp = ReadProgram(proj, diag, Linux, Debugging, Whole, ext = "bas", proj.FolderOf(InputPath), IIf(Keep, OutputPath & ".references.txt", ""), Nothing)
     If ReportErrors(diag) Then Compile = 1: Exit Function
-    If comp.Outgrown <> "" Then Compile = NoPatch(comp.Outgrown & " is new or has many more lines"): Exit Function
+
     Dim setIcon() As Byte, setSize As Long
     If ext = "bas" And Not Linux And Not mBare Then
         ' (a Linux program has no icon in its file, and one of a single .bas file no windows)
@@ -737,7 +737,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             files = files + 1
         End If
 #If UBE Then
-        If mPatch <> "" Then Compile = BuildPatch(work, llFiles, files, "", True)
+        If mPatch <> "" Then Compile = BuildPatch(work, llFiles, files, "", comp.Places, imports, True)
 #End If
         If mPatch = "" Then Compile = BuildLinux(work, llFiles, files, imports, OutputPath, comp.IsComponent)
     Else
@@ -746,14 +746,14 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             res.WriteRes resFile
         End If
 #If UBE Then
-        If mPatch <> "" Then Compile = BuildPatch(work, llFiles, files, resFile, False)
+        If mPatch <> "" Then Compile = BuildPatch(work, llFiles, files, resFile, comp.Places, imports, False)
 #End If
         If mPatch = "" Then Compile = BuildWindows(work, llFiles, files, imports, OutputPath, comp.ConsoleProgram, resFile, comp.IsComponent And Not comp.OutOfProcess)
     End If
 #If UBE Then
     If mEdit <> "" And mPatch = "" And Compile = 0 Then
         KeepTexts 0, llFiles, files, resFile
-        WriteTextFile EditFolder(0) & "places.txt", comp.Places
+        WriteTextFile EditFolder(0) & "places.txt", comp.DebugBytes & "|" & (comp.DebugBytes + MAP_ROOM)
     End If
 #End If
     If Not Keep Then
@@ -806,7 +806,7 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     comp.ConsoleProgram = Proj.Console
     comp.DebugBuild = Debugging
     comp.Edits = (mEdit <> "" And Debugging)
-    If mPatch <> "" Then comp.Places = ReadTextFile(EditFolder(0) & "places.txt")
+
     comp.IsComponent = Proj.Component
     comp.IsLive = mLive
     comp.OutOfProcess = Proj.OutOfProcess
@@ -1336,9 +1336,30 @@ End Function
 Private Function BuildWindows(ByVal Work As String, ByRef LlFiles() As String, ByVal Count As Long, _
     ByVal Imports As String, ByVal OutputPath As String, ByVal Console As Boolean, ByVal ResFile As String, ByVal IsDll As Boolean) As Long
     Dim i As Long, objs As String, cmd As String, rc As Long, libs As String
-    ' import libraries for the system DLLs the program calls, made from .def files (no Windows SDK)
-    Dim lines() As String, libNames As String, lib As String, entry As String, p As Long
-    Imports = Imports & "ntdll|memmove" & vbLf & "ntdll|memcpy" & vbLf & "ntdll|memset" & vbLf
+    cmd = ImportLibraries(Work, Imports & "ntdll|memmove" & vbLf & "ntdll|memcpy" & vbLf & "ntdll|memset" & vbLf, libs)
+    If cmd <> "" Then Say "ubec: error: " & cmd: BuildWindows = 2: Exit Function
+    ' compile each module
+    For i = 0 To Count - 1
+        objs = objs & vbLf & """" & ObjectOf(LlFiles(i)) & """"
+    Next
+    i = RunClang(" --target=x86_64-pc-windows-msvc -c -O2 -ffunction-sections -fdata-sections -Wno-override-module", LlFiles, Count)
+    If i >= 0 Then Say "ubec: error: " & Failure("clang", mToolRc(i), LlFiles(i)): BuildWindows = 2: Exit Function
+    ' link
+    Dim subsystem As String, map As String
+    If Console Then subsystem = "console" Else subsystem = "windows"
+    If mEdit <> "" Then map = ",noicf /map:" & Quote(EditFolder(0) & "program.map")
+    cmd = LlvmTool("lld-link") & " /nologo /entry:UbeEntry /subsystem:" & subsystem & " /nodefaultlib /opt:ref" & map & " /Brepro" & _
+        " /stack:16777216,65536 /out:" & Quote(OutputPath) & " " & ListFile(Work, objs) & libs
+    If IsDll Then cmd = cmd & " /dll /noimplib /base:0x11000000"
+    If ResFile <> "" Then cmd = cmd & " " & Quote(ResFile)
+    rc = RunTool(cmd)
+    If rc <> 0 Then Say "ubec: error: " & Failure("lld-link", rc): BuildWindows = 2: Exit Function
+End Function
+
+' Import libraries for the system DLLs the program calls, made from .def files (no Windows SDK). Imports: lines "library|name". Libs: for the linker's
+' command line. "" or what failed.
+Private Function ImportLibraries(ByVal Work As String, ByVal Imports As String, ByRef Libs As String) As String
+    Dim i As Long, lines() As String, libNames As String, lib As String, entry As String, p As Long
     lines = Split(Imports, vbLf)
     libNames = "|"
     For i = 0 To UBound(lines)
@@ -1375,27 +1396,11 @@ Private Function BuildWindows(ByVal Work As String, ByRef LlFiles() As String, B
             mToolCmd(tools) = LlvmTool("llvm-lib") & " /nologo /machine:x64 /def:" & Quote(Work & PathSeparator() & names(k) & ".def") & _
                 " /out:" & Quote(Work & PathSeparator() & names(k) & ".lib")
             tools = tools + 1
-            libs = libs & " " & Quote(Work & PathSeparator() & names(k) & ".lib")
+            Libs = Libs & " " & Quote(Work & PathSeparator() & names(k) & ".lib")
         End If
     Next
     i = RunTools(tools)
-    If i >= 0 Then Say "ubec: error: " & Failure("llvm-lib", mToolRc(i)): BuildWindows = 2: Exit Function
-    ' compile each module
-    For i = 0 To Count - 1
-        objs = objs & vbLf & """" & ObjectOf(LlFiles(i)) & """"
-    Next
-    i = RunClang(" --target=x86_64-pc-windows-msvc -c -O2 -ffunction-sections -fdata-sections -Wno-override-module", LlFiles, Count)
-    If i >= 0 Then Say "ubec: error: " & Failure("clang", mToolRc(i), LlFiles(i)): BuildWindows = 2: Exit Function
-    ' link
-    Dim subsystem As String, map As String
-    If Console Then subsystem = "console" Else subsystem = "windows"
-    If mEdit <> "" Then map = ",noicf /map:" & Quote(EditFolder(0) & "program.map")
-    cmd = LlvmTool("lld-link") & " /nologo /entry:UbeEntry /subsystem:" & subsystem & " /nodefaultlib /opt:ref" & map & " /Brepro" & _
-        " /stack:16777216,65536 /out:" & Quote(OutputPath) & " " & ListFile(Work, objs) & libs
-    If IsDll Then cmd = cmd & " /dll /noimplib /base:0x11000000"
-    If ResFile <> "" Then cmd = cmd & " " & Quote(ResFile)
-    rc = RunTool(cmd)
-    If rc <> 0 Then Say "ubec: error: " & Failure("lld-link", rc): BuildWindows = 2: Exit Function
+    If i >= 0 Then ImportLibraries = Failure("llvm-lib", mToolRc(i))
 End Function
 
 ' ---------------------------------------------------------------- changing the running program (compiler/DESIGN.md "Changing code in break mode")
@@ -1437,9 +1442,10 @@ Private Sub MoveTo(ByVal From As String, ByVal Path As String)
 End Sub
 
 ' Makes the library with the procedures that have changed, and says its name: "patch file", or "patch none".
-Private Function BuildPatch(ByVal Work As String, ByRef LlFiles() As String, ByVal Count As Long, ByVal ResFile As String, ByVal Linux As Boolean) As Long
+Private Function BuildPatch(ByVal Work As String, ByRef LlFiles() As String, ByVal Count As Long, ByVal ResFile As String, ByVal Places As String, _
+    ByVal Imports As String, ByVal Linux As Boolean) As Long
     Dim a() As String, n As Long, k As Long, names As String, maps As String, why As String, files() As String, made As Long, objs As String, out As String, cmd As String, rc As Long
-    Dim b() As Byte, c() As Byte, size As Long
+    Dim b() As Byte, c() As Byte, size As Long, libs As String
     a = Split(mPatch, ",")
     n = UBound(a) + 1
     For k = 0 To Count - 1
@@ -1461,10 +1467,15 @@ Private Function BuildPatch(ByVal Work As String, ByRef LlFiles() As String, ByV
         End If
         If k <> size Then BuildPatch = NoPatch("its resources are others"): Exit Function
     End If
-    why = MakePatch(names, EditFolder(n - 1), Work & PathSeparator(), maps, mPatch, Linux, files, made)
+    why = MakePatch(names, Places, EditFolder(n - 1), Work & PathSeparator(), maps, mPatch, Linux, Imports, files, made)
     If why <> "" Then BuildPatch = NoPatch(why): Exit Function
     If made = 0 Then Say "patch none": Exit Function
+    If Imports <> "" Then
+        If Linux Then why = StandIns(Work, Imports, libs) Else why = ImportLibraries(Work, Imports, libs)
+        If why <> "" Then BuildPatch = NoPatch(why): Exit Function
+    End If
     StartFolder n
+    MoveTo Work & PathSeparator() & "places.txt", EditFolder(n) & "places.txt"
     out = EditFolder(n) & IIf(Linux, "patch.so", "patch.dll")
     For k = 0 To made - 1
         objs = objs & vbLf & """" & ObjectOf(files(k)) & """"
@@ -1478,7 +1489,7 @@ Private Function BuildPatch(ByVal Work As String, ByRef LlFiles() As String, ByV
     Else
         cmd = LlvmTool("lld-link") & " /nologo /dll /noentry /noimplib /nodefaultlib /opt:noref,noicf /Brepro /map:" & Quote(EditFolder(n) & "program.map")
     End If
-    cmd = cmd & IIf(Linux, " -o ", " /out:") & Quote(out) & " " & ListFile(Work, objs)
+    cmd = cmd & IIf(Linux, " -o ", " /out:") & Quote(out) & " " & ListFile(Work, objs) & libs
     rc = RunTool(cmd)
     If rc <> 0 Then BuildPatch = NoPatch(Failure(IIf(Linux, "ld.lld", "lld-link"), rc)): Exit Function
     KeepTexts n, LlFiles, Count, ResFile
@@ -1536,16 +1547,11 @@ Private Function LlvmBytes(ByRef B() As Byte, ByVal Size As Long) As String
     LlvmBytes = t.ToText()
 End Function
 
-' Made on any system: the program is linked against stand-ins of the system libraries it calls (each
-' with the real library's name and the functions used), and the real ones are loaded when it runs.
-Private Function BuildLinux(ByVal Work As String, ByRef LlFiles() As String, ByVal Count As Long, _
-    ByVal Imports As String, ByVal OutputPath As String, ByVal IsLib As Boolean) As Long
-    Dim i As Long, k As Long, p As Long, objs As String, cmd As String, rc As Long, libs As String
-    Dim lines() As String, libNames As String, lib As String, entry As String, names() As String
+' Stand-ins of the system libraries that the program calls (each with the real library's name and the functions used), so that it can be linked on any
+' system; the real ones are loaded when it runs. Imports: lines "library|name". Libs: for the linker's command line. "" or what failed.
+Private Function StandIns(ByVal Work As String, ByVal Imports As String, ByRef Libs As String) As String
+    Dim i As Long, k As Long, p As Long, lines() As String, libNames As String, lib As String, entry As String, names() As String
     Dim stub As String, seen As String, stubLl() As String, stubSo As String, stubs As Long
-    If Not IsLib Then Imports = Imports & "libc.so.6|__libc_start_main" & vbLf
-    Imports = Imports & "libc.so.6|memmove" & vbLf & _
-        "libc.so.6|memcpy" & vbLf & "libc.so.6|memset" & vbLf
     lines = Split(Imports, vbLf)
     libNames = "|"
     For i = 0 To UBound(lines)
@@ -1580,15 +1586,23 @@ Private Function BuildLinux(ByVal Work As String, ByRef LlFiles() As String, ByV
         End If
     Next
     i = RunClang(" --target=x86_64-pc-linux-gnu -c -fPIC -Wno-override-module", stubLl, stubs)
-    If i >= 0 Then Say "ubec: error: " & Failure("clang", mToolRc(i), "the stand-in for " & names(i)): BuildLinux = 2: Exit Function
+    If i >= 0 Then StandIns = Failure("clang", mToolRc(i), "the stand-in for " & names(i)): Exit Function
     StartTools stubs
     For k = 0 To stubs - 1
         stubSo = Work & PathSeparator() & "stub" & PathSeparator() & names(k)
         mToolCmd(k) = LlvmTool("ld.lld") & " -shared -soname " & names(k) & " -o " & Quote(stubSo) & " " & Quote(ObjectOf(stubLl(k)))
-        libs = libs & " " & Quote(stubSo)
+        Libs = Libs & " " & Quote(stubSo)
     Next
     i = RunTools(stubs)
-    If i >= 0 Then Say "ubec: error: " & Failure("ld.lld", mToolRc(i), "the stand-in for " & names(i)): BuildLinux = 2: Exit Function
+    If i >= 0 Then StandIns = Failure("ld.lld", mToolRc(i), "the stand-in for " & names(i))
+End Function
+
+Private Function BuildLinux(ByVal Work As String, ByRef LlFiles() As String, ByVal Count As Long, _
+    ByVal Imports As String, ByVal OutputPath As String, ByVal IsLib As Boolean) As Long
+    Dim i As Long, objs As String, cmd As String, rc As Long, libs As String, stub As String
+    If Not IsLib Then Imports = Imports & "libc.so.6|__libc_start_main" & vbLf
+    cmd = StandIns(Work, Imports & "libc.so.6|memmove" & vbLf & "libc.so.6|memcpy" & vbLf & "libc.so.6|memset" & vbLf, libs)
+    If cmd <> "" Then Say "ubec: error: " & cmd: BuildLinux = 2: Exit Function
     ' compile each module
     For i = 0 To Count - 1
         objs = objs & vbLf & """" & ObjectOf(LlFiles(i)) & """"
