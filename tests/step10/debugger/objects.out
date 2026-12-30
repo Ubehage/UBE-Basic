@@ -1,0 +1,211 @@
+> start $prog
+  Debug.Print: 1: 1 / 1
+  Debug.Print: late 1
+  [stop] Objects.Main, line 18
+> insert Vessel.cls 13 Private mSum As Double, mText As String, mCoin As New Coin, mCoins(1 To 3) As Coin, mList() As String, mAny As Variant, mPair As Pair, mFix As String * 4
+> insert Vessel.cls 25     Set mCoins(2) = New Coin: ReDim Preserve mList(0 To mCount): mList(mCount) = "l" & K: mAny = mAny & "v": mPair.Size = mPair.Size + 2: mPair.Name = "p" & K: mFix = "f" & K
+> insert Vessel.cls 26     mSum = mSum + mCoin.Worth: mText = mText & "t"
+> change Vessel.cls 29     Work = mName & " " & mSum & mText & mCoins(2).Worth & UBound(mList) & mList(mCount) & mAny & mPair.Name & mPair.Size & "[" & mFix & "]"
+> patch $make $hereObjects.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: 2: 12 5t52l2vp22[f2  ] / 2 5t51l2vp22[f2  ]
+  Debug.Print: late 2
+  [stop] Objects.Main, line 18
+> do ? Alive
+  =  2 
+> break Vessel 29
+> go
+  [breakpoint] Vessel.Work, line 29
+> stack
+  Vessel | Work | 29
+  Objects | Round | 28
+  Objects | Main | 16
+> value mSum
+    mSum = 10 : Double
+> value mText
+    mText = "tt" : String
+> value mPair.Name
+    mPair.Name = "p3" : String
+> value mCoin.Worth
+    mCoin.Worth = 5 : Long
+> value mList(2)
+    mList(2) = "l2" : String
+> open Me
+    mCount = 3 : Long
+    mSum = 10 : Double
+    mText = "tt" : String
+  + mCoin =  : Coin/Coin
+  + mCoins =  : Coin(1 to 3)
+  + mList =  : String(0 to 3)
+    mAny = "vv" : Variant/String
+  + mPair =  : Pair
+    mFix = "f3  " : String * 4
+    mName = "123" : String
+  + mBell =  : Bell/Bell
+    Count = 3 : Long
+> do mText = "mine"
+> clear Vessel 29
+> go
+  Debug.Print: 3: 123 10mine53l3vvp34[f3  ] / 3 5t51l3vp32[f3  ]
+  Debug.Print: late 3
+  [stop] Objects.Main, line 18
+> remove Vessel.cls 26
+> change Vessel.cls 13 Private mSum As Double, mCoin As New Coin, mList() As String, mPair As Pair
+> change Vessel.cls 25     Static calls As Long, all As String: calls = calls + 1: all = all & calls
+> change Vessel.cls 28     Work = mName & " " & mSum & mPair.Name & mPair.Size & " " & calls & all
+> patch $make $hereObjects.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: 4: 1234 10p34 11 / 4 00 11
+  Debug.Print: late 4
+  [stop] Objects.Main, line 18
+> go
+  Debug.Print: 5: 12345 10p34 212 / 5 00 11
+  Debug.Print: late 5
+  [stop] Objects.Main, line 18
+> change Vessel.cls 13 Private mSum As Double, mCoin As New Coin, mList() As String, mPair As Pair, mText As Long
+> change Vessel.cls 28     mText = mText + 1: Work = mName & " " & mSum & mPair.Name & mPair.Size & " " & calls & all & " " & mText
+> patch $make $hereObjects.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: 6: 123456 10p34 3123 1 / 6 00 11 1
+  Debug.Print: late 6
+  [stop] Objects.Main, line 18
+> insert Vessel.cls 30 Private Sub Class_Initialize()
+> insert Vessel.cls 31     mName = "born ": mText = 40
+> insert Vessel.cls 32 End Sub
+> insert Vessel.cls 33 Private Sub Class_Terminate()
+> insert Vessel.cls 34     Debug.Print "gone " & mName
+> insert Vessel.cls 35 End Sub
+> patch $make $hereObjects.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: 7: 1234567 10p34 41234 2 / born 7 00 11 41
+  Debug.Print: gone born 7
+  Debug.Print: late 7
+  [stop] Objects.Main, line 18
+> break Vessel 31
+> break Vessel 34
+> go
+  [breakpoint] Vessel.Class_Initialize, line 31
+> stack
+  Vessel | Class_Initialize | 31
+  Objects | Round | 27
+  Objects | Main | 16
+> go
+  Debug.Print: 8: 12345678 10p34 512345 3 / born 8 00 11 41
+  [breakpoint] Vessel.Class_Terminate, line 34
+> stack
+  Vessel | Class_Terminate | 34
+  Objects | Round | 30
+  Objects | Main | 16
+> clear Vessel 31
+> clear Vessel 34
+> go
+  Debug.Print: gone born 8
+  Debug.Print: late 8
+  [stop] Objects.Main, line 18
+> remove Vessel.cls 30
+> remove Vessel.cls 30
+> remove Vessel.cls 30
+> patch $make $hereObjects.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: 9: 123456789 10p34 6123456 4 / 9 00 11 1
+  Debug.Print: gone 9
+  Debug.Print: late 9
+  [stop] Objects.Main, line 18
+> insert Vessel.cls 33 Private Sub mBell_Rang(ByVal Times As Long)
+> insert Vessel.cls 34     Debug.Print "rang " & Times & mName
+> insert Vessel.cls 35 End Sub
+> patch $make $hereObjects.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: 10: 12345678910 10p34 71234567 5 / 10 00 11 1
+  Debug.Print: rang 1012345678910
+  Debug.Print: gone 10
+  Debug.Print: late 10
+  [stop] Objects.Main, line 18
+> change Vessel.cls 34     Debug.Print "rang again " & Times
+> insert Vessel.cls 36 Private Sub mBell_Broke(ByVal Why As String)
+> insert Vessel.cls 37     Debug.Print "broke: " & Why
+> insert Vessel.cls 38 End Sub
+> patch $make $hereObjects.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: 11: 1234567891011 10p34 812345678 6 / 11 00 11 1
+  Debug.Print: rang again 11
+  Debug.Print: broke: too often
+  Debug.Print: gone 11
+  Debug.Print: late 11
+  [stop] Objects.Main, line 18
+> remove Vessel.cls 33
+> remove Vessel.cls 33
+> remove Vessel.cls 33
+> patch $make $hereObjects.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: 12: 123456789101112 10p34 9123456789 7 / 12 00 11 1
+  Debug.Print: broke: too often
+  Debug.Print: gone 12
+  Debug.Print: late 12
+  [stop] Objects.Main, line 18
+> insert Vessel.cls 16 Public Label As String, Other As Variant, Pot As Coin
+> insert Vessel.cls 17 Public Function Twice(ByVal N As Long) As Long: Twice = 2 * N: End Function
+> insert Objects.bas 29     V.Label = V.Label & "x": V.Other = V.Other + 1: Set V.Pot = New Coin: V.Pot.Worth = K: Debug.Print V.Label & V.Other & V.Pot.Worth & " " & V.Twice(K)
+> change Objects.bas 34     Debug.Print "late " & What.Count & " " & What.Twice(4) & What.Label & What.Other: What.Label = "late": What.Other = 7
+> patch $make $hereObjects.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: 13: 12345678910111213 10p34 1012345678910 8 / 13 00 11 1
+  Debug.Print: x113 26
+  Debug.Print: broke: too often
+  Debug.Print: gone 13
+  Debug.Print: late 13 8x1
+  [stop] Objects.Main, line 18
+> go
+  Debug.Print: 14: 1234567891011121314 10p34 111234567891011 9 / 14 00 11 1
+  Debug.Print: latex814 28
+  Debug.Print: broke: too often
+  Debug.Print: gone 14
+  Debug.Print: late 14 8latex8
+  [stop] Objects.Main, line 18
+> change Vessel.cls 17 Public Function Thrice(ByVal N As Long, Optional ByVal M As Long = 3) As Long: Thrice = M * N: End Function
+> change Objects.bas 29     Debug.Print V.Thrice(K) & fresh.Thrice(K, 1)
+> change Objects.bas 34     On Error Resume Next: Debug.Print "late " & What.Thrice(5): Debug.Print What.Twice(4): Debug.Print Err.Number
+> patch $make $hereObjects.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: 15: 123456789101112131415 10p34 12123456789101112 10 / 15 00 11 1
+  Debug.Print: 4515
+  Debug.Print: broke: too often
+  Debug.Print: gone 15
+  Debug.Print: late 15
+  Debug.Print:  438 
+  [stop] Objects.Main, line 18
+> change Vessel.cls 14 Private mName As String, WithEvents mMore As Bell
+> patch $make $hereObjects.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: mMore is new, and WithEvents: the objects that exist have no place for its events
+> change Vessel.cls 14 Private mName As Variant
+> patch $make $hereObjects.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: the declaration of mName has changed
+> change Vessel.cls 14 Private mName As String
+> change Vessel.cls 27     Static calls As Long, all As Variant: calls = calls + 1: all = all & calls
+> patch $make $hereObjects.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: the declaration of all has changed
+> change Vessel.cls 27     Static calls As Long, all As String: calls = calls + 1: all = all & calls
+> change Bell.cls 13 Public Event Broke(ByVal Why As String): Public Event More()
+> patch $make $hereObjects.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: the events of Bell have changed
+> change Bell.cls 13 Public Event Broke(ByVal Why As String)
+> insert Vessel.cls 12 Implements Bell: Private Sub Bell_Ring(ByVal Times As Long): End Sub
+> patch $make $hereObjects.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: what Vessel implements has changed
+> remove Vessel.cls 12
+> do k = 20
+> go
+  Debug.Print: gone 123456789101112131415
+  Debug.Print: coins 0
+  [ended] exit code 0
+> end

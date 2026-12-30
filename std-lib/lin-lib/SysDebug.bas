@@ -12,6 +12,7 @@ Private Declare Function mmap Lib "libc.so.6" (ByVal Address As LongPtr, ByVal L
     ByVal Fd As Long, ByVal Offset As LongPtr) As LongPtr
 Private Declare Function getpid Lib "libc.so.6" () As Long
 Private Declare Function usleep Lib "libc.so.6" (ByVal Microseconds As Long) As Long
+Private Declare Function clock_gettime Lib "libc.so.6" (ByVal Clock As Long, ByVal Ts As LongPtr) As Long
 Private Declare Function ErrnoAt Lib "libc.so.6" Alias "__errno_location" () As LongPtr
 
 #If EditBuild Then
@@ -56,6 +57,13 @@ Private Function Move(ByVal Pipe As LongLong, ByVal At As LongLong, ByVal Bytes 
         End If
     Loop
     Move = True
+End Function
+
+' A clock that all parts of the program share, finer than a statement takes that prints.
+Public Function SysDebugClock() As LongLong
+    Dim ts(0 To 1) As LongLong, rc As Long
+    rc = clock_gettime(1, VarPtr(ts(0)))        ' CLOCK_MONOTONIC
+    SysDebugClock = ts(0) * 10000000 + ts(1) \ 100
 End Function
 
 Public Function SysDebugSend(ByVal Pipe As LongLong, ByVal Text As String) As Boolean

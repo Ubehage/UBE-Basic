@@ -73,6 +73,17 @@ looked at:
 | `mistake` | Errors (1): unknown name zz, still `[break]` |
 | `ended` | `[design]`; no folder `edit-...` is left among the IDE's folders |
 
+`kin-linux.txt` and `kin-windows.txt` run the group `kin/Kin.vbg` (a program, a DLL and a control, each with a `Module1`), none of which has been made:
+
+| Picture | What it must show |
+|-----|-----|
+| `run` | the program's form with the yellow control, `Total: 0`; no errors, the control's tool in the toolbox |
+| `stop` | `[break]` at line 4 of the DLL's Module1; the call stack Module1.Taxed, Till.Take, FShop.Add_Click |
+| `two` | the DLL and the control changed in one break: the form shows `Sum Total: 130`; `till 130 ...part` stands before `total 130 ...kin` |
+| `ask` | "The program cannot go on with the changed code: the Public members of Till have changed, and other programs see it." |
+| `without` | the program runs with 260, the module Till has no `extra` |
+| `restart` | the program begun again: `Sum Total: 0`; Till has `extra` |
+
 `copies/script.txt` works the IDE on either system with `copies/Used.ube` open, whose copy of `Left` says that it was made of another version:
 
 | Picture | What it must show |

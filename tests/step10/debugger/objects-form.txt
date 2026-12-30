@@ -1,0 +1,61 @@
+# a form that is changed while it is shown, and others of its kind come and go; the program is made with -edit
+start $prog
+# variables, and handlers of the form, a control and a control array
+insert FShape.frm 52 Private mText As String, mPicks(0 To 1) As Long, mSeen As New Collection
+change FShape.frm 59     Debug.Print K; mPresses; mText; mPicks(0); mPicks(1); mSeen.Count
+change FShape.frm 63     mPresses = mPresses + 1: mSeen.Add mPresses
+insert FShape.frm 65 Private Sub Pick_Click(Index As Integer)
+insert FShape.frm 66     mPicks(Index) = mPicks(Index) + 1
+insert FShape.frm 67 End Sub
+insert FShape.frm 68 Private Sub Entry_Change()
+insert FShape.frm 69     mText = "<" & Entry.Text & ">"
+insert FShape.frm 70 End Sub
+insert FShape.frm 71 Private Sub Form_Resize()
+insert FShape.frm 72     Debug.Print "resized"
+insert FShape.frm 73 End Sub
+patch $make $hereForms.ube $prog -library $lib -edit e
+go
+break FShape 69
+go
+stack
+value mText
+open Me
+clear FShape 69
+go
+# Form_Load, Form_Unload and the like
+insert FShape.frm 74 Private Sub Form_Load()
+insert FShape.frm 75     mText = "loaded": Caption = "Changed"
+insert FShape.frm 76 End Sub
+insert FShape.frm 77 Private Sub Form_Initialize()
+insert FShape.frm 78     Debug.Print "initialize"
+insert FShape.frm 79 End Sub
+insert FShape.frm 80 Private Sub Form_Unload(Cancel As Integer)
+insert FShape.frm 81     Debug.Print "unload "; Caption
+insert FShape.frm 82 End Sub
+insert FShape.frm 83 Private Sub Form_Terminate()
+insert FShape.frm 84     Debug.Print "terminate"; mSeen.Count
+insert FShape.frm 85 End Sub
+patch $make $hereForms.ube $prog -library $lib -edit e
+go
+go
+# gone again
+remove FShape.frm 71
+remove FShape.frm 71
+remove FShape.frm 71
+remove FShape.frm 65
+remove FShape.frm 65
+remove FShape.frm 65
+patch $make $hereForms.ube $prog -library $lib -edit e
+go
+# what needs a new start
+insert FShape.frm 71 Private Sub Form_Click(X As Long)
+insert FShape.frm 72 End Sub
+patch $make $hereForms.ube $prog -library $lib -edit e
+remove FShape.frm 71
+remove FShape.frm 71
+change FShape.frm 6     ClientWidth     =   3900
+patch $make $hereForms.ube $prog -library $lib -edit e
+change FShape.frm 6     ClientWidth     =   3600
+do k = 20
+go
+end

@@ -1,0 +1,7 @@
+Type=Exe
+Reference=*\G{11111111-2222-3333-4444-555555555555}#1.0#0#part\Tills.dll#Tills
+Object=*\Adial\Dials.ube
+Form=FShop.frm
+Module=Module1; Module1.bas
+Startup="Sub Main"
+Name="Shop"

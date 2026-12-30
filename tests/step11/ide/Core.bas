@@ -155,27 +155,28 @@ End Sub
 
 Private Sub Restarts()
     Dim v As Variant
-    Asks "module", "Dim A As Long", "Dim A As Integer", 0, "", "the declaration of a has changed"
+    Asks "module", "Dim A As Long", "Dim A As Integer", 0, "", "the declaration of A has changed"
     Asks "module", "Dim A As Long", "Private  a  AS  long, B As String ' x", 0, "", ""
     Asks "module", "Dim A As Long", "Dim A&", 0, "", ""
     Asks "module", "Dim A", "Dim A As Variant", 0, "", ""
     Asks "module", "Dim A(1 To 3) As Long", "Dim A(1 To 4) As Long", 0, "", ""
-    Asks "module", "Dim A(1 To 3) As Long", "Dim A As Long", 0, "", "the declaration of a has changed"
+    Asks "module", "Dim A(1 To 3) As Long", "Dim A As Long", 0, "", "the declaration of A has changed"
     Asks "module", "Dim A As New Collection", "Dim A As Collection", 0, "", ""
     Asks "module", "Dim A As VBA.Collection", "Dim A As Collection", 0, "", ""
-    Asks "module", "Dim A As String", "Dim A As String * 5", 0, "", "the declaration of a has changed"
+    Asks "module", "Dim A As String", "Dim A As String * 5", 0, "", "the declaration of A has changed"
     Asks "module", "Dim A As String * N", "Dim A As String * 5", 0, "", ""
     Asks "module", "DefInt A-Z/Dim A", "DefInt A-Z/Dim A As Integer", 1, "", ""
     Asks "module", "Dim A As Long", "Dim B As Long/Dim A As Long", 0, "", ""
-    Asks "module", "Dim A As Long, _/    B As Long", "Dim A As Long, _/    B As Byte", 1, "", "the declaration of b has changed"
+    Asks "module", "Dim A As Long, _/    B As Long", "Dim A As Long, _/    B As Byte", 1, "", "the declaration of B has changed"
     Asks "module", "Const A = 1/Declare Sub S Lib ""x"" (ByVal A As Long)", "Const A = 2/Declare Sub S Lib ""x"" (ByVal A As Integer)", 1, "", ""
-    Asks "class", "Dim A As Long", "Dim B As Long/Dim A As Long", 0, "", "a variable of a class or form is new, and there may be objects of it: b"
+    Asks "class", "Dim A As Long", "Dim B As Long/Dim A As Long", 0, "", ""
+    Asks "class", "Dim A As Long", "Private WithEvents B As Bell/Dim A As Long", 0, "", "a WithEvents variable is new, and there may be objects without it: B"
     Asks "class", "Dim A As Long", "Dim A As Long ' the first", 0, "", ""
     Asks "module", "Type T/    X As Long/End Type", "Type T/    X As Integer/End Type", 1, "", "the Type T has changed"
     Asks "module", "Type T/    X As Long/End Type", "Type T/    X As Long  ' how far/End Type", 1, "", ""
     Asks "module", "Type T/    X As Long/End Type", "Type U/    X As Long/End Type", 1, "", ""
     Asks "module", "Sub S(A As Long)/Dim X As Long/End Sub", "Sub S(A As Long)/Dim X As Byte/End Sub", 1, "", ""
-    Asks "module", "Sub S(A As Long)/Dim X As Long/End Sub", "Sub S(A As Long)/Dim X As Byte/End Sub", 1, "|s|", "the declaration of x has changed"
+    Asks "module", "Sub S(A As Long)/Dim X As Long/End Sub", "Sub S(A As Long)/Dim X As Byte/End Sub", 1, "|s|", "the declaration of X has changed"
     Asks "module", "Sub S(A As Long)/Dim X As Long/End Sub", "Sub S(A As Long)/Dim Y As Byte/End Sub", 1, "|s|", ""
     Asks "module", "Sub S(A As Long)/Dim X As Long/End Sub", "Sub S(A As Long, B)/Dim X As Long/End Sub", 0, "|s|", "the declaration of S has changed, and it is running"
     Asks "module", "Sub S(A As Long)/Dim X As Long/End Sub", "Public  Sub S(a&)/Dim X As Long/End Sub", 0, "|s|", ""
@@ -186,9 +187,9 @@ Private Sub Restarts()
     Asks "module", "DefLng A-Z/Function S(A)/End Function", "DefLng A-Z/Function S(A As Long) As Long/End Function", 1, "|s|", ""
     Asks "module", "Property Get P() As Long/End Property/Property Let P(V As Long)/End Property", "Property Get P() As Long/End Property/Property Let P(V As Byte)/End Property", 2, "|p|", "the declaration of P has changed, and it is running"
     Asks "module", "Sub S()/X = 1/End Sub", "Sub S()/X = 2/End Sub", 1, "|s|", ""
-    Asks "module", "Sub S()/Static X/End Sub", "Sub S()/Static X As Long/End Sub", 1, "|s|", "the declaration of x has changed"
+    Asks "module", "Sub S()/Static X/End Sub", "Sub S()/Static X As Long/End Sub", 1, "|s|", "the declaration of X has changed"
     For Each v In Array("Dim", "Dim A As", "Type", "Sub", "Sub (", "Private", "Dim ,", "Dim A(", "Dim )", "Static", "Dim A As New", "'", "End Type", "Dim A As String *")
-        Asks "class", "", CStr(v), 0, "|s|", IIf(InStr(v, " A") > 0 And v <> "Dim A(", "a variable of a class or form is new, and there may be objects of it: a", "")
+        Asks "class", "", CStr(v), 0, "|s|", ""
     Next
 End Sub
 

@@ -1,0 +1,111 @@
+> start $prog
+  Debug.Print:  1  1 
+  Debug.Print:  1  1 
+  [stop] Forms.Main, line 15
+> insert FShape.frm 52 Private mText As String, mPicks(0 To 1) As Long, mSeen As New Collection
+> change FShape.frm 59     Debug.Print K; mPresses; mText; mPicks(0); mPicks(1); mSeen.Count
+> change FShape.frm 63     mPresses = mPresses + 1: mSeen.Add mPresses
+> insert FShape.frm 65 Private Sub Pick_Click(Index As Integer)
+> insert FShape.frm 66     mPicks(Index) = mPicks(Index) + 1
+> insert FShape.frm 67 End Sub
+> insert FShape.frm 68 Private Sub Entry_Change()
+> insert FShape.frm 69     mText = "<" & Entry.Text & ">"
+> insert FShape.frm 70 End Sub
+> insert FShape.frm 71 Private Sub Form_Resize()
+> insert FShape.frm 72     Debug.Print "resized"
+> insert FShape.frm 73 End Sub
+> patch $make $hereForms.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: resized
+  Debug.Print:  2  2 <entry 2> 1  0  1 
+  Debug.Print: resized
+  Debug.Print:  2  1 <entry 2> 1  0  1 
+  [stop] Forms.Main, line 15
+> break FShape 69
+> go
+  [breakpoint] FShape.Entry_Change, line 69
+> stack
+  FShape | Entry_Change | 69
+  FShape | Act | 57
+  Forms | Main | 9
+> value mText
+    mText = "<entry 2>" : String
+> open Me
+    mPresses = 3 : Long
+    mText = "<entry 2>" : String
+  + mPicks =  : Long(0 to 1)
+    mSeen =  : Collection/Collection
+    Entry =  : TextBox/TextBox
+    Pick =  : ControlArray/Object
+    Press =  : CommandButton/CommandButton
+> clear FShape 69
+> go
+  Debug.Print: resized
+  Debug.Print:  3  3 <entry 3> 1  1  2 
+  Debug.Print: resized
+  Debug.Print:  3  1 <entry 3> 0  1  1 
+  [stop] Forms.Main, line 15
+> insert FShape.frm 74 Private Sub Form_Load()
+> insert FShape.frm 75     mText = "loaded": Caption = "Changed"
+> insert FShape.frm 76 End Sub
+> insert FShape.frm 77 Private Sub Form_Initialize()
+> insert FShape.frm 78     Debug.Print "initialize"
+> insert FShape.frm 79 End Sub
+> insert FShape.frm 80 Private Sub Form_Unload(Cancel As Integer)
+> insert FShape.frm 81     Debug.Print "unload "; Caption
+> insert FShape.frm 82 End Sub
+> insert FShape.frm 83 Private Sub Form_Terminate()
+> insert FShape.frm 84     Debug.Print "terminate"; mSeen.Count
+> insert FShape.frm 85 End Sub
+> patch $make $hereForms.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: resized
+  Debug.Print:  4  4 <entry 4> 2  1  3 
+  Debug.Print: initialize
+  Debug.Print: resized
+  Debug.Print:  4  1 <entry 4> 1  0  1 
+  Debug.Print: unload Changed
+  Debug.Print: terminate 1 
+  [stop] Forms.Main, line 15
+> go
+  Debug.Print: resized
+  Debug.Print:  5  5 <entry 5> 2  2  4 
+  Debug.Print: initialize
+  Debug.Print: resized
+  Debug.Print:  5  1 <entry 5> 0  1  1 
+  Debug.Print: unload Changed
+  Debug.Print: terminate 1 
+  [stop] Forms.Main, line 15
+> remove FShape.frm 71
+> remove FShape.frm 71
+> remove FShape.frm 71
+> remove FShape.frm 65
+> remove FShape.frm 65
+> remove FShape.frm 65
+> patch $make $hereForms.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print:  6  6 <entry 6> 2  2  5 
+  Debug.Print: initialize
+  Debug.Print:  6  1 <entry 6> 0  0  1 
+  Debug.Print: unload Changed
+  Debug.Print: terminate 1 
+  [stop] Forms.Main, line 15
+> insert FShape.frm 71 Private Sub Form_Click(X As Long)
+> insert FShape.frm 72 End Sub
+> patch $make $hereForms.ube $prog -library $lib -edit e
+  changed
+> remove FShape.frm 71
+> remove FShape.frm 71
+> change FShape.frm 6     ClientWidth     =   3900
+> patch $make $hereForms.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: the design of FShape has changed
+> change FShape.frm 6     ClientWidth     =   3600
+> do k = 20
+> go
+  Debug.Print: unload Shape
+  Debug.Print: terminate 5 
+  [ended] exit code 0
+> end

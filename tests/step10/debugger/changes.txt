@@ -55,4 +55,12 @@ patch $make $hereChanges.ube $prog -library $lib -edit e
 change Changes.bas 46     Number = -N
 patch $make $hereChanges.ube $prog -library $lib -edit e
 go
+# a name spelled in another way is still that of the same thing
+change Changes.bas 14 Public TOTAL As Long
+change Changes.bas 16 Private mLIST(1 To 3) As Long
+change Changes.bas 41 Function NUMBER(ByVal N As Long) As Long
+change Changes.bas 42     Static CALLS As Long
+change Changes.bas 46     Number = N * 100 + calls
+patch $make $hereChanges.ube $prog -library $lib -edit e
+go
 end

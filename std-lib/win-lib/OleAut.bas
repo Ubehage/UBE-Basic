@@ -252,6 +252,9 @@ Public Function OleOpen(ByVal File As String) As LongLong
     path = SysExePath()
     If ProjectLive <> 0 Then path = LiveFolder
     path = Left$(path, InStrRev(path, "\")) & File
+#If DebugBuild Then
+    If DebugPartAt(File) <> "" Then path = DebugPartAt(File)
+#End If
     If GetFileAttributesW(StrPtr(path)) <> -1 Then OleOpen = LoadLibraryW(StrPtr(path))
 End Function
 
