@@ -1,0 +1,44 @@
+// The controls of UbeBare.ocx on a form of .NET (WinForms' AxHost), which wants each to have a window. It prints what is wrong.
+using System;
+using System.Drawing;
+using System.Reflection;
+using System.Windows.Forms;
+
+public class Ax : AxHost
+{
+    public Ax(string name) : base(Type.GetTypeFromProgID(name).GUID.ToString()) { }
+    public object Do(string name, BindingFlags how, params object[] a) { object o = GetOcx(); return o.GetType().InvokeMember(name, how, null, o, a); }
+    public object Get(string name) { return Do(name, BindingFlags.GetProperty); }
+}
+
+public class BareAx : Form
+{
+    static int good, bad;
+    static void Check(string what, object got, object want)
+    {
+        if (got.ToString() == want.ToString()) { good++; Console.WriteLine("ok " + what); }
+        else { bad++; Console.WriteLine("WRONG " + what + ": " + got + " instead of " + want); }
+    }
+    static void Wait(double seconds) { DateTime t = DateTime.Now.AddSeconds(seconds); while (DateTime.Now < t) Application.DoEvents(); }
+
+    [STAThread] public static void Main()
+    {
+        Form f = new Form { Text = "AxHost", BackColor = Color.PaleGreen, ClientSize = new Size(420, 200), StartPosition = FormStartPosition.Manual, Location = new Point(40, 40), TopMost = true };
+        TextBox box = new TextBox { Left = 240, Top = 10 };
+        Ax disc = new Ax("UbeBare.Disc") { Left = 10, Top = 10, Width = 100, Height = 100 }, pad = new Ax("UbeBare.Pad") { Left = 200, Top = 50, Width = 180, Height = 60 };
+        f.Controls.Add(box); f.Controls.Add(disc); f.Controls.Add(pad);
+        f.Show(); f.Activate();
+        Wait(1);
+        Check("a window", disc.Get("Handle").ToString() != "0", true);
+        Check("shown", pad.Do("Notes", BindingFlags.InvokeMethod).ToString().Contains("show"), true);
+        pad.Focus(); Wait(0.3);
+        SendKeys.SendWait("xy"); Wait(0.5);
+        Check("typing", pad.Get("Text"), "xy");
+        Bitmap b = new Bitmap(100, 100);
+        using (Graphics g = Graphics.FromImage(b)) g.CopyFromScreen(disc.PointToScreen(Point.Empty), Point.Empty, b.Size);
+        Check("the disc", b.GetPixel(50, 90).ToArgb().ToString("X"), "FFFF0000");
+        Wait(3);
+        f.Close();
+        Console.WriteLine(good + " good, " + bad + " wrong");
+    }
+}

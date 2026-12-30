@@ -1211,7 +1211,7 @@ Type=Control: an ActiveX DLL named `.ocx` (`.so` on Linux) whose Public UserCont
 - **The type library** has only what the `.ctl` declares, not the members of UserControl. No stand-in is made for a control. `ComServer.StockId` gives members and
   events the numbers of `VB_UserMemId`.
 - **Registering** adds Control, MiscStatus, ToolboxBitmap32 (bitmap 30000 + the module's number) and the category of controls. `ComServer.MiscOf` has the flags.
-- **Not yet:** licences, windowless activation, the clip rectangle of SetObjectRects, verbs beyond the standard ones.
+- **Not yet:** the clip rectangle of SetObjectRects, verbs beyond the standard ones.
 - **Tested** in `tests/step9/ocx`, with containers in C# (running and in the designer), on an HTA page, and with CreateObject on both systems.
 
 ## Hosting ActiveX controls
@@ -1242,9 +1242,46 @@ program is compiled, from the registered file or the one beside the project (the
   window, so its loop sees them all; a window handle of another module goes to its owner through `Partners`. The form does not draw where a guest is
   (`WinData.Covered`). There is no reader of type libraries in a program, so the `.so` holds the names of its controls' events
   (`ComServer.EventNames`).
-- **Not yet:** licences, windowless activation (refused, so the control makes a window), IOleContainer and ISimpleFrameSite. On Linux the
+- **Names the control asks for:** its calls through Extender and Parent are late, and the program may have none of its own; `Driver.HostNames` lists the
+  members of the library that such a program keeps findable. (Every program with an ActiveX control is about 130 KB larger for it.)
+- **Not yet:** IOleContainer and ISimpleFrameSite. On Linux the
   text that an input method is still composing is not shown in a hosted control; the result is.
 - **Tested** in `tests/step9/hosting`.
+
+## ActiveX controls without a window
+
+What a user notices is in `vb6-lang/23-components.md`. The control's side is in `Carrier.cls`, the container's in `HostControl.cls`; between them are OLE's
+own interfaces (IOleInPlaceSiteWindowless, IOleInPlaceObjectWindowless, IViewObjectEx), so either works with programs that others made.
+
+- **Which:** `UserControl.MayBeBare`: Windowless or BackStyle 0, without a border, ControlContainer, InvisibleAtRuntime or a constituent that has a window. When the
+  container cannot do it (.NET's AxHost), the control gets a window as before, and `SeeThrough` shows what is behind it as far as that goes.
+- **The control keeps its windows:** they are never shown, and lie where the control is seen (`Carrier.Follow`), so all that asks for places, sizes and children
+  works as always. `Form.IsBare` tells the few places that must know: focus (`FormData.GiveFocus`, `FocusNow`), the mouse (`BareHold`), painting again
+  (`BareSpoil`, `BareNow`) and tips (`BareTip`) go through `Form.Bare` to the container. A constituent with a window that comes later is error 724.
+- **Painting:** `Carrier.PaintTree` fetches what the container has painted so far into a `Shadow` (a bitmap), paints the control and what stands on it over that, and
+  gives it back. Drawing outside Paint does the same (`Canvas.OpenContext`), so it is seen at once and gone with the next painting, as on any window.
+- **The mouse:** the container's messages go to the hidden window under the place (`WindowAt`). Who gets a click among several is the container's question
+  (QueryHitPoint: `HitOf`); what has a window of its own on the control always counts.
+- **On Linux** a drawing context belongs to one module. There the site has a method more (slot 30: pixels out or in) and the view too (slot 15), which only
+  UBE's own have (`OleAut.OleDcShared` is False).
+- **In UBE's forms** such a control still has a window of the form's module around it, which gives it messages and its place in the order; it draws nothing
+  itself. So `Form.Point` does not read the pixels of such a control.
+- **Tested** in `tests/step9/bare`.
+
+## License keys
+
+`RequireLicenseKey` with `Type=Control` (`ProjectFile.Licensed`).
+
+- **The key** is 32 letters from the system's random source, made with the first build (`Driver.LicenseKeyFor`) and written to `Name.vbl` beside the library: VB6's
+  file for regedit. Later builds take it from there, from the project's folder or from beside the older component (CompatibleEXE32). The number it
+  is kept under follows from the library's name (`ComServer.LicenseId`).
+- **The library** holds the MD5 of the key, not the key (`Licensing.bas`). Its class factory has IClassFactory2 (`SysServe`): CreateInstance only on a PC
+  with the license, CreateInstanceLic with the key anywhere, RequestLicKey only with the license. A PC has it when the key is in the registry
+  (`HKEY_CLASSES_ROOT\Licenses`), or on either system when the `.vbl` lies beside the library.
+- **The program** that has such a control on a form (TYPEFLAG_FLICENSED) gets the key when it is compiled (`ComTypes.LicenseOf`): from the `.vbl` beside the
+  library, from the registry, or from the control itself. It is the fourth part of `[@about]`. Without it the compiler warns.
+- **`Licenses`** holds the keys for Controls.Add (`HostControl.Build`).
+- **Tested** in `tests/step9/licensed`.
 
 ## Property pages
 

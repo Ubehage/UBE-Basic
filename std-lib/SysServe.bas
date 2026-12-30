@@ -26,6 +26,7 @@ Private Const NOTIFY_HI As LongLong = &H071D3400AA00ED84^
 Public ServeControl As LongLong            ' Carriers.CarryAsk, from the first ActiveX control on
 Public ServeKept As LongLong               ' Kept.KeptAsk, in a component with a class that has Persistable = 1
 Public ServePages As LongLong              ' Ports.AskPages, in a component with property pages
+Public ServeKeys As LongLong               ' Licensing.KeyAsk, in a component whose controls need a license key
 Private ClassMisc() As String              ' per class: of a control the OLEMISC_ flags as a number, else "",
 Private ClassImage() As String             ' and the number of its bitmap for a toolbox or ""
 Private ClassEvents() As String            ' on Linux the names of its events (ComServer.EventNames)
@@ -130,6 +131,7 @@ Private Function FactoryFor(ByVal K As Long, ByVal Iid As LongLong, ByVal Out As
     Dim f As LongLong
     FactoryTable(0) = AddressOf FactoryQuery: FactoryTable(1) = AddressOf EnumAddRef: FactoryTable(2) = AddressOf FactoryRelease
     FactoryTable(3) = AddressOf FactoryCreate: FactoryTable(4) = AddressOf FactoryLock
+    FactoryTable(5) = AddressOf FactoryInfo: FactoryTable(6) = AddressOf FactoryKey: FactoryTable(7) = AddressOf FactoryCreateLic
     f = MemAlloc(24)
     MemLongLong(f) = VarPtr(FactoryTable(0))
     MemLongLong(f + 8) = 1
@@ -209,12 +211,22 @@ End Function
 ' ---------------------------------------------------------------- class factories
 ' +0 the table, +8 its count, +16 the number of the class; behind those the numbers of the property pages.
 
-Private FactoryTable(0 To 4) As LongLong
+Private FactoryTable(0 To 7) As LongLong
+
+' It is that of a control, and those need the license key.
+Private Function NeedsKey(ByVal This As LongLong) As Boolean
+    If ServeKeys = 0 Or MemLongLong(This + 16) >= ClassCount Then Exit Function
+    NeedsKey = (ClassMisc(MemLongLong(This + 16)) <> "")
+End Function
 
 Public Function FactoryQuery(ByVal This As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
     MemLongLong(Out) = 0
     FactoryQuery = E_NOINTERFACE
-    If MemLongLong(Iid + 8) <> IID_TAIL Or (MemLongLong(Iid) <> 0 And MemLongLong(Iid) <> 1) Then Exit Function
+    If MemLongLong(Iid + 8) = CP_TAIL And MemLongLong(Iid) = &H101ABAB4B196B28F^ Then     ' IClassFactory2
+        If Not NeedsKey(This) Then Exit Function
+    ElseIf MemLongLong(Iid + 8) <> IID_TAIL Or (MemLongLong(Iid) <> 0 And MemLongLong(Iid) <> 1) Then
+        Exit Function
+    End If
     MemLongLong(Out) = This
     FactoryQuery = EnumAddRef(This) And 0
 End Function
@@ -226,17 +238,43 @@ Public Function FactoryRelease(ByVal This As LongLong) As Long
     AtomicAdd Held, -1
 End Function
 
+' LICINFO: its size, whether RequestLicKey gives the key here, and whether CreateInstance works here.
+Public Function FactoryInfo(ByVal This As LongLong, ByVal Out As LongLong) As Long
+    If Out = 0 Then FactoryInfo = E_POINTER: Exit Function
+    MemLong(Out + 4) = -CLng(ComCall(ServeKeys, -1, 0, 0, 0) = 0)
+    MemLong(Out + 8) = MemLong(Out + 4)
+End Function
+
+Public Function FactoryKey(ByVal This As LongLong, ByVal Reserved As Long, ByVal Out As LongLong) As Long
+    If Out = 0 Then FactoryKey = E_POINTER: Exit Function
+    MemLongLong(Out) = 0
+    FactoryKey = ComCall(ServeKeys, -1, 2, 0, Out)
+End Function
+
+Public Function FactoryCreateLic(ByVal This As LongLong, ByVal Outer As LongLong, ByVal Reserved As LongLong, ByVal Iid As LongLong, ByVal Key As LongLong, _
+    ByVal Out As LongLong) As Long
+    If Out = 0 Then FactoryCreateLic = E_POINTER: Exit Function
+    MemLongLong(Out) = 0
+    FactoryCreateLic = ComCall(ServeKeys, -1, 1, Key, 0)
+    If FactoryCreateLic = 0 Then FactoryCreateLic = MakeOne(This, Outer, Iid, Out)
+End Function
+
 Public Function FactoryCreate(ByVal This As LongLong, ByVal Outer As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
-    Dim p As LongLong
     If Out = 0 Then FactoryCreate = E_POINTER: Exit Function
     MemLongLong(Out) = 0
-    If Outer <> 0 Then FactoryCreate = CLASS_E_NOAGGREGATION: Exit Function
-    FactoryCreate = RunMain()
-    If FactoryCreate < 0 Then Exit Function
-    If MemLongLong(This + 16) >= ClassCount Then FactoryCreate = ComCall(ServePages, -1, MemLongLong(This + 16) - ClassCount, Iid, Out): Exit Function
-    FactoryCreate = ComCall(Maker, -1, MemLongLong(This + 16), VarPtr(p))
-    If FactoryCreate < 0 Then Exit Function
-    FactoryCreate = ComCall(p, 0, Iid, Out)
+    If NeedsKey(This) Then FactoryCreate = ComCall(ServeKeys, -1, 0, 0, 0): If FactoryCreate <> 0 Then Exit Function
+    FactoryCreate = MakeOne(This, Outer, Iid, Out)
+End Function
+
+Private Function MakeOne(ByVal This As LongLong, ByVal Outer As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+    Dim p As LongLong
+    If Outer <> 0 Then MakeOne = CLASS_E_NOAGGREGATION: Exit Function
+    MakeOne = RunMain()
+    If MakeOne < 0 Then Exit Function
+    If MemLongLong(This + 16) >= ClassCount Then MakeOne = ComCall(ServePages, -1, MemLongLong(This + 16) - ClassCount, Iid, Out): Exit Function
+    MakeOne = ComCall(Maker, -1, MemLongLong(This + 16), VarPtr(p))
+    If MakeOne < 0 Then Exit Function
+    MakeOne = ComCall(p, 0, Iid, Out)
     ObjRelease p
 End Function
 

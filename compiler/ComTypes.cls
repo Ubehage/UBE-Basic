@@ -490,6 +490,7 @@ Private Function ReadLibrary(ByVal Path As String, ByVal Guid As String) As Type
     End If
     Set tl = New TypeLibrary
     If Not tl.Load(b, n) Then Exit Function
+    tl.FullName = Path
     tl.FileName = Mid$(Path, InStrRev(Path, PathSeparator()) + 1)
     If InStr(tl.FileName, "\") > 0 Then tl.FileName = Mid$(tl.FileName, InStrRev(tl.FileName, "\") + 1)
     ' (programs know a component by the name it has on Windows: OleAut.OleOpen)
@@ -1010,12 +1011,29 @@ Private Sub WriteHost(ByVal T As Long)
     End If
     Set mForward = Nothing
     all.Append "Friend Function [@about]() As String" & vbLf & "[@about] = """ & mType(T).Guid & "|" & mLibFile(mTypeLib(T)) & "|" & _
-        mLib(mTypeLib(T)).LibName & "." & mType(T).Name & """" & vbLf & "End Function" & vbLf & s
+        mLib(mTypeLib(T)).LibName & "." & mType(T).Name & LicenseOf(T) & """" & vbLf & "End Function" & vbLf & s
     s = BindablesOf(d)
     If s <> "" Then all.Append "Friend Function [@binds]() As String" & vbLf & "[@binds] = """ & s & """" & vbLf & "End Function" & vbLf
     AddOut mType(T).Name & "@", all.ToText(), T, mTypeLib(T)
     mOutHost(mOutCount - 1) = True
 End Sub
+
+' "|" and the license key that the program gives when it makes the control T; "": T needs none, or this PC has none.
+Private Function LicenseOf(ByVal T As Long) As String
+    Dim path As String, name As String, s As String, k As Long
+    If (mType(T).Flags And 4) = 0 Then Exit Function                        ' TYPEFLAG_FLICENSED
+    path = mLib(mTypeLib(T)).FullName
+    name = mLib(mTypeLib(T)).LibName
+    k = InStrRev(path, ".")
+    If k = 0 Then k = Len(path) + 1
+    Dim server As ComServer
+    Set server = New ComServer
+    s = server.KeyIn(Left$(path, k - 1) & ".vbl", name)
+    If s = "" Then s = RegistryText("Licenses\" & server.LicenseId(name))
+    If s = "" Then s = LicenseKeyOf("{" & mType(T).Guid & "}")
+    If s <> "" Then LicenseOf = "|" & Replace(s, """", """""") Else _
+        Problems = Problems & "ubec: warning: the license of the control " & name & "." & mType(T).Name & " was not found on this PC: the program can make it only where it has a license" & vbLf
+End Function
 
 ' The properties of interface T that can show a field of a record, the default one first: "name|name|".
 Private Function BindablesOf(ByVal T As Long) As String

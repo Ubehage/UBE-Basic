@@ -282,6 +282,18 @@ End Property
 Friend Property Get IsFrozen() As Boolean
 End Property
 
+' The control has no window in its container, which does this for it (FormData.BareAsks).
+Friend Property Get IsBare() As Boolean
+End Property
+
+Friend Sub Bare(ByVal What As BareAsks, ByVal H As LongLong, ByVal P As LongLong)
+End Sub
+
+' All that is on it without a window of its own is painted into Dc.
+Friend Sub PaintBare(ByVal Dc As LongLong)
+    mBoard.PaintInto Dc
+End Sub
+
 ' The control wants to be so large, in twips; a property of it is about to change, or has; it has other access keys.
 Friend Sub InsideSized(ByVal Wide As Long, ByVal High As Long)
 End Sub
@@ -1081,7 +1093,7 @@ Friend Function MoveByArrow(ByVal From As Control, ByVal Back As Boolean) As Boo
         Set c = ControlAt(list(k))
         If From.SameGroup(c) And c.CanFocus() Then
             MoveByArrow = True
-            If MayLeave(c) Then If c.CanFocus() Then Win32.SetFocus c.Handle
+            If MayLeave(c) Then If c.CanFocus() Then GiveFocus c.Handle
             Exit Function
         End If
     Loop
@@ -1311,7 +1323,7 @@ Friend Function FormMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As Lo
             FocusHere
             FocusCame Handle
         Else
-            Win32.SetFocus c.Handle
+            GiveFocus c.Handle
         End If
         FormMessage = True
     Case 15                                        ' WM_PAINT

@@ -96,10 +96,19 @@ Private Sub Relay(ByVal hWnd As LongPtr, ByVal D As TipData, ByVal Msg As Long)
     End Select
 End Sub
 
+' The tool may be on an ActiveX control without a window: it is never shown, but lies where the control is seen.
+Private Function IsOver(ByVal Tool As LongPtr, ByVal X As Long, ByVal Y As Long) As Boolean
+    Dim r(0 To 3) As Long
+    r(0) = X: r(1) = Y
+    IsOver = (Win32.WindowFromPoint(MemLongLong(VarPtr(r(0)))) = Tool)
+    If IsOver Or Win32.IsWindowVisible(Tool) <> 0 Or Win32.GetWindowRect(Tool, VarPtr(r(0))) = 0 Then Exit Function
+    IsOver = (X >= r(0) And X < r(2) And Y >= r(1) And Y < r(3))
+End Function
+
 Private Sub Tick(ByVal hWnd As LongPtr, ByVal D As TipData, ByVal Timer As LongPtr)
     Dim p(0 To 1) As Long, there As Boolean
     Win32.GetCursorPos VarPtr(p(0))
-    there = (Win32.WindowFromPoint(MemLongLong(VarPtr(p(0)))) = D.Tool)
+    there = IsOver(D.Tool, p(0), p(1))
     If Timer = TIMER_REST Then Win32.KillTimer hWnd, TIMER_REST
     If Not there Then
         Leave hWnd, D, TIP_NONE

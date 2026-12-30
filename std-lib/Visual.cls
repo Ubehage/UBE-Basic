@@ -393,6 +393,16 @@ Friend Sub ImageSize(ByRef Wide As Long, ByRef High As Long)
     High = Win32.GetSystemMetrics(1)
 End Sub
 
+' What it says of a place in it, in pixels, when it shows what is behind it: HitResultConstants.
+Friend Function HitAt(ByVal X As Long, ByVal Y As Long) As Long
+    HitAt = 3
+End Function
+
+' It wants all of the mouse, or no more.
+Friend Sub HoldMouse(ByVal Wanted As Boolean)
+    If Wanted Then Win32.SetCapture Ground Else Win32.ReleaseCapture
+End Sub
+
 ' What is drawn on: its window. (A Printer: its page.)
 Friend Function OpenContext() As LongLong
     OpenContext = Win32.GetDC(mWnd)

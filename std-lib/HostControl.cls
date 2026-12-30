@@ -39,10 +39,15 @@ Private mNote As LongLong         ' what the control tells of its properties tha
 Private mBindList As String       ' these, and their numbers
 Private mBindIds As String
 Private mGoing As Boolean         ' it is getting the focus
+Private mBare As LongLong         ' while it has no window in this one ("Controls without a window"): IOleInPlaceObjectWindowless,
+Private mView As LongLong         ' and IViewObjectEx, or IViewObject
+Private mSeesAll As Boolean       ' it is that Ex
+Private mGlass As Boolean         ' what is behind it shows
+Private mMouseIn As Boolean
 
 ' ---------------------------------------------------------------- what the compiler writes in the classes that extend this one
 
-' "CLSID|file|Library.Class"; the first two are empty when the compiler did not find the control.
+' "CLSID|file|Library.Class|license key"; the first two are empty when the compiler did not find the control.
 Friend Function [@about]() As String
     [@about] = "||" & mClass
 End Function
@@ -93,6 +98,18 @@ End Sub
 
 ' ---------------------------------------------------------------- its life
 
+' The program has the control's license key in it.
+Friend Function HasKey() As Boolean
+    HasKey = (AboutIt()(3) <> "")
+End Function
+
+Private Function AboutIt() As String()
+    Dim s As String
+    s = [@about]()
+    If UBound(Split(s, "|")) < 3 Then s = s & "|"
+    AboutIt = Split(s, "|", 4)
+End Function
+
 Friend Sub Known(ByVal Class As String)
     mClass = Class
 End Sub
@@ -128,9 +145,14 @@ End Function
 Friend Sub Build()
     Dim about() As String, id As Guid, hr As Long, seen As Boolean, r(0 To 3) As Long, size(0 To 1) As Long, box As LongLong
     HostsReady
-    about = Split([@about](), "|")
+    about = AboutIt()
     If about(0) <> "" Then GuidOf about(0), VarPtr(id)
-    mObj = SysComRaw(about(2), IIf(about(0) = "", 0, VarPtr(id)), about(1), hr)
+    If about(3) = "" Then about(3) = Licenses.KeyOf(about(2))
+    mObj = SysComRaw(about(2), IIf(about(0) = "", 0, VarPtr(id)), about(1), hr, about(3))
+    If mObj = 0 And hr = &H80040112 Then                                    ' CLASS_E_NOTLICENSED
+        Err.Raise 747, , "No design-time license information found for control '" & about(2) & "'.  Contact the vendor for control '" & about(2) & _
+            "' to obtain a design-time license."
+    End If
     If mObj <> 0 Then mOle = Asked(&H112^, TAIL)
     If mOle = 0 Then
         LetGo mObj
@@ -267,6 +289,7 @@ Friend Sub Closing()
         If mOle <> 0 Then hr = ComCall(mOle, 6, 1): hr = ComCall(mOle, 3, 0)
         SiteEnd mSite
         mSite = 0
+        LetGo mBare: LetGo mView: mGlass = False
         LetGo mAct: LetGo mPlace: LetGo mFace: LetGo mCtl: LetGo mOle: LetGo mDisp: LetGo mObj
     End If
     DropWindow
@@ -338,11 +361,122 @@ Private Sub Activate()
     If DoVerb(-5, 0) < 0 And mPlace = 0 Then If DoVerb(-1, 0) < 0 Then Exit Sub
 End Sub
 
-' It says that it is active in place now, or not any more.
-Friend Sub NowInPlace(ByVal IsIn As Boolean)
-    LetGo mPlace
+' It says that it is active in place now, or not any more; NoWindow: in this window, and not one of its own.
+Friend Sub NowInPlace(ByVal IsIn As Boolean, Optional ByVal NoWindow As Boolean)
+    LetGo mPlace: LetGo mBare: LetGo mView
+    mSeesAll = False: mMouseIn = False
     If IsIn And mObj <> 0 Then mPlace = Asked(&H113^, TAIL)
+    If IsIn And NoWindow And mObj <> 0 Then
+        mBare = Asked(&H101B5EF41C2056CC^, &H293B3E00AA00C88B^)
+        mView = Asked(&H11CE0C963AF24292^, &HB80A6000AA00CFA0^)
+        If mView <> 0 Then mSeesAll = True Else mView = Asked(&H10D^, TAIL)
+    End If
+    LookThrough
+    If Handle <> 0 Then Spoil 0, True
 End Sub
+
+' Does what is behind it show?
+Private Sub LookThrough()
+    Dim status As Long, glass As Boolean, x As LongLong
+    If mBare <> 0 Then
+        If mSeesAll Then If ComCall(mView, 11, VarPtr(status)) < 0 Then status = 0
+        glass = (status And 1) = 0                                          ' VIEWSTATUS_OPAQUE
+    End If
+    If glass = mGlass Or Handle = 0 Then Exit Sub
+    mGlass = glass
+    If glass Then SeeThroughs = True
+    x = Win32.GetWindowLongPtrW(Handle, -20) And Not 32
+    If glass Then x = x Or 32                                               ' WS_EX_TRANSPARENT
+    Win32.SetWindowLongPtrW Handle, -20, x
+End Sub
+
+Private Function Box() As Visual
+    Set Box = VisualAt(BoxAddress)
+End Function
+
+Friend Property Get IsBareIn() As Boolean
+    IsBareIn = (mBare <> 0)
+End Property
+
+' It wants its area at R (0: all of it) painted again.
+Friend Sub Stale(ByVal R As LongLong)
+    LookThrough
+    Spoil R, True
+End Sub
+
+' It wants the focus for one of its parts, or no more.
+Friend Sub WantsFocus(ByVal Wanted As Boolean)
+    Dim was As Boolean
+    If Handle = 0 Then Exit Sub
+    If Not Wanted Then Exit Sub
+    was = mGoing
+    mGoing = True
+    If Win32.GetFocus() <> Handle Then Win32.SetFocus Handle
+    mGoing = was
+End Sub
+
+' The area at R of this window, 4 bytes for a pixel, at Bits: fetched, or drawn (on Linux, OleAut.OleDcShared).
+Friend Sub Pixels(ByVal Bits As LongLong, ByVal R As LongLong, ByVal Puts As Boolean)
+    Dim s As Shadow, dc As LongLong
+    Set s = New Shadow
+    s.Start MemLong(R + 8) - MemLong(R), MemLong(R + 12) - MemLong(R + 4)
+    If Puts Then s.Take Bits
+    dc = Win32.GetDC(Handle)
+    If Puts Then s.Give dc, MemLong(R), MemLong(R + 4) Else s.Fetch dc, MemLong(R), MemLong(R + 4)
+    Win32.ReleaseDC Handle, dc
+    If Not Puts Then MemCopy Bits, s.Bits, CLngLng(s.Wide) * s.High * 4
+End Sub
+
+Private Sub DrawBare(ByVal Dc As LongLong)
+    Dim r(0 To 3) As Long, hr As Long, s As Shadow
+    PutRect r
+    If r(2) <= 0 Or r(3) <= 0 Then Exit Sub
+    If OleDcShared() Then
+        hr = ComCall(mView, 3, 1, -1, 0, 0, 0, Dc, VarPtr(r(0)), 0, 0, 0)
+    ElseIf mSeesAll Then
+        Set s = New Shadow
+        s.Start r(2), r(3)
+        s.Fetch Dc, 0, 0
+        hr = ComCall(mView, 15, s.Bits, r(2), r(3))
+        s.Give Dc, 0, 0
+    End If
+End Sub
+
+' A message for it. False: it has no use for that.
+Private Function Pass(ByVal Msg As Long, ByVal W As LongLong, ByVal L As LongLong, ByRef Result As LongPtr) As Boolean
+    Dim p As LongLong
+    p = mBare
+    If p = 0 Then Exit Function
+    ObjAddRef p
+    Pass = (ComCall(p, 9, Msg, W, L, VarPtr(Result)) = 0)
+    ObjRelease p
+End Function
+
+' What this window gets while the control has none.
+Private Function BareMessage(ByVal Msg As Long, ByVal W As LongLong, ByVal L As LongLong, ByRef Result As LongPtr, ByRef Done As Boolean) As Boolean
+    BareMessage = True
+    Select Case Msg
+    Case 20: Result = 1: Done = True                                        ' WM_ERASEBKGND
+    Case 132                                                                ' WM_NCHITTEST
+        If mGlass Then If Not TakesHit(Me, L, Box()) Then Result = -1: Done = True
+    Case 70: If mGlass Then MemLong(L + 32) = MemLong(L + 32) Or 256        ' WM_WINDOWPOSCHANGING: SWP_NOCOPYBITS
+    Case 71: If mGlass Then If (MemLong(L + 32) And 3) <> 3 Then Spoil 0, True          ' WM_WINDOWPOSCHANGED
+    Case 512 To 521, 523 To 525
+        If FormOf() Is Nothing Then Exit Function
+        TipMouse Handle, ObjPtr(Me), TipText, Msg, W, L
+        If Msg = 512 And Not mMouseIn Then mMouseIn = True: AskLeave Handle
+        If Msg = 513 Or Msg = 516 Or Msg = 519 Then If Not FormOf().MayLeave(Me) Then Done = True: Exit Function
+        Done = Pass(Msg, W, L, Result)
+        If Handle = 0 Then Done = True
+    Case 675
+        mMouseIn = False
+        Done = Pass(Msg, W, L, Result)
+    Case 8, 31, 32, 83, 123, 135, 256 To 265, 269 To 271, 522, 526, 533, 673
+        Done = Pass(Msg, W, L, Result)
+        If Handle = 0 Then Done = True
+    Case Else: BareMessage = False
+    End Select
+End Function
 
 Friend Sub TakeActive(ByVal P As LongLong)
     If P <> 0 Then ObjAddRef P
@@ -409,8 +543,16 @@ Friend Sub Disappear()
 End Sub
 
 Private Sub PaintIt()
-    Dim ps(0 To 8) As LongLong, dc As LongLong, v As LongLong, r(0 To 3) As Long, hr As Long
+    Dim ps(0 To 8) As LongLong, dc As LongLong, v As LongLong, r(0 To 3) As Long, hr As Long, k As Long
+    If mGlass Then PaintUnder Me
     dc = Win32.BeginPaint(Handle, VarPtr(ps(0)))
+    If mBare <> 0 And mView <> 0 Then
+        For k = 0 To 3: r(k) = MemLong(VarPtr(ps(0)) + 12 + 4 * k): Next    ' rcPaint
+        DrawBare dc
+        Win32.EndPaint Handle, VarPtr(ps(0))
+        If SeeThroughs Then PaintOver Me, r
+        Exit Sub
+    End If
     If mPlace = 0 And mObj <> 0 And Not mOurs Then
         v = Asked(&H10D^, TAIL)                                             ' IViewObject
         If v <> 0 Then
@@ -423,6 +565,7 @@ Private Sub PaintIt()
 End Sub
 
 Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As LongPtr, ByRef Result As LongPtr) As Boolean
+    If mBare <> 0 Then If BareMessage(Msg, W, L, Result, OnMessage) Then Exit Function
     Select Case Msg
     Case 15                                                                 ' WM_PAINT
         PaintIt
@@ -430,6 +573,7 @@ Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As Long
     Case 7                                                                  ' WM_SETFOCUS
         OnMessage = NativeMessage(Msg, W, L, Result)
         If Not mGoing Then GoInside 0
+        If mBare <> 0 And Win32.GetFocus() = Handle Then Pass Msg, W, L, Result
     Case 513                                                                ' WM_LBUTTONDOWN: only while it is not active
         If FormOf().MayLeave(Me) And CanFocus() Then GoInside 0
         OnMessage = True
@@ -637,13 +781,34 @@ End Function
 ' ---------------------------------------------------------------- what the form asks and a UserControl would decide
 
 Friend Property Get SeesThrough() As Boolean
+    SeesThrough = mGlass
+End Property
+
+Friend Property Get NeedsWindow() As Boolean
+    NeedsWindow = True
 End Property
 
 Friend Sub Spoil(ByVal R As LongLong, ByVal Back As Boolean, Optional ByVal Kids As Boolean)
+    If mBare = 0 Or Handle = 0 Then Exit Sub
+    If mGlass Then SpoilBehind Handle, R, Box() Else Win32.InvalidateRect Handle, R, 0
+End Sub
+
+Friend Sub UpdateNow()
+    If Handle = 0 Then Exit Sub
+    If mGlass Then Box().UpdateNow
+    Win32.UpdateWindow Handle
 End Sub
 
 Friend Function HitAt(ByVal X As Long, ByVal Y As Long) As Long
+    Dim r(0 To 3) As Long, p As LongLong, v As LongLong
     HitAt = 3
+    If mBare = 0 Or Not mSeesAll Then Exit Function
+    PutRect r
+    MemLong(VarPtr(p)) = X: MemLong(VarPtr(p) + 4) = Y
+    v = mView
+    ObjAddRef v
+    If ComCall(v, 12, 1, VarPtr(r(0)), p, 0, VarPtr(HitAt)) < 0 Then HitAt = 3
+    ObjRelease v
 End Function
 
 Friend Property Get IsContainer() As Boolean

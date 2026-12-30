@@ -49,6 +49,7 @@ Private mMask As StdPicture
 Private mClipping As Long         ' ClipBehavior
 Private mHitting As Long          ' HitBehavior
 Private mShape As SeeThrough      ' with BackStyle 0
+Private mShadow As Shadow         ' what is drawn outside Paint while it has no window in its container (FormData.BareAsks)
 Private mPages() As String        ' PropertyPages
 Private mPageCount As Long
 Private mLooks As String          ' for the standard ones among them
@@ -220,14 +221,18 @@ Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As Long
     If mSolid = 0 Then
         Select Case Msg
         Case 132                                   ' WM_NCHITTEST
-            If Not IsHit(L) Then Result = -1: OnMessage = True: Exit Function                       ' HTTRANSPARENT
+            If Not TakesHit(Me, L, Box()) Then Result = -1: OnMessage = True: Exit Function         ' HTTRANSPARENT
         Case 20                                    ' WM_ERASEBKGND
             Result = 1: OnMessage = True: Exit Function
         Case 70: MemLong(L + 32) = MemLong(L + 32) Or 256                                           ' WM_WINDOWPOSCHANGING: SWP_NOCOPYBITS
         Case 71: If (MemLong(L + 32) And 3) <> 3 Then Spoil 0, True                                 ' WM_WINDOWPOSCHANGED
         End Select
     End If
+    If Bares > 0 And Msg = 71 Then If Not BareFormOf(Me) Is Nothing Then BareFormOf(Me).Bare BareSpoil, 0, 0     ' WM_WINDOWPOSCHANGED
     Select Case Msg
+    Case 32772                                     ' WM_APP + 4: see OpenContext
+        PutShadow
+        OnMessage = True
     Case 5                                         ' WM_SIZE
         Surface.Resized L And 65535, (L \ 65536) And 65535
         OnMessage = FormMessage(Msg, W, L, Result)
@@ -259,26 +264,76 @@ Private Function Box() As Visual
     Set Box = VisualAt(ControlAt(mSite).BoxAddress)
 End Function
 
+' It can be drawn by its container and needs no window there: Windowless, or BackStyle 0 (so that what is behind it shows also in another program),
+' without a border, and with nothing on it that has a window.
+Friend Property Get MayBeBare() As Boolean
+    Dim c As Control
+    If Not (mWindowless Or mSolid = 0) Or mEdge <> 0 Or mHolds Or mUnseen Then Exit Property
+    For Each c In Items
+        If c.NeedsWindow Then Exit Property
+    Next
+    MayBeBare = True
+End Property
+
+' From now on it is so, or not any more.
+Friend Sub GoBare(ByVal Wanted As Boolean)
+    Dim c As Control, h As VBControlExtender
+    Surface.IsBare = Wanted
+    If Not Wanted Then Set mShadow = Nothing
+    For Each c In Items
+        If TypeOf c Is VBControlExtender Then Set h = c: h.GoBare Wanted
+    Next
+End Sub
+
+' What was drawn outside Paint goes to the container.
+Private Sub PutShadow()
+    Dim s As Shadow, f As Form
+    If mShadow Is Nothing Then Exit Sub
+    Surface.IsBare = True                          ' (its context goes)
+    Set s = mShadow
+    Set mShadow = Nothing
+    Set f = BareFormOf(Me)
+    If Not f Is Nothing And Handle <> 0 Then f.Bare BarePut, Handle, ObjPtr(s)
+End Sub
+
+Friend Sub PaintNow(ByVal Dc As LongLong)
+    PutShadow
+    PaintBare Dc
+End Sub
+
+Friend Sub HoldMouse(ByVal Wanted As Boolean)
+    Dim f As Form
+    Set f = BareFormOf(Me)
+    If Not f Is Nothing Then f.Bare BareHold, Handle, -CLng(Wanted): Exit Sub
+    If Wanted Then Win32.SetCapture Handle Else Win32.ReleaseCapture
+End Sub
+
 ' What it stands on is painted first.
 Friend Sub Spoil(ByVal R As LongLong, ByVal Back As Boolean, Optional ByVal Kids As Boolean)
-    Dim p(0 To 3) As Long, k As Long, v As Visual
+    Dim f As Form
     If Handle = 0 Then Exit Sub
+    If Bares > 0 Then
+        Set f = BareFormOf(Me)
+        If Not f Is Nothing Then
+            If Not mShape Is Nothing Then mShape.Unsee
+            f.Bare BareSpoil, Handle, R
+            Exit Sub
+        End If
+    End If
     If mSolid <> 0 Then
         If Kids Then Win32.RedrawWindow Handle, R, 0, 133 Else Win32.InvalidateRect Handle, R, -Back
         Exit Sub
     End If
     mShape.Unsee
-    If Win32.IsWindowVisible(Handle) = 0 Then Exit Sub
-    If R = 0 Then Win32.GetClientRect Handle, VarPtr(p(0)) Else MemCopy VarPtr(p(0)), R, 16
-    Set v = Box()
-    For k = 0 To 2 Step 2
-        Win32.ClientToScreen Handle, VarPtr(p(k))
-        Win32.ScreenToClient v.Ground, VarPtr(p(k))
-    Next
-    v.Spoil VarPtr(p(0)), True, True
+    SpoilBehind Handle, R, Box()
 End Sub
 
 Friend Sub UpdateNow()
+    Dim f As Form
+    If Bares > 0 Then
+        Set f = BareFormOf(Me)
+        If Not f Is Nothing Then f.Bare BareNow, Handle, 0: Exit Sub
+    End If
     If mSolid = 0 And Handle <> 0 Then Box().UpdateNow
     If Handle <> 0 Then Win32.UpdateWindow Handle
 End Sub
@@ -332,55 +387,40 @@ Friend Sub FaceDone(ByVal Dc As LongLong)
 End Sub
 
 Friend Function OpenContext() As LongLong
-    OpenContext = Win32.GetDC(Handle)
+    Dim r(0 To 3) As Long, k As Long, f As Form
+    Set f = BareFormOf(Me)
+    If f Is Nothing Then
+        OpenContext = Win32.GetDC(Handle)
+    Else
+        ' (it is put back when the program waits next, not after each line that is drawn)
+        If mShadow Is Nothing Then
+            Win32.GetClientRect Handle, VarPtr(r(0))
+            Set mShadow = New Shadow
+            mShadow.Start r(2), r(3)
+            f.Bare BareFetch, Handle, ObjPtr(mShadow)
+            k = Win32.PostMessageW(Handle, 32772, 0, 0)
+        End If
+        OpenContext = mShadow.Dc
+    End If
     If mSolid = 0 Then If Clips() Then Win32.SelectClipRgn OpenContext, mShape.Region
 End Function
 
 Friend Sub CloseContext(ByVal Dc As LongLong)
     If Clips() Then Win32.SelectClipRgn Dc, 0
+    If Not mShadow Is Nothing Then If Dc = mShadow.Dc Then Exit Sub
     Win32.ReleaseDC Handle, Dc
 End Sub
 
 ' What it says of a place in it, in pixels: HitResultConstants.
 Friend Function HitAt(ByVal X As Long, ByVal Y As Long) As Long
     Dim n As Integer, isIn As Boolean
+    If mShape Is Nothing Then HitAt = 3: Exit Function
     If mHitting = 1 Then isIn = mShape.InMask(X, Y)
     If mHitting = 2 Then isIn = mShape.WasPainted(X, Y)
     If mHitting <> 0 And Not isIn Then isIn = Not BoxUnder(X, Y) Is Nothing
     If isIn Then n = 3
     RaiseEvent HitTest(MouseX(X), MouseY(Y), n)
     HitAt = n
-End Function
-
-' Whether it takes the mouse at a place on the screen. (What is in front of it was asked before and did not.)
-Private Function IsHit(ByVal L As LongLong) As Boolean
-    Dim p(0 To 1) As Long, q(0 To 1) As Long, r(0 To 3) As Long, mine As Long, h As LongLong, v As Visual, e As [~UserControl]
-    p(0) = PlaceIn(L, 0): p(1) = PlaceIn(L, 16)
-    q(0) = p(0): q(1) = p(1)
-    Win32.ScreenToClient Handle, VarPtr(q(0))
-    mine = HitAt(q(0), q(1))
-    If mine >= 3 Or mine <= 0 Or Handle = 0 Then IsHit = (mine >= 3): Exit Function
-    ' (near it, or on something that lets through: something behind it may want it more)
-    h = Handle
-    Do
-        h = Win32.GetWindow(h, 2)                                 ' GW_HWNDNEXT
-        If h = 0 Then Exit Do
-        If Win32.IsWindowVisible(h) <> 0 Then
-            Win32.GetWindowRect h, VarPtr(r(0))
-            If p(0) >= r(0) And p(0) < r(2) And p(1) >= r(1) And p(1) < r(3) Then
-                Set v = VisualOf(h)
-                If v Is Nothing Then Exit Function
-                If Not v.SeesThrough Then Exit Function
-                q(0) = p(0): q(1) = p(1)
-                Win32.ScreenToClient h, VarPtr(q(0))
-                Set e = v
-                If e.HitAt(q(0), q(1)) > mine Then Exit Function
-            End If
-        End If
-    Loop
-    q(0) = p(0): q(1) = p(1)
-    Win32.ScreenToClient Box().Ground, VarPtr(q(0))
-    IsHit = Box().BoxUnder(q(0), q(1)) Is Nothing
 End Function
 
 ' ---------------------------------------------------------------- its place among the others, focus and keys
@@ -662,6 +702,8 @@ End Property
 ' (A running program: its form always takes its events.)
 Public Property Get hWnd() As LongPtr
     Ready
+    ' (a container that cannot do without gives it one)
+    If mWindowless And mSite <> 0 Then If Outside().IsCarrier Then If Not Outside().IsBare Then hWnd = Handle
     If Not mWindowless Then hWnd = Handle
 End Property
 
@@ -720,6 +762,7 @@ Public Property Let BorderStyle(ByVal NewStyle As Integer)
     Ready
     If NewStyle < 0 Or NewStyle > 1 Then RaiseNumber 380
     If NewStyle = mEdge Then Exit Property
+    If Not BareFormOf(Me) Is Nothing Then FormError 391
     mEdge = NewStyle
     AppearanceChanged
 End Property

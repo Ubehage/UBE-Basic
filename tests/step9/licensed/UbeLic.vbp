@@ -1,0 +1,10 @@
+Type=Control
+UserControl=Stamp.ctl
+Startup="(None)"
+ExeName32="UbeLic.ocx"
+Name="UbeLic"
+Description="UBE test control that needs a license"
+RequireLicenseKey=-1
+MajorVer=1
+MinorVer=0
+RevisionVer=0

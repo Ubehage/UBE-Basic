@@ -505,6 +505,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             End If
         Next
         server.Bitmaps = bitmaps
+        If proj.Licensed And proj.OffersControls Then server.LicenseKey = LicenseKeyFor(server, proj, OutputPath, InputPath)
         server.Describe comp, proj, FileNameOf(OutputPath)
         If proj.OlderPath <> "" And proj.OlderMode > 0 And server.Count > 0 Then Set server = KeepOlder(server, comp, proj, FileNameOf(OutputPath))
         If server.Count = 0 And proj.OffersControls Then Say "ubec: error: an ActiveX control project needs a UserControl that others see: one with Attribute VB_Exposed = True (Public)": Compile = 1: Exit Function
@@ -591,6 +592,8 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             If comp.DebugBuild Then late = late & "*|"          ' the debugger may ask for every member
             ' (other programs may call every member of the program's objects; the designer those of its controls)
             If comp.ComLevel = 2 Or mLive Then late = late & "@|"
+            ' (and an ActiveX control may ask its place on the form, and the form, by name)
+            If Not mUsed Is Nothing Then If mUsed.HasHosts Then late = late & HostNames()
             names = late & classes
             If late = "" Or names = lateFor Then Exit Do
             lateFor = names
@@ -694,6 +697,26 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     End If
 End Function
 
+' The key of the project's controls: the one in the license file beside the library or the project, or beside the older component; else a new
+' one, and that file beside the library.
+Private Function LicenseKeyFor(ByVal Server As ComServer, ByVal Proj As ProjectFile, ByVal OutputPath As String, ByVal InputPath As String) As String
+    Dim there As String
+    there = WithoutEnding(OutputPath) & ".vbl"
+    LicenseKeyFor = Server.KeyIn(there, Proj.Name)
+    If LicenseKeyFor <> "" Then Exit Function
+    LicenseKeyFor = Server.KeyIn(Proj.FolderOf(InputPath) & PathSeparator() & FileNameOf(there), Proj.Name)
+    If LicenseKeyFor = "" And Proj.OlderPath <> "" Then LicenseKeyFor = Server.KeyIn(WithoutEnding(Proj.OlderPath) & ".vbl", Proj.Name)
+    If LicenseKeyFor = "" Then LicenseKeyFor = RandomLetters(32)
+    If mCheck Then Exit Function
+    Server.LicenseKey = LicenseKeyFor
+    WriteTextFile there, Server.LicenseFile(Proj.Name)
+End Function
+
+Private Function WithoutEnding(ByVal Path As String) As String
+    WithoutEnding = Path
+    If InStrRev(Path, ".") > InStrRev(Replace(Path, "/", "\"), "\") Then WithoutEnding = Left$(Path, InStrRev(Path, ".") - 1)
+End Function
+
 ' Describes the component again so that programs made for the older one, which the project names, find what they know (OldLibrary.cls).
 Private Function KeepOlder(ByVal Server As ComServer, ByVal Comp As Compilation, ByVal Proj As ProjectFile, ByVal FileName As String) As ComServer
     Dim reader As ComTypes, was As TypeLibrary, now_ As TypeLibrary, b() As Byte, n As Long, older As OldLibrary, w() As String, i As Long
@@ -719,6 +742,7 @@ Private Function KeepOlder(ByVal Server As ComServer, ByVal Comp As Compilation,
     Set KeepOlder = New ComServer
     KeepOlder.HasMain = Server.HasMain
     KeepOlder.Bitmaps = Server.Bitmaps
+    KeepOlder.LicenseKey = Server.LicenseKey
     Set KeepOlder.Older = older
     KeepOlder.Describe Comp, Proj, FileName
 End Function
@@ -1130,7 +1154,9 @@ Private Sub AddReferences(ByVal Proj As ProjectFile, ByRef Mods() As SourceModul
             Next
         End If
     Next
+    ct.Problems = ""
     ct.Generate
+    If ct.Problems <> "" And Server Is Nothing Then Say Left$(ct.Problems, Len(ct.Problems) - 1)
     Set mUsed = ct
     For i = 0 To ct.Count - 1
         Set sm = ct.NewModule(i)
@@ -1143,6 +1169,14 @@ Private Sub AddReferences(ByVal Proj As ProjectFile, ByRef Mods() As SourceModul
     Next
     If ShowIn <> "" Then WriteTextFile ShowIn, all
 End Sub
+
+' The members of the library that ActiveX controls call by name, through Extender and Parent.
+Private Function HostNames() As String
+    HostNames = "name|parent|container|object|left|top|width|height|visible|enabled|index|tag|tooltiptext|tabindex|tabstop|helpcontextid|" & _
+        "whatsthishelpid|default|cancel|align|causesvalidation|move|setfocus|zorder|dragmode|dragicon|drag|" & _
+        "controls|count|item|hwnd|hdc|caption|icon|activecontrol|windowstate|mousepointer|backcolor|forecolor|font|refresh|show|hide|" & _
+        "scalemode|scaleleft|scaletop|scalewidth|scaleheight|scalex|scaley|"
+End Function
 
 ' The Object= lines of the form Form, and the ActiveX controls on it.
 Private Sub TakeHosts(ByVal Proj As ProjectFile, ByVal Form As SourceModule)

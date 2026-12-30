@@ -15,7 +15,7 @@ Private Const CP_TAIL As LongLong = &H071D3400AA009CB6^
 
 Private SiteTable(0 To 8) As LongLong       ' 0: IOleClientSite
 Private ControlTable(0 To 9) As LongLong    ' 1: IOleControlSite
-Private PlaceTable(0 To 14) As LongLong     ' 2: IOleInPlaceSite
+Private PlaceTable(0 To 30) As LongLong     ' 2: IOleInPlaceSite, IOleInPlaceSiteEx, IOleInPlaceSiteWindowless
 Private FrameTable(0 To 14) As LongLong     ' 3: IOleInPlaceFrame
 Private AmbientTable(0 To 6) As LongLong    ' 4: IDispatch with the ambient properties
 Private BagTable(0 To 4) As LongLong
@@ -38,6 +38,11 @@ Public Sub HostsReady()
     PlaceTable(3) = AddressOf PlWindow: PlaceTable(4) = AddressOf HoNo1: PlaceTable(5) = AddressOf HoFine: PlaceTable(6) = AddressOf PlIn
     PlaceTable(7) = AddressOf PlActive: PlaceTable(8) = AddressOf PlContext: PlaceTable(9) = AddressOf HoNo1: PlaceTable(10) = AddressOf HoFine1
     PlaceTable(11) = AddressOf PlOut: PlaceTable(12) = AddressOf HoNo: PlaceTable(13) = AddressOf HoNo: PlaceTable(14) = AddressOf PlRect
+    PlaceTable(15) = AddressOf PlInEx: PlaceTable(16) = AddressOf PlOutEx: PlaceTable(17) = AddressOf PlMayAct: PlaceTable(18) = AddressOf HoFine
+    PlaceTable(19) = AddressOf PlHasMouse: PlaceTable(20) = AddressOf PlTakeMouse: PlaceTable(21) = AddressOf PlHasFocus
+    PlaceTable(22) = AddressOf PlTakeFocus: PlaceTable(23) = AddressOf PlDc: PlaceTable(24) = AddressOf PlDcDone: PlaceTable(25) = AddressOf PlStale
+    PlaceTable(26) = AddressOf PlStaleRegion: PlaceTable(27) = AddressOf PlScroll: PlaceTable(28) = AddressOf HoFine1: PlaceTable(29) = AddressOf PlDefault
+    PlaceTable(30) = AddressOf PlPixels
     FrameTable(3) = AddressOf FrWindow: FrameTable(4) = AddressOf HoNo1: FrameTable(5) = AddressOf HoNo1: FrameTable(6) = AddressOf HoNo1
     FrameTable(7) = AddressOf HoFine1: FrameTable(8) = AddressOf FrActive: FrameTable(9) = AddressOf HoNo2: FrameTable(10) = AddressOf HoFine3
     FrameTable(11) = AddressOf HoFine1: FrameTable(12) = AddressOf HoFine1: FrameTable(13) = AddressOf HoFine1: FrameTable(14) = AddressOf HoFalse2
@@ -104,7 +109,10 @@ Private Function HostAround(ByVal hWnd As LongLong) As HostControl
     Do While h <> 0
         Set v = VisualOf(h)
         If Not v Is Nothing Then
-            If h <> hWnd Then If TypeOf v Is HostControl Then Set HostAround = v
+            If TypeOf v Is HostControl Then
+                Set HostAround = v
+                If h = hWnd Then If Not HostAround.IsBareIn Then Set HostAround = Nothing
+            End If
             Exit Function
         End If
         h = Win32.GetParent(h)
@@ -202,6 +210,7 @@ Public Function SiQuery(ByVal This As LongLong, ByVal Iid As LongLong, ByVal Out
         Case &H20400: k = 4
         End Select
     Case CP_TAIL: If lo = &H101ABAB4B196B289^ Then k = 1
+    Case &HD8D64C00AA0070B6^: If lo = &H11CF34249C2CAD80^ Or lo = &H11CF3424922EADA0^ Then k = 2
     End Select
     If k < 0 Then SiQuery = E_NOINTERFACE: Exit Function
     MemLongLong(Out) = BlockOf(This) + 16 + 16 * k
@@ -363,6 +372,117 @@ Public Function PlRect(ByVal This As LongLong, ByVal R As LongLong) As Long
 Failed:
     ErrClear
     PlRect = E_FAIL
+End Function
+
+' ---- IOleInPlaceSiteEx and IOleInPlaceSiteWindowless: a control without a window of its own draws in that of its HostControl
+
+Public Function PlInEx(ByVal This As LongLong, ByVal Keeps As LongLong, ByVal Flags As Long) As Long
+    Dim c As HostControl
+    If Keeps <> 0 Then MemLong(Keeps) = 0
+    Set c = Mine(This)
+    If Not c Is Nothing Then c.NowInPlace True, (Flags And 1) <> 0         ' ACTIVATE_WINDOWLESS
+End Function
+
+Public Function PlOutEx(ByVal This As LongLong, ByVal Keeps As Long) As Long
+    PlOutEx = PlOut(This)
+End Function
+
+Public Function PlMayAct(ByVal This As LongLong) As Long
+    Dim c As HostControl
+    Set c = Mine(This)
+    PlMayAct = 1
+    If Not c Is Nothing Then If c.CanFocus() Then PlMayAct = 0
+End Function
+
+Public Function PlHasMouse(ByVal This As LongLong) As Long
+    Dim c As HostControl
+    Set c = Mine(This)
+    PlHasMouse = 1
+    If Not c Is Nothing Then If c.Handle <> 0 And Win32.GetCapture() = c.Handle Then PlHasMouse = 0
+End Function
+
+Public Function PlTakeMouse(ByVal This As LongLong, ByVal Wanted As Long) As Long
+    Dim c As HostControl
+    Set c = Mine(This)
+    PlTakeMouse = 1
+    If c Is Nothing Then Exit Function
+    If c.Handle = 0 Then Exit Function
+    PlTakeMouse = 0
+    If Wanted <> 0 Then
+        Win32.SetCapture c.Handle
+    ElseIf Win32.GetCapture() = c.Handle Then
+        Win32.ReleaseCapture
+    End If
+End Function
+
+Public Function PlHasFocus(ByVal This As LongLong) As Long
+    Dim c As HostControl
+    Set c = Mine(This)
+    PlHasFocus = 1
+    If Not c Is Nothing Then If c.Handle <> 0 And Win32.GetFocus() = c.Handle Then PlHasFocus = 0
+End Function
+
+Public Function PlTakeFocus(ByVal This As LongLong, ByVal Wanted As Long) As Long
+    Dim c As HostControl
+    Set c = Mine(This)
+    If c Is Nothing Then PlTakeFocus = 1 Else c.WantsFocus Wanted <> 0
+End Function
+
+Public Function PlDc(ByVal This As LongLong, ByVal R As LongLong, ByVal Flags As Long, ByVal Out As LongLong) As Long
+    Dim c As HostControl, dc As LongLong
+    If Out = 0 Then PlDc = E_POINTER: Exit Function
+    MemLongLong(Out) = 0
+    Set c = Mine(This)
+    PlDc = E_FAIL
+    If c Is Nothing Then Exit Function
+    If c.Handle = 0 Then Exit Function
+    dc = Win32.GetDC(c.Handle)
+    If R <> 0 Then Win32.IntersectClipRect dc, MemLong(R), MemLong(R + 4), MemLong(R + 8), MemLong(R + 12)
+    MemLongLong(Out) = dc
+    PlDc = 0
+End Function
+
+Public Function PlDcDone(ByVal This As LongLong, ByVal Dc As LongLong) As Long
+    Dim c As HostControl
+    Set c = Mine(This)
+    If Not c Is Nothing Then Win32.ReleaseDC c.Handle, Dc
+End Function
+
+Public Function PlStale(ByVal This As LongLong, ByVal R As LongLong, ByVal Erases As Long) As Long
+    Dim c As HostControl
+    Set c = Mine(This)
+    If Not c Is Nothing Then c.Stale R
+End Function
+
+Public Function PlStaleRegion(ByVal This As LongLong, ByVal Region As LongLong, ByVal Erases As Long) As Long
+    PlStaleRegion = PlStale(This, 0, Erases)
+End Function
+
+Public Function PlScroll(ByVal This As LongLong, ByVal X As Long, ByVal Y As Long, ByVal Area As LongLong, ByVal Clip As LongLong) As Long
+    PlScroll = PlStale(This, 0, 0)
+End Function
+
+' What the window does with a message by itself. WM_PAINT: what is to be painted is painted now.
+Public Function PlDefault(ByVal This As LongLong, ByVal Msg As Long, ByVal W As LongLong, ByVal L As LongLong, ByVal Out As LongLong) As Long
+    Dim c As HostControl, r As LongLong
+    Set c = Mine(This)
+    PlDefault = 1
+    If c Is Nothing Then Exit Function
+    If c.Handle = 0 Then Exit Function
+    Select Case Msg
+    Case 15: c.UpdateNow
+    Case 32, 83, 123, 256 To 265, 269 To 271: r = Win32.DefWindowProcW(c.Handle, Msg, W, L)
+    Case Else: Exit Function
+    End Select
+    If Out <> 0 Then MemLongLong(Out) = r
+    PlDefault = 0
+End Function
+
+' Not one of OLE's: see Carrier.Bare, BareFetch.
+Public Function PlPixels(ByVal This As LongLong, ByVal Bits As LongLong, ByVal R As LongLong, ByVal Puts As Long) As Long
+    Dim c As HostControl
+    Set c = Mine(This)
+    If c Is Nothing Then PlPixels = E_FAIL Else If c.Handle <> 0 Then c.Pixels Bits, R, Puts <> 0
 End Function
 
 ' ---- IOleInPlaceFrame

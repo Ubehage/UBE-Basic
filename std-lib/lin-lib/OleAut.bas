@@ -286,7 +286,11 @@ Public Function OleComputer() As String
     If gethostname(VarPtr(b(0)), 255) = 0 Then OleComputer = Utf16Of(VarPtr(b(0)))
 End Function
 
-Public Function SysLicense(ByVal Class As String, ByRef Key As String) As Boolean
+Public Function OleFactory(ByVal Clsid As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+    OleFactory = NOT_KNOWN
+End Function
+
+Public Function OleLicense(ByVal Id As String) As String
 End Function
 
 ' ---------------------------------------------------------------- errors
@@ -436,6 +440,10 @@ Public Sub OleShare(ByVal Place As LongLong)
 End Sub
 
 ' ---------------------------------------------------------------- what an ActiveX control on a form needs: there are only those that UBE makes
+
+' Whether a drawing context of one module can be used by another (ActiveX controls without a window): here each has its own, and they share pixels.
+Public Function OleDcShared() As Boolean
+End Function
 
 Public Sub OleWindows()
 End Sub
