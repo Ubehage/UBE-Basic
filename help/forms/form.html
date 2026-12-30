@@ -73,6 +73,7 @@ Unload form</code></pre>
 <tr><td><code>AutoRedraw</code>, <code>ClipControls</code>, <code>hDC</code>, <code>HasDC</code>, <code>Image</code></td><td>Determine how a drawing is kept, and return it as a picture. See <a href="../forms/autoredraw.html">AutoRedraw and ClipControls</a>.</td></tr>
 <tr><td><code>DrawMode</code>, <code>DrawStyle</code>, <code>DrawWidth</code>, <code>FillStyle</code>, <code>FillColor</code></td><td>The pen and the fill for drawing. See <a href="../forms/pens-fills.html">Pen and fill properties</a>.</td></tr>
 <tr><td><code>OLEDropMode</code></td><td>Specifies whether data of other programs can be dropped on the form. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
+<tr><td><code>LinkMode</code>, <code>LinkTopic</code></td><td>Provide the values of the controls to other Windows programs. See <a href="../forms/dde.html#source">DDE members</a>.</td></tr>
 <tr><td><code>PaletteMode</code></td><td>Stored, but has no effect. See <a href="../forms/form-constants.html">Form constants</a>.</td></tr>
 </tbody></table>
 </section>
@@ -111,7 +112,6 @@ Unload form</code></pre>
 <h3 id="missing">Not implemented</h3>
 <ul>
 <li>The properties <code>Palette</code> and <code>PaletteMode</code> applied only to screens with 256 colors. They are accepted in the form file and have no effect. Code cannot use <code>Palette</code>.</li>
-<li><a href="../forms/dde.html">DDE</a>: <code>LinkMode</code> and <code>LinkTopic</code> are stored, but have no effect.</li>
 <li><code>RightToLeft</code> is stored, but has no effect.</li>
 </ul>
 </section>

@@ -2,7 +2,7 @@
 
 `Core.ube` is a console program that tests what the IDE is built on, without a window:
 
-    ube tests/step11/ide/Core.ube Core.com
+    ubec tests/step11/ide/Core.ube Core.com
     Core.com .
 
 It prints `WRONG` for each fault and ends with `N good, 0 wrong`. It checks undo and redo with 400 random changes, the speed with 20,000 lines, the
@@ -12,7 +12,7 @@ sources go through the tidying and the line check too; what it would change or o
 `Definitions.ube` is a console program that asks for the definitions of names in `demo/` and in std-lib (run it from the repository's root):
 
     bash tests/step10/library/make-copies.sh
-    ube tests/step11/ide/Definitions.ube Definitions.com
+    ubec tests/step11/ide/Definitions.ube Definitions.com
 
 The first line makes the copies of the library for the part about projects with `Library=`; without them that part is left out, and the program says so.
 

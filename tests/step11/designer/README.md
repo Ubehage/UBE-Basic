@@ -6,13 +6,13 @@
 
 Console programs, for either system; run them in the repository's root.
 
-    ube tests/step11/designer/Changes.ube Changes.com
-    ube tests/step11/designer/Heads.ube Heads.com
-    ube tests/step11/designer/Every.ube Every.com
-    ube tests/step11/designer/Menus.ube Menus.com
-    ube tests/step11/designer/Parts.ube Parts.com
-    ube tests/step11/designer/Own.ube Own.com
-    ube tests/step11/designer/Notes.ube Notes.com
+    ubec tests/step11/designer/Changes.ube Changes.com
+    ubec tests/step11/designer/Heads.ube Heads.com
+    ubec tests/step11/designer/Every.ube Every.com
+    ubec tests/step11/designer/Menus.ube Menus.com
+    ubec tests/step11/designer/Parts.ube Parts.com
+    ubec tests/step11/designer/Own.ube Own.com
+    ubec tests/step11/designer/Notes.ube Notes.com
 
 | Program | What it does | Expected |
 |-----|-----|-----|

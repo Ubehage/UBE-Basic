@@ -266,7 +266,7 @@ Public Function RunTool(ByVal CommandLine As String) As Long
     si.hStdError = GetStdHandle(STD_ERROR_HANDLE)
     cmd = CommandLine & vbNullChar
     If CreateProcessW(0, StrPtr(cmd), 0, 0, 1, CREATE_NO_WINDOW, 0, 0, si, pi) = 0 Then
-        WriteLine "ube: error: could not start: " & CommandLine & " (Windows error " & GetLastError() & ")"
+        WriteLine "ubec: error: could not start: " & CommandLine & " (Windows error " & GetLastError() & ")"
         RunTool = -1
         Exit Function
     End If

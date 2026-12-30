@@ -338,7 +338,7 @@ Public Function AddOwn(ByVal Server As ComServer) As Boolean
     Dim b() As Byte, n As Long, tl As TypeLibrary
     n = Server.ToBytes(b)
     Set tl = New TypeLibrary
-    If Not tl.Load(b, n) Then Problems = Problems & "ube: internal error: the component's type library cannot be read" & vbLf: Exit Function
+    If Not tl.Load(b, n) Then Problems = Problems & "ubec: internal error: the component's type library cannot be read" & vbLf: Exit Function
     Set mServer = Server
     mOwn = KeepLibrary(tl, Server.LibGuid)
     AddOwn = True

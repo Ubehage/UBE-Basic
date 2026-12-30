@@ -9,10 +9,10 @@
 <p class="lede">Missing LLVM, missing standard library and other problems of the installation.</p>
 <!-- body -->
 <section id="overview">
-<p>This page describes problems with the command line, the installation and the files of a project. Their messages begin with <code>ube: error:</code> or come from the <a href="../about/glossary.html#llvm">LLVM</a> tools that <code>ube</code> starts. If the message contains a source file and a line number, see <a href="../compiler/messages.html">Compiler errors and warnings</a> instead.</p>
+<p>This page describes problems with the command line, the installation and the files of a project. Their messages begin with <code>ubec: error:</code> or come from the <a href="../about/glossary.html#llvm">LLVM</a> tools that <code>ubec</code> starts. If the message contains a source file and a line number, see <a href="../compiler/messages.html">Compiler errors and warnings</a> instead.</p>
 <table>
 <tr><th>Message</th><th>See</th></tr>
-<tr><td>'ube' is not recognized, or: command not found</td><td><a href="#ube">The ube command is not found</a></td></tr>
+<tr><td>'ubec' is not recognized, or: command not found</td><td><a href="#ube">The ubec command is not found</a></td></tr>
 <tr><td>could not start: llvm-lib, clang, lld-link or ld.lld</td><td><a href="#llvm">LLVM is not found</a></td></tr>
 <tr><td>std-lib was not found</td><td><a href="#stdlib">The standard library is not found</a></td></tr>
 <tr><td>cannot open output file</td><td><a href="#output">The program file cannot be written</a></td></tr>
@@ -21,13 +21,13 @@
 <tr><td>internal error</td><td><a href="#internal">Internal compiler errors</a></td></tr>
 </table>
 </section>
-<section><h2 id="ube">The ube command is not found</h2>
-<p>The folder of the compiler is not in the <code>PATH</code> environment variable. Either type the full path, for example <code>C:\UBE\builds\ube Hello.bas Hello.exe</code>, or add the folder to the <code>PATH</code> as described in <a href="../learn/install.html#path">Install UBE</a>. A change of the <code>PATH</code> does not affect command windows that are already open, so open a new one.</p>
-<p>On Linux, a message about missing permission means that the file is not marked as executable. Run <code>chmod +x ube</code>.</p>
+<section><h2 id="ube">The ubec command is not found</h2>
+<p>The folder of the compiler is not in the <code>PATH</code> environment variable. Either type the full path, for example <code>C:\UBE\builds\ubec Hello.bas Hello.exe</code>, or add the folder to the <code>PATH</code> as described in <a href="../learn/install.html#path">Install UBE</a>. A change of the <code>PATH</code> does not affect command windows that are already open, so open a new one.</p>
+<p>On Linux, a message about missing permission means that the file is not marked as executable. Run <code>chmod +x ubec</code>.</p>
 </section>
 <section><h2 id="llvm">LLVM is not found</h2>
-<pre class="plain"><code>ube: error: could not start: llvm-lib /nologo /machine:x64 ... (Windows error 2)
-ube: error: llvm-lib failed (-1)</code></pre>
+<pre class="plain"><code>ubec: error: could not start: llvm-lib /nologo /machine:x64 ... (Windows error 2)
+ubec: error: llvm-lib failed (-1)</code></pre>
 <p>The source code contains no errors, but LLVM, which creates the program file, is not installed or cannot be found. On Windows, UBE searches <code>C:\Program Files\LLVM\bin</code> first and then the folders of the <code>PATH</code>. On Linux, it searches the <code>PATH</code>. The following tools are required:</p>
 <table>
 <tr><th>Target system</th><th>Required LLVM tools</th></tr>
@@ -37,13 +37,13 @@ ube: error: llvm-lib failed (-1)</code></pre>
 <p>To check the installation, run <code>clang --version</code> in a new command window. <a href="../learn/install.html">Install UBE</a> describes how to install LLVM.</p>
 </section>
 <section><h2 id="stdlib">The standard library is not found</h2>
-<pre class="plain"><code>ube: error: std-lib was not found next to the compiler or one folder up</code></pre>
-<p>The compiler was moved or copied without the folder <code>std-lib</code>. This folder must be in the same folder as the compiler or in its parent folder. Copy the whole UBE folder instead of the compiler alone. To make <code>ube</code> available in every folder, change the <code>PATH</code>; do not copy the file.</p>
+<pre class="plain"><code>ubec: error: std-lib was not found next to the compiler or one folder up</code></pre>
+<p>The compiler was moved or copied without the folder <code>std-lib</code>. This folder must be in the same folder as the compiler or in its parent folder. Copy the whole UBE folder instead of the compiler alone. To make <code>ubec</code> available in every folder, change the <code>PATH</code>; do not copy the file.</p>
 </section>
 <section><h2 id="output">The program file cannot be written</h2>
 <pre class="plain"><code>lld-link: error: cannot open output file Ready/Hello.exe:
     no such file or directory
-ube: error: lld-link failed</code></pre>
+ubec: error: lld-link failed</code></pre>
 <ul>
 <li>"no such file or directory": the output folder does not exist. Create it first.</li>
 <li>"permission denied": the program is still running, or you do not have permission to write to the folder. End the program and build again.</li>
@@ -64,7 +64,7 @@ ube: error: lld-link failed</code></pre>
 <p>In a program without <code>Asm</code>, this error should not occur. The installed version of LLVM may be too old for the code that UBE generates. UBE has been used with version 18 on Linux and version 23 on Windows. If your version is in this range or newer, treat the message as an <a href="#internal">internal compiler error</a>.</p>
 </section>
 <section><h2 id="internal">Internal compiler errors</h2>
-<pre class="plain"><code>ube: internal error 9: Subscript out of range (please report it)</code></pre>
+<pre class="plain"><code>ubec: internal error 9: Subscript out of range (please report it)</code></pre>
 <p>This message indicates an error in the compiler, not in your program. To find the code that causes it, remove procedures until the message no longer appears. Include a small program that reproduces the error in your report. In many cases you can avoid the error by writing the code in a different way.</p>
 </section>
 <section><h2 id="other">Problems after a successful build</h2>

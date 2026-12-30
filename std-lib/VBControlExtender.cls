@@ -258,8 +258,9 @@ Friend Sub InsideGone()
     MemLongLong(VarPtr(mInside)) = 0
 End Sub
 
-' Its form's window is about to go: the UserControl ends, unless the program has it somewhere.
+' Its form's window is about to go: what stands on it ends, then the UserControl does, unless the program has it somewhere.
 Friend Sub Closing()
+    If Not mInside Is Nothing Then CloseContents Me
     CloseInside
 End Sub
 

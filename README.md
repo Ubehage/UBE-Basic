@@ -32,8 +32,8 @@ End Sub
 ```
 
 ```
-ube Primes.bas Primes.exe
-ube Primes.bas Primes -target linux
+ubec Primes.bas Primes.exe
+ubec Primes.bas Primes -target linux
 ```
 
 The result is a single file of about 110 KB on Windows and 115 KB on Linux. There is nothing to install with it.
@@ -107,16 +107,18 @@ Windows' own.
 You need [LLVM](https://llvm.org) (clang and lld); UBE is developed with version 23. On Windows, install it in
 `C:\Program Files\LLVM` or have its `bin` folder in `PATH`. On Linux, `clang` and `ld.lld` must be in `PATH`.
 
-The latest compiler is in the `builds` folder, and works from there:
+The latest compiler and IDE are in the `builds` folder, and work from there:
 
 | File | For |
 |---|---|
-| `ube.com` | Windows, in a terminal |
-| `ube.exe` | Windows, the same compiler without a console window, for programs that start it |
-| `ube` | Linux |
+| `ubec.com` | Windows, in a terminal |
+| `ubec.exe` | Windows, the same compiler without a console window, for programs that start it |
+| `ubec` | Linux |
+| `UBE-IDE.exe` | The IDE for Windows |
+| `ube-ide` | The IDE for Linux |
 
 ```
-ube <project.ube | project.vbp | module.bas> [output] [options]
+ubec <project.ube | project.vbp | module.bas> [output] [options]
 ```
 
 | Option | Meaning |
@@ -163,11 +165,11 @@ You can write, run and debug programs in it, and draw their forms.
 - Changing code while the program is stopped: the IDE asks whether to restart the program.
 - Changing the standard library from inside a project. Its files open for reading.
 
-The IDE is not in `builds` yet. Make it yourself:
+The IDE is in `builds`, for both systems. To make it yourself:
 
 ```
-builds\ube.com ide\IdeWindows.ube builds\ube-ide.exe
-builds\ube.com ide\IdeLinux.ube builds/ube-ide -target linux
+builds\ubec.com ide\IdeWindows.ube builds\UBE-IDE.exe
+builds\ubec.com ide\IdeLinux.ube builds/ube-ide -target linux
 ```
 
 Like the compiler, it needs LLVM and the `std-lib` folder beside it or one folder up. Its design is in [`ide/DESIGN.md`](ide/DESIGN.md).
@@ -178,7 +180,7 @@ With `-bare`, or `Bare=Yes` in the project file, UBE makes a program that needs 
 firmware tools. `Main` is the first code in the file and nothing runs before it.
 
 ```vb
-Public Sub Main()                                   ' ube Hello.bas hello.bin -bare -address 0x100000
+Public Sub Main()                                   ' ubec Hello.bas hello.bin -bare -address 0x100000
     Dim text As LongPtr, i As Long
     text = StrPtr("Hello from Main")
     Do While MemInteger(text + 2 * i) <> 0          ' to the memory of the PC's text screen
@@ -201,18 +203,18 @@ Working examples, with the 16-bit start for an old PC, are in [`tests/step12/bar
 
 VB6 is needed only for the first step. Run the commands in the root folder of the project.
 
-1. Open `bootstrap\UBE.vbp` in VB6 and make it. This gives `builds\ube-seed.exe`, a first compiler.
+1. Open `bootstrap\UBE.vbp` in VB6 and make it. This gives `builds\ubec-seed.exe`, a first compiler.
 2. The seed compiles UBE:
 
    ```
-   builds\ube-seed.exe bootstrap\UBE64.ube builds\ube.com
+   builds\ubec-seed.exe bootstrap\UBE64.ube builds\ubec.com
    ```
 
 3. From then on UBE compiles itself, for each form it comes in:
 
    ```
-   builds\ube.com bootstrap\UBE64NoConsole.ube builds\ube.exe
-   builds\ube.com bootstrap\UBELinux.ube builds\ube -target linux
+   builds\ubec.com bootstrap\UBE64NoConsole.ube builds\ubec.exe
+   builds\ubec.com bootstrap\UBELinux.ube builds\ubec -target linux
    ```
 
 | Folder | Contents |

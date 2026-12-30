@@ -62,7 +62,7 @@ Sub Main()
     Console.WriteLine "The total is " &amp; Totl
 End Sub</code></pre>
 <pre class="plain"><code>Shop.bas(8): warning: Totl is not declared; it is a new variable of Main
-ube: made Shop.exe in 2.07 s</code></pre>
+ubec: made Shop.exe in 2.07 s</code></pre>
 <p>The compiler creates the program, but its result is incorrect:</p>
 <pre class="output" data-output="warning"><code>The total is</code></pre>
 <p>Write <a href="../reference/option-explicit.html">Option Explicit</a> at the top of every module. The misspelled name is then reported as an error: "unknown name Totl".</p>
@@ -71,7 +71,7 @@ ube: made Shop.exe in 2.07 s</code></pre>
 <p>The compiler checks the source code. It cannot know that a file will be missing when the program runs, or that the user will enter a letter instead of a number. Such errors are <a href="../about/glossary.html#run-time-error">run-time errors</a>, which are identified by <a href="../tables/error-numbers.html">numbers</a>. See <a href="../language/errors.html">How errors work</a>.</p>
 </section>
 <section><h2 id="other">Messages without a source file</h2>
-<p>Messages that begin with <code>ube: error:</code> concern the command line, the project or the installation. They are explained in <a href="../compiler/troubleshooting.html">Troubleshooting builds</a>. <code>ube(0): error: the program has no Sub Main()</code> concerns the program as a whole.</p>
+<p>Messages that begin with <code>ubec: error:</code> concern the command line, the project or the installation. They are explained in <a href="../compiler/troubleshooting.html">Troubleshooting builds</a>. <code>ubec(0): error: the program has no Sub Main()</code> concerns the program as a whole.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../tables/compiler-messages.html">Common compiler errors</a><a href="../learn/debugging.html">Lesson: Debugging</a><a href="../compiler/other-tools.html">Using UBE from other tools</a></div></section>
 <!-- /body -->

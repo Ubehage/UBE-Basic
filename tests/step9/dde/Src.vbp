@@ -1,0 +1,8 @@
+Type=Exe
+Form=Src.frm
+Module=modSay; Say.bas
+Module=StartSrc; StartSrc.bas
+Startup="Sub Main"
+ExeName32="Src.exe"
+Title="Src title"
+Name="SrcProj"

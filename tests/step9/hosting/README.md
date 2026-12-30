@@ -3,8 +3,8 @@
 The programs here hold the controls of `../ocx` (`UbeKnobs`) and controls that come with Windows. They send keys and move the mouse, so they belong
 on a test machine: leave its mouse and keyboard alone.
 
-    ube ../ocx/UbeKnobs.vbp UbeKnobs.ocx
-    ube Hosting.vbp Hosting.exe
+    ubec ../ocx/UbeKnobs.vbp UbeKnobs.ocx
+    ubec Hosting.vbp Hosting.exe
 
 and the same for `Mouse.vbp`, `Foreign.vbp` and `Old.vbp`. `UbeKnobs.ocx` lies beside the program, or is registered
 (`regsvr32 /n /i:user UbeKnobs.ocx`). On Linux: `-target linux`, with `UbeKnobs.so` in this folder and beside the program. Each program writes

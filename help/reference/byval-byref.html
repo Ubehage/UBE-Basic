@@ -20,6 +20,7 @@
 <ul>
 <li>Use <code>ByVal</code> for values that the procedure only reads, and <code>ByRef</code> if it must return a value through the parameter. Always write one of the keywords, so that the intention is clear.</li>
 <li>A variable passed to a <code>ByRef</code> parameter must have exactly the type of the parameter. Passing an <a href="../reference/integer.html">Integer</a> variable to a <code>ByRef</code> Long is a compiler error: "ByRef argument type mismatch". With <code>ByVal</code>, the value is converted.</li>
+<li>Object variables are an exception: a variable of any object type can be passed to a <code>ByRef</code> parameter of another object type, such as an <a href="../objects/interfaces.html">interface</a> that the class implements. If the object is not of the type of the parameter, error 13 (Type mismatch) is raised. The same error is raised at the end of the call if the procedure assigned an object that the variable cannot refer to; the variable then keeps its object.</li>
 <li>A <code>ByRef</code> Variant accepts a variable of any type. A value assigned to the parameter is converted to the type of the variable.</li>
 <li>A constant, an expression or a value in parentheses can be passed to a <code>ByRef</code> parameter. The procedure then changes a temporary copy, which is discarded.</li>
 <li>Arrays and values of a <a href="../reference/type.html">user-defined type</a> can only be passed <code>ByRef</code>.</li>

@@ -244,7 +244,7 @@ Public Function RunTool(ByVal CommandLine As String) As Long
     Utf8Z CommandLine, p
     st = CSystem(VarPtr(p(0)))
     If st = -1 Then
-        WriteLine "ube: error: could not start: " & CommandLine
+        WriteLine "ubec: error: could not start: " & CommandLine
         RunTool = -1
     ElseIf (st And 127) <> 0 Then
         RunTool = 128 + (st And 127)        ' ended by a signal, as the shell reports it

@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/form-events.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Forms</p>
-<header class="page-head"><h1>Form events</h1><div class="metadata"><span class="badge library">Event</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Form events</h1><div class="metadata"><span class="badge library">Event</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">All events of a form, from Load to Unload.</p>
 <!-- body -->
 <section id="overview">
@@ -24,7 +24,6 @@ Private Sub Form_Terminate()</code></pre>
 <dt><code>UnloadMode</code></dt><dd>The reason why the form is being closed. See <a href="../forms/form-events.html#closing">QueryUnload and Unload</a>.</dd>
 </dl>
 <p>The prefix is always <code>Form_</code>, regardless of the name of the form: <code>Form_Load</code>, not <code>FMain_Load</code>. The parameters must be declared as shown here.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>All events on this page work. The events for <a href="../forms/dde.html">DDE</a>, <code>LinkOpen</code>, <code>LinkClose</code>, <code>LinkExecute</code> and <code>LinkError</code>, are not implemented: a procedure <code>Form_LinkOpen</code> is accepted but never runs.</p></aside>
 <p>UBE has further events, for example for moving the window, for its menus and for touch input. See <a href="../forms/system-events.html">Events beyond VB6</a>.</p>
 </section>
 <section id="events"><h2>Events</h2>
@@ -46,6 +45,7 @@ Private Sub Form_Terminate()</code></pre>
 <thead><tr><th>Other events</th><th>Occur when</th></tr></thead>
 <tbody><tr><td><code>DragOver</code>, <code>DragDrop</code></td><td>A control is dragged over an empty area of the form or dropped on it. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
 <tr><td><code>OLEDragOver</code>, <code>OLEDragDrop</code>, <code>OLEStartDrag</code>, <code>OLEGiveFeedback</code>, <code>OLESetData</code>, <code>OLECompleteDrag</code></td><td>Data is dragged between programs. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
+<tr><td><code>LinkOpen</code>, <code>LinkClose</code>, <code>LinkExecute</code>, <code>LinkError</code></td><td>Another program establishes or closes a DDE link to the form, or sends a command. See <a href="../forms/dde.html#events">DDE members</a>.</td></tr>
 <tr><td><code>MouseWheel</code>, <code>MouseTilt</code>, <code>MouseEnter</code>, <code>MouseLeave</code></td><td>The mouse wheel is used, or the pointer enters or leaves the form. Visual Basic 6 does not have these events. See <a href="../forms/system-events.html">Events beyond VB6</a>.</td></tr></tbody></table>
 <p>The names of the event procedures of an <a href="../forms/mdiform.html">MDI form</a> start with <code>MDIForm_</code> instead of <code>Form_</code>.</p>
 </section>

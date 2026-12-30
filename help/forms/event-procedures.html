@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/event-procedures.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Using controls</p>
-<header class="page-head"><h1>Event procedures of controls</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Event procedures of controls</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Write the procedures that handle the events of controls.</p>
 <!-- body -->
 <section id="overview">
@@ -18,7 +18,6 @@ End Sub</code></pre>
 <dt><code>event</code></dt><dd>The name of the event.</dd>
 <dt><code>parameters</code></dt><dd>The parameters of the event. They must be declared exactly as shown on the page of the control.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>All events in the table below work. The events for <a href="../forms/dde.html">DDE</a> never occur.</p></aside>
 </section>
 <section id="which"><h2>Events by control</h2>
 <p>In this table, "all with the focus" means the controls that can have the <a href="../forms/focus.html">focus</a>: CheckBox, ComboBox, CommandButton, DirListBox, DriveListBox, FileListBox, HScrollBar, ListBox, OptionButton, PictureBox, TextBox and VScrollBar.</p>
@@ -35,6 +34,7 @@ End Sub</code></pre>
 <tr><td><code>DragOver</code>, <code>DragDrop</code></td><td>All except Line, Shape and Timer</td><td><a href="../forms/drag-members.html">Drag members</a></td></tr>
 <tr><td><code>OLEStartDrag</code>, <code>OLEDragOver</code>, <code>OLEDragDrop</code>, <code>OLEGiveFeedback</code>, <code>OLESetData</code>, <code>OLECompleteDrag</code></td><td>All except Line, Shape, Timer and the scroll bars</td><td><a href="../forms/ole-drag-members.html">OLE drag members</a></td></tr>
 <tr><td><code>Paint</code>, <code>Resize</code></td><td>PictureBox</td><td><a href="../forms/picturebox.html">PictureBox</a></td></tr>
+<tr><td><code>LinkOpen</code>, <code>LinkClose</code>, <code>LinkError</code>, <code>LinkNotify</code></td><td>Label, PictureBox, TextBox</td><td><a href="../forms/dde.html#events">DDE members</a></td></tr>
 <tr><td><code>DropDown</code></td><td>ComboBox</td><td><a href="../forms/combobox.html">ComboBox</a></td></tr>
 <tr><td><code>ItemCheck</code></td><td>ListBox</td><td><a href="../forms/listbox.html">ListBox</a></td></tr>
 <tr><td><code>PathChange</code>, <code>PatternChange</code></td><td>FileListBox</td><td><a href="../forms/filelistbox.html">FileListBox</a></td></tr>

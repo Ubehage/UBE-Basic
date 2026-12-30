@@ -38,34 +38,38 @@ Startup="Sub Main"</code></pre></li>
 <p>As in VB6, the program continues to run after <code>Main</code> has returned until all forms are closed.</p>
 </section>
 <section id="build"><h2>Step 3: Build the project</h2><p>Run the compiler with the project file and the name of the program:</p>
-<pre class="plain"><code>ube Tax.vbp Tax.exe</code></pre>
+<pre class="plain"><code>ubec Tax.vbp Tax.exe</code></pre>
 <p>The first build of a large project can report many errors. Each message contains the file, the line and the cause. The compiler reports only the first error of each procedure and then continues with the next procedure. After you have corrected these errors, the next build may therefore report others.</p>
 </section>
 <section id="correct"><h2>Step 4: Correct the compiler errors</h2>
 <p>These messages are typical of VB6 projects:</p>
 <table>
 <tr><th>Message</th><th>Solution</th></tr>
-<tr><td><code>Left is a function; a variable cannot have the same name</code></td><td>Rename the variable, for example to <code>LeftSide</code>.</td></tr>
 <tr><td><code>AddressOf gives a LongPtr, too big for Long</code></td><td>Declare the variable or parameter <code>As LongPtr</code>. See <a href="../migrate/declares.html">Declare statements in 64-bit programs</a>.</td></tr>
 <tr><td><code>unknown type MSComctlLib.ListView</code></td><td>The OCX file in the <code>Object=</code> line was not found or is 32-bit; a warning states which. Use a 64-bit version, or replace the control with a <a href="../forms/controls.html">standard control</a>.</td></tr>
 <tr><td><code>unknown type Dictionary</code></td><td>The type library in the <code>Reference=</code> line was not found. Correct the path, or use <code>As Object</code> and <a href="../reference/createobject.html">CreateObject</a>.</td></tr>
-<tr><td><code>Label1 has no member LinkTopic</code></td><td><a href="../forms/dde.html">DDE</a> is not implemented. Remove the statement.</td></tr>
 <tr><td><code>Designer files are not supported yet</code></td><td>Remove this part of the project.</td></tr>
 <tr><td><code>x is not declared</code> (a warning)</td><td>Declare the variable. Check the spelling first, because the name may be a typing error that VB6 never reported.</td></tr>
 </table>
 <p>The following program works in VB6, but causes the first of these errors in UBE:</p>
-<pre data-example="main" data-fails="the name of a function"><code>Option Console
-Option Explicit
+<pre data-example="main" data-fails="AddressOf for a Long"><code>Option Explicit
+
+Private Declare Function EnumWindows Lib "user32" _
+    (ByVal lpEnumFunc As Long, ByVal lParam As Long) As Long
+Private Found As Long
+
+Private Function CountWindow(ByVal hWnd As Long, _
+        ByVal lParam As Long) As Long
+    Found = Found + 1
+    CountWindow = 1
+End Function
 
 Sub Main()
-    Dim Year As Long
-
-    Console.Show
-    Year = 2026
-    Console.WriteLine "Happy " &amp; Year
+    EnumWindows AddressOf CountWindow, 0
+    MsgBox "Windows: " &amp; Found
 End Sub</code></pre>
 <h3 id="says">Compiler error</h3>
-<pre class="output" data-output="main"><code>Example.bas(5): error: Year is a function; a variable cannot have the same name</code></pre>
+<pre class="output" data-output="main"><code>Example.bas(14): error: AddressOf gives a LongPtr, too big for Long (64-bit: use LongPtr)</code></pre>
 </section>
 <section id="search"><h2>Step 5: Check code that the compiler cannot check</h2>
 <p>Some code can be built without errors, but behaves differently in a 64-bit program or depends on the regional settings. Search the source files for the following:</p>
@@ -94,8 +98,7 @@ End Sub</code></pre>
 <ul>
 <li><strong>32-bit OCX controls and DLLs.</strong> A 64-bit program cannot load them. Many controls of VB6, such as ListView, CommonDialog or MSFlexGrid, exist only as 32-bit files. For the dialog boxes of CommonDialog, call the functions of Windows with <a href="../reference/declare.html">Declare</a>. If you have the source code of a control, add its <code>.ctl</code> file to the project instead of the OCX.</li>
 <li><strong>Designers</strong> for data environments, data reports and add-ins.</li>
-<li><strong><a href="../forms/dde.html">DDE</a></strong> and <strong><a href="../forms/licenses.html">license files</a></strong> of controls.</li>
-<li><strong>Binary compatibility</strong> with a component that VB6 built (<code>CompatibleMode=2</code>). Rebuild the programs that use the component.</li>
+<li><strong><a href="../forms/licenses.html">License files</a></strong> of controls.</li>
 </ul>
 <p><a href="../about/status.html">Implementation status</a> lists the state of all features. If a large program requires many missing features, convert the modules and classes that perform calculations first. You can use them in a console program first.</p>
 </section>

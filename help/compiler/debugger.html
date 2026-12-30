@@ -11,9 +11,9 @@
 <section id="overview">
 <p>A debugger suspends a program at a statement of your choice and lets you examine and change its variables. The debugger of UBE is controlled by a script: a text file with one command per line. The program <code>DebugScript</code> executes the script and writes the results to the console. It works in the same way on Windows and Linux.</p>
 <p><code>DebugScript</code> is included as source code. Build it once, in the folder of UBE:</p>
-<pre class="plain"><code>ube debugger/DebugScript.ube DebugScript.exe</code></pre>
+<pre class="plain"><code>ubec debugger/DebugScript.ube DebugScript.exe</code></pre>
 <p>The program that you want to examine must be a <a href="../compiler/debug-builds.html">debug build</a>:</p>
-<pre class="plain"><code>ube Average.bas Average.exe -debug
+<pre class="plain"><code>ubec Average.bas Average.exe -debug
 DebugScript average.txt prog=Average.exe</code></pre>
 <p>The first argument is the script. The other arguments define names for the script: <code>$prog</code> in the script is replaced by <code>Average.exe</code>.</p>
 </section>

@@ -3,10 +3,10 @@
 `Dial.ctl` is a control with a page of its own (`DialPage.pag`) and the standard pages for font, color and picture; `Bare.ctl` has none. The
 programs send keys and move the mouse, so they belong on a test machine: leave its mouse and keyboard alone, and let no other window be in front.
 
-    ube Pages.vbp Pages.exe
-    ube UbeDials.vbp UbeDials.ocx
-    ube Hosted.vbp Hosted.exe
-    ube FarPages.vbp FarPages.exe
+    ubec Pages.vbp Pages.exe
+    ubec UbeDials.vbp UbeDials.ocx
+    ubec Hosted.vbp Hosted.exe
+    ubec FarPages.vbp FarPages.exe
     csc -platform:x64 -r:System.Windows.Forms.dll -r:System.Drawing.dll PageUse.cs
 
 `Hosted` is compiled with `UbeDials.ocx` in this folder, and runs with it beside the program. On Linux: `-target linux`, with `UbeDials.so`.

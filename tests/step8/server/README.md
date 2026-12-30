@@ -3,10 +3,10 @@
 `UbeFar.vbp` holds the classes of `../component` in a program of its own, and `Life.cls`, `Alone.cls` (SingleUse) and `Kept.bas` for how long
 such a program lives. Everything that runs it belongs on a test machine: registering writes to the registry.
 
-    ube UbeFar.vbp UbeFar.exe       (the Reference= lines want it in this folder)
-    ube FarUse.ube FarUse.exe
-    ube Life.ube LifeUse.exe
-    ube FarForms.ube FarForms.exe
+    ubec UbeFar.vbp UbeFar.exe       (the Reference= lines want it in this folder)
+    ubec FarUse.ube FarUse.exe
+    ubec Life.ube LifeUse.exe
+    ubec FarForms.ube FarForms.exe
     csc -platform:x64 -d:FAR -r:System.Windows.Forms.dll -out:UseFar.exe ../component/Use.cs
 
 `UbeFar.exe` must lie beside the programs when they run. The first three do not need it registered.

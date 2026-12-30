@@ -1,6 +1,6 @@
 # SysInfo: what the system tells a program
 
-The events and where they come from are in `vb6-lang/26-system-events.md`. Build a project with `ube.com PROJECT PROGRAM [-target linux]`.
+The events and where they come from are in `vb6-lang/26-system-events.md`. Build a project with `ubec.com PROJECT PROGRAM [-target linux]`.
 
 | Folder | What |
 |-----|-----|

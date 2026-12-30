@@ -1203,6 +1203,8 @@ Type=Control: an ActiveX DLL named `.ocx` (`.so` on Linux) whose Public UserCont
   IViewObject2, IPersistStreamInit, IPersistStorage, IPersistPropertyBag, IQuickActivate; and IPropertyNotifySink as a connection point.
 - **What the container tells:** the ambient properties go through `Form.Told`, which a Carrier answers from the container's IDispatch. Colors and font
   become those of the carrier itself, where `Ambient` reads them.
+- **Font handles that a program keeps** (`FontHolds.bas`): one table for the whole program, with a lock. AddRefHfont sets the hook `FontGivesBack`, through
+  which `StdFont.GiveBack` asks before it deletes a handle, so programs without AddRefHfont have none of it.
 - **Fonts and pictures** (`FarLooks.bas`, hooks `LooksOut` and `LooksCast` in `SysCom`): a StdFont goes out as an object with IFontDisp and IFont over the StdFont,
   a picture as Windows' own. The type library names stdole's types.
 - **Saving:** a stream holds "UBE1", the size, and a PropertyBag's contents. `FarBag` is a PropertyBag over the container's IPropertyBag.
@@ -1586,7 +1588,8 @@ What they do is in `vb6-lang/23-components.md`; the tests are `tests/step9/userc
 - **Members** are looked for in the extender, then in the inner class; `Default`, `Cancel` and `Align` first in the inner one (`CodeGen.MemberOwner`, `Late.Find`).
   The class info of `Mini@` ends with that of `Mini` and where `mInside` is. Error texts leave the "@" out.
 - **Life:** the extender lives as long as the form object. Each load makes the inner object anew (`VBControlExtender.Build`): Initialize, Resize, ReadProperties or
-  InitProperties. Unload hides the form's window, then ends one control after the other: Hide, then it is released.
+  InitProperties. Unload hides the form's window, then ends one control after the other: Hide, then it is released. What stands on one ends
+  before it, the topmost first (`Components.CloseContents`): its window goes with that of the control it stands on.
 - **Show** is a message that the control posts to itself (32770), so it comes after `Form1.Show` returned and before the focus events: after a message
   `FormData.MessageTaken` tells focus moves only if it was a key or the mouse.
 - **Events** go to two lists: that of the extender (the form's handlers), then that of the inner object (`Runtime.EvNextOuter`).
@@ -1673,6 +1676,29 @@ parameters and meaning of Windows' functions. Behind it stand these parts, each 
 - **Tested:** `DateFns.bas` (m115) is compiled by VB6 and by UBE and differs only on purpose (its README). `DateFnUse` checks
   what UBE has beyond VB6: early years, large numbers, every day of both calendars, ISO weeks 1583 to 2400, threads with
   their own calendar. `ClockSet` sets the clock and runs only in a virtual machine.
+
+## DDE
+
+Links between programs (LinkTopic, LinkItem, LinkMode, LinkTimeout, the Link methods and events). What VB6 does was measured; tested in
+`tests/step9/dde` with UBE and VB6 programs on either side.
+
+- **No cost without links.** Controls and forms tell `FormData.LinkProc` when a value changes, a control is made or goes away, and when a form is
+  there or unloaded. It is 0 until the first `DdeLink` or the first form that is a source sets it to `Links.LinkTell`, so a program that uses no link
+  has none of this code.
+- **The side that shows the value** is a `DdeLink`, which the control gets with its first Link member. It keeps the properties, raises the errors
+  and decides what a mode does. Mode 1 asks for the value and then follows the item; 3 follows it without values; 2 only keeps the conversation open.
+- **The side that has the value** (Windows only) is a `DdeSource` for each form with LinkMode 1, with one `DdeTalk` for each program that has called.
+  It answers to App.Title and LinkTopic. An item is the name of a TextBox, Label or PictureBox, also `Name(3)`. A picture is only sent with LinkSend.
+- **`SysLinks`** is the system's part. On Windows each side of a conversation has a hidden window (class `UbeLink`) that gets the WM_DDE messages;
+  its user data is the address of its object, 0 after this side has ended the conversation: then it only waits for the other's WM_DDE_TERMINATE. Texts go
+  as Unicode when the other window is a Unicode one, else as ANSI. On Linux nobody ever answers: error 282.
+- **Waiting** (`Await`) handles only WM_DDE messages, so no event other than those of links comes while a program waits for an answer. An answer that
+  comes after LinkTimeout is counted (`DdeLink.Late`) and skipped, or it would be taken for the answer to the next question.
+- **The call** goes to one window after the other, with a time limit for those that hang (SMTO_ABORTIFHUNG), until a source answers.
+- **Changed values wait while a command or a poke is handled** (`mHolds`) and go out after its answer: a program made by VB6 shows a value that comes
+  before the answer, but gives no Change or LinkNotify for it.
+- **32-bit partners.** Their parameters come with the sign extended (`HighPart`), and a handle in their blocks has 4 bytes (`HandleIn`).
+- **Links of the .frm** are made when the form is there, before its Load event; one that nobody answers stays at LinkMode 0 without an error.
 
 ## Format
 
@@ -2296,13 +2322,13 @@ The compiler on many threads spent about 40% of its time in Windows' heap; with 
 
 Anyone with VB6 and LLVM builds the final compiler from the source with these steps alone:
 
-1. Open `bootstrap\UBE.vbp` in VB6 and make it. That gives `builds\ube-seed.exe`, the 32-bit seed. Its
+1. Open `bootstrap\UBE.vbp` in VB6 and make it. That gives `builds\ubec-seed.exe`, the 32-bit seed. Its
    project file makes it a console program (`[VBCompiler]` `LinkSwitches=/SUBSYSTEM:CONSOLE`), so it
    prints its messages where it is started.
-2. `builds\ube-seed.exe bootstrap\UBE64.ube builds\ube.com` makes the 64-bit Windows compiler for a terminal,
-   and `builds\ube-seed.exe bootstrap\UBE64NoConsole.ube builds\ube.exe` the same without a console window (for
+2. `builds\ubec-seed.exe bootstrap\UBE64.ube builds\ubec.com` makes the 64-bit Windows compiler for a terminal,
+   and `builds\ubec-seed.exe bootstrap\UBE64NoConsole.ube builds\ubec.exe` the same without a console window (for
    an IDE that reads its messages through pipes).
-3. `builds\ube.com bootstrap\UBELinux.ube builds\ube -target linux` makes the Linux compiler.
+3. `builds\ubec.com bootstrap\UBELinux.ube builds\ubec -target linux` makes the Linux compiler.
 
 `builds\` holds only the latest stable build of these four. They find `std-lib\` one folder up.
 
@@ -2312,10 +2338,10 @@ for VB6, others for the UBE builds). A `.ube` file has the form of a `.vbp`, plu
 
 Checked (2026-12-26): the 64-bit compiler made by the seed makes the same IR as the seed for every
 test (both targets) and the same program files byte for byte. Built by itself it gives the same file
-again: `ube.com` from the seed and `ube.com` from `ube.com` are identical (a fixed point), as is the
-one `ube.exe` (no console) makes. The Linux compiler on the Mint VM (LLVM 18) makes the same IR as
-`ube.com` for the tests and for the compiler itself, reaches its own fixed point, and makes Windows
-programs; a Windows compiler made on Linux builds `ube.com` byte for byte.
+again: `ubec.com` from the seed and `ubec.com` from `ubec.com` are identical (a fixed point), as is the
+one `ubec.exe` (no console) makes. The Linux compiler on the Mint VM (LLVM 18) makes the same IR as
+`ubec.com` for the tests and for the compiler itself, reaches its own fixed point, and makes Windows
+programs; a Windows compiler made on Linux builds `ubec.com` byte for byte.
 
 The UBE builds do each stage's jobs (parse, generate, clang) on up to 16 threads, fewer when the PC has
 fewer processors (`Host.ProcessorCount`); the seed does them in order. Each job writes only its own

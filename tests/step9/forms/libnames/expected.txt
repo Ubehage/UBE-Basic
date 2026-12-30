@@ -1,0 +1,15 @@
+Sub Color variable
+7 2.5 local 1, 8 2.5 local 2
+100 200 const, the library's 0 124
+77 field
+6 16 6 14 2
+7
+3 4, 1 9
+label
+1 text text button 1 2
+0124 012
+222 14 01 2
+LoadPictureOld: Type 0
+no picture: 481
+LoadResStringOld: 326
+5 1 True True

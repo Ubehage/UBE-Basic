@@ -3,11 +3,11 @@
 #   -Show    print the output of every example, also when it is right
 #   -Fill    write the real output into the page where it differs. Read it afterwards!
 #   -Part 2/5   only the second of five parts, to run the parts at the same time (at most five)
-# The compiler is temp/helpwork/head6/ube.com, or -Compiler. The rules are in help/AUTHORING.md.
+# The compiler is temp/helpwork/head7/ubec.com, or -Compiler. The rules are in help/AUTHORING.md.
 param([string[]]$Page = @('*'), [switch]$Show, [switch]$Fill, [string]$Compiler, [string]$Part = '1/1')
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path; $help = "$repo\help"
-if (!$Compiler) { $Compiler = "$repo\temp\helpwork\head6\ube.com" }
+if (!$Compiler) { $Compiler = "$repo\temp\helpwork\head7\ubec.com" }
 $utf8 = New-Object Text.UTF8Encoding $false
 $llvm = Split-Path (Get-Command clang.exe, 'C:\Program Files\LLVM\bin\clang.exe' -ErrorAction SilentlyContinue | Select-Object -First 1).Source   # for the .rc files
 $mine, $of = $Part.Split('/') | ForEach-Object { [int]$_ }; $number = 0

@@ -11,6 +11,7 @@ Attribute VB_Exposed = False
 ' another one, from Printers. What is drawn goes onto the page as on a form; a document begins with the first drawing.
 Option Explicit
 Inherits Visual
+Hides LinkTopic LinkItem LinkMode LinkTimeout LinkExecute LinkPoke LinkRequest LinkSend
 Hides Click DblClick GotFocus LostFocus KeyDown KeyPress KeyUp CompositionBegin CompositionChange CompositionEnd MouseDown MouseMove MouseUp MouseWheel MouseTilt MouseEnter MouseLeave MouseHover MouseCancel TouchDown TouchMove TouchUp TouchCancel Zoom Rotate ContextMenu Help WindowMessage
 Hides DragOver DragDrop OLEStartDrag OLEDragOver OLEDragDrop OLEGiveFeedback OLESetData OLECompleteDrag OLEDropMode OLEDrag
 Hides Name Tag BackColor Enabled MousePointer MouseIcon HelpContextID Appearance AutoRedraw HasDC Picture Image Point Cls

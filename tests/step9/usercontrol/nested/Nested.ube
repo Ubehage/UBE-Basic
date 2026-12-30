@@ -1,0 +1,11 @@
+Type=Exe
+Form=F.frm
+Module=Tests; Tests.bas
+UserControl=TC.ctl
+UserControl=FC.ctl
+UserControl=CC.ctl
+Startup="Sub Main"
+ExeName32="Nested.exe"
+Name="NestedCtl"
+CompatibleMode="0"
+CompilationType=0
