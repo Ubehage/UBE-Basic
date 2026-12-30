@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/exe-threads.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Threads in an ActiveX EXE - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/exe-threads.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
+<header class="page-head"><h1>Threads in an ActiveX EXE</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Create the objects of an ActiveX EXE on several threads.</p>
+<!-- body -->
+<section id="overview">
+<p>By default, an <a href="../forms/component-projects.html#exe">ActiveX EXE</a> creates all objects that other programs request on one thread, and their calls are executed one after another. With <code>ThreadPerObject</code> or <code>MaxNumberOfThreads</code> in the project file, it creates them on several threads. A long operation in one object then does not block the objects on the other threads.</p>
+</section>
+<section id="settings"><h2>Number of threads</h2>
+<table>
+<thead><tr><th>Line in the project file</th><th>Threads</th></tr></thead>
+<tbody>
+<tr><td>None, or <code>MaxNumberOfThreads=1</code></td><td>All objects are created on the first thread of the program and share its module-level variables.</td></tr>
+<tr><td><code>MaxNumberOfThreads=4</code></td><td>A pool of up to 4 threads, one of which is the first thread of the program. The threads take turns: each new object is created on the next thread, and the fifth object is on the same thread as the first. The turn does not depend on how busy a thread is. A thread is started when its first turn comes. The maximum is 32767.</td></tr>
+<tr><td><code>ThreadPerObject=-1</code></td><td>Each requested object is created on a new thread. <code>MaxNumberOfThreads</code> then has no effect.</td></tr>
+</tbody>
+</table>
+<p>These lines have an effect only in projects with <code>Type=OleExe</code>. The number of processors limits how many threads can run at the same time; more threads than processors do not make calculations faster.</p>
+<h3>Which objects receive a thread</h3>
+<ul>
+<li>Objects that other programs create, with <code>New</code> or <a href="../reference/createobject.html">CreateObject</a>.</li>
+<li>Objects that the ActiveX EXE creates with <code>CreateObject</code> and the name of one of its own classes, such as <code>CreateObject("Tally.Counter")</code>. The program does not end as long as it holds a reference to such an object on another thread.</li>
+<li>An object that is created with <code>New</code> within the ActiveX EXE stays on the thread that creates it.</li>
+</ul>
+<p>Calls to objects on the same thread are executed one after another. While a procedure executes <a href="../reference/doevents.html">DoEvents</a>, other calls to objects on its thread can be executed.</p>
+</section>
+<section id="variables"><h2>Module-level variables and Sub Main</h2>
+<p>In a project that creates objects on several threads, every module-level variable is separate for each thread, as if it were declared <a href="../reference/perthread.html"><code>PerThread</code></a>. This also applies to <code>Static</code> variables and the default instances of classes and forms.</p>
+<ul>
+<li>Objects on the same thread share these variables. Objects on different threads cannot exchange data through them.</li>
+<li>Each of the threads executes <code>Sub Main</code> before its first object is created. Use it to initialize the variables. The first thread executes it when the program starts, even if no object is created there.</li>
+<li>A thread that the program starts with <a href="../reference/callnew.html">CallNew</a> also has its own variables, but does not execute <code>Sub Main</code>. The variables have their initial values (0, "" or <code>Nothing</code>).</li>
+</ul>
+</section>
+<section id="end"><h2>End of a thread</h2>
+<ul>
+<li>With <code>ThreadPerObject</code>, a thread ends when no other program or thread holds a reference to an object on it. If it has loaded a form, it continues until the form is unloaded.</li>
+<li>The threads of a pool end with the program.</li>
+<li>When a thread ends, its variables are released. <code>Class_Terminate</code> of an object in such a variable can still read the other variables of the thread.</li>
+<li>The statement <a href="../reference/end.html"><code>End</code></a> terminates the entire program on every thread. The objects of all programs that use it are lost; further calls to them raise error 462.</li>
+</ul>
+</section>
+<section id="forms"><h2>Forms</h2>
+<p>Only one thread at a time can have forms. While a form is loaded on one thread, loading a form on another thread raises error 5. When the last form is unloaded, another thread can load one. In VB6, forms can be loaded on every thread at the same time.</p>
+</section>
+<section id="linux"><h2>Linux</h2>
+<p>On Linux, an ActiveX EXE is an ordinary program that does not provide objects to other programs. The lines therefore do not create any threads, but the variables are separate for each thread there too, if the program starts threads with <code>CallNew</code>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This example consists of two projects. <code>Tally.ube</code> creates an ActiveX EXE with a thread for each object, and <code>Client.ube</code> is a program that uses it. Build both projects in the same folder and start <code>Client.exe</code>:</p>
+<pre class="plain"><code>ubec Tally.ube
+ubec Client.ube</code></pre>
+<p class="file-name">Tally.ube</p>
+<pre data-example="main" data-file="Tally.ube" data-target="windows"><code>Type=OleExe
+Class=Counter; Counter.cls
+Module=Shared; Shared.bas
+Startup="Sub Main"
+Name="Tally"
+ExeName32="Tally.exe"
+ThreadPerObject=-1</code></pre>
+<p class="file-name">Shared.bas</p>
+<pre data-example="main" data-file="Shared.bas"><code>Attribute VB_Name = "Shared"
+Option Explicit
+Public Total As Long            ' one copy for each thread
+
+Sub Main()
+    Total = 100                 ' runs once on each thread
+End Sub</code></pre>
+<p class="file-name">Counter.cls</p>
+<pre data-example="main" data-file="Counter.cls"><code>VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Counter"
+Attribute VB_Creatable = True
+Attribute VB_Exposed = True
+Option Explicit
+
+Public Function Add(ByVal Amount As Long) As Long
+    Total = Total + Amount
+    Add = Total
+End Function
+
+Public Property Get ThreadID() As Long
+    ThreadID = App.ThreadID
+End Property
+
+Public Function NewCounter() As Counter
+    Set NewCounter = New Counter        ' on the same thread
+End Function</code></pre>
+<p class="file-name">Client.ube</p>
+<pre data-example="main" data-file="Client.ube"><code>Type=Exe
+Module=Main; Main.bas
+Startup="Sub Main"
+Name="Client"
+Console=Yes</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim A As Object, B As Object, C As Object
+
+    Set A = CreateObject("Tally.Counter")
+    Set B = CreateObject("Tally.Counter")
+    Set C = A.NewCounter
+    Console.Show
+    Console.WriteLine "A: " &amp; A.Add(1)
+    Console.WriteLine "B: " &amp; B.Add(5)
+    Console.WriteLine "C: " &amp; C.Add(1)
+    Console.WriteLine "A and B on one thread: " &amp; (A.ThreadID = B.ThreadID)
+    Console.WriteLine "A and C on one thread: " &amp; (A.ThreadID = C.ThreadID)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>A: 101
+B: 105
+C: 102
+A and B on one thread: False
+A and C on one thread: True</code></pre>
+<p>The objects <code>A</code> and <code>B</code> are on different threads, and each thread has its own variable <code>Total</code>. <code>C</code> was created with <code>New</code> on the thread of <code>A</code> and uses the same variable.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/component-projects.html">DLLs, servers and OCX controls</a><a href="../tables/project-lines.html">Project file lines</a><a href="../reference/perthread.html">PerThread</a><a href="../threads/index.html">Threads</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/component-projects.html">&larr; DLLs, servers and OCX controls</a><a class="next" href="../compiler/index.html">The compiler &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

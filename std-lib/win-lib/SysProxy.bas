@@ -62,6 +62,12 @@ Public Sub ProxiesReady(ByVal Own As Boolean)
     Loop
 End Sub
 
+' The same maker for another apartment, which COM asks for one of its own.
+Public Sub ProxiesHere()
+    Dim cookie As Long, hr As Long
+    If Told <> 0 Then hr = CoRegisterClassObject(VarPtr(MakerId(0)), VarPtr(This1(0)), 1, 1, VarPtr(cookie))
+End Sub
+
 ' The program is about to use the ActiveX EXE Path, which its folder holds.
 Public Sub ProxiesFrom(ByVal Path As String)
     Dim lib As LongLong, known_ As Boolean

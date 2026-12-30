@@ -1,0 +1,10 @@
+Type=Exe
+Reference=*\G{A3DA78B6-9CB4-3B60-B829-6F82AAB8B797}#1.0#0#UbeLanes.exe#Objects on threads, for tests of UBE itself: UbeLanes
+Reference=*\G{C39F6AB5-2909-3500-9AAE-41C8AE10AB9B}#1.0#0#UbePool.exe#Objects on threads, for tests of UBE itself: UbePool
+Reference=*\G{60C15D1E-AFB7-32B8-9AD5-6C7B4B50273E}#1.0#0#UbeOne.exe#Objects on threads, for tests of UBE itself: UbeOne
+Module=UseMain; UseMain.bas
+Class=Listener; Listener.cls
+Startup="Sub Main"
+Name="Threads"
+ExeName32="Threads.exe"
+Console=Yes

@@ -1046,7 +1046,7 @@ Private Sub WriteServer()
     t = t & "Public Function [@take](ByVal [@o] As LongPtr) As Object" & vbLf & "ComObject VarPtr([@take]), [@o]" & vbLf & "End Function" & vbLf
     ' what SysServe calls: a new object of class number i, a sender for the events of an object, and its end
     t = t & "Public Function [@make](ByVal [@i] As Long, ByVal [@out] As LongPtr) As Long" & vbLf & "Dim [@x] As Object" & vbLf & "On Error GoTo [@failed]" & vbLf & _
-        "Select Case [@i]" & vbLf & "Case -1" & vbLf & IIf(HasMain And Not c.OutOfProcess, Own("Main") & vbLf, "") & make & "End Select" & vbLf & _
+        "Select Case [@i]" & vbLf & "Case -1" & vbLf & IIf(HasMain And (Not c.OutOfProcess Or c.OwnPerThread), Own("Main") & vbLf, "") & make & "End Select" & vbLf & _
         "If [@out] <> 0 Then ComObjectBack [@out], VarPtr([@x]), 1" & vbLf & "Exit Function" & vbLf & "[@failed]:" & vbLf & "[@make] = ComTell(0, 0)" & vbLf & "End Function" & vbLf
     t = t & "Public Function [@send](ByVal [@i] As Long, ByVal [@source] As LongPtr, ByVal [@sink] As LongPtr, ByVal [@out] As LongPtr) As Long" & vbLf & _
         "Dim [@x] As Object" & vbLf & "On Error GoTo [@failed]" & vbLf & "Select Case [@i]" & vbLf & send & "Case Else: Exit Function" & vbLf & "End Select" & vbLf & _
@@ -1059,7 +1059,7 @@ Private Sub WriteServer()
         "Exit Function" & vbLf & "[@failed]:" & vbLf & "[@stand] = ComTell(0, 0)" & vbLf & "End Function" & vbLf
     t = t & "Public Sub [@ready]()" & IIf(c.OutOfProcess, vbLf & "On Error GoTo [@failed]", "") & vbLf & IIf(mLooks, "LooksReady" & vbLf, "") & IIf(mKeeps, "KeptReady" & vbLf, "") & PagesText() & _
         IIf(LicenseKey <> "", "ServeLicense """ & LicenseId(mName) & """, """ & KeyMark() & """" & vbLf, "") & "ServeReady AddressOf [@make], AddressOf [@send], AddressOf [@halt], AddressOf [@stand], """ & mName & "|" & LibGuid & "|" & table & """" & vbLf & _
-        IIf(c.OutOfProcess, "OfferStart" & vbLf & "Exit Sub" & vbLf & "[@failed]:" & vbLf, "") & "End Sub" & vbLf
+        IIf(c.OutOfProcess, "OfferStart " & c.Project.ServerThreads & vbLf & "Exit Sub" & vbLf & "[@failed]:" & vbLf, "") & "End Sub" & vbLf
     If c.OutOfProcess Then AddText "(server)", t, False: Exit Sub
     ' the functions of the DLL
     t = t & "Public Function DllGetClassObject(ByVal [@class] As LongPtr, ByVal [@iid] As LongPtr, ByVal [@out] As LongPtr) As Long" & vbLf & _

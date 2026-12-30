@@ -1,0 +1,8 @@
+Type=OleExe
+Class=Tiny; Tiny.cls
+Module=Bump; Bump.bas
+Startup="(None)"
+Name="TinyOne"
+ExeName32="TinyOne.exe"
+ThreadPerObject=0
+MaxNumberOfThreads=1

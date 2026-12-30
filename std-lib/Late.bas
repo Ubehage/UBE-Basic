@@ -941,6 +941,8 @@ End Function
 ' ProjectClasses: how many, then for each its name and the procedure that makes one (CodeGen.WriteClassNames).
 Public Function ObjFromProgram(ByVal Name As String, ByVal Out As LongLong) As Boolean
     Dim p As LongLong, k As LongLong, nm As String
+    ' (one that is made on another thread: SysCom.SysComCreate)
+    If ServeOwn <> 0 Then If ComCall(ServeOwn, -1, MemLongLong(VarPtr(Name)), 0) = 0 Then Exit Function
     p = ProjectClasses
     For k = 1 To MemLongLong(p)
         nm = StrTake(StrCopy(MemLongLong(p + 16 * k - 8)))

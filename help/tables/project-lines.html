@@ -43,6 +43,8 @@
 <tr><td><code>Bare=Yes</code></td><td>Builds a <a href="../compiler/bare-programs.html">program without an operating system</a>. This line does not exist in VB6.</td><td><code>No</code></td></tr>
 <tr><td><code>Address=&amp;H7E00</code></td><td>The address at which a <code>Bare=Yes</code> program is loaded. This line does not exist in VB6.</td><td><code>&amp;H100000</code></td></tr>
 <tr><td><code>Unattended=1</code></td><td>The program displays no message boxes and writes their text to the system log instead. For programs that run without a user.</td><td>0: message boxes are displayed</td></tr>
+<tr><td><code>ThreadPerObject=-1</code></td><td>An ActiveX EXE creates each requested object on a new thread. See <a href="../forms/exe-threads.html">Threads in an ActiveX EXE</a>.</td><td>0</td></tr>
+<tr><td><code>MaxNumberOfThreads=4</code></td><td>An ActiveX EXE creates the requested objects on up to 4 threads in turn. Has no effect if <code>ThreadPerObject</code> is -1.</td><td>1: all objects on one thread</td></tr>
 </table>
 <h2 id="manifest">Manifest</h2>
 <p>These lines determine how Windows runs the program. They do not exist in VB6. On Linux, only <code>VisualStyles</code> has an effect. Lines with the values 0 and 1 also take <code>No</code> and <code>Yes</code>, or <code>False</code> and <code>True</code>. Any other value is an error. For descriptions, see <a href="../compiler/manifest.html">Application manifest</a>.</p>
@@ -80,7 +82,6 @@
 <table>
 <tr><th>Line</th><th>Result</th></tr>
 <tr><td><code>AutoIncrementVer=</code></td><td>The compiler never changes the project file. Increase <code>RevisionVer</code> manually.</td></tr>
-<tr><td><code>ThreadPerObject=</code>, <code>MaxNumberOfThreads=</code></td><td>The objects of an ActiveX EXE are created on one thread. The compiler issues a warning for other values.</td></tr>
 </table>
 <h2>Lines that cause an error</h2>
 <p><code>Designer=</code> causes the error "Designer files are not supported yet". It adds a data environment, a data report or another designer of VB6.</p>

@@ -36,7 +36,7 @@ wait
 one unattended 1 'UNATTENDED takes Yes or No' '#Set UNATTENDED="x"' &
 one true 0 made '#Set UNATTENDED=True\r\n#Set CONSOLE=False' &
 one startup 1 'a program starts in Sub Main' '#Set STARTUP="Form1"' &
-one threads 0 'ThreadPerObject is not possible yet' '#Set THREADPEROBJECT=Yes' &
+one threads 0 made '#Set THREADPEROBJECT=Yes' &
 wait
 one name 1 'expected a name after #Set' '#Set = "x"' &
 one equals 1 'expected = after #Set TITLE' '#Set TITLE "x"' &
