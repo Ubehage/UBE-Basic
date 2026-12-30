@@ -172,7 +172,7 @@ End Function
 Public Sub TakeText(ByVal Text As String, ByVal Encoding As Long)
     Dim n As Long, lines As Long
     n = HeadSize(Text, lines)
-    If Buffer Is Nothing Then Set Buffer = New TextBuffer
+    If Buffer Is Nothing Then Set Buffer = New TextBuffer: Buffer.HidesNotes = True
     Buffer.Head = Left$(Text, n)
     Buffer.HeadLines = lines
     mSavedHead = Buffer.Head: mDiskHead = Buffer.Head

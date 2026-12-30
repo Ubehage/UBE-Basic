@@ -1,4 +1,5 @@
 Type=Exe
+Form=AskBox.frm
 Form=ErrorBox.frm
 Form=FileBox.frm
 Form=FindBox.frm
@@ -53,6 +54,7 @@ Module=HostBook; HostBook.bas
 Module=IdeFiles; IdeFiles.bas
 Module=IdeMain; IdeMain.bas
 Module=LineCheck; LineCheck.bas
+Module=Looks; Looks.bas
 Module=Theme; Theme.bas
 Class=Assist; Assist.cls
 Class=BarPart; BarPart.cls
@@ -86,6 +88,7 @@ Startup="Sub Main"
 ExeName32="ube-ide"
 Title="UBE"
 Name="UBEIde"
+VisualStyles=1
 CondComp="IDE = 1"
 MajorVer=0
 MinorVer=9

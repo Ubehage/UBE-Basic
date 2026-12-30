@@ -857,14 +857,14 @@ Public Function DefinitionOf(ByVal Chain As String, ByVal L As Long, ByVal C1 As
         Case "goto", "gosub", "resume", ","
             If before <> "," Or InStr(1, mText.Item(L), "goto", vbTextCompare) > 0 Or InStr(1, mText.Item(L), "gosub", vbTextCompare) > 0 Then
                 k = LabelLine(name, L)
-                If k >= 0 Then FileLine = k + mText.HeadLines + 1: DefinitionOf = True: Exit Function
+                If k >= 0 Then FileLine = mText.FileLine(k): DefinitionOf = True: Exit Function
             End If
         End Select
-        If Mid$(mText.Item(L), C1 + Len(name) + 1, 1) = ":" And Trim$(Left$(mText.Item(L), C1)) = "" Then FileLine = L + mText.HeadLines + 1: DefinitionOf = True: Exit Function
+        If Mid$(mText.Item(L), C1 + Len(name) + 1, 1) = ":" And Trim$(Left$(mText.Item(L), C1)) = "" Then FileLine = mText.FileLine(L): DefinitionOf = True: Exit Function
         mNotLocal = IsFunctionHere(low, L, C1)
         For k = IIf(mNotLocal, mOwn, 0) To mLocals - 1
             If before <> "as" And before <> "new" And before <> "raiseevent" And mFunction = "" Then
-                If LCase$(mLocal(k)) = low Then FileLine = PlaceOf(name, mLocalLine(k)) + mText.HeadLines + 1: DefinitionOf = True: Exit Function
+                If LCase$(mLocal(k)) = low Then FileLine = mText.FileLine(PlaceOf(name, mLocalLine(k))): DefinitionOf = True: Exit Function
             End If
         Next
     End If
@@ -976,8 +976,8 @@ Private Function IsFunctionHere(ByVal Low As String, ByVal L As Long, ByVal C1 A
     If top < 0 Then Exit Function
     If C1 > 0 Then If Mid$(mText.Item(L), C1, 1) = "." Then Exit Function
     Set m = c.Module(mM)
-    line = L + mText.HeadLines + 1
-    top = top + mText.HeadLines + 1
+    line = mText.FileLine(L)
+    top = mText.FileLine(top)
     t = mText.Item(L)
     n = Pieces(t, p)
     For k = 0 To n - 1

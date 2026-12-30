@@ -243,6 +243,7 @@ Public Event LiveChanged(ByVal It As FormItem)                  ' a live control
 Public Event LetterAsked(ByVal Letter As String)                ' typed on the form: for the Properties window
 
 Public ShowsGrid As Boolean
+Private mClassic As Boolean                                     ' the program of the form has the looks of old Windows (no VisualStyles=1)
 
 Private WithEvents mDesign As Designer
 Private WithEvents mDesk As LiveDesk       ' where the controls live that are not VB's own; Nothing: they are shown as boxes
@@ -301,6 +302,13 @@ Public Property Set Design(ByVal NewDesign As Designer)
     Port.Visible = Not mDesign Is Nothing
     Looks
     ShowGrips
+End Property
+
+' Before Design is set.
+Public Property Let Classic(ByVal Yes As Boolean)
+    If mClassic = Yes Then Exit Property
+    Set Design = Nothing
+    mClassic = Yes
 End Property
 
 ' Before Design is set.
@@ -411,7 +419,7 @@ Private Sub DrawTitle(ByVal W As Long, ByVal T As Long)
     small = r.Num("BorderStyle", 2) > 3
     ink = MENU_INK
     Port.Line (1, 1)-(W - 2, T), MENU_FACE, BF
-    Port.Font.Name = UI_FACE: Port.Font.Size = UI_POINTS
+    Port.Font.Name = UiFace: Port.Font.Size = UiPoints
     x = Dp(8)
     If r.Num("ControlBox", -1) <> 0 And Not small And r.Num("BorderStyle", 2) <> 3 Then
         Set ic = PictureOf(r, "Icon")
@@ -783,6 +791,7 @@ Private Function MakeLive(ByVal It As FormItem, ByVal Box As Object) As Object
     If c Is Nothing Then Set c = AddOne(It.OwnClass1, Box)
     On Error Resume Next
     c.TabStop = False
+    If mClassic Then MakeClassic c.hWnd
     ApplyLines c, It, cls
     PutAt c, It
     c.Visible = True
@@ -1788,7 +1797,7 @@ Private Sub OpenPad(ByVal It As FormItem, ByVal X As Long, ByVal Y As Long, ByVa
     mPadHot(Level) = -1
     mPads = Level + 1
     With MenuPad(Level)
-        .Font.Name = UI_FACE: .Font.Size = UI_POINTS
+        .Font.Name = UiFace: .Font.Size = UiPoints
         For Each c In It.Kids
             a = .TextWidth(Replace(PlainCaption(c), vbTab, "    ")) + Dp(56)
             If c.Has("Shortcut") Then a = a + .TextWidth(mDesign.Shown(c, "Shortcut")) + Dp(16)

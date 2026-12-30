@@ -37,6 +37,10 @@ Friend Sub Build()
     ShowValue
 End Sub
 
+Friend Function DrawInstead(ByVal Dc As LongLong, ByVal State As Long) As Boolean
+    DrawInstead = DrawMarked(Dc, State, 2, -CLng(mValue), mSide)
+End Function
+
 Friend Property Get IsSet() As Boolean
     IsSet = mValue
 End Property
@@ -120,7 +124,7 @@ Public Property Let Value(ByVal NewValue As Boolean)
     Ready
     If NewValue = mValue Then Exit Property
     If IsRaw Then
-        mValue = NewValue
+        If NewValue Then TurnOn Else mValue = False        ' (of several in the .frm the last one stays on; no Click)
     ElseIf NewValue Then
         Press
     Else

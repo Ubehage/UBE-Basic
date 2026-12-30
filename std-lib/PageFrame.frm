@@ -78,6 +78,7 @@ Private mEdge() As Long           ' where tab i begins, in pixels; the last: whe
 Friend Sub OpenFor(ByVal Inside As UserControl, ByVal List As Collection, ByVal Owner As LongLong)
     Dim p As PropertyPage, b As PageBox, one As Collection, wide As Long, high As Long, i As Long
     Ready
+    StyleFonts Me
     Set mPages = List
     Set mBoxes = New Collection
     Set one = New Collection
@@ -233,6 +234,17 @@ Private Sub DrawTabs()
     Dim i As Long, x1 As Long, x2 As Long, h As Long, r(0 To 3) As Long
     picTabs.Cls
     h = picTabs.ScaleHeight
+    If StylesOn(picTabs.Handle) Then
+        For i = 1 To mPages.Count
+            r(0) = mEdge(i - 1): r(1) = IIf(i = mNow, 0, 2): r(2) = mEdge(i): r(3) = h
+            DrawStyled picTabs.Handle, picTabs.hDC, "Tab", 1, IIf(i = mNow, 3, 1), VarPtr(r(0))        ' TABP_TABITEM: TIS_SELECTED, TIS_NORMAL
+            picTabs.CurrentX = r(0) + 7: picTabs.CurrentY = IIf(i = mNow, 3, 4)
+            picTabs.Print Title(i);
+        Next
+        If ActiveControl Is picTabs Then r(0) = mEdge(mNow - 1) + 3: r(1) = 3: r(2) = mEdge(mNow) - 3: r(3) = h - 2: Win32.DrawFocusRect picTabs.hDC, VarPtr(r(0))
+        picTabs.Refresh
+        Exit Sub
+    End If
     For i = 1 To mPages.Count
         If i <> mNow Then DrawTab mEdge(i - 1), 3, mEdge(i) - 1, h, i
     Next
@@ -284,6 +296,7 @@ End Sub
 Private Sub Form_Paint()
     Dim x1 As Long, y1 As Long, x2 As Long, y2 As Long
     x1 = picArea.Left - 45: y1 = picArea.Top - 15: x2 = picArea.Left + picArea.Width + 30: y2 = picArea.Top + picArea.Height + 30
+    If StylesOn(Handle) Then Line (x1, y1 - 15)-(x2, y2), vb3DShadow, B: Exit Sub
     Line (x1, y1)-(x1, y2), vb3DHighlight
     Line (x2, y1)-(x2, y2 + 15), vb3DDKShadow
     Line (x1, y2)-(x2, y2), vb3DDKShadow

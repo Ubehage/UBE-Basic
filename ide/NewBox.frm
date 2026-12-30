@@ -50,6 +50,7 @@ Private mAnswer As Long
 ' 1 a program with windows, 2 a console program, 3 ActiveX DLL, 4 ActiveX EXE, 5 ActiveX control; 0: cancelled.
 Public Function Ask() As Long
     mAnswer = 0                               ' (a form keeps its variables when it is unloaded)
+    Dress Me
     Kinds.AddItem "Standard EXE"
     Kinds.AddItem "Console Program"
     Kinds.AddItem "ActiveX DLL"

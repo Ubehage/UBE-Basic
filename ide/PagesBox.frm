@@ -19,7 +19,7 @@ Begin VB.Form PagesBox
       Style           =   1  'Checkbox
       TabIndex        =   1
       Top             =   420
-      Width           =   3360
+      Width           =   4740
    End
    Begin VB.CommandButton Arrow 
       Height          =   390
@@ -41,19 +41,19 @@ Begin VB.Form PagesBox
       Caption         =   "OK"
       Default         =   -1  'True
       Height          =   390
-      Left            =   3720
+      Left            =   2070
       TabIndex        =   4
-      Top             =   420
-      Width           =   1200
+      Top             =   3330
+      Width           =   1380
    End
    Begin VB.CommandButton LeaveIt 
       Cancel          =   -1  'True
       Caption         =   "Cancel"
       Height          =   390
-      Left            =   3720
+      Left            =   3540
       TabIndex        =   5
-      Top             =   900
-      Width           =   1200
+      Top             =   3330
+      Width           =   1380
    End
    Begin VB.Label Label1 
       Caption         =   "&Property pages, in their order:"
@@ -78,6 +78,7 @@ Private mDone As Boolean
 Public Function Ask(ByRef Chosen As String, ByVal All As String) As Boolean
     Dim w() As String, k As Long
     mDone = False                             ' (a form keeps its variables when it is unloaded)
+    Dress Me
     Arrow(0).Caption = ChrW$(8593): Arrow(1).Caption = ChrW$(8595)
     w = Split(Chosen, "|")
     For k = 0 To UBound(w)

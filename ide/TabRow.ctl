@@ -28,7 +28,7 @@ Private mActive As Boolean, mCloses As Boolean
 Private Sub UserControl_Initialize()
     ReDim mText(0 To 31): ReDim mChanged(0 To 31): ReDim mAt(0 To 32): ReDim mWidth(0 To 32)
     mHot = -1: mChosen = -1: mCloses = True
-    UserControl.Font.Name = UI_FACE: UserControl.Font.Size = UI_POINTS
+    UserControl.Font.Name = UiFace: UserControl.Font.Size = UiPoints
 End Sub
 
 Public Property Let CanClose(ByVal Yes As Boolean)

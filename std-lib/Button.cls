@@ -97,11 +97,14 @@ End Sub
 ' Draws a graphical button. State: 1 it is pressed, 16 it has the focus (DRAWITEMSTRUCT).
 Friend Sub DrawFace(ByVal Dc As LongLong, ByVal State As Long, ByVal Item As Long, ByVal Place As LongLong)
     Dim r(0 To 3) As Long, t(0 To 3) As Long, w As Long, h As Long, e As Long, brush As LongLong, old As LongLong, was As Long, flags As Long
-    Dim pic As StdPicture, down As Long, high As Long, faded As Boolean
+    Dim pic As StdPicture, down As Long, high As Long, faded As Boolean, styled As Boolean
     Win32.GetClientRect Handle, VarPtr(r(0))
     w = r(2): h = r(3)
     was = Win32.SaveDC(Dc)
-    If mThick Then
+    styled = StylesOn(Handle)
+    If styled Then
+        Win32.FillRect Dc, VarPtr(r(0)), VisualAt(BoxAddress).BackBrush()
+    ElseIf mThick Then
         brush = Win32.CreateSolidBrush(21)                                                 ' (nearly black, as VB6's)
         Win32.FrameRect Dc, VarPtr(r(0)), brush
         Win32.DeleteObject brush
@@ -109,8 +112,19 @@ Friend Sub DrawFace(ByVal Dc As LongLong, ByVal State As Long, ByVal Item As Lon
     End If
     If IsSet() Then State = State Or 1
     down = State And 1
-    If IsSet() Then Dither Dc, r Else Win32.FillRect Dc, VarPtr(r(0)), BackBrush()
-    Win32.DrawEdge Dc, VarPtr(r(0)), IIf(down = 1, 10, 5), &H100F                          ' EDGE_SUNKEN, EDGE_RAISED; BF_RECT, BF_SOFT
+    If Not styled Then
+        If IsSet() Then Dither Dc, r Else Win32.FillRect Dc, VarPtr(r(0)), BackBrush()
+        Win32.DrawEdge Dc, VarPtr(r(0)), IIf(down = 1, 10, 5), &H100F                      ' EDGE_SUNKEN, EDGE_RAISED; BF_RECT, BF_SOFT
+    ElseIf RealColor(OwnBack) = Win32.GetSysColor(15) Then                                 ' COLOR_BTNFACE
+        e = IIf(mThick, 5, 1)                                                              ' PBS_DEFAULTED, PBS_NORMAL
+        If (Win32.SendMessageW(Handle, 242, 0, 0) And 512) <> 0 Then e = 2                 ' BM_GETSTATE: BST_HOT
+        DrawStyled Handle, Dc, "Button", 1, IIf(Not IsOn, 4, IIf(down = 1, 3, e)), VarPtr(r(0))
+        down = 0
+    Else
+        ' (a BackColor of its own)
+        Win32.FillRect Dc, VarPtr(r(0)), BackBrush()
+        Win32.FrameRect Dc, VarPtr(r(0)), Win32.GetSysColorBrush(IIf(down = 1 Or mThick, 6, 16))        ' COLOR_WINDOWFRAME, COLOR_BTNSHADOW
+    End If
     e = 2 + r(0)
     ' the text stands at the bottom, the picture in the middle of what is left; a text alone in the middle of all
     Set pic = mPicture
@@ -136,7 +150,7 @@ Friend Sub DrawFace(ByVal Dc As LongLong, ByVal State As Long, ByVal Item As Lon
         If pic.IsEmpty Then t(1) = (h - high) \ 2 + down Else t(1) = h - 4 - high + down
         t(3) = t(1) + high
         Win32.SetBkMode Dc, 1                                                              ' TRANSPARENT
-        Win32.SetTextColor Dc, IIf(IsOn, RealColor(OwnFore), Win32.GetSysColor(17))                        ' COLOR_GRAYTEXT
+        Win32.SetTextColor Dc, IIf(IsOn, RealColor(OwnFore), DimText(RealColor(OwnFore), RealColor(OwnBack)))
         Win32.DrawTextW Dc, StrPtr(mCaption), Len(mCaption), VarPtr(t(0)), flags
     End If
     If (State And 16) <> 0 Then
@@ -148,6 +162,39 @@ Friend Sub DrawFace(ByVal Dc As LongLong, ByVal State As Long, ByVal Item As Lon
     Win32.SelectObject Dc, old
     Win32.RestoreDC Dc, was
 End Sub
+
+' A check box (3) or option button (2) with today's look and a ForeColor of its own. On: 0, 1, or 2 for a gray one; Side: 1 has the mark at the right.
+Friend Function DrawMarked(ByVal Dc As LongLong, ByVal State As Long, ByVal Part As Long, ByVal Checked As Long, ByVal Side As Long) As Boolean
+    Dim r(0 To 3) As Long, t(0 To 3) As Long, b(0 To 3) As Long, m As Long, flags As Long, old As LongLong, high As Long, s As Long
+    If mStyle = 1 Or RealColor(OwnFore) = Win32.GetSysColor(18) Then Exit Function         ' COLOR_BTNTEXT
+    Win32.GetClientRect Handle, VarPtr(r(0))
+    m = StyledMark(Handle, Dc, Part)
+    s = 1
+    If (State And 64) <> 0 Then s = 2
+    If (State And 1) <> 0 Then s = 3
+    If Not IsOn Then s = 4
+    b(0) = IIf(Side = 1, r(2) - m, 0): b(1) = (r(3) - m) \ 2: b(2) = b(0) + m: b(3) = b(1) + m
+    DrawStyled Handle, Dc, "Button", Part, s + 4 * Checked, VarPtr(b(0))
+    t(0) = IIf(Side = 1, 0, m + 3): t(2) = IIf(Side = 1, r(2) - m - 3, r(2))
+    flags = 16                                                                             ' DT_WORDBREAK
+    If OwnRight Then flags = flags Or &H20002                                              ' DT_RTLREADING, DT_RIGHT
+    If (State And 512) = 0 Then flags = flags Or &H100000                                  ' DT_HIDEPREFIX
+    old = Win32.SelectObject(Dc, OwnFont.Handle())
+    b(0) = t(0): b(2) = t(2): b(1) = 0: b(3) = 0
+    Win32.DrawTextW Dc, StrPtr(mCaption & ""), Len(mCaption), VarPtr(b(0)), flags Or 1024  ' DT_CALCRECT
+    high = b(3)
+    t(1) = (r(3) - high) \ 2: t(3) = t(1) + high
+    Win32.SetBkMode Dc, 1
+    Win32.SetTextColor Dc, IIf(IsOn, RealColor(OwnFore), DimText(RealColor(OwnFore), RealColor(OwnBack)))
+    Win32.DrawTextW Dc, StrPtr(mCaption & ""), Len(mCaption), VarPtr(t(0)), flags
+    If (State And 528) = 528 And mCaption <> "" Then
+        If Not OwnRight Then t(2) = b(2) + 1 Else t(0) = t(2) - (b(2) - b(0)) - 1
+        t(0) = t(0) - 1
+        Win32.DrawFocusRect Dc, VarPtr(t(0))
+    End If
+    Win32.SelectObject Dc, old
+    DrawMarked = True
+End Function
 
 ' The ground of one that is on: every other pixel is white.
 Private Sub Dither(ByVal Dc As LongLong, R() As Long)

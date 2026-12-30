@@ -5,6 +5,8 @@ Both show windows and take the focus and the mouse: run them in the virtual mach
 - `vb6-lang/measure/m147-seen-controls` compiled by UBE: `expected.txt` here is UBE's output, `results.txt` there VB6's. To get a file and
   not the console, take `Report.bas` without its `UBE` branch.
 - `vb6-lang/measure/m148-access-keys` compiled by UBE: Alt with the letter of a caption. Its README tells the one difference.
+- `access/Access.ube`: controls in a disabled or hidden frame do not take Alt with their letter, the menu gets it. Its caption ends as
+  "good: Plain One Two".
 
 What differs from VB6 on purpose in `expected.txt`:
 

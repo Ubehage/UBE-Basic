@@ -12,6 +12,7 @@ Public Const BAR_MOUSE As Long = 2        ' A: a MSG with the place in the bar
 Public Const BAR_KEY As Long = 3          ' A: a MSG
 Public Const BAR_GET As Long = 4          ' the menu
 Public Const BAR_KEYOFF As Long = 5       ' another key or a button went down: Alt is not alone any more
+Public Const BAR_CANCEL As Long = 6       ' another program is used: an open menu closes
 Public Const CAPTION_INSETS As Long = 0   ' A: styles (LongLongs) and 4 Longs for the result
 Public Const CAPTION_PAINT As Long = 1
 Public Const CAPTION_HIT As Long = 2      ' A, B: the place in the window
@@ -30,6 +31,7 @@ Private Function BarCall(ByVal hWnd As LongPtr, ByVal What As Long, ByVal A As L
     Case BAR_MOUSE: BarCall = MenuBars.MenuBarMouse(hWnd, MemLong(A + 8), MemLong(A + 24), MemLong(A + 28))
     Case BAR_KEY: BarCall = MenuBars.MenuBarKey(hWnd, MemLong(A + 8), MemLongLong(A + 16), MemLongLong(A + 24))
     Case BAR_KEYOFF: MenuBars.MenuKeyOff
+    Case BAR_CANCEL: MenuBars.MenuCancel
     Case BAR_GET: BarCall = MenuBars.GetMenu(hWnd)
     End Select
 End Function

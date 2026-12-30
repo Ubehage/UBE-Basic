@@ -142,7 +142,7 @@ End Function
 ' WM_DESTROY: the parent before what is in it.
 Private Sub TellGone(ByVal w As WinData)
     Dim k As WinData, nx As WinData
-    If CaptureWnd = w.Handle Then CaptureWnd = 0: XCapture False          ' (it hears nothing of it, as in Windows)
+    If CaptureWnd = w.Handle Then CaptureLost                             ' (it hears nothing of it, as in Windows)
     If w.Host <> 0 Then LeaveHost w
     If FocusWnd = w.Handle And w.Parent <> 0 Then FocusOn w.Parent, True
     SendTo w, 2, 0, 0
@@ -165,7 +165,7 @@ Private Sub FreeWindow(ByVal w As WinData)
     Loop
     If FocusWnd = h Then FocusWnd = 0
     If ActiveTop = h Then ActiveTop = 0
-    If CaptureWnd = h Then CaptureWnd = 0: XCapture False
+    If CaptureWnd = h Then CaptureLost
     SendTo w, 130, 0, 0
     ForgetWindow h
     DropDcs h
@@ -617,7 +617,13 @@ Public Sub LetGo()
     Dim old As WinData
     If CaptureWnd = 0 Then Exit Sub
     Set old = WinOf(CaptureWnd)
+    CaptureLost
+    If Not old Is Nothing Then SendTo old, 533, 0, 0
+End Sub
+
+' A loop that runs while its window has the mouse may be about to wait: it has to look again.
+Private Sub CaptureLost()
     CaptureWnd = 0
     XCapture False
-    If Not old Is Nothing Then SendTo old, 533, 0, 0
+    WakeUp
 End Sub

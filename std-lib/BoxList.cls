@@ -50,6 +50,7 @@ Friend Sub MakeBox(ByVal Style As Long, ByVal Draws As Boolean)
     If mMulti = 2 Then Style = Style Or &H800                                              ' LBS_EXTENDEDSEL
     If Draws Then Style = Style Or &H50: mRowHigh = 1                                      ' LBS_OWNERDRAWFIXED, LBS_HASSTRINGS
     If OwnAppearance = 1 Then ex = 512 Else Style = Style Or &H800000                      ' WS_EX_CLIENTEDGE, WS_BORDER (a FileListBox has both)
+    If ex <> 0 And StylesOn(0) Then Style = Style And Not &H800000                         ' (one line is enough with today's look)
     MakeNative Win32.ListClass(), Style, ex, ""
     RowsAgain
     PlaceChanged

@@ -2,13 +2,13 @@ VERSION 5.00
 Begin VB.Form OptionsBox
    BorderStyle     =   3  'Fixed Dialog
    Caption         =   "Options"
-   ClientHeight    =   6930
+   ClientHeight    =   7320
    ClientLeft      =   45
    ClientTop       =   435
    ClientWidth     =   6450
    MaxButton       =   0   'False
    MinButton       =   0   'False
-   ScaleHeight     =   6930
+   ScaleHeight     =   7320
    ScaleWidth      =   6450
    ShowInTaskbar   =   0   'False
    StartUpPosition =   1  'CenterOwner
@@ -193,7 +193,7 @@ Begin VB.Form OptionsBox
    End
    Begin VB.Frame Frame5
       Caption         =   "Form Grid (twips)"
-      Height          =   840
+      Height          =   1230
       Left            =   180
       TabIndex        =   22
       Top             =   5250
@@ -204,45 +204,45 @@ Begin VB.Form OptionsBox
          Left            =   180
          TabIndex        =   23
          Top             =   360
-         Width           =   1230
+         Width           =   2400
       End
       Begin VB.CheckBox GridUsed
          Caption         =   "Ali&gn Controls to Grid"
          Height          =   270
-         Left            =   1440
+         Left            =   3000
          TabIndex        =   24
          Top             =   360
-         Width           =   2040
+         Width           =   2900
       End
       Begin VB.Label Label3
          Caption         =   "W&idth:"
          Height          =   240
-         Left            =   3540
+         Left            =   180
          TabIndex        =   25
-         Top             =   375
-         Width           =   540
+         Top             =   795
+         Width           =   690
       End
       Begin VB.TextBox GridWide
          Height          =   345
-         Left            =   4080
+         Left            =   900
          TabIndex        =   26
-         Top             =   315
-         Width           =   600
+         Top             =   735
+         Width           =   720
       End
       Begin VB.Label Label4
          Caption         =   "&Height:"
          Height          =   240
-         Left            =   4770
+         Left            =   3000
          TabIndex        =   27
-         Top             =   375
-         Width           =   600
+         Top             =   795
+         Width           =   780
       End
       Begin VB.TextBox GridHigh
          Height          =   345
-         Left            =   5370
+         Left            =   3840
          TabIndex        =   28
-         Top             =   315
-         Width           =   600
+         Top             =   735
+         Width           =   720
       End
    End
    Begin VB.CommandButton TakeIt
@@ -251,7 +251,7 @@ Begin VB.Form OptionsBox
       Height          =   390
       Left            =   3390
       TabIndex        =   29
-      Top             =   6330
+      Top             =   6720
       Width           =   1380
    End
    Begin VB.CommandButton LeaveIt
@@ -260,7 +260,7 @@ Begin VB.Form OptionsBox
       Height          =   390
       Left            =   4890
       TabIndex        =   30
-      Top             =   6330
+      Top             =   6720
       Width           =   1380
    End
 End
@@ -277,6 +277,7 @@ Private mTaken As Boolean
 Public Function Ask() As Boolean
     Dim k As Long
     mTaken = False                            ' (a form keeps its variables when it is unloaded)
+    Dress Me
     SyntaxBox.Value = Abs(OptSyntaxBox): NeedDeclare.Value = Abs(OptDeclare): Members.Value = Abs(OptMembers): Params.Value = Abs(OptParams)
     Tips.Value = Abs(OptTips): Numbers.Value = Abs(OptNumbers): DarkLooks.Value = Abs(OptDark)
     GridSeen.Value = Abs(OptGrid): GridUsed.Value = Abs(OptAlign): GridWide.Text = CStr(OptGridX): GridHigh.Text = CStr(OptGridY)

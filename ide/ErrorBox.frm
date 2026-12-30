@@ -25,7 +25,7 @@ Begin VB.Form ErrorBox
       Caption         =   "&Debug"
       Default         =   -1  'True
       Height          =   420
-      Left            =   4800
+      Left            =   4860
       TabIndex        =   1
       Top             =   2220
       Width           =   1500
@@ -33,7 +33,7 @@ Begin VB.Form ErrorBox
    Begin VB.CommandButton EndIt
       Caption         =   "&End"
       Height          =   420
-      Left            =   3120
+      Left            =   3270
       TabIndex        =   2
       Top             =   2220
       Width           =   1500
@@ -50,6 +50,7 @@ Option Explicit
 Private mAnswer As Long
 
 Public Function Ask(ByVal Number As Long, ByVal Text As String) As Long
+    Dress Me, True
     TextShown.Caption = "Run-time error '" & Number & "':" & vbCrLf & vbCrLf & Text
     mAnswer = 2
     Show vbModal, MainWindow

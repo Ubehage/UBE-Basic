@@ -2,13 +2,13 @@ VERSION 5.00
 Begin VB.Form FileBox
    BorderStyle     =   3  'Fixed Dialog
    Caption         =   "Open"
-   ClientHeight    =   6000
+   ClientHeight    =   6390
    ClientLeft      =   45
    ClientTop       =   435
    ClientWidth     =   8400
    MaxButton       =   0   'False
    MinButton       =   0   'False
-   ScaleHeight     =   6000
+   ScaleHeight     =   6390
    ScaleWidth      =   8400
    ShowInTaskbar   =   0   'False
    StartUpPosition =   1  'CenterOwner
@@ -25,7 +25,7 @@ Begin VB.Form FileBox
       Left            =   1200
       TabIndex        =   1
       Top             =   4830
-      Width           =   5460
+      Width           =   7020
    End
    Begin VB.Label Label1
       Caption         =   "&Folder:"
@@ -70,15 +70,15 @@ Begin VB.Form FileBox
       Style           =   2  'Dropdown List
       TabIndex        =   7
       Top             =   5295
-      Width           =   5460
+      Width           =   7020
    End
    Begin VB.CommandButton TakeIt
       Caption         =   "Open"
       Default         =   -1  'True
       Height          =   390
-      Left            =   6840
+      Left            =   5370
       TabIndex        =   8
-      Top             =   4815
+      Top             =   5820
       Width           =   1380
    End
    Begin VB.CommandButton LeaveIt
@@ -87,7 +87,7 @@ Begin VB.Form FileBox
       Height          =   390
       Left            =   6840
       TabIndex        =   9
-      Top             =   5280
+      Top             =   5820
       Width           =   1380
    End
 End
@@ -104,6 +104,7 @@ Private mFolder As String, mSaving As Boolean, mAnswer As String, mPatterns() As
 Public Function Ask(ByVal Title As String, ByVal Saving As Boolean, ByVal Filter As String, ByVal InFolder As String, ByVal Name As String) As String
     Dim w() As String, k As Long
     mAnswer = ""                              ' (a form keeps its variables when it is unloaded)
+    Dress Me
     Caption = Title
     mSaving = Saving
     TakeIt.Caption = IIf(Saving, "Save", "Open")
