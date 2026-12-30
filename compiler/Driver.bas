@@ -577,6 +577,8 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Set mComp = comp
     Dim work As String, llFiles() As String, gen As CodeGen, imports As String, late As String, files As Long
     Dim count As Long, k As Long, classes As Long, lateText As String, lateFor As String, lateDiag As Diagnostics, names As String
+    Dim asks As String, called As String, hosts As Boolean
+    If Not mUsed Is Nothing Then asks = mUsed.HostAsks(HostNames())
     work = EnvVar("TEMP")
     If work = "" Then work = EnvVar("TMPDIR")
     If work = "" And PathSeparator() = "/" Then work = "/tmp"
@@ -620,16 +622,20 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             classes = 0
             For i = 0 To n - 1
                 If Not mGens(i) Is Nothing Then late = late & mGens(i).LateNames
-                If comp.ClassWanted(i) Then classes = classes + 1
+                If comp.ClassWanted(i) Then
+                    classes = classes + 1
+                    If comp.Module(i).ModuleName = "HostControl" Then hosts = True
+                End If
             Next
+            called = late
             If comp.HasPages Then late = late & comp.LookNames()
             late = late & comp.BoundNames()
             If comp.DebugBuild And comp.HasCopies Then late = late & "~*|"
             If comp.DebugBuild Then late = late & "*|"          ' the debugger may ask for every member
             ' (other programs may call every member of the program's objects; the designer those of its controls)
             If comp.ComLevel = 2 Or mLive Then late = late & "@|"
-            ' (and an ActiveX control may ask its place on the form, and the form, by name)
-            If Not mUsed Is Nothing Then If mUsed.HasHosts Then late = late & HostNames()
+            ' (and its ActiveX controls ask their place on the form, and the form, by name)
+            If hosts Then late = late & asks
             names = late & classes
             If late = "" Or names = lateFor Then Exit Do
             lateFor = names
@@ -650,6 +656,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     End If
     If late <> "" Then
         diag.AddAll lateDiag
+        If comp.IsComponent And Not comp.OutOfProcess Then lateText = lateText & AsksText(called)
         llFiles(files) = work & PathSeparator() & "late.ll"
         WriteTextFile llFiles(files), lateText
         imports = imports & gen.Imports
@@ -1181,7 +1188,7 @@ Private Sub AddReferences(ByVal Proj As ProjectFile, ByRef Mods() As SourceModul
             For k = 0 To Mods(i).TokCount - 1
                 If Mods(i).TokKind(k) = TK_STRING Then
                     ' (Controls.Add("Library.Class", ...))
-                    If ct.HasHosts Then ct.AddText Mods(i).TokText(k)
+                    ct.AddText Mods(i).TokText(k)
                 ElseIf Mods(i).TokKind(k) = TK_IDENT Then
                     ct.AddName Mods(i).TokText(k)
                     If k + 3 < Mods(i).TokCount Then
@@ -1207,12 +1214,28 @@ Private Sub AddReferences(ByVal Proj As ProjectFile, ByRef Mods() As SourceModul
     If ShowIn <> "" Then WriteTextFile ShowIn, all
 End Sub
 
-' The members of the library that ActiveX controls call by name, through Extender and Parent.
+' What an ActiveX control may ask by name through Extender and Parent, when its library does not say what it asks (ComTypes.HostAsks).
 Private Function HostNames() As String
     HostNames = "name|parent|container|object|left|top|width|height|visible|enabled|index|tag|tooltiptext|tabindex|tabstop|helpcontextid|" & _
         "whatsthishelpid|default|cancel|align|causesvalidation|move|setfocus|zorder|dragmode|dragicon|drag|" & _
         "controls|count|item|hwnd|hdc|caption|icon|activecontrol|windowstate|mousepointer|backcolor|forecolor|font|refresh|show|hide|" & _
         "scalemode|scaleleft|scaletop|scalewidth|scaleheight|scalex|scaley|"
+End Function
+
+' What the component's own code calls by name, for the programs that use it (ComTypes.AsksOf): a constant in late.ll that the linker keeps.
+Private Function AsksText(ByVal Names As String) As String
+    Dim p() As String, i As Long, s As String, list As String
+    p = Split(Names, "|")
+    s = "|"
+    For i = 0 To UBound(p) - 1
+        If p(i) <> "" And (p(i) = "*" Or InStr(p(i), STD_MARK) = 0) Then If InStr(s, "|" & p(i) & "|") = 0 Then s = s & p(i) & "|"
+    Next
+    s = ASKS_MARK & s
+    For i = 1 To Len(s)
+        list = list & "i16 " & AscW(Mid$(s, i, 1)) & ", "
+    Next
+    AsksText = "@ube.asks = constant [" & (Len(s) + 1) & " x i16] [" & list & "i16 0], align 2" & vbLf & _
+        "@llvm.used = appending global [1 x ptr] [ptr @ube.asks], section ""llvm.metadata""" & vbLf
 End Function
 
 ' The Object= lines of the form Form, and the ActiveX controls on it.

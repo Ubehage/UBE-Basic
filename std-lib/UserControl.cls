@@ -264,11 +264,10 @@ Private Function Box() As Visual
     Set Box = VisualAt(ControlAt(mSite).BoxAddress)
 End Function
 
-' It can be drawn by its container and needs no window there: Windowless, or BackStyle 0 (so that what is behind it shows also in another program),
-' without a border, and with nothing on it that has a window.
+' It can be drawn by its container and needs no window there: Windowless, without a border, and with nothing on it that has a window.
 Friend Property Get MayBeBare() As Boolean
     Dim c As Control
-    If Not (mWindowless Or mSolid = 0) Or mEdge <> 0 Or mHolds Or mUnseen Then Exit Property
+    If Not mWindowless Or mEdge <> 0 Or mHolds Or mUnseen Then Exit Property
     For Each c In Items
         If c.NeedsWindow Then Exit Property
     Next

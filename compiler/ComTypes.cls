@@ -127,6 +127,7 @@ Private mServer As ComServer
 Private mFaceAt As Long                            ' where WriteFace put what it wrote
 Private mLibFile() As String                       ' the names of the libraries' files
 Private mFar As String                             ' "|library.class|...": the ActiveX controls on the program's forms
+Private mTexts As String                           ' "Library.Class|...": texts of the program that may name such controls
 Private mSkip As String                            ' IsNew: names that are not written
 Private mForward As TextBuilder                    ' WriteEvents: the procedures that hand the events of a control on
 Private mOutHost() As Boolean                      ' the class that forms and programs see of a control
@@ -173,7 +174,9 @@ Public Sub AddText(ByVal Text As String)
     Dim p() As String
     If Len(Text) > 100 Or InStr(Text, ".") = 0 Or InStr(Text, " ") > 0 Then Exit Sub
     p = Split(Text, ".")
-    If UBound(p) <= 2 And p(1) <> "" Then AddName p(1)
+    If UBound(p) > 2 Or p(0) = "" Or p(1) = "" Then Exit Sub
+    If HasHosts Then AddName p(1)
+    If LCase$(p(0)) <> "vb" Then If InStr(1, "|" & mTexts, "|" & Text & "|", vbTextCompare) = 0 Then mTexts = mTexts & Text & "|"
 End Sub
 
 ' The controls on the program's forms: "|Library.Class|...".
@@ -1053,6 +1056,83 @@ Private Sub OneBindable(ByVal Name As String, ByVal Flags As Long, ByRef Names A
     If (Flags And 4) = 0 Or InStr(1, "|" & Names, "|" & Name & "|", vbTextCompare) > 0 Then Exit Sub
     If (Flags And &H20) <> 0 Then Names = Name & "|" & Names Else Names = Names & Name & "|"
 End Sub
+
+' ---------------------------------------------------------------- what the controls call by name in the program: through Extender and Parent, or in objects it gives them
+
+' The members of the library's classes that the program must keep for that, "name|name|". Known: what any control may ask.
+' A library that UBE made says what it asks (Driver.AsksText). In another one the names are looked for as texts of the file: who calls by name has them there.
+Public Function HostAsks(ByVal Known As String) As String
+    Dim i As Long, done As String, p() As String, s As String, id As String, place As String, ways As Variant, w As Variant
+    For i = 0 To mOutCount - 1
+        If mOutHost(i) And mOutLib(i) >= 0 Then
+            If InStr(done, "|" & mOutLib(i) & "|") = 0 Then
+                done = done & "|" & mOutLib(i) & "|"
+                HostAsks = HostAsks & AsksOf(mLib(mOutLib(i)).FullName, Known)
+            End If
+        End If
+    Next
+    ' controls that only Controls.Add names
+    p = Split(mTexts, "|")
+    For i = 0 To UBound(p) - 1
+        s = ""
+        id = RegistryText(p(i) & "\CLSID")
+        If id <> "" Then s = RegistryText("CLSID\" & id & "\InprocServer32")
+        If Left$(s, 1) = """" Then s = Mid$(s, 2, InStr(2, s & """", """") - 2)
+        place = Folder & PathSeparator() & Left$(p(i), InStr(p(i), ".") - 1)
+        ways = Array(s, place & ".ocx", place & ".dll", place & ".so")
+        For Each w In ways
+            If w <> "" Then
+                If FileExists(CStr(w)) Then HostAsks = HostAsks & AsksOf(CStr(w), Known): Exit For
+            End If
+        Next
+    Next
+End Function
+
+Private Function AsksOf(ByVal Path As String, ByVal Known As String) As String
+    Dim b() As Byte, n As Long, i As Long, k As Long, c As Long, w As String, mark As String, wide As Boolean
+    n = ReadBytesFile(Path, b)
+    mark = ASKS_MARK
+    i = 1
+    Do While i < n - 1
+        If b(i + 1) <> 0 Or Not IsNamePart(b(i)) Then
+            i = i + 1
+        Else
+            wide = False
+            If i > 1 Then If b(i - 1) = 0 Then wide = IsNamePart(b(i - 2))
+            k = i
+            Do While k < n - 1
+                If b(k + 1) <> 0 Or Not IsNamePart(b(k)) Then Exit Do
+                k = k + 2
+            Loop
+            If Not wide And k - i <= 40 Then
+                w = ""
+                For c = i To k - 2 Step 2
+                    w = w & Chr$(b(c))
+                Next
+                If w = mark And k < n - 1 Then
+                    ' "UbeAsksByName|name|name|", 0
+                    w = ""
+                    Do While k < n - 1
+                        c = b(k) + 256& * b(k + 1)
+                        If c = 0 Then Exit Do
+                        w = w & ChrW$(IIf(c > 32767, c - 65536, c))
+                        k = k + 2
+                    Loop
+                    AsksOf = Mid$(w, 2) & "parent|"                 ' (Carrier.ContainerName)
+                    If InStr(w, "|*|") > 0 Then AsksOf = Known
+                    Exit Function
+                End If
+                w = "|" & LCase$(w) & "|"
+                If InStr("|" & Known, w) > 0 Then If InStr("|" & AsksOf, w) = 0 Then AsksOf = AsksOf & Mid$(w, 2)
+            End If
+            i = k
+        End If
+    Loop
+End Function
+
+Private Function IsNamePart(ByVal Code As Long) As Boolean
+    IsNamePart = (Code >= 97 And Code <= 122) Or (Code >= 65 And Code <= 90) Or (Code >= 48 And Code <= 57) Or Code = 95
+End Function
 
 ' The component's own library: of every class the functions for others and a class that calls an object of others, and what ComServer wrote.
 Private Sub GenerateOwn()
