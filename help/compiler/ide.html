@@ -13,6 +13,8 @@
 </section>
 <section id="properties"><h2>Project properties</h2>
 <p>Project &gt; Properties contains the settings of the project on the pages General and Make. The IDE writes them as <a href="../tables/project-lines.html">lines in the project file</a>. Settings marked with "UBE" do not exist in VB6. In a <code>.vbp</code> file, they are written in the section <code>[UBE]</code>, so that VB6 can still open the project.</p>
+<h3 id="license-key">Require License Key</h3>
+<p>This check box on the page General is available for <a href="../forms/component-projects.html#controls">ActiveX control</a> projects. If it is selected, a program can create the controls only with the license key, which the first build writes to a <code>.vbl</code> file. The IDE writes the setting as the line <code>RequireLicenseKey</code>. For other project types, the check box is dimmed, and an existing line remains unchanged. See <a href="../forms/licenses.html#create">Creating a licensed control</a>.</p>
 <h3 id="manifest">Look and Manifest</h3>
 <p>The button "Look and Manifest (UBE)..." on the page General opens a dialog box that determines how Windows runs the program. The page General contains the look of the controls, the rights of the program and the behavior on scaled screens. The page Advanced contains the settings that few programs need.</p>
 <table>

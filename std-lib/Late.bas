@@ -8,7 +8,7 @@ Attribute VB_Name = "Late"
 '   Function), +32 its Get, +40 its Let, +48 its Set (0: it has none);
 '   one of these: +0 the adapter, +8 the number of parameters (without the value of a Let or Set), +16 how many of them
 '   must be given, +24 LF_ flags, +32 the parameters' names in lower case; or, where +0 is 0, a use that is refused: +8 the number of the
-'   error, +16 1: a value that is no number is error 13 before that, 2: a missing index error 385;
+'   error, +16 1: a value that is no number is error 13 before that, 2: a missing index error 385, +32 the property's name or 0;
 '   a place that calls: +0 the name, +8 its hash, +16 the member found last (its class info tells for which class: one
 '   address, so that threads may look and store without a lock), +24 the name as it is written.
 ' An object of another program (ObjForeign) is called through COM instead (SysCom), where names may count their letters' case.
@@ -321,7 +321,7 @@ Private Sub Invoke(ByVal P As LongLong, ByVal R As LongLong, ByVal Kind As Long,
     Case Else
         RaiseNumber 438
     End Select
-    If MemLongLong(d) = 0 Then Refuse d, Args, Count
+    If MemLongLong(d) = 0 Then Refuse d, Args, Count, Kind
     If Count > MemLongLong(d + LD_PARAMS) And (MemLongLong(d + LD_FLAGS) And LF_PARAMARRAY) = 0 Then
         ' arguments after a member that takes none are for what it gives
         If MemLongLong(d + LD_PARAMS) <> 0 Or Kind = (LK_METHOD Or LK_BYNAME) Then RaiseNumber 450
@@ -358,14 +358,25 @@ Failed:
     RaisePending
 End Sub
 
-' The use D of a member is always an error.
-Private Sub Refuse(ByVal D As LongLong, ByVal Args As LongLong, ByVal Count As Long)
-    Dim b As Box, fits As Boolean
+' The use D of a member is always an error. (VB6 names the property, but not to CallByName.)
+Private Sub Refuse(ByVal D As LongLong, ByVal Args As LongLong, ByVal Count As Long, ByVal Kind As Long)
+    Dim b As Box, fits As Boolean, n As Long, s As String
     Select Case MemLongLong(D + LD_REQUIRED)
     Case 1: fits = VarToBoolean(LateView(MemLongLong(Args + 8 * Count), VarPtr(b)), 0, 0)
     Case 2: If Count = 0 Then RaiseNumber 385
     End Select
-    RaiseNumber MemLongLong(D + LD_PARAMS)
+    n = MemLongLong(D + LD_PARAMS)
+    If (Kind And LK_BYNAME) = 0 And MemLongLong(D + LD_NAMES) <> 0 Then
+        Select Case n
+        Case 382: s = "cannot be set at run time"
+        Case 393: s = "cannot be read at run time"
+        Case 394: s = "is write-only"
+        Case Else: s = "is read-only"
+        End Select
+        ErrSet n, "", "'" & StrTake(StrCopy(MemLongLong(D + LD_NAMES))) & "' property " & s
+        RaisePending
+    End If
+    RaiseNumber n
 End Sub
 
 ' The member R cannot be used in this way: a Get of a method, a call of a property. In VB6 its own objects answer 438, those of the program 450.

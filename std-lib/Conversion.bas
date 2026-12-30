@@ -50,7 +50,6 @@ Attribute CCur.UBE_NamedArgs = False
 End Function
 
 Public Function CDec(ByVal Expression As Decimal) As Decimal
-Attribute CDec.UBE_NamedArgs = False
     CDec = Expression
 End Function
 
@@ -67,7 +66,6 @@ End Function
 
 ' As CDate, but Null stays Null.
 Public Function CVDate(ByVal Expression As Variant) As Variant
-Attribute CVDate.UBE_NamedArgs = False
     If IsNull(Expression) Then CVDate = Null Else CVDate = CDate(Expression)
 End Function
 
@@ -86,7 +84,6 @@ End Function
 
 ' The text of an error number; without one, that of the error Err has now.
 Public Function Error(Optional ErrorNumber As Variant) As String
-Attribute Error.UBE_NamedArgs = False
     Dim n As LongLong
     If IsMissing(ErrorNumber) Then n = ErrNumber() Else n = ErrorNumber
     If n > 65535 Or n < -2147483648^ Then RaiseNumber 6
@@ -113,7 +110,7 @@ End Function
 
 ' The number at the start of the text, always with "." (Runtime.StrVal).
 Public Function Val(ByVal Text As String) As Double
-Attribute Val.UBE_NamedArgs = False
+Attribute Val.UBE_ArgNames = "String"
     Dim d As Double
     MemLongLong(VarPtr(d)) = StrVal(StrPtr(Text))
     Val = d

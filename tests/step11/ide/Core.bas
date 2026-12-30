@@ -22,6 +22,8 @@ Public Sub Main()
     Console.Show
     Buffers
     Hidden
+    KeptTexts
+    Restarts
     Speed
     Tidying
     Projects
@@ -76,6 +78,119 @@ Private Function NewHidden(ByVal Text As String) As TextBuffer
     NewHidden.HidesNotes = True
     NewHidden.Take Replace(Text, "/", vbCrLf)
 End Function
+
+' The text that the running program has, and how the lines moved since.
+Private Sub KeptTexts()
+    Dim b As TextBuffer, l As Long, c As Long, s As String, k As Long, n As Long, j As Long
+    Set b = NewHidden("Dim A/Sub X()/Attribute X.VB_Description = ""d""/    One/    Two/    Three/End Sub/Sub Y()/    Four/    Five/End Sub/")
+    Check "nothing kept yet", Not b.IsOther And b.Moves() = "" And b.LineShown(4) = 2
+    b.Keep
+    s = b.Whole()
+    Check "kept", Not b.IsOther And b.Moves() = "" And b.LineShown(4) = 2 And b.LineThere(2) = 4
+    b.Change 3, 4, 3, 7, "Twice"
+    Check "an edited line is the same line", b.IsOther And b.Moves() = "" And b.LineThere(3) = 5
+    b.Change 2, 0, 2, 0, vbCrLf
+    Check "Enter before a statement: " & b.Moves(), b.LineShown(4) = 3 And b.LineShown(5) = 4 And b.LineThere(3) = 4 And b.LineThere(2) = 0
+    Check "moves: " & b.Moves(), b.Moves() = "1-2>1 4-12>5 "
+    Do While b.Undo(l, c)
+    Loop
+    Check "undone: " & b.Moves(), Not b.IsOther And b.Moves() = "" And b.Whole() = s
+    b.Change 3, 0, 4, 0, ""
+    Check "a line that is gone: " & b.Moves(), b.LineShown(5) = 3 And b.LineShown(6) = 3 And b.Moves() = "1-4>1 6-12>5 "
+    b.Undo l, c
+    Check "and came back: " & b.Moves(), Not b.IsOther And b.Moves() = "" And b.LineThere(3) = 5
+    ' Y before X
+    s = b.Part(6, 0, 10, 0)
+    b.Change 6, 0, 10, 0, ""
+    b.Change 1, 0, 1, 0, s
+    Check "cut and pasted: " & b.Moves(), b.LineShown(9) = 2 And b.LineShown(4) = 6 And InStr(b.Moves(), "8-11>2 ") > 0
+    n = b.StepsDone
+    b.Change 0, 5, 0, 5, " As Long"
+    b.Change 0, 0, 0, 0, "' x" & vbCrLf
+    b.UndoTo n, l, c
+    Check "taken back to a step", b.StepsDone = n And b.Item(0) = "Dim A" And b.IsOther
+    s = b.Whole()
+    b.PutKeptBack
+    Check "the kept text again", Not b.IsOther And b.Moves() = "" And b.LineShown(4) = 2 And b.StepsDone = n + 1
+    Check "and one Undo brings the changes back", b.Undo(l, c) And b.Whole() = s And b.LineShown(9) = 2
+    b.Change 0, 0, b.Count - 1, Len(b.Item(b.Count - 1)), ""
+    Check "all gone, the first line is empty: " & b.Moves(), b.Moves() = "12-12>1 "
+    b.Take "x"
+    Check "another file has nothing kept", Not b.IsOther
+    ' many edits: every line that the moves name has the text that it had, or was edited in place
+    Rnd -1: Randomize 11
+    s = ""
+    For k = 1 To 300
+        s = s & "line " & k & vbCrLf
+    Next
+    b.Take s: b.Keep
+    For k = 1 To 200
+        l = Int(Rnd * (b.Count - 4))
+        Select Case Int(Rnd * 4)
+        Case 0: b.Change l, 0, l, 0, "new " & k & vbCrLf
+        Case 1: b.Change l, 0, l + 1, 0, ""
+        Case 2: b.Change l, Len(b.Item(l)), l, Len(b.Item(l)), vbCrLf & "more " & k
+        Case 3: b.Undo l, c
+        End Select
+        For j = 0 To b.Count - 1
+            n = b.LineThere(j)
+            If n > 0 Then If b.Item(j) <> "line " & n And b.Item(j) <> "" Then Exit For
+            If n > 0 Then If b.LineShown(n) <> j Then Exit For
+            If n = 0 Then If Left$(b.Item(j), 5) = "line " Then Exit For
+        Next
+        If j < b.Count Then Exit For
+    Next
+    Check "200 edits keep the lines (" & k & ", line " & j & ")", k = 201
+End Sub
+
+' What is told about a changed line. Was and Now: with / for line ends; At: the line that was changed; Running: the procedures that run.
+Private Sub Asks(ByVal Kind As String, ByVal Was As String, ByVal Now As String, ByVal At As Long, ByVal Running As String, ByVal Expected As String)
+    Dim b As TextBuffer, s As String
+    Set b = NewHidden(Was)
+    b.Keep
+    b.Change 0, 0, b.Count - 1, Len(b.Item(b.Count - 1)), Replace(Now, "/", vbCrLf)
+    s = ChangeProblem(b, Kind, At, At, Running)
+    Check Now & " says [" & s & "], not [" & Expected & "]", s = Expected
+End Sub
+
+Private Sub Restarts()
+    Dim v As Variant
+    Asks "module", "Dim A As Long", "Dim A As Integer", 0, "", "the declaration of a has changed"
+    Asks "module", "Dim A As Long", "Private  a  AS  long, B As String ' x", 0, "", ""
+    Asks "module", "Dim A As Long", "Dim A&", 0, "", ""
+    Asks "module", "Dim A", "Dim A As Variant", 0, "", ""
+    Asks "module", "Dim A(1 To 3) As Long", "Dim A(1 To 4) As Long", 0, "", ""
+    Asks "module", "Dim A(1 To 3) As Long", "Dim A As Long", 0, "", "the declaration of a has changed"
+    Asks "module", "Dim A As New Collection", "Dim A As Collection", 0, "", ""
+    Asks "module", "Dim A As VBA.Collection", "Dim A As Collection", 0, "", ""
+    Asks "module", "Dim A As String", "Dim A As String * 5", 0, "", "the declaration of a has changed"
+    Asks "module", "Dim A As String * N", "Dim A As String * 5", 0, "", ""
+    Asks "module", "DefInt A-Z/Dim A", "DefInt A-Z/Dim A As Integer", 1, "", ""
+    Asks "module", "Dim A As Long", "Dim B As Long/Dim A As Long", 0, "", ""
+    Asks "module", "Dim A As Long, _/    B As Long", "Dim A As Long, _/    B As Byte", 1, "", "the declaration of b has changed"
+    Asks "module", "Const A = 1/Declare Sub S Lib ""x"" (ByVal A As Long)", "Const A = 2/Declare Sub S Lib ""x"" (ByVal A As Integer)", 1, "", ""
+    Asks "class", "Dim A As Long", "Dim B As Long/Dim A As Long", 0, "", "a variable of a class or form is new, and there may be objects of it: b"
+    Asks "class", "Dim A As Long", "Dim A As Long ' the first", 0, "", ""
+    Asks "module", "Type T/    X As Long/End Type", "Type T/    X As Integer/End Type", 1, "", "the Type T has changed"
+    Asks "module", "Type T/    X As Long/End Type", "Type T/    X As Long  ' how far/End Type", 1, "", ""
+    Asks "module", "Type T/    X As Long/End Type", "Type U/    X As Long/End Type", 1, "", ""
+    Asks "module", "Sub S(A As Long)/Dim X As Long/End Sub", "Sub S(A As Long)/Dim X As Byte/End Sub", 1, "", ""
+    Asks "module", "Sub S(A As Long)/Dim X As Long/End Sub", "Sub S(A As Long)/Dim X As Byte/End Sub", 1, "|s|", "the declaration of x has changed"
+    Asks "module", "Sub S(A As Long)/Dim X As Long/End Sub", "Sub S(A As Long)/Dim Y As Byte/End Sub", 1, "|s|", ""
+    Asks "module", "Sub S(A As Long)/Dim X As Long/End Sub", "Sub S(A As Long, B)/Dim X As Long/End Sub", 0, "|s|", "the declaration of S has changed, and it is running"
+    Asks "module", "Sub S(A As Long)/Dim X As Long/End Sub", "Public  Sub S(a&)/Dim X As Long/End Sub", 0, "|s|", ""
+    Asks "module", "Function S(Optional A As Long = 3) As Long/End Function", "Function S(Optional A As Long = 4) As Byte/End Function", 0, "|s|", "the declaration of S has changed, and it is running"
+    Asks "module", "Function S(Optional A As Long = 3, B() As String) As Long/End Function", "Function S&(Optional A As Long = 4, B$())/End Function", 0, "|s|", ""
+    Asks "module", "Function S()/End Function", "Function S() As Variant/End Function", 0, "|s|", ""
+    Asks "module", "Function S()/End Function", "Function S() As Long/End Function", 0, "|s|", "the declaration of S has changed, and it is running"
+    Asks "module", "DefLng A-Z/Function S(A)/End Function", "DefLng A-Z/Function S(A As Long) As Long/End Function", 1, "|s|", ""
+    Asks "module", "Property Get P() As Long/End Property/Property Let P(V As Long)/End Property", "Property Get P() As Long/End Property/Property Let P(V As Byte)/End Property", 2, "|p|", "the declaration of P has changed, and it is running"
+    Asks "module", "Sub S()/X = 1/End Sub", "Sub S()/X = 2/End Sub", 1, "|s|", ""
+    Asks "module", "Sub S()/Static X/End Sub", "Sub S()/Static X As Long/End Sub", 1, "|s|", "the declaration of x has changed"
+    For Each v In Array("Dim", "Dim A As", "Type", "Sub", "Sub (", "Private", "Dim ,", "Dim A(", "Dim )", "Static", "Dim A As New", "'", "End Type", "Dim A As String *")
+        Asks "class", "", CStr(v), 0, "|s|", IIf(InStr(v, " A") > 0 And v <> "Dim A(", "a variable of a class or form is new, and there may be objects of it: a", "")
+    Next
+End Sub
 
 ' Text of B with / for its line ends.
 Private Sub Has(ByVal What As String, ByVal B As TextBuffer, ByVal Text As String)

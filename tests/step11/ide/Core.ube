@@ -26,6 +26,7 @@ Class=FormBin; ..\..\..\ide\FormBin.cls
 Class=FormItem; ..\..\..\ide\FormItem.cls
 Class=FormTree; ..\..\..\ide\FormTree.cls
 Module=LineCheck; ..\..\..\ide\LineCheck.bas
+Module=ChangeCheck; ..\..\..\ide\ChangeCheck.bas
 Module=Core; Core.bas
 Startup="Sub Main"
 Name="Core"

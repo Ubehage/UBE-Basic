@@ -784,7 +784,7 @@ Private Function Elsewhere(ByVal E As LongLong) As String
 End Function
 
 Private Function InBlock(ByVal E As LongLong) As String
-    InBlock = "the With or SyncLock block that " & DebugText(MemLongLong(MemLongLong(E + E_NEWTABLE))) & " is in is another"
+    InBlock = "the With or SyncLock block that " & DebugText(MemLongLong(MemLongLong(E + E_NEWTABLE))) & " is in has changed or is gone"
 End Function
 
 ' ---- a running procedure whose code is another now
@@ -930,7 +930,7 @@ Private Function BringAll(ByVal T As LongLong, ByVal F As LongLong, ByVal What A
                 If MemLong(x + X_NEXT) <> 0 Then n = MemLong(x + X_NEXT)
                 ' (one that is in the middle of a statement ends it in the old code: that must not lead into a block that is another)
                 If n = 0 Or ((up <> F Or What > 1) And (Abs(n) And IS_HEADER) <> 0) Then BringAll = InBlock(e): Exit Function
-                If Not Fits(x) Then BringAll = "the error handler or GoSub that " & DebugText(MemLongLong(MemLongLong(e + E_NEWTABLE))) & " is in is another": Exit Function
+                If Not Fits(x) Then BringAll = "the error handler or GoSub that " & DebugText(MemLongLong(MemLongLong(e + E_NEWTABLE))) & " is in has changed or is gone": Exit Function
                 Exit For
             End If
         Next

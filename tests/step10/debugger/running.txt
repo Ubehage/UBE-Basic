@@ -6,7 +6,7 @@ change Running.bas 32     Dim s As String, o As Counted, added As String, v As V
 change Running.bas 35     ' (gone)
 change Running.bas 37     Debug.Print "one, changed"; Alive; added; "."
 insert Running.bas 38     added = added & "new": Debug.Print "added "; added; o.Name
-patch $make $hereRunning.ube $prog -library $lib -edit e
+patch $make $here./Running.ube $prog -library $lib -edit e
 stack
 locals
 do added = "from outside "

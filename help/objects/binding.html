@@ -40,16 +40,19 @@
 <li>An argument for a <code>ByVal</code> parameter is converted to the type of the parameter. A variable passed to a <code>ByRef</code> parameter must have exactly the type of the parameter; otherwise, error 13 is raised.</li>
 <li>The <a href="../objects/default-members.html">default member</a>, <code>( )</code>, <code>!</code> and <code>For Each</code> work as they do with early binding.</li>
 </ul>
-<h3>Errors</h3>
+<h3 id="errors">Errors</h3>
 <table>
 <tr><th>Error</th><th>Cause</th></tr>
 <tr><td>91</td><td>The variable is <code>Nothing</code></td></tr>
 <tr><td>424</td><td>The Variant does not contain an object</td></tr>
-<tr><td>438</td><td>The object has no such member, or the member cannot be used in this way</td></tr>
+<tr><td>438</td><td>The object has no such member. For an object of the standard library, such as a <a href="../reference/collection.html">Collection</a>, also: the member cannot be used in this way</td></tr>
 <tr><td>448</td><td>The member has no parameter with the specified name</td></tr>
 <tr><td>449</td><td>A required argument is missing</td></tr>
-<tr><td>450</td><td>Wrong number of arguments</td></tr>
-<tr><td>451</td><td>The property is read-only</td></tr>
+<tr><td>450</td><td>Wrong number of arguments. For an object of a class in the program, also: the member cannot be used in this way, for example because a value is assigned to a method</td></tr>
+<tr><td>451</td><td>The class in the program has no <code>Property Let</code> or <code>Property Set</code> for the property</td></tr>
+<tr><td>382, 383</td><td>The property of a form, a control, <code>App</code>, <code>Screen</code> or <code>Printer</code> cannot be set at run time. See <a href="../tables/readonly-properties.html">Properties that cannot be set at run time</a></td></tr>
+<tr><td>393, 394</td><td>The property of a form or control exists only in the form file</td></tr>
+<tr><td>385</td><td>A property such as <code>List</code> of a <a href="../forms/listbox.html">ListBox</a> was used without an index</td></tr>
 <tr><td>13</td><td>An argument has the wrong type</td></tr>
 </table>
 </section>

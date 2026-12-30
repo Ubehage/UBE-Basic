@@ -31,9 +31,11 @@ CallByName object, member, callType [, arguments]</code></pre>
 <h3>Errors</h3>
 <table>
 <tr><th>Error</th><th>Cause</th></tr>
-<tr><td>438</td><td>The member does not exist, or it cannot be called with the specified <code>callType</code></td></tr>
+<tr><td>438</td><td>The object has no such member, or an object of the standard library, such as a form, a control or a <a href="../reference/collection.html">Collection</a>, has a member that cannot be used with the specified <code>callType</code></td></tr>
 <tr><td>449</td><td>An argument is missing, or the new value for <code>VbLet</code> or <code>VbSet</code></td></tr>
-<tr><td>450</td><td>There are too many arguments, or <code>VbGet</code> was used for a method</td></tr>
+<tr><td>450</td><td>There are too many arguments, or a member of a class in the program cannot be used with the specified <code>callType</code>, for example <code>VbGet</code> with a method or <code>VbMethod</code> with a property</td></tr>
+<tr><td>451</td><td><code>VbLet</code> or <code>VbSet</code> was used, and the class in the program has no <code>Property Let</code> or <code>Property Set</code> for the property</td></tr>
+<tr><td>382, 383, 385, 393, 394</td><td>The property of a form, a control, <code>App</code>, <code>Screen</code> or <code>Printer</code> cannot be set or read in this way. See <a href="../tables/readonly-properties.html">Properties that cannot be set at run time</a></td></tr>
 <tr><td>5</td><td><code>object</code> is <code>Nothing</code></td></tr>
 </table>
 <p>An unhandled error in the called member is passed to the caller with its number, source and description.</p>
@@ -74,7 +76,7 @@ End Sub</code></pre>
 350
 * Plum jam, 350 g *</code></pre>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/callbyname-constants.html">CallByName constants</a><a href="../objects/binding.html">Early and late binding</a><a href="../reference/createobject.html">CreateObject</a><a href="../reference/object-type.html">Object</a></div></section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../tables/readonly-properties.html">Properties that cannot be set at run time</a><a href="../reference/callbyname-constants.html">CallByName constants</a><a href="../objects/binding.html">Early and late binding</a><a href="../reference/createobject.html">CreateObject</a><a href="../reference/object-type.html">Object</a></div></section>
 <!-- /body -->
 <nav class="article-nav" aria-label="Previous and next page"><a href="../reference/getobject.html">&larr; GetObject</a><a class="next" href="../reference/callbyname-constants.html">CallByName constants &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>

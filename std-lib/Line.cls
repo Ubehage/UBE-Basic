@@ -42,6 +42,10 @@ Friend Property Get Ink() As StrokeData
     Set Ink = mInk
 End Property
 
+' (VB6's does nothing.)
+Public Sub Drag(Optional ByVal Action As Integer = 1)
+End Sub
+
 Friend Property Get TakesTab() As Boolean
 End Property
 

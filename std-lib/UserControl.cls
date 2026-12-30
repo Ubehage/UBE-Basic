@@ -739,6 +739,16 @@ Public Property Get hWnd() As LongPtr
     If Not mWindowless Then hWnd = Handle
 End Property
 
+Friend Function FirstPalette() As Integer
+    FirstPalette = 3
+End Function
+
+' The window that it stands on.
+Public Property Get ContainerHwnd() As LongPtr
+    Ready
+    ContainerHwnd = mParent
+End Property
+
 Public Property Get EventsFrozen() As Boolean
     If mSite <> 0 Then EventsFrozen = Outside().IsFrozen
 End Property

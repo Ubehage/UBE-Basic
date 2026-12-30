@@ -68,7 +68,8 @@ Private mLog As String                ' the file for the messages, "": the conso
 Private mMostWorkers As Long          ' 0: MAX_WORKERS
 Private mEdit As String               ' -edit: the folder with what a change of the running program needs,
 Private mPatch As String              ' and -patch: the addresses in it; "": the program itself is made
-Private mMoved As String              ' and -moved: what its file has
+Private mMoved As String              ' and -moved: what its file has, with the paths as PathKey gives them
+Private mPaths As String              ' for -edit: the project and its library, as they are written into the program
 
 ' Exit codes: 0 made; 1 errors in the program compiled; 2 a bad command line or setup; 3 an error in the
 ' compiler itself, printed instead of a message box (it would hang the run); 4 the running program cannot be changed so.
@@ -83,7 +84,7 @@ Public Sub RunCommand(ByVal Line As String)
     Dim args() As String, argCount As Long, i As Long, a As String
     Dim inputPath As String, outputPath As String, keep As Boolean, linux As Boolean, defines As String
     Dim started As Long, code As Long, debugging As Boolean, whole As Boolean, library As String, bare As Boolean, address As String, target As Boolean
-    Dim reader As ProjectFile
+    Dim reader As ProjectFile, movedRows() As String, k As Long
     On Error GoTo Crashed
     started = Milliseconds()
     linux = (PathSeparator() = "/")      ' the system the compiler runs on, unless -target says otherwise
@@ -128,7 +129,11 @@ Public Sub RunCommand(ByVal Line As String)
             ' and "from-to>new ...": lines from to to are now at new and after it; those that are not in it are gone. An open end is 0)
             i = i + 1
             If i >= argCount Then Usage "-moved needs a file": Exit Sub
-            mMoved = Replace(ReadTextFile(args(i)), vbCr, "") & vbLf
+            movedRows = Split(Replace(ReadTextFile(args(i)), vbCr, ""), vbLf)
+            For k = 0 To UBound(movedRows)
+                If InStr(movedRows(k), vbTab) > 0 Then mMoved = mMoved & PathKey(Left$(movedRows(k), InStr(movedRows(k), vbTab) - 1)) & Mid$(movedRows(k), InStr(movedRows(k), vbTab)) & vbLf
+            Next
+            If mMoved = "" Then mMoved = vbLf
 #End If
         ElseIf LCase$(a) = "-d" Then
             i = i + 1
@@ -176,6 +181,9 @@ Public Sub RunCommand(ByVal Line As String)
     Next
     If inputPath = "" Then Usage "": Exit Sub
     If mPatch <> "" And mEdit = "" Then Usage "-patch goes with -edit": Exit Sub
+#If UBE Then
+    If mEdit <> "" Then OneSpelling inputPath, library
+#End If
     code = Compile(inputPath, outputPath, linux, keep, defines, debugging, whole, library, bare, address, target)
     If code = 0 And Not mCheck And mPatch = "" Then Say "ubec: made " & outputPath & " in " & Seconds(Milliseconds() - started) & " s"
     EndProcess code
@@ -243,18 +251,51 @@ Public Sub PutFile(ByVal Path As String, ByVal Other As String)
     ElseIf mInCount > UBound(mInPath) Then
         ReDim Preserve mInPath(0 To 2 * mInCount): ReDim Preserve mInOther(0 To 2 * mInCount)
     End If
-    mInPath(mInCount) = Path
+    mInPath(mInCount) = PathKey(Path)
     mInOther(mInCount) = Other
     mInCount = mInCount + 1
 End Sub
 
 ' Where the file Path is read from.
 Public Function PieceAt(ByVal Path As String) As String
-    Dim k As Long
+    Dim k As Long, key As String
+    If mInCount > 0 Then key = PathKey(Path)
     For k = 0 To mInCount - 1
-        If mInPath(k) = Path Then PieceAt = mInOther(k): Exit Function
+        If mInPath(k) = key Then PieceAt = mInOther(k): Exit Function
     Next
     PieceAt = Path
+End Function
+
+' Path from the root, with the system's separators, without . and ..
+Private Function OnePath(ByVal Path As String) As String
+    Dim w() As String, k As Long, n As Long, sep As String
+    sep = PathSeparator()
+    If sep = "\" Then Path = Replace(Path, "/", "\") Else If Left$(Path, 1) <> "/" Then Path = Replace(Path, "\", "/")
+    If Left$(Path, 2) = "\\" Then OnePath = Path: Exit Function
+    If Left$(Path, 1) = sep Then
+        If sep = "\" Then Path = Left$(CurDir$, 2) & Path
+    ElseIf Mid$(Path, 2, 1) <> ":" Then
+        Path = CurDir$ & sep & Path
+    End If
+    w = Split(Path, sep)
+    n = 1
+    For k = 1 To UBound(w)
+        If w(k) = ".." Then
+            If n > 1 Then n = n - 1
+        ElseIf w(k) <> "." And w(k) <> "" Then
+            w(n) = w(k): n = n + 1
+        End If
+    Next
+    OnePath = w(0)
+    For k = 1 To n - 1
+        OnePath = OnePath & sep & w(k)
+    Next
+End Function
+
+' For comparing: the same text for each way to write the same path.
+Public Function PathKey(ByVal Path As String) As String
+    PathKey = OnePath(Path)
+    If PathSeparator() = "\" Then PathKey = LCase$(PathKey)
 End Function
 
 ' From now on the file Path has the text Text for the compiler.
@@ -264,7 +305,7 @@ Public Sub PutText(ByVal Path As String, ByVal Text As String)
     ElseIf mOverCount > UBound(mOverPath) Then
         ReDim Preserve mOverPath(0 To 2 * mOverCount): ReDim Preserve mOverText(0 To 2 * mOverCount)
     End If
-    mOverPath(mOverCount) = Path
+    mOverPath(mOverCount) = PathKey(Path)
     mOverText(mOverCount) = Text
     mOverCount = mOverCount + 1
 End Sub
@@ -274,18 +315,20 @@ Public Sub ForgetTexts()
 End Sub
 
 Public Function SourceThere(ByVal Path As String) As Boolean
-    Dim k As Long
+    Dim k As Long, key As String
+    If mOverCount > 0 Then key = PathKey(Path)
     For k = 0 To mOverCount - 1
-        If mOverPath(k) = Path Then SourceThere = True: Exit Function
+        If mOverPath(k) = key Then SourceThere = True: Exit Function
     Next
     SourceThere = FileExists(Path)
 End Function
 
 ' The text of a source file: the one that PutText gave, else what the file has.
 Public Function SourceText(ByVal Path As String) As String
-    Dim k As Long
+    Dim k As Long, key As String
+    If mOverCount > 0 Then key = PathKey(Path)
     For k = 0 To mOverCount - 1
-        If mOverPath(k) = Path Then SourceText = mOverText(k): Exit Function
+        If mOverPath(k) = key Then SourceText = mOverText(k): Exit Function
     Next
     SourceText = ReadTextFile(Path)
 End Function
@@ -807,6 +850,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         KeepTexts 0, llFiles, files, resFile
         WriteTextFile EditFolder(0) & "places.txt", comp.DebugBytes & "|" & (comp.DebugBytes + MAP_ROOM)
         WriteTextFile EditFolder(0) & "abilities.txt", comp.Abilities
+        WriteTextFile EditFolder(0) & "paths.txt", mPaths
     End If
 #End If
     If Not Keep Then
@@ -1544,6 +1588,19 @@ Private Function NoPatch(ByVal Why As String) As Long
 End Function
 
 #If UBE Then
+' The program for -edit has the paths of its modules in it: however they are written now, a patch gets them as they were when it was made.
+Private Sub OneSpelling(ByRef InputPath As String, ByRef Library As String)
+    Dim was() As String
+    InputPath = OnePath(InputPath)
+    If Library <> "" Then Library = OnePath(Library)
+    mPaths = InputPath & vbLf & Library
+    If mPatch = "" Then Exit Sub
+    If Not FileExists(EditFolder(0) & "paths.txt") Then Exit Sub
+    was = Split(ReadTextFile(EditFolder(0) & "paths.txt") & vbLf, vbLf)
+    If PathKey(was(0)) = PathKey(InputPath) Then InputPath = was(0)
+    If Library <> "" And was(1) <> "" Then If PathKey(was(1)) = PathKey(Library) Then Library = was(1)
+End Sub
+
 ' The folder with number N takes the texts that the program has with it.
 Private Sub KeepTexts(ByVal N As Long, ByRef LlFiles() As String, ByVal Count As Long, ByVal ResFile As String)
     Dim k As Long
@@ -1594,7 +1651,7 @@ Private Function BuildPatch(ByVal Work As String, ByRef LlFiles() As String, ByV
         Else
             k = -1
         End If
-        If k <> size Then BuildPatch = NoPatch("its resources are others"): Exit Function
+        If k <> size Then BuildPatch = NoPatch("its resources have changed"): Exit Function
     End If
     why = MakePatch(names, Places, Moved, EditFolder(n - 1), Work & PathSeparator(), maps, mPatch, Linux, Imports, files, made)
     If why <> "" Then BuildPatch = NoPatch(why): Exit Function

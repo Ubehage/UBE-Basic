@@ -35,13 +35,11 @@ wait 2500
 == restart
 key ENTER
 wait 800
-click 200 230
-key END
-type  
+key A-r
+wait 300
+key e
 wait 1500
 == list
-key ENTER
-wait 1500
 key C-END
 type sub helper(byval n as long, s as string)
 key ENTER

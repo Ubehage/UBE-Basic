@@ -445,15 +445,15 @@ Private Function Reason(ByVal Name As String) As String
     Dim p As Long
     p = InStr(Name, ".$")
     If Name = "ube.threadvars" Then
-        Reason = "its PerThread variables are others"
+        Reason = "its PerThread variables have changed"
     ElseIf Left$(Name, 4) = "std~" Then
-        Reason = "it needs " & PlainName(Mid$(Name, 5)) & " of the library made in another way"
+        Reason = "it needs " & PlainName(Mid$(Name, 5)) & " of the library, which it was not made for"
     ElseIf p > 1 Then
-        Reason = "the members or variables of " & PlainName(Left$(Name, p - 1)) & " are others"
+        Reason = "the members or variables of " & PlainName(Left$(Name, p - 1)) & " have changed"
     ElseIf Left$(Name, 4) = "udt." Or Left$(Name, 5) = "udtn." Then
-        Reason = "the Type " & PlainName(Mid$(Name, InStr(Name, ".") + 1)) & " is another"
+        Reason = "the Type " & PlainName(Mid$(Name, InStr(Name, ".") + 1)) & " has changed"
     Else
-        Reason = PlainName(Name) & " is another"
+        Reason = PlainName(Name) & " has changed"
     End If
 End Function
 
@@ -498,7 +498,7 @@ Private Sub LookList(ByVal Name As String, ByVal F As Long, ByVal Kind As String
                 Else
                     same = SameText(2 * F, oldAt(j), oldEnd(j), 2 * F + 1, newAt(k), newEnd(k), F, False)
                 End If
-                If Not same Then mWhy = "the declaration of " & KeyName(newKey(k)) & " is another": Exit Sub
+                If Not same Then mWhy = "the declaration of " & KeyName(newKey(k)) & " has changed": Exit Sub
             End If
         End If
     Next
@@ -870,7 +870,7 @@ Private Sub WriteOver(ByVal O As Long, ByVal D As Long)
     plain = PlainName(Mid$(s, InStrRev(s, ".") + 1))
     If mFiles(f).Moves = "" Then mDefs(D).WhyNot = plain & " is running": Exit Sub
     ReadMoves mFiles(f).Moves, moves
-    If ParamsOf(O) <> ParamsOf(D) Then mDefs(D).WhyNot = "the parameters of " & plain & " are others, and it is running": Exit Sub
+    If ParamsOf(O) <> ParamsOf(D) Then mDefs(D).WhyNot = "the parameters of " & plain & " have changed, and it is running": Exit Sub
     ReadProc O, p(0)
     ReadProc D, p(1)
     ' which statement that begins a loop or a block is which
@@ -1178,11 +1178,11 @@ Private Function VariableMates(ByRef O As LlProc, ByRef N As LlProc, ByRef Mate(
                 Next
                 If j < a Then
                     If Not SameText(2 * f, oldAt(j), oldEnd(j), 2 * f + 1, newAt(k), newEnd(k), f, False) Or (Left$(s, 1) = "@") <> (Left$(O.Slot(j), 1) = "@") Then
-                        VariableMates = "the declaration of " & KeyName(newKey(k)) & " is another": Exit Function
+                        VariableMates = "the declaration of " & KeyName(newKey(k)) & " has changed": Exit Function
                     End If
                     From(k) = j
                 ElseIf Left$(s, 2) = "%p" Or Left$(s, 5) = "%""st." Then
-                    VariableMates = "the declaration of " & KeyName(newKey(k)) & " is another": Exit Function
+                    VariableMates = "the declaration of " & KeyName(newKey(k)) & " has changed": Exit Function
                 End If
             End If
         End If
