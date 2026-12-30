@@ -78,6 +78,8 @@ such copies is in `compiler/DESIGN.md`, "Changed copies of library procedures in
     library already, its own project is opened instead.
 - A copy file is a `ModuleDoc` with `CopyOf`. It stands under "Library Copies" in the project tree, its tab says "(copy)", and it is saved with the project without asking for a name. Its name is
   the library's, so it cannot be changed.
+- The library's own projects (`UBECore.ube`, `WinLib.ube`, `LinLib.ube`) are no programs: `Driver.Analyse` reads such a project as the library that it is and checks all of it (`Driver.LibraryOf`,
+  `Compilation.CheckLibrary`). A program that only uses a library is not told of errors inside it.
 - `Attribute Name.UBE_CopyOf` is hidden like the other lines of members. `TextBuffer.KeepsCopyMarks`: pasted into any other text, or under another name, a procedure is an ordinary one, and
   the line is left out.
 - `CodeModel` sees a copy file as a part of the library's module, as the compiler does: it lists that module's names, and "Definition" of a changed name goes to the copy.

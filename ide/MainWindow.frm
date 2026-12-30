@@ -1165,6 +1165,7 @@ Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 ' The main window (ide/DESIGN.md "The windows"): places everything, opens and saves, and does what menus, keys and buttons ask for.
 Option Explicit
+Private Const TAB_HINT As String = "Click the controls in the order that the Tab key shall go through them. Esc ends it."
 
 Private mDocs(0 To 1) As Collection      ' the tabs of the two halves: DocView
 Private mShown(0 To 1) As ModuleDoc
@@ -2461,7 +2462,7 @@ Private Function DoOnForm(ByVal Key As String) As Boolean
     Case "selectall": d.PickAll: Exit Function
     Case "taborder"
         Stage(mNow).TabOrder = Not Stage(mNow).TabOrder
-        If Stage(mNow).TabOrder Then Say "Click the controls in the order that the Tab key shall go through them. Esc ends it."
+        If Stage(mNow).TabOrder Then Say TAB_HINT
         Exit Function
     Case "undo", "redo", "cut", "delete", "paste", "tofront", "toback", "lock"
     Case Else
@@ -2557,6 +2558,7 @@ Private Sub Stage_ToolDone(Index As Integer)
     On Error GoTo Fault
     UseTool "", False
     Tools2.Choose1 ""
+    If mSay = TAB_HINT And Not Stage(Index).TabOrder Then Say ""
     UpdateCommands
     Exit Sub
 Fault:

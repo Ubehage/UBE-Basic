@@ -16,6 +16,9 @@ sources go through the tidying and the line check too; what it would change or o
 
 The first line makes the copies of the library for the part about projects with `Library=`; without them that part is left out, and the program says so.
 
+`OwnLibrary.ube` checks the standard library's own projects as the IDE does, for both systems: no false errors, and a real one is found at its line.
+Run it in the root (about a minute); it ends with `10 good, 0 wrong`.
+
 `Copies.ube` is a console program that tests the project's own copies of the library's procedures (ide/OwnCopies.bas) without a window: copying with the helpers, a second copy
 into the same file, what cannot be copied, what is dropped when a copy is pasted elsewhere or renamed, a newer library, taking a copy out. It leaves a project in the folder that it is given:
 

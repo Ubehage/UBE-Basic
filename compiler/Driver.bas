@@ -60,6 +60,7 @@ Private mInCount As Long
 Private mCheck As Boolean
 Private mQuiet As Boolean
 Private mSaid As String
+Private mOwnLib As Boolean            ' a check of std-lib's own project (LibraryOf)
 Private mLive As Boolean              ' the program shows its controls to the IDE's designer (std-lib's Lives.bas)
 Private mBare As Boolean              ' the program that is made has no operating system
 Private mLog As String                ' the file for the messages, "": the console
@@ -304,7 +305,7 @@ End Sub
 Private Function OwnJobs(ByVal Comp As Compilation, ByVal Count As Long) As Long
     Dim k As Long
     For k = 0 To Count - 1
-        If Comp.Module(mJobMods(k)).IsLibrary And Comp.Module(mJobMods(k)).CopyAt = 0 Then
+        If Comp.Module(mJobMods(k)).IsLibrary And Comp.Module(mJobMods(k)).CopyAt = 0 And Not mOwnLib Then
             Comp.PendingDone mJobMods(k)
         Else
             mJobMods(OwnJobs) = mJobMods(k)
@@ -340,12 +341,34 @@ End Function
 
 ' ---------------------------------------------------------------- the compilation
 
+' The folder of the standard library that the project file Path belongs to, "" for a project of a program. Linux: which system a part for one system is for.
+Private Function LibraryOf(ByVal Path As String, ByRef Linux As Boolean) As String
+    Dim p As Long, name As String, folder As String
+    p = InStrRev(Replace(Path, "\", "/"), "/")
+    name = LCase$(Mid$(Path, p + 1))
+    If p = 0 Then folder = "." Else folder = Left$(Path, p - 1)
+    Select Case name
+    Case "ubecore.ube"
+    Case "winlib.ube", "linlib.ube"
+        p = InStrRev(Replace(folder, "\", "/"), "/")
+        If p = 0 Then Exit Function
+        folder = Left$(folder, p - 1)
+    Case Else
+        Exit Function
+    End Select
+    If Not SourceThere(folder & PathSeparator() & "UBECore.ube") Then Exit Function
+    If name <> "ubecore.ube" Then Linux = (name = "linlib.ube")
+    LibraryOf = folder
+End Function
+
 Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, ByVal Linux As Boolean, _
     ByVal Keep As Boolean, ByVal Defines As String, ByVal Debugging As Boolean, ByVal Whole As Boolean, ByVal Library As String, _
     ByVal Bare As Boolean, ByVal Address As String, ByVal Target As Boolean) As Long
     Dim proj As ProjectFile, libRoot As String, msg As String, i As Long, ext As String
-    Dim comp As Compilation, diag As Diagnostics, n As Long, res As ResourceList, styled As Boolean
+    Dim comp As Compilation, diag As Diagnostics, n As Long, res As ResourceList, styled As Boolean, own As String
     Set proj = New ProjectFile
+    If mCheck Then own = LibraryOf(InputPath, Linux)
+    mOwnLib = (own <> "")
     Set res = New ResourceList
     ext = LCase$(Mid$(InputPath, InStrRev(InputPath, ".") + 1))
     If ext = "ube" Or ext = "vbp" Then
@@ -357,6 +380,11 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         ReadSettings proj, Linux, Bare, Defines
     Else
         Say "ubec: error: give a .ube, .vbp or .bas file": Compile = 2: Exit Function
+    End If
+    If mOwnLib Then
+        ' (its modules may use what only the library may: they are read as the library, and there is no program)
+        Set proj = New ProjectFile
+        Library = proj.PathFrom(own, "")
     End If
     If proj.Warnings <> "" Then Say Left$(proj.Warnings, Len(proj.Warnings) - 1)
     If proj.Faults <> "" Then Say Left$(proj.Faults, Len(proj.Faults) - 1): Compile = 1: Exit Function
@@ -461,7 +489,13 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         If ReportErrors(diag) Then Compile = 1: Exit Function
     End If
     Dim mainProc As Long, server As ComServer
-    If mLive Then mainProc = comp.NeedRuntime("Lives", "LiveMain") Else mainProc = FindMain(comp, diag)
+    If mLive Then
+        mainProc = comp.NeedRuntime("Lives", "LiveMain")
+    ElseIf mOwnLib Then
+        mainProc = -1
+    Else
+        mainProc = FindMain(comp, diag)
+    End If
     If ReportErrors(diag) Then Compile = 1: Exit Function
     If proj.Component Then
         ' what others see of it, and the program again with the modules for that (compiler/DESIGN.md "Components")
@@ -531,10 +565,12 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Next
     ' the program's modules, and of std-lib what they and the start refer to, in rounds until nothing new comes up
     ' (compiler/DESIGN.md "Only what is used")
-    comp.StartWants Whole
+    comp.StartWants Whole Or mOwnLib
     Set gen = New CodeGen
-    lateText = gen.GenerateEntry(comp, mainProc, diag, True)
-    gen.GiveWants
+    If Not mOwnLib Then
+        lateText = gen.GenerateEntry(comp, mainProc, diag, True)
+        gen.GiveWants
+    End If
     Do
         count = comp.PendingModules(mJobMods)
         If mCheck Then count = OwnJobs(comp, count): If count = 0 Then Exit Do
@@ -710,6 +746,7 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     comp.Bare = mBare
     comp.Efi = mBare And Not Linux
     comp.CheckOnly = mCheck
+    comp.CheckLibrary = mOwnLib
     Set mUsed = New ComTypes
     mFar = ""
     n = Proj.Count
