@@ -56,13 +56,14 @@
 <li><code>Click</code> also occurs when the program changes <code>Value</code>. It does not occur if the assigned value is the same as before.</li>
 <li>The initial <code>Value</code> from the form file does not raise <code>Click</code>.</li>
 <li>With <code>Style</code> 1, only the value 1 is displayed as pressed. The value 2 looks the same as 0.</li>
-<li>On Windows, the box is currently not displayed if <code>Appearance</code> is 0 and <code>Value</code> is 2. Use <code>Appearance</code> 1 for a check box that can be grayed.</li>
 <li>If <code>Alignment</code> is set to a value other than 0 or 1, error 380 is raised.</li>
 <li>There is no <code>DblClick</code> event: a double-click changes the value twice.</li>
 <li>A click raises <code>MouseDown</code>, <code>Click</code> and <code>MouseUp</code>, in this order.</li>
 </ul>
 <h3>Data binding</h3>
 <p>The members <code>DataField</code>, <code>DataSource</code>, <code>DataMember</code>, <code>DataFormat</code> and <code>DataChanged</code> connect the control to a field of a database record; see <a href="../forms/data-binding.html">Data binding</a>. <code>Value</code> is the property that is bound.</p>
+<h3>Differences from VB6</h3>
+<p>On Windows, VB6 does not display the box if <code>Appearance</code> is 0 and <code>Value</code> is 2. UBE displays a flat box with a gray mark on both systems.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program selects the folders for a backup. The check box "All folders" selects or clears the other three. It is grayed if only some of them are selected.</p>

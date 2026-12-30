@@ -9,7 +9,7 @@
 <p class="lede">How a form is stored, and its predeclared instance.</p>
 <!-- body -->
 <section id="overview">
-<p>A form is stored in a text file with the extension <code>.frm</code>. The first part describes the window and its controls. The rest is code, as in a <a href="../objects/classes.html">class module</a>. Write the first part in a text editor, or use a form file that was created with Visual Basic 6.</p>
+<p>A form is stored in a text file with the extension <code>.frm</code>. The first part describes the window and its controls. The rest is code, as in a <a href="../objects/classes.html">class module</a>. The form designer of the <a href="../learn/install.html#ide">IDE</a> writes the first part. You can also write it in a text editor, or use a form file that was created with Visual Basic 6.</p>
 </section>
 <section id="structure"><h2>Structure of a form file</h2>
 <pre class="syntax"><code>VERSION 5.00
@@ -81,7 +81,7 @@ EndProperty</code></pre>
 <p>In a font block, <code>Weight</code> is 400 for normal and 700 for bold text. <code>Underline</code>, <code>Strikethrough</code> and <code>Charset</code> can also be specified. Each control has its own font and does not inherit the font of the form.</p>
 <h3 id="frx">The .frx file</h3>
 <p>Visual Basic 6 stores pictures, icons, strings of several lines, and the items of a list in a second file with the extension <code>.frx</code>. The form file refers to them by the name of the file and a hexadecimal position. Keep the <code>.frx</code> file in the folder of the form file. The compiler reads it and embeds the data in the program, so the file is not needed at run time.</p>
-<p>A <code>.frx</code> file is binary and cannot be created with a text editor. In a form file that you write yourself, assign these values in <code>Form_Load</code> instead, for example with <a href="../forms/loadpicture.html">LoadPicture</a> or <code>AddItem</code>.</p>
+<p>A <code>.frx</code> file is binary. The IDE creates it, but a text editor cannot. In a form file that you write yourself, assign these values in <code>Form_Load</code> instead, for example with <a href="../forms/loadpicture.html">LoadPicture</a> or <code>AddItem</code>.</p>
 </section>
 <section id="size"><h2>Position and size</h2>
 <p><code>ClientWidth</code> and <code>ClientHeight</code> specify the size of the client area: the inside of the window, without title bar and borders. The defaults are 4800 and 3600. <code>ClientLeft</code> and <code>ClientTop</code> specify its position on the screen, and are used only if <code>StartUpPosition</code> is 0. All four are in <a href="../about/glossary.html#twip">twips</a>.</p>

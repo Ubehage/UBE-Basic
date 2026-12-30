@@ -30,6 +30,7 @@
 <tr><td>5</td><td><code>id</code> is greater than 65535.</td></tr>
 </tbody>
 </table>
+<p><code>LoadResStringOld</code> is a legacy function with the same effect. Its argument is an Integer, so it accepts only numbers up to 32767. Use <code>LoadResString</code> in new code.</p>
 <p>A form can set the captions of its labels when it is loaded:</p>
 <pre><code>lblName.Caption = LoadResString(101)
 lblTown.Caption = LoadResString(102)</code></pre>
