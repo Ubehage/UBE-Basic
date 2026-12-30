@@ -85,7 +85,8 @@ Public Function ReadProperty(ByVal Name As String, Optional ByVal DefaultValue A
         If IsMissing(DefaultValue) Then Err.Raise 327, , "Data value named '" & Name & "' not found"
         If IsObject(DefaultValue) Then Set ReadProperty = DefaultValue Else ReadProperty = DefaultValue
     ElseIf IsObject(mValues(i)) Then
-        Set ReadProperty = CopyOf(mValues(i))
+        If mValues(i) Is Nothing Then Set ReadProperty = Nothing: Exit Function
+        If TypeOf mValues(i) Is KeptObject Then Set ReadProperty = KeptBack(mValues(i)) Else Set ReadProperty = CopyOf(mValues(i))
     Else
         ReadProperty = mValues(i)
     End If
@@ -125,7 +126,8 @@ Private Function CopyOf(ByRef Value As Variant) As Object
     ElseIf TypeOf Value Is StdPicture Then
         Set CopyOf = Value
     Else
-        Err.Raise 330, , "Illegal parameter.  Can't write object because it does not support persistence."
+        Set CopyOf = KeptOf(Value)
+        If CopyOf Is Nothing Then Err.Raise 330, , "Illegal parameter.  Can't write object because it does not support persistence."
     End If
 End Function
 
@@ -220,10 +222,19 @@ End Sub
 
 ' The class's number (CLSID), then what the object writes of itself. (Nothing: a number of zeros.)
 Private Sub PutObject(B() As Byte, ByRef N As Long, ByRef Value As Variant)
-    Dim f As StdFont, p As StdPicture, k As Long, s As String, i As Long, d() As Byte
+    Dim f As StdFont, p As StdPicture, k As Long, s As String, i As Long, d() As Byte, o As KeptObject
     k = N
     Room B, N, 16
     If Value Is Nothing Then Exit Sub
+    If TypeOf Value Is KeptObject Then
+        Set o = Value
+        MemLongLong(VarPtr(B(k))) = o.Lo: MemLongLong(VarPtr(B(k)) + 8) = o.Hi
+        d = o.Data
+        k = N
+        Room B, N, UBound(d) + 1
+        If UBound(d) >= 0 Then MemCopy VarPtr(B(k)), VarPtr(d(0)), UBound(d) + 1
+        Exit Sub
+    End If
     PutLong B, k, IIf(TypeOf Value Is StdFont, &HBE35203, &HBE35204)
     PutLong B, k + 4, &H11CE8F91: PutLong B, k + 8, &HAA00E39D: PutLong B, k + 12, &H51B84B00
     k = N
@@ -250,7 +261,7 @@ End Sub
 
 ' All of it is what the bytes say; error 13 for another thing than bytes, 5 for bytes that are no such contents, and it is empty then.
 Public Property Let Contents(ByVal NewContents As Variant)
-    Dim b() As Byte, n As Long, at As Long, chars As Long, nm As String, value As Variant, k As Long, first As Boolean
+    Dim b() As Byte, n As Long, at As Long, chars As Long, nm As String, value As Variant, k As Long, limit As LongLong
     If VarType(NewContents) <> vbArray + vbByte Then RaiseNumber 13
     b = NewContents
     nm = b
@@ -268,7 +279,9 @@ Public Property Let Contents(ByVal NewContents As Variant)
         nm = Space$(chars)
         MemCopy StrPtr(nm), VarPtr(b(at)) + 12, 2 * chars
         value = Empty
-        TakeValue b, k, n, MemInteger(VarPtr(b(at))) And 65535, value
+        limit = MemLong(VarPtr(b(at)) + 8)
+        If limit > 0 Then limit = at + limit Else limit = n
+        TakeValue b, k, n, MemInteger(VarPtr(b(at))) And 65535, limit, value
         ' (a name whose hash is wrong is not found)
         If MemLong(VarPtr(b(at)) + 4) = HashOf(nm) Then Keep nm, value
         at = k + (4 - k Mod 4) Mod 4
@@ -286,7 +299,7 @@ Private Sub Take(ByRef At As Long, ByVal N As Long, ByVal Size As LongLong)
     At = At + Size
 End Sub
 
-Private Sub TakeValue(B() As Byte, ByRef At As Long, ByVal N As Long, ByVal Kind As Long, ByRef Value As Variant)
+Private Sub TakeValue(B() As Byte, ByRef At As Long, ByVal N As Long, ByVal Kind As Long, ByVal Limit As LongLong, ByRef Value As Variant)
     Dim p As LongLong, k As Long, s As String, d() As Byte, count As LongLong, low As Long
     k = At
     If k < N Then p = VarPtr(B(k))
@@ -327,19 +340,28 @@ Private Sub TakeValue(B() As Byte, ByRef At As Long, ByVal N As Long, ByVal Kind
             MemCopy VarPtr(d(low)), p + 10, count
         End If
         Value = d
-    Case vbObject: Set Value = TakeObject(B, At, N)
+    Case vbObject: Set Value = TakeObject(B, At, N, Limit)
     Case Else: Bad
     End Select
 End Sub
 
-Private Function TakeObject(B() As Byte, ByRef At As Long, ByVal N As Long) As Object
-    Dim p As LongLong, f As StdFont, i As Long, s As String, k As Long, size As Long
+' (Limit: where the next entry begins. Only the object itself knows how many of the bytes before that are its own.)
+Private Function TakeObject(B() As Byte, ByRef At As Long, ByVal N As Long, ByVal Limit As LongLong) As Object
+    Dim p As LongLong, f As StdFont, i As Long, s As String, k As Long, size As Long, o As KeptObject, d() As Byte
     p = VarPtr(B(0)) + At
     k = At
     Take At, N, 16
     If MemLongLong(p) = 0 And MemLongLong(p + 8) = 0 Then Exit Function
-    If MemLong(p + 4) <> &H11CE8F91 Or MemLong(p + 8) <> &HAA00E39D Or MemLong(p + 12) <> &H51B84B00 Then Bad
-    If MemLong(p) = &HBE35203 Then
+    If MemLong(p + 4) <> &H11CE8F91 Or MemLong(p + 8) <> &HAA00E39D Or MemLong(p + 12) <> &H51B84B00 Or _
+        (MemLong(p) <> &HBE35203 And MemLong(p) <> &HBE35204) Then
+        Take At, N, Limit - At
+        Set o = New KeptObject
+        o.Lo = MemLongLong(p): o.Hi = MemLongLong(p + 8)
+        d = ""
+        If At > k + 16 Then ReDim d(0 To At - k - 17): MemCopy VarPtr(d(0)), p + 16, At - k - 16
+        o.Data = d
+        Set TakeObject = o
+    ElseIf MemLong(p) = &HBE35203 Then
         Take At, N, 11
         Take At, N, B(k + 26)
         Set f = New StdFont
@@ -350,13 +372,11 @@ Private Function TakeObject(B() As Byte, ByRef At As Long, ByVal N As Long) As O
         f.Weight = MemInteger(p + 20)
         f.Size = MemLong(p + 22) / 10000
         Set TakeObject = f
-    ElseIf MemLong(p) = &HBE35204 Then
+    Else
         Take At, N, 8
         size = MemLong(p + 20)
         If MemLong(p + 16) <> &H746C Then Bad
         Take At, N, size
         If size = 0 Then Set TakeObject = NoPicture() Else Set TakeObject = PictureOf(p + 24, size, 0, 0, 0)
-    Else
-        Bad
     End If
 End Function

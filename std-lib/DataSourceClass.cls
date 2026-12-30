@@ -10,4 +10,7 @@ Attribute VB_Exposed = False
 ' A class module with DataSourceBehavior 1.
 Option Explicit
 Inherits BoundClass
-Hides PropertyChanged CanPropertyChange
+Hides PropertyChanged CanPropertyChange InitProperties ReadProperties WriteProperties
+
+Friend Property Get Persists() As Boolean
+End Property

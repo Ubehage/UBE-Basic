@@ -71,7 +71,7 @@ Sub Main()
     Check "DataMemberChanged", Binds.Free.Text, "Bob"
     Binds.Free.DataMember = "Women"
     Check "Women", Binds.Free.Text, "Eve"
-    Check "DataMembers", p.DataMembers.Count & " " & p.DataMembers(2) & " " & p.DataMembers("Men"), "2 Women Men"
+    Check "DataMembers", p.Names, "2 Women Men"
     one.Name = "x"
     Check "a class that can be bound", one.Name, "x"
     ' ---- errors

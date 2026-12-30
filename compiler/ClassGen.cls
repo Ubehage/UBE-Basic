@@ -113,6 +113,7 @@ Public Function Generate(ByVal Gen As CodeGen, ByVal Comp As Compilation, ByVal 
 
     ' ---- functions
     WriteNew hasTerm
+    If mm.Persists Then WriteFresh
     If hasTerm Then WriteTerminate
     If c.ClassExtended(M) Then WriteForHeirs
     WriteDestroy hasTerm
@@ -359,8 +360,11 @@ Private Sub WriteIfaceVtable(ByVal k As Long)
     n = c.ClassSlotCount(im)
     s = ComSlots()
     For j = 0 To n - 1
-        pi = c.FindProcKind(iname & "_" & c.SlotName(im, j), M, c.SlotKind(im, j))
-        If pi < 0 Then
+        pi = -1
+        If j >= c.BehaviorSlots(im) Then pi = c.FindProcKind(iname & "_" & c.SlotName(im, j), M, c.SlotKind(im, j))
+        If j < c.BehaviorSlots(im) Then
+            ' (nobody can call it: Compilation.SlotSeen)
+        ElseIf pi < 0 Then
             d.Add mm.FileName, mm.NodeLine(ifn), mName & " must have " & KindWord(c.SlotKind(im, j)) & " " & _
                 iname & "_" & c.SlotName(im, j) & " to implement " & iname
         Else
@@ -491,6 +495,31 @@ Private Sub WriteNew(ByVal HasTerm As Boolean)
     t.AppendLine "  store ptr %o, ptr %result, align 8"
     t.AppendLine "  ret i32 0"
     t.AppendLine "}"
+End Sub
+
+' $fresh: $new, then InitProperties (a class with Persistable = 1). An error in that lets the object go.
+Private Sub WriteFresh()
+    t.AppendLine "define i32 " & Sym(mSym & ".$fresh") & "(ptr %tb, ptr %result) #0 {"
+    t.AppendLine "entry:"
+    t.AppendLine "  %s = call i32 " & Sym(mSym & ".$new") & "(ptr %tb, ptr %result)"
+    t.AppendLine "  %bad = icmp ne i32 %s, 0"
+    t.AppendLine "  br i1 %bad, label %fail, label %made"
+    t.AppendLine "fail:"
+    t.AppendLine "  ret i32 %s"
+    t.AppendLine "made:"
+    t.AppendLine "  %o = load ptr, ptr %result, align 8"
+    t.AppendLine "  %oi = ptrtoint ptr %o to i64"
+    t.AppendLine "  %b = call i32 " & cg.RuntimeSymbol("KeptBorn") & "(ptr %tb, i64 %oi)"
+    t.AppendLine "  %wrong = icmp ne i32 %b, 0"
+    t.AppendLine "  br i1 %wrong, label %drop, label %done"
+    t.AppendLine "drop:"
+    t.AppendLine "  store ptr null, ptr %result, align 8"
+    t.AppendLine "  call void @ube.release(ptr %tb, ptr %o)"
+    t.AppendLine "  ret i32 %b"
+    t.AppendLine "done:"
+    t.AppendLine "  ret i32 0"
+    t.AppendLine "}"
+    cg.NeedObjHelpers
 End Sub
 
 ' A component counts its objects: it can be unloaded when there are none (std-lib's SysServe).
