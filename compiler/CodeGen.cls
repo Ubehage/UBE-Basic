@@ -11485,8 +11485,10 @@ Private Sub GenRedim(ByVal Node As Long)
     If Not declared Then
         If PlaceType(target, ety) And ety = TY_VARIANT Then GenVariantRedim Node, target: Exit Sub
         If m.Kind(target) <> ND_NAME Then Err1 Node, "ReDim needs an array variable": Exit Sub
-        If FindLocal(m.Text(target)) >= 0 Or OwnField(m.Text(target)) >= 0 Or c.FindVar(m.Text(target), mIdx, amb) >= 0 _
-            Or c.FindProc(m.Text(target), mIdx, amb) >= 0 Then
+        declared = FindLocal(m.Text(target)) >= 0 Or OwnField(m.Text(target)) >= 0 Or c.FindVar(m.Text(target), mIdx, amb) >= 0
+        ' (a procedure of the program is hidden by the new array, as VB6)
+        If Not declared Then declared = c.FindProc(m.Text(target), mIdx, amb) >= 0 And Not c.CallsOwn(m.Text(target), mIdx)
+        If declared Then
             Err1 Node, m.Text(target) & " is not an array"
             Exit Sub
         End If

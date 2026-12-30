@@ -52,6 +52,12 @@ Public Sub Main()
     Ask "Print Right(Trim(", "Right(", "Strings.bas"
     Ask "Print Right(Trim(", "Trim(", "Strings.bas"
     Ask "Print Right(Trim(", "Right)", "Names.bas(36)"
+    Ask "Pick = 1: Twice", "Pick", "Names.bas(43)"
+    Ask "Print Pick(", "Pick(", "Names.bas(13)"
+    Ask "Print Pick(", "Pick)", "Names.bas(43)"
+    Ask "Print Pick(", "Twice(", "Start.bas(28)"
+    Ask "Print Pick(", "Twice)", "Names.bas(43)"
+    Ask "Names.Pick(", "Pick(", "Names.bas(13)"
     If Dir$("temp/library/changed/Strings.bas") = "" Then Console.WriteLine "(tests/step10/library/make-copies.sh first: nothing was asked about Library=)" Else Libraries
     Console.WriteLine mGood & " good, " & mBad & " wrong"
 End Sub

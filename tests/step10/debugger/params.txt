@@ -21,6 +21,7 @@ locals
 runto ParamsMain 35
 locals
 ? Left; Right; Left("abc", Left); Right("abc", 2); Right$("abc", Right); Mid(Right)
+? Doubled; Doubled(3); ParamsMain.Doubled(4)
 do Right = Left("23", 1) + Right
 ? Right
 go

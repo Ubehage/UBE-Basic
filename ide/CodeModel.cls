@@ -23,7 +23,8 @@ Private mLocal() As String, mLocalType() As String, mLocalArray() As Boolean, mL
 Private mOwn As Long                     ' how many of them are the procedure's
 Private mFor As String, mForM As Long    ' the module that was looked for last
 Private mNotLocal As Boolean             ' a name that a parameter and a function have means the function here
-Private mFunction As String             ' and this one (in lower case), a variable's and a function's, means the library's function
+Private mFunction As String             ' and this one (in lower case), a variable's and a function's, means the function
+Private mFunctionMark As String         ' whose name has this mark there (STD_MARK, PROC_MARK)
 
 ' what Look found
 Private mKind As Long                    ' of the found: 0 nothing, 1 a value of type mTy, 2 module mWhich, 3 Enum mWhich, 4 a class as a type
@@ -383,7 +384,7 @@ End Sub
 Private Sub FirstName(ByVal Name As String)
     Dim k As Long, low As String, amb As Boolean
     low = LCase$(Name)
-    If low = mFunction And low <> "" Then Name = STD_MARK & Name: low = LCase$(Name)
+    If low = mFunction And low <> "" Then Name = mFunctionMark & Name: low = LCase$(Name)
     If low = "me" Then
         If mM >= 0 Then mKind = 1: mTy = TY_CLASS + mM
         Exit Sub
@@ -996,9 +997,10 @@ Private Function IsFunctionHere(ByVal Low As String, ByVal L As Long, ByVal C1 A
             If (m.Flags(k) And PM_BESIDE) <> 0 And LCase$(m.Text(k)) = Low Then If m.FileLine(m.NodeLine(k)) >= top And m.FileLine(m.NodeLine(k)) <= line Then beside = True
         ElseIf m.Kind(k) = ND_NAME Then
             If m.FileLine(m.NodeLine(k)) = line Then
-                If LCase$(m.Text(k)) = Low Or LCase$(m.Text(k)) = Low & STD_MARK Or LCase$(m.Text(k)) = STD_MARK & Low Then
+                If LCase$(m.Text(k)) = Low Or LCase$(m.Text(k)) = Low & STD_MARK Or LCase$(m.Text(k)) = STD_MARK & Low Or LCase$(m.Text(k)) = PROC_MARK & Low Then
                     If nth = 0 Then
-                        If Left$(m.Text(k), 1) = STD_MARK Then mFunction = Low
+                        mFunctionMark = Left$(m.Text(k), 1)
+                        If mFunctionMark = STD_MARK Or mFunctionMark = PROC_MARK Then mFunction = Low
                         IsFunctionHere = (mFunction <> "") Or (beside And Right$(m.Text(k), 1) <> STD_MARK)
                         Exit Function
                     End If

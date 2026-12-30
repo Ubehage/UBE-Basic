@@ -29,8 +29,8 @@ End Sub
 
 ' variables with such names: one of the procedure, one of the module
 Private Sub Variables()
-    Dim Left As Long, Mid As Variant
-    Left = 2: Right = 1
+    Dim Left As Long, Mid As Variant, Doubled As Long
+    Left = 2: Right = 1: Doubled = 9
     Mid = Array("zero", "one")
-    Debug.Print Left("abc", Left); Right("abc", Right); Mid(Right)
+    Debug.Print Left("abc", Left); Right("abc", Right); Mid(Right); Doubled(Doubled)
 End Sub
