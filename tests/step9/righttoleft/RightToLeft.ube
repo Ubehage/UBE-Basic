@@ -1,0 +1,9 @@
+Type=Exe
+Form=Plain.frm
+Form=Turned.frm
+Module=Main1; Main.bas
+Startup="Sub Main"
+ExeName32="RightToLeft.exe"
+Name="RightToLeft"
+Title="RightToLeft"
+Console=Yes
