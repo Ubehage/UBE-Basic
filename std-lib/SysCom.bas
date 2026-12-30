@@ -1181,6 +1181,11 @@ Public Function SysComCreate(ByVal Class As String, ByVal Server As String) As L
     If Class = "" Then RaiseNumber 429
     OleStart
     Do While Left$(Server, 1) = "\": Server = Mid$(Server, 2): Loop
+    If ServeOwn <> 0 And Server = "" Then
+        hr = ComCall(ServeOwn, -1, MemLongLong(VarPtr(Class)), VarPtr(p))
+        If hr < 0 Then Fail hr, 0
+        If hr = 0 Then SysComCreate = Best(p): Exit Function
+    End If
     If Server <> "" Then
         If StrComp(Server, OleComputer(), 1) <> 0 Then
             hr = OleCreateThere(Class, Server, p)
