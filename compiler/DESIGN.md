@@ -1555,7 +1555,8 @@ What they do is in `vb6-lang/23-components.md`; the tests are `tests/step9/userc
 - **Members** are looked for in the extender, then in the inner class; `Default`, `Cancel` and `Align` first in the inner one (`CodeGen.MemberOwner`, `Late.Find`).
   The class info of `Mini@` ends with that of `Mini` and where `mInside` is. Error texts leave the "@" out.
 - **Life:** the extender lives as long as the form object. Each load makes the inner object anew (`VBControlExtender.Build`): Initialize, Resize, ReadProperties or
-  InitProperties. Unload hides the form's window, then ends one control after the other: Hide, then it is released.
+  InitProperties. Unload hides the form's window, then ends one control after the other: Hide, then it is released. What stands on one ends
+  before it, the topmost first (`Components.CloseContents`): its window goes with that of the control it stands on.
 - **Show** is a message that the control posts to itself (32770), so it comes after `Form1.Show` returned and before the focus events: after a message
   `FormData.MessageTaken` tells focus moves only if it was a key or the mouse.
 - **Events** go to two lists: that of the extender (the form's handlers), then that of the inner object (`Runtime.EvNextOuter`).

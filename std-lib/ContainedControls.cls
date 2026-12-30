@@ -18,35 +18,7 @@ Friend Sub Start(ByVal Of As UserControl)
 End Sub
 
 Private Function All() As Collection
-    Dim c As Control, o As Control, e As VBControlExtender, items As Collection, plain As Collection, h As LongLong, k As Long
-    Set All = New Collection
-    Set plain = New Collection
-    Set items = New Collection
-    Set e = mOf.Around
-    For Each c In FormObject(e.FormAddress).Items
-        If c.BoxAddress <> ObjPtr(e) Then
-        ElseIf c.Handle <> 0 Then
-            items.Add c
-        Else
-            ' (of the same layer the first one is on top)
-            For k = 1 To plain.Count
-                Set o = plain(k)
-                If o.Layer < c.Layer Then Exit For
-            Next
-            If k > plain.Count Then plain.Add c Else plain.Add c, , k
-        End If
-    Next
-    h = Win32.GetWindow(e.Handle, 5)                              ' GW_CHILD
-    Do While h <> 0 And items.Count > 0
-        For k = 1 To items.Count
-            Set c = items(k)
-            If c.Handle = h Then All.Add c: items.Remove k: Exit For
-        Next
-        h = Win32.GetWindow(h, 2)                                 ' GW_HWNDNEXT
-    Loop
-    For Each c In plain
-        All.Add c
-    Next
+    Set All = ControlsOn(mOf.Around)
 End Function
 
 Public Property Get Item(ByVal Index As Long) As Object

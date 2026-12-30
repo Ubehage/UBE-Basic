@@ -50,3 +50,46 @@ Private Sub TellAll(ByVal F As Form, ByVal Box As LongLong, ByVal Name As String
         If Box = 0 Or c.BoxAddress = Box Then c.AmbientChanged Name
     Next
 End Sub
+
+' What stands on Box, the topmost first: the controls with a window, then those without one.
+Public Function ControlsOn(ByVal Box As Control) As Collection
+    Dim c As Control, o As Control, items As Collection, plain As Collection, h As LongLong, k As Long
+    Set ControlsOn = New Collection
+    Set plain = New Collection
+    Set items = New Collection
+    For Each c In FormObject(Box.FormAddress).Items
+        If c.BoxAddress <> ObjPtr(Box) Then
+        ElseIf c.Handle <> 0 Then
+            items.Add c
+        Else
+            ' (of the same layer the first one is on top)
+            For k = 1 To plain.Count
+                Set o = plain(k)
+                If o.Layer < c.Layer Then Exit For
+            Next
+            If k > plain.Count Then plain.Add c Else plain.Add c, , k
+        End If
+    Next
+    h = Win32.GetWindow(Box.Handle, 5)                              ' GW_CHILD
+    Do While h <> 0 And items.Count > 0
+        For k = 1 To items.Count
+            Set c = items(k)
+            If c.Handle = h Then ControlsOn.Add c: items.Remove k: Exit For
+        Next
+        h = Win32.GetWindow(h, 2)                                 ' GW_HWNDNEXT
+    Loop
+    For Each c In plain
+        ControlsOn.Add c
+    Next
+End Function
+
+' Box, a UserControl or a container on one, is about to end: the UserControls that stand on it end before it does, the topmost first.
+Public Sub CloseContents(ByVal Box As Control)
+    Dim c As Control
+    If Box.Handle = 0 Then Exit Sub
+    If Not Box.IsContainer Then Exit Sub
+    For Each c In ControlsOn(Box)
+        If Not TypeOf c Is VBControlExtender Then CloseContents c
+        c.Closing
+    Next
+End Sub
