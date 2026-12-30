@@ -1,0 +1,89 @@
+plain
+  QueryUnload 2
+  Unload event
+  at the end: 0 forms
+  ended with 124
+bar
+  mnuFile
+  QueryUnload 2
+  Unload event
+  DoEvents came back from the menu
+  at the end: 0 forms
+  ended with 124
+sub
+  mnuFile
+  mnuMore
+  QueryUnload 2
+  Unload event
+  DoEvents came back from the menu
+  at the end: 0 forms
+  ended with 124
+popup
+  mnuFile
+  QueryUnload 2
+  Unload event
+  PopupMenu is over
+  at the end: 0 forms
+  ended with 124
+box
+  mnuFile
+  MsgBox
+  QueryUnload 2
+  Unload event
+  MsgBox is over
+  DoEvents came back from the menu
+  at the end: 0 forms
+  ended with 124
+modal
+  its popup menu
+  mnuFile
+  QueryUnload 2
+  QueryUnload 2
+  Unload event
+  Unload event
+  the popup menu is over
+  Show is over
+  at the end: 0 forms
+  ended with 124
+unload
+  mnuFile
+  Unload
+  QueryUnload 1
+  Unload event
+  DoEvents came back from the menu
+  at the end: 0 forms
+  ended with 0
+unloadsub
+  mnuFile
+  mnuMore
+  Unload
+  QueryUnload 1
+  Unload event
+  DoEvents came back from the menu
+  at the end: 0 forms
+  ended with 0
+unloadpopup
+  mnuFile
+  Unload
+  QueryUnload 1
+  Unload event
+  PopupMenu is over
+  at the end: 0 forms
+  ended with 0
+away
+  mnuFile
+  another program
+  DoEvents came back from the menu
+  at the end: 1 forms
+  QueryUnload 1
+  Unload event
+  ended with 0
+esc
+  mnuFile
+  Esc
+  Esc again
+  DoEvents came back from the menu
+  at the end: 1 forms
+  QueryUnload 1
+  Unload event
+  ended with 0

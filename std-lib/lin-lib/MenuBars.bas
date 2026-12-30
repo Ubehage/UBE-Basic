@@ -663,7 +663,7 @@ Private Sub Finish(ByVal IsTrack As Long)
     mOwner = 0
 End Sub
 
-' A window's menu is to go: something else happens (WM_CANCELMODE, another program is used).
+' An open menu is to go: another program is used.
 Public Sub MenuCancel()
     mDone = True: mCancelled = True
 End Sub
@@ -847,8 +847,12 @@ End Function
 
 Private Sub RunLoop()
     Dim msg(0 To 5) As LongLong, idle As Boolean, n As Long, r As Long    ' MSG: window at 0, message at 8, wParam at 16, lParam at 24
+    Dim found As Boolean
     Do Until mDone
-        If Win32.PeekMessageW(VarPtr(msg(0)), 0, 0, 0, 0) <> 0 Then
+        found = Win32.PeekMessageW(VarPtr(msg(0)), 0, 0, 0, 0) <> 0
+        If mDone Or Win32.GetCapture() <> mOwner Then
+            mDone = True                                              ' (looking may do that: a signal unloads the forms, another program is used)
+        ElseIf found Then
             idle = False
             n = msg(1) And &HFFFFFFFF^
             If IsBeside(msg(0), n, msg(3)) Then mDone = True: Exit Do      ' (the click stays for what is there)
