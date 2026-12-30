@@ -51,7 +51,7 @@ Public Property Get Font() As StdFont
 End Property
 
 Public Property Get Palette() As StdPicture
-    Set Palette = NoPicture()
+    Set Palette = Around().Palette
 End Property
 
 Public Property Get RightToLeft() As Boolean

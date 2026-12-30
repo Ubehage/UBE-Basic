@@ -63,7 +63,8 @@ Private mWinState As Long
 Private mPreview As Boolean
 Private mClip As Boolean
 Private mSpares As Boolean        ' drawing leaves out the controls with a window: ClipControls as it was when the form was loaded
-Private mPalette As Long
+Private mPalette As Long           ' PaletteMode Xor FirstPalette
+Private mColors As StdPicture     ' Palette
 Private mTopic As String
 Private mLink As Long
 Private mAskButton As Boolean     ' WhatsThisButton
@@ -434,6 +435,7 @@ Private Sub Reset()
     Set mBoard = New Board
     mBoard.Start ObjPtr(Me)
     Set mIcon = Nothing
+    Set mColors = Nothing
     Set mMenus = Nothing
     mTitled = False
     ResetMore
@@ -1720,13 +1722,33 @@ End Property
 
 Public Property Get PaletteMode() As Integer
     Ready
-    PaletteMode = mPalette
+    PaletteMode = mPalette Xor FirstPalette()
 End Property
 
 Public Property Let PaletteMode(ByVal NewMode As Integer)
     Ready
-    If NewMode < 0 Or NewMode > 2 Then RaiseNumber 380
-    mPalette = NewMode
+    ' (a UserControl may also have none and that of its container, and has the latter at first)
+    If NewMode < 0 Or NewMode > 2 And (NewMode > 4 Or FirstPalette() = 0) Then RaiseNumber 380
+    mPalette = NewMode Xor FirstPalette()
+End Property
+
+Friend Function FirstPalette() As Integer
+End Function
+
+' Palettes are of screens with 256 colors: a bitmap is only kept, another picture is none.
+Public Property Get Palette() As StdPicture
+    Ready
+    If mColors Is Nothing Then Set Palette = NoPicture() Else Set Palette = mColors
+End Property
+
+Public Property Set Palette(ByVal NewPicture As StdPicture)
+    Ready
+    Set mColors = Nothing
+    If Not NewPicture Is Nothing Then If NewPicture.Type = 1 Then Set mColors = NewPicture      ' vbPicTypeBitmap
+End Property
+
+Public Property Let Palette(ByVal NewPicture As StdPicture)
+    Set Palette = NewPicture
 End Property
 
 Public Property Get LinkTopic() As String

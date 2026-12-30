@@ -398,6 +398,9 @@ Public Sub DropQualifiers()
                                 End If
                             ElseIf q = 2 And LCase$(mm.Text(a)) = "vbrun" And InVbrunNamed(mm.Text(n)) Then
                                 ' the module of std-lib (VBRUN.vbCancel is another than VBA's)
+                            ElseIf q = 2 And LCase$(mm.Text(a)) = "vb" And LCase$(mm.Text(n)) = "global" Then
+                                ' (VB.Global.Screen is VB.Screen; the node around this one comes later)
+                                mm.MakeName n: mm.Text(n) = "VB"
                             ElseIf q = 4 Then
                                 t = LibraryName(mm.Text(a), mm.Text(n), i)
                                 If t <> "" Then mm.MakeName n: mm.Text(n) = t
@@ -2446,6 +2449,8 @@ Public Function FindSlotFor(ByVal M As Long, ByVal Name As String, ByVal Kind As
     FindSlotFor = -1
     If Made Then If mMod(M).ComKind = 5 Then FindSlotFor = FindSlot(mClassBase(M), Name, Kind)
     If FindSlotFor < 0 Then FindSlotFor = FindSlot(M, Name, Kind)
+    ' (o.[_Default], the hidden name that VB6's library has for the default member)
+    If FindSlotFor < 0 Then If LCase$(Name) = "_default" Then If mMod(M).IsLibrary And mClassDefault(M) <> "" Then FindSlotFor = FindSlot(M, mClassDefault(M), Kind)
 End Function
 
 ' ---- UserControls of the program (compiler/DESIGN.md "UserControls"): the class of the .ctl, and Name@, which forms see
@@ -2454,6 +2459,14 @@ End Function
 Public Function InnerOf(ByVal M As Long) As Long
     InnerOf = -1
     If mClassReady Then InnerOf = mInner(M)
+End Function
+
+' Class M or one that it extends is std-lib's class Name.
+Public Function Extends(ByVal M As Long, ByVal Name As String) As Boolean
+    Do While M >= 0
+        If mMod(M).IsLibrary Then If mMod(M).ModuleName = Name Then Extends = True: Exit Function
+        M = mClassBase(M)
+    Loop
 End Function
 
 ' Class M is that of a .ctl.
@@ -3536,8 +3549,8 @@ Public Function Refuses(ByVal M As Long, ByVal Name As String) As Long
     Refuses = -1
     Do While M >= 0
         If mMod(M).IsLibrary Then
-            fixed = mMod(M).NoteOf("", "fixed")
-            unread = mMod(M).NoteOf("", "unread")
+            fixed = LCase$(mMod(M).NoteOf("", "fixed"))
+            unread = LCase$(mMod(M).NoteOf("", "unread"))
             If fixed <> "" Then
                 Refuses = 0
                 If Name = "" Then Exit Function
@@ -3559,7 +3572,7 @@ Private Function HiddenIn(ByVal Mm As SourceModule, ByVal Name As String) As Boo
     Loop
 End Function
 
-' "name name ": those names of class M and of the classes that it extends.
+' "Name Name ": those names of class M and of the classes that it extends.
 Public Function RefusedNames(ByVal M As Long) As String
     Do While M >= 0
         If mMod(M).IsLibrary Then RefusedNames = RefusedNames & mMod(M).NoteOf("", "fixed") & " " & mMod(M).NoteOf("", "unread") & " "

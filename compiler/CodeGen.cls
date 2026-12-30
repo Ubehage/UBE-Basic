@@ -384,6 +384,9 @@ Public Function Finish() As String
     If Not mClassGen Is Nothing Then
         mFuncs.Append mClassGen.OwnVtable()
         Set mClassGen = Nothing
+    ElseIf c.ClassOnlyNamed(mIdx) Then
+        ' (the class's own members compare with it, and there are no objects of it: it is with the class names)
+        mOut.AppendLine SymRef(m.SymbolName & ".$ci") & " = external constant i8"
     End If
     If Not mThreadVarsDone Then If HasThreadVars(mIdx) Then WriteThreadVars
     If mDbgDone Then If c.Debugged(mIdx) Then WriteDebugLines
@@ -2902,7 +2905,7 @@ End Sub
 ' The properties of the library's class K that have no Let: those of VB6's own objects answer 382 or 383 (one that gives an object passes a Let on to
 ' that), and those that only the design knows 393 or 394 when they are read; other classes' answer 438.
 Private Sub AddRefusals(ByVal K As Long, ByVal Names As String, ByVal All As Boolean, nm() As String, hash() As Long, uses() As String, ByRef n As Long)
-    Dim i As Long, w As String, j As Long, r As Long, p() As String, k2 As Long, ty As Long, check As Long, marks As Long, own As Boolean
+    Dim i As Long, w As String, j As Long, r As Long, p() As String, k2 As Long, ty As Long, check As Long, marks As Long, own As Boolean, said As String
     For i = 0 To n - 1
         If uses(4 * i + PK_GET) <> "" And uses(4 * i + PK_LET) = "" And uses(4 * i + PK_SET) = "" And uses(4 * i + PK_PLAIN) = "" Then
             w = Replace(nm(i), STD_MARK, "")
@@ -2915,12 +2918,13 @@ Private Sub AddRefusals(ByVal K As Long, ByVal Names As String, ByVal All As Boo
                     r = IIfL(own, IIfL(r = 2, 382, 383), 438)
                     ty = c.Module(c.ProcModule(c.SlotProc(K, j))).TypeId(c.ProcNode(c.SlotProc(K, j)))
                     check = 0
+                    said = IIfS(own, c.SlotName(K, j), "")
                     If c.Module(c.ProcModule(c.SlotProc(K, j))).A(c.ProcNode(c.SlotProc(K, j))) <> 0 Then
                         check = IIfL(own, 2, -1)
                     ElseIf c.IsClassType(ty) And Not own Then
                         check = -1
                     ElseIf c.IsClassType(ty) Then
-                        uses(4 * i + PK_SET) = Refusal(r, 0)
+                        uses(4 * i + PK_SET) = Refusal(r, 0, said)
                         ' (a picture is a value here)
                         If c.Module(ty - TY_CLASS).ModuleName <> "StdPicture" Then check = -1
                     ElseIf ty = TY_VARIANT And Not own Then
@@ -2928,7 +2932,7 @@ Private Sub AddRefusals(ByVal K As Long, ByVal Names As String, ByVal All As Boo
                     ElseIf ty <> TY_STRING And ty <> TY_VARIANT And own Then
                         check = 1
                     End If
-                    If check >= 0 Then uses(4 * i + PK_LET) = Refusal(r, check)
+                    If check >= 0 Then uses(4 * i + PK_LET) = Refusal(r, check, said)
                 End If
             End If
         End If
@@ -2937,18 +2941,18 @@ Private Sub AddRefusals(ByVal K As Long, ByVal Names As String, ByVal All As Boo
     If c.IsControlClass(K) Then Exit Sub
     p = Split(c.RefusedNames(K), " ")
     For i = 0 To UBound(p)
-        If p(i) = "" Then r = 0 Else r = c.Refuses(K, p(i))
+        If p(i) = "" Then r = 0 Else r = c.Refuses(K, LCase$(p(i)))
         If r >= 2 Then
             For marks = 0 To IIfL(c.HasCopies, 1, 0)
-                w = p(i) & IIfS(marks = 1, STD_MARK, "")
+                w = LCase$(p(i)) & IIfS(marks = 1, STD_MARK, "")
                 If All Or InStr(Names, "|" & w & "|") > 0 Then
                     For k2 = 0 To n - 1
                         If nm(k2) = w Then Exit For
                     Next
                     If k2 = n Then
                         If n >= UBound(nm) Then ReDim Preserve nm(0 To n + 16): ReDim Preserve hash(0 To n + 16): ReDim Preserve uses(0 To 4 * n + 80)
-                        PutLate nm, hash, uses, n, w, PK_GET, Refusal(IIfL(r = 2, 393, 394), 0)
-                        PutLate nm, hash, uses, n, w, PK_LET, Refusal(IIfL(r = 2, 382, 383), 1)
+                        PutLate nm, hash, uses, n, w, PK_GET, Refusal(IIfL(r = 2, 393, 394), 0, p(i))
+                        PutLate nm, hash, uses, n, w, PK_LET, Refusal(IIfL(r = 2, 382, 383), 1, p(i))
                     End If
                 End If
             Next
@@ -2957,14 +2961,14 @@ Private Sub AddRefusals(ByVal K As Long, ByVal Names As String, ByVal All As Boo
 End Sub
 
 ' What stands where the use of a member would (LateUse) that is always error Number. Check 1: a value that is no number is error 13 before that; 2: a
-' missing index is error 385.
-Private Function Refusal(ByVal Number As Long, ByVal Check As Long) As String
+' missing index is error 385. Name: the property, for the message ("": the general one).
+Private Function Refusal(ByVal Number As Long, ByVal Check As Long, ByVal Name As String) As String
     Dim w As String
-    w = Number & "." & Check
+    w = Number & "." & Check & IIfS(Name = "", "", "." & Name)
     Refusal = "@late.no." & w
     If InStr(mRefusals, "|" & w & "|") > 0 Then Exit Function
     mRefusals = mRefusals & w & "|"
-    mConsts.AppendLine Refusal & " = internal constant { ptr, i64, i64, i64, ptr } { ptr null, i64 " & Number & ", i64 " & Check & ", i64 8, ptr null }, align 8"
+    mConsts.AppendLine Refusal & " = internal constant { ptr, i64, i64, i64, ptr } { ptr null, i64 " & Number & ", i64 " & Check & ", i64 8, ptr " & IIfS(Name = "", "null", StringConst(Name)) & " }, align 8"
 End Function
 
 ' Use is what the member W is for one kind of call. The table is in the order of the hashes.
@@ -9300,7 +9304,7 @@ Private Function GenMemberCall(ByVal Member As Long, ByVal Args As Long, ByVal V
         Exit Function
     End If
     If MemberOwner(K, m.Text(Member)) <> K Then p = InnerObject(p, K): K = c.InnerOf(K)
-    If IsOpen(K) Then
+    If IsOpen(K) Or IsForAll(K, m.Text(Member)) Then
         If MemberSlot(K, m.Text(Member), Kind) < 0 And (Kind <> PK_PLAIN Or MemberSlot(K, m.Text(Member), PK_GET) < 0) Then
             ' As Form, As Control: the object may have more members than the class; they are found when the program runs (as VB6)
             Select Case Kind
@@ -9335,12 +9339,19 @@ Private Function MemberSlot(ByVal K As Long, ByVal Name As String, ByVal Kind As
     If Not c.SlotSeen(K, MemberSlot, mIdx) Then MemberSlot = -1
 End Function
 
-' Class K is std-lib's Form, MDIForm or Control: for a program its objects may have members of their own.
+' Class K is one of std-lib whose objects may have members of their own for a program, as in VB6 (its type library lets these be extended).
 Private Function IsOpen(ByVal K As Long) As Boolean
     If m.IsLibrary Or Not c.Module(K).IsLibrary Then Exit Function
     If c.Module(K).ComUnknown Then IsOpen = True: Exit Function
     Select Case c.Module(K).ModuleName
-    Case "Form", "MDIForm", "Control": IsOpen = Not Privileged()
+    Case "Form", "MDIForm", "Control", "VBControlExtender", "AmbientProperties", "Collection", "ErrObject", "StdFont", "StdPicture": IsOpen = Not Privileged()
+    End Select
+End Function
+
+' Name is a hidden method that VB6's library gives every control, also those that have none: the call is error 438 when it runs.
+Private Function IsForAll(ByVal K As Long, ByVal Name As String) As Boolean
+    Select Case LCase$(Name)
+    Case "additem", "removeitem", "clear": If c.Module(K).IsLibrary Then If Not Privileged() Then IsForAll = c.Extends(K, "Control")
     End Select
 End Function
 
