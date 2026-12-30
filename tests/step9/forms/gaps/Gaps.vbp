@@ -1,0 +1,10 @@
+Type=Exe
+Reference=*\G{00020430-0000-0000-C000-000000000046}#2.0#0#..\..\..\..\..\..\..\..\Windows\SysWOW64\stdole2.tlb#OLE Automation
+Module=GapsMain; GapsMain.bas
+Module=Checks; ..\..\pages\Checks.bas
+Class=Thing; Thing.cls
+Form=FGaps.frm
+UserControl=Spot.ctl
+Startup="Sub Main"
+Name="Gaps"
+ExeName32="Gaps.exe"

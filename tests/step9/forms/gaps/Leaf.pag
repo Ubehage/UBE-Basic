@@ -1,0 +1,46 @@
+VERSION 5.00
+Begin VB.PropertyPage Leaf 
+   Caption         =   "Leaf"
+   ClientHeight    =   1800
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   4500
+   Palette         =   "Leaf.pgx":0000
+   PaletteMode     =   2  'Custom
+   ScaleHeight     =   1800
+   ScaleWidth      =   4500
+   Begin VB.Timer Timer1 
+      Interval        =   700
+      Left            =   120
+      Top             =   120
+   End
+End
+Attribute VB_Name = "Leaf"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+Option Explicit
+
+#If Linux = 0 Then
+Private Declare Function GetActiveWindow Lib "user32" () As LongPtr
+Private Declare Function PostMessage Lib "user32" Alias "PostMessageA" (ByVal hWnd As LongPtr, ByVal wMsg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As Long
+#End If
+
+Private Sub PropertyPage_SelectionChanged()
+    Check "PropertyPage: Palette of the file", PropertyPage.Palette.Type, 1
+    Check "PropertyPage: PaletteMode of the file", PropertyPage.PaletteMode, 2
+    Set PropertyPage.Palette = Nothing
+    Check "PropertyPage: no Palette", PropertyPage.Palette.Type, 0
+    PropertyPage.PaletteMode = 1
+    Check "PropertyPage: PaletteMode", PropertyPage.PaletteMode, 1
+End Sub
+
+Private Sub Timer1_Timer()
+    Timer1.Enabled = False
+#If Linux Then
+    SendKeys "{ESC}"
+#Else
+    PostMessage GetActiveWindow(), &H10, 0, 0       ' WM_CLOSE: SendKeys would type into another window when this is not in front
+#End If
+End Sub
