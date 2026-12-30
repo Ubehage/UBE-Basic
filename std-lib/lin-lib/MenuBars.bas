@@ -280,8 +280,14 @@ Public Function MenuBarHigh(ByVal hWnd As LongPtr, ByVal Wide As Long) As Long
     Set m = MenuAt(GetMenu(hWnd))
     If m Is Nothing Then Exit Function
     If m.Count = 0 Then Exit Function
+    m.FromRight = GoesFromRight(hWnd)
     m.LayBar Wide
     MenuBarHigh = m.High
+End Function
+
+' Do the menus of a window begin at the right? (WS_EX_RIGHT and WS_EX_RTLREADING together are a form's: the menu of a text box stays as it is.)
+Private Function GoesFromRight(ByVal hWnd As LongLong) As Boolean
+    GoesFromRight = (Win32.GetWindowLongPtrW(hWnd, -20) And &H3000) = &H3000
 End Function
 
 Public Sub MenuBarPaint(ByVal hWnd As LongPtr, ByVal Dc As LongPtr)
@@ -457,10 +463,10 @@ Public Sub MenuBox(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal
     MenuFill Dc, X + 1, Y + 1, Wide - 2, High - 2, 29
 End Sub
 
-' Text in the middle of a line. Hard: without gray pixels.
+' Text in the middle of a line, from X on. Hard: without gray pixels. FromRight: it ends at X and goes from right to left.
 Public Sub MenuWrite(ByVal Dc As LongLong, ByVal Text As String, ByVal X As Long, ByVal Y As Long, ByVal High As Long, ByVal Ink As Long, _
-        ByVal Hard As Boolean, ByVal WithKeys As Boolean, ByVal Bold As Boolean)
-    Dim t(0 To 14) As Long, old As LongLong, font As LongLong, at As Long
+        ByVal Hard As Boolean, ByVal WithKeys As Boolean, ByVal Bold As Boolean, Optional ByVal FromRight As Boolean)
+    Dim t(0 To 14) As Long, old As LongLong, font As LongLong, at As Long, align As Long
     If Len(Text) = 0 Then Exit Sub
     Text = Plain(Text, at)
     font = MenuFont(Bold, Hard)
@@ -469,21 +475,26 @@ Public Sub MenuWrite(ByVal Dc As LongLong, ByVal Text As String, ByVal X As Long
     Win32.SetTextColor Dc, Win32.GetSysColor(Ink)
     Win32.GetTextMetricsW Dc, VarPtr(t(0))
     Y = Y + (High - 1 - t(0)) \ 2
+    If FromRight Then X = X - Extent(Dc, Text): align = Win32.SetTextAlign(Dc, 256)               ' TA_RTLREADING
     Win32.TextOutW Dc, X, Y, StrPtr(Text), Len(Text)
-    If WithKeys And at > 0 Then MenuFill Dc, X + Extent(Dc, Left$(Text, at - 1)), Y + t(1) + 1, Extent(Dc, Mid$(Text, at, 1)), 1, Ink
+    If WithKeys And at > 0 Then MenuFill Dc, X + PlaceOfChar(Dc, StrPtr(Text), Len(Text), at - 1), Y + t(1) + 1, Extent(Dc, Mid$(Text, at, 1)), 1, Ink
+    If FromRight Then align = Win32.SetTextAlign(Dc, align)
     Win32.SelectObject Dc, old
     Win32.DeleteObject font
 End Sub
 
 ' A sign in a field Wide x High: 1 a check mark, 2 a dot, 3 the arrow of a menu under an item, 4 and 5 the arrows up and down of a menu that is
 ' higher than the screen, 6 and 7 these when there is nothing more; 8 to 11 the signs of a window's own menu: close, restore, maximize, minimize;
-' 12 to 14 those of the buttons in the bar: close, restore, minimize.
+' 12 to 14 those of the buttons in the bar: close, restore, minimize; 15 the arrow 3 to the left.
 Public Sub MenuMark(ByVal Dc As LongLong, ByVal Which As Long, ByVal X As Long, ByVal Y As Long, ByVal Wide As Long, ByVal High As Long, _
         ByVal Ink As Long)
     Select Case Which
     Case 1: DrawCheck Dc, X + Wide \ 3, Y + (High - Wide * 7 \ 15 + 1) \ 2, Wide * 7 \ 15, Ink
     Case 2: DrawDot Dc, X + Wide * 6 \ 15, Y + (High - Wide * 6 \ 15 + 1) \ 2 - 1, Wide * 6 \ 15, Ink
-    Case 3: DrawArrow Dc, X + Wide * 4 \ 15, Y + (High - Wide * 7 \ 15 + 1) \ 2 - 1, Wide * 4 \ 15, Ink
+    Case 3, 15
+        X = X + Wide * 4 \ 15
+        If Which = 15 Then X = X + Wide - 2 * (Wide * 4 \ 15) - 1
+        DrawArrow Dc, X, Y + (High - Wide * 7 \ 15 + 1) \ 2 - 1, Wide * 4 \ 15, IIf(Which = 15, -1, 1), Ink
     Case 4: DrawRoof Dc, X + Wide \ 5, Y + High \ 2 - 3, Wide * 5 \ 15, 1, Ink
     Case 5: DrawRoof Dc, X + Wide \ 5, Y + High \ 2 - 1, Wide * 5 \ 15, -1, Ink
     Case 6: MenuMark Dc, 4, X + 1, Y + 1, Wide, High, 20: MenuMark Dc, 4, X, Y, Wide, High, 16
@@ -545,10 +556,11 @@ Private Sub DrawDot(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVa
     Next
 End Sub
 
-Private Sub DrawArrow(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal Size As Long, ByVal Ink As Long)
+' Its high side stands at X, its point on the side Way.
+Private Sub DrawArrow(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal Size As Long, ByVal Way As Long, ByVal Ink As Long)
     Dim i As Long
     For i = 0 To Size - 1
-        MenuFill Dc, X + i, Y + i, 1, 2 * (Size - i) - 1, Ink
+        MenuFill Dc, X + i * Way, Y + i, 1, 2 * (Size - i) - 1, Ink
     Next
 End Sub
 
@@ -575,6 +587,7 @@ Public Function TrackPopupMenu(ByVal hMenu As LongPtr, ByVal uFlags As Long, ByV
     Tell &H116, hMenu, 0                                              ' WM_INITMENU
     Tell &H117, hMenu, IIf(m.IsSystem, 65536, 0)                     ' WM_INITMENUPOPUP
     If mOwner <> 0 And Not mDone Then
+        m.FromRight = Not m.IsSystem And GoesFromRight(hWnd)
         m.LayOut
         If m.Count > 0 Then
             OpenPane m, X, X, Y, NOWHERE, IIf((uFlags And 48) = 0, Y, NOWHERE)
@@ -671,7 +684,7 @@ End Sub
 
 ' A popup window for a menu whose items have their places. One that finds no room below Y or right of X stands above Y1 or left of X1;
 ' NOWHERE: it is moved
-' just as far as it must. MidX: it is on that screen.
+' just as far as it must. (One from the right has its other place right of X1.) MidX: it is on that screen.
 Private Sub OpenPane(ByVal Menu As MenuData, ByVal MidX As Long, ByVal X As Long, ByVal Y As Long, ByVal X1 As Long, ByVal Y1 As Long)
     Dim p As MenuPane, w As Long, h As Long, s(0 To 9) As Long, k As Long      ' MONITORINFO: the screen at 4 to 16, without the task bar at 20 to 32
     Set p = New MenuPane
@@ -689,7 +702,12 @@ Private Sub OpenPane(ByVal Menu As MenuData, ByVal MidX As Long, ByVal X As Long
         If (mFlags And 16) <> 0 Then Y = Y - h \ 2
         If (mFlags And 32) <> 0 Then Y = Y - h
     End If
-    If X + w > s(k + 2) Then X = IIf(X1 = NOWHERE, s(k + 2), X1) - w
+    If Menu.FromRight Then
+        If X < s(k) And X1 <> NOWHERE Then X = X1
+        If X + w > s(k + 2) Then X = s(k + 2) - w
+    ElseIf X + w > s(k + 2) Then
+        X = IIf(X1 = NOWHERE, s(k + 2), X1) - w
+    End If
     If X < s(k) Then X = s(k)
     If Y + h > s(k + 3) Then
         If Y1 <> NOWHERE Then Y = Y1 - h
@@ -723,7 +741,7 @@ End Sub
 
 ' The menu under the item At of P opens; ByKey: with its first item chosen.
 Private Sub OpenUnder(ByVal P As MenuPane, ByVal At As Long, ByVal ByKey As Boolean)
-    Dim it As MenuItem, m As MenuData, r(0 To 3) As Long, i As Long
+    Dim it As MenuItem, m As MenuData, r(0 To 3) As Long, i As Long, w As Long
     Set it = P.Menu.Item(At)
     If it Is Nothing Then Exit Sub
     If P.Window <> 0 Then Win32.KillTimer P.Window, 1
@@ -735,10 +753,18 @@ Private Sub OpenUnder(ByVal P As MenuPane, ByVal At As Long, ByVal ByKey As Bool
     If mDone Or m Is Nothing Then Exit Sub
     If it.IsGray Or m.Count = 0 Then Tell &H125, it.Under, 0: Exit Sub
     If P.IsBar Then mOpens = True
+    m.FromRight = P.Menu.FromRight
     m.LayOut
     ItemPlace P, it, r
     i = (r(0) + r(2)) \ 2
-    If P.IsBar Then OpenPane m, i, r(0), r(3), NOWHERE, r(1) Else OpenPane m, i, r(2) - MenuEdge(), r(1) - MenuEdge(), r(0), r(3) + MenuEdge()
+    If m.FromRight Then
+        w = m.Wide + 2 * MenuEdge()
+        If P.IsBar Then OpenPane m, i, r(2) - w, r(3), NOWHERE, r(1) Else OpenPane m, i, r(0) + MenuEdge() - w, r(1) - MenuEdge(), r(2), r(3) + MenuEdge()
+    ElseIf P.IsBar Then
+        OpenPane m, i, r(0), r(3), NOWHERE, r(1)
+    Else
+        OpenPane m, i, r(2) - MenuEdge(), r(1) - MenuEdge(), r(0), r(3) + MenuEdge()
+    End If
     P.OpenAt = At
     If ByKey Then ChooseItem mLast, 0
 End Sub
@@ -1067,8 +1093,7 @@ Private Sub KeyDown(ByVal Key As LongLong, ByVal WithAlt As Boolean, ByVal Msg A
     Case 13: If mLast.Chosen < 0 Then mDone = True Else UseItem mLast, True
     Case 38: If mLast.IsBar Then OpenUnder mLast, mLast.Chosen, True Else StepTo -1
     Case 40: If mLast.IsBar Then OpenUnder mLast, mLast.Chosen, True Else StepTo 1
-    Case 37: SideKey -1
-    Case 39: SideKey 1
+    Case 37, 39: SideKey IIf((Key = 37) = mTop.Menu.FromRight, 1, -1)
     Case 9: If mLast.IsBar Then mDone = True Else Win32.TranslateMessage Msg
     Case 112
     Case Else: Win32.TranslateMessage Msg
@@ -1112,7 +1137,8 @@ Private Sub StepTo(ByVal Way As Long)
     ChooseItem mLast, i
 End Sub
 
-' Left and right: into a menu under the item and out of it, to the next column, to the next title of the bar.
+' Left (Way -1) and right, the other way round in menus from the right: into a menu under the item and out of it, to the next column, to the
+' next title of the bar.
 Private Sub SideKey(ByVal Way As Long)
     Dim it As MenuItem, p As MenuPane, i As Long
     If Not mLast.IsBar Then
@@ -1124,7 +1150,7 @@ Private Sub SideKey(ByVal Way As Long)
         If i >= 0 Then ChooseItem mLast, i: Exit Sub
         If Way < 0 And Not mLast.Above Is Nothing Then If Not mLast.Above.IsBar Then ClosePane: Exit Sub
         If Not mTop.IsBar Then
-            If (mFlags And BY_KEY) <> 0 Then mDone = True: MenuEndKey = IIf(Way < 0, 37, 39)
+            If (mFlags And BY_KEY) <> 0 Then mDone = True: MenuEndKey = IIf((Way < 0) = mTop.Menu.FromRight, 39, 37)
             Exit Sub
         End If
     End If
@@ -1137,13 +1163,14 @@ End Sub
 
 ' The item in the next column that is nearest, -1 for none.
 Private Function BesideOf(ByVal P As MenuPane, ByVal Way As Long) As Long
-    Dim it As MenuItem, o As MenuItem, i As Long, best As Long
+    Dim it As MenuItem, o As MenuItem, i As Long, best As Long, side As Long
     BesideOf = -1
+    side = IIf(P.Menu.FromRight, -Way, Way)
     Set it = P.Menu.Item(P.Chosen)
     If it Is Nothing Then Exit Function
     For i = 0 To P.Menu.Count - 1
         Set o = P.Menu.Item(i)
-        If Sgn(o.X - it.X) = Way Then
+        If Sgn(o.X - it.X) = side Then
             If BesideOf < 0 Then BesideOf = i: best = i
             If o.X = P.Menu.Item(best).X Or Way < 0 Then If o.Y <= it.Y Then BesideOf = i: best = i
         End If

@@ -16,6 +16,7 @@ Private Const DT_CALCRECT As Long = &H400
 Private Const DT_NOPREFIX As Long = &H800
 Private Const DT_EDITCONTROL As Long = &H2000
 Private Const DT_END_ELLIPSIS As Long = &H8000&
+Private Const DT_RTLREADING As Long = &H20000
 Private Const DT_WORD_ELLIPSIS As Long = &H40000
 Private Const DT_HIDEPREFIX As Long = &H100000
 Private Const DT_PREFIXONLY As Long = &H200000
@@ -53,8 +54,14 @@ End Function
 ' ---------------------------------------------------------------- one line
 
 Public Function TextOutW(ByVal hDC As LongPtr, ByVal x As Long, ByVal y As Long, ByVal lpString As LongPtr, ByVal c As Long) As Long
-    If c > 0 Then FontAt(hDC).Draw hDC, x, y, lpString, c, False
+    Dim f As FontLook, how As Long
     TextOutW = 1
+    If c <= 0 Then Exit Function
+    Set f = FontAt(hDC)
+    how = Gdi.GetTextAlign(hDC)
+    If how And 2 Then x = x - f.Measure(lpString, c, False, 0) \ IIf(how And 4, 2, 1)
+    If how And 8 Then y = y - IIf(how And 16, f.Ascent, f.High)
+    f.Draw hDC, x, y, lpString, c, False
 End Function
 
 Public Function GetTextExtentPoint32W(ByVal hDC As LongPtr, ByVal lpString As LongPtr, ByVal c As Long, ByVal psizl As LongPtr) As Long
@@ -90,6 +97,19 @@ Public Function GetTextExtentExPointW(ByVal hDC As LongPtr, ByVal lpString As Lo
     If lpnFit <> 0 Then MemLong(lpnFit) = fit
     MemLong(lpSize) = all
     MemLong(lpSize + 4) = f.High
+End Function
+
+' How far the character At of a line of N characters stands from the left side of the line, as TextOut draws it.
+Public Function PlaceOfChar(ByVal Dc As LongLong, ByVal P As LongLong, ByVal N As Long, ByVal At As Long) As Long
+    Dim f As FontLook, steps As LongLong, fromRight As Boolean
+    Set f = FontAt(Dc)
+    fromRight = (Gdi.GetTextAlign(Dc) And 256) <> 0
+    If Not fromRight Then If Not HasRightToLeft(P, N) Then PlaceOfChar = f.Measure(P, At, False, 0): Exit Function
+    steps = MemAlloc(N * 8^)
+    f.Measure P, N, False, steps
+    PlacesOf P, N, fromRight, steps, steps + N * 4^
+    PlaceOfChar = MemLong(steps + (CLngLng(N) + At) * 4)
+    MemFree steps
 End Function
 
 ' Where a text of Wide pixels goes that follows a tab at X. Stops: Count of them at List; one alone is repeated; after the last one (or without any)
@@ -156,7 +176,7 @@ End Function
 
 Public Function DrawTextW(ByVal hDC As LongPtr, ByVal lpchText As LongPtr, ByVal cchText As Long, ByVal lprc As LongPtr, ByVal format As Long) As Long
     Dim k As Piece, n As Long, r(0 To 3) As Long, step As Long, p As LongLong, last As LongLong, most As Long, below As Boolean
-    Dim from As Long, upto As Long, after As Long, w As Long, high As Long, saved As Long, x As Long, few(0 To 359) As Long
+    Dim from As Long, upto As Long, after As Long, w As Long, high As Long, saved As Long, x As Long, few(0 To 359) As Long, align As Long
     n = cchText
     If n = -1 Then
         n = 0
@@ -175,6 +195,8 @@ Public Function DrawTextW(ByVal hDC As LongPtr, ByVal lpchText As LongPtr, ByVal
         k.Tabs = k.Font.Average * 8
         If format And DT_EDITCONTROL Then k.Tabs = LetterWide(k.Font) * 8
     End If
+    align = Gdi.GetTextAlign(hDC)
+    If (format And DT_RTLREADING) <> 0 Then Gdi.SetTextAlign hDC, align Or 256
     k.Text = VarPtr(few(0))
     If n > 200 Then k.Text = MemAlloc(n * 7& + 12)
     k.Steps = k.Text + n * 2& + 8
@@ -232,6 +254,7 @@ Again:
         GoTo Again
     End If
     If saved <> 0 Then Win32.RestoreDC hDC, saved
+    Gdi.SetTextAlign hDC, align
     If format And DT_CALCRECT Then
         MemLong(lprc + 8) = r(0) + most + k.Font.Overhang
         MemLong(lprc + 12) = r(1) + high
@@ -359,6 +382,9 @@ End Function
 
 Private Sub DrawLine(ByRef K As Piece, ByVal X As Long, ByVal Y As Long, ByVal From As Long, ByVal UpTo As Long)
     Dim i As Long, start As Long, at As Long, isTab As Boolean, pen As Long, w As Long, under As Long, wide As Long, drawn As Boolean
+    Dim marked As Long, fromRight As Boolean
+    fromRight = (Gdi.GetTextAlign(K.Dc) And 256) <> 0
+    marked = -1
     drawn = (K.Flags And (DT_PREFIXONLY Or DT_NOPREFIX Or DT_HIDEPREFIX)) <> DT_PREFIXONLY
     at = X: start = From: pen = X
     For i = From To UpTo
@@ -366,6 +392,12 @@ Private Sub DrawLine(ByRef K As Piece, ByVal X As Long, ByVal Y As Long, ByVal F
         If i < UpTo And K.Tabs > 0 Then isTab = MemInteger(K.Text + i * 2&) = 9
         If i = UpTo Or isTab Then
             If i > start And drawn Then K.Font.Draw K.Dc, at, Y, K.Text + start * 2&, i - start, True
+            If marked >= start Then
+                If fromRight Or HasRightToLeft(K.Text + start * 2&, i - start) Then
+                    under = at + PlaceOfChar(K.Dc, K.Text + start * 2&, i - start, marked - start)
+                    wide = K.Font.Measure(K.Text + marked * 2&, 1, True, 0)
+                End If
+            End If
             start = i + 1
             If isTab Then
                 at = pen + K.Tabs - (pen - X) Mod K.Tabs
@@ -376,6 +408,7 @@ Private Sub DrawLine(ByRef K As Piece, ByVal X As Long, ByVal Y As Long, ByVal F
             w = StepOf(K, i, start)
             pen = pen + w
             If MemByte(K.Marks + i) = 1 Then              ' (only the last one of a line counts)
+                marked = i
                 under = pen - K.Font.Measure(K.Text + i * 2&, 1, True, 0)
                 wide = pen - under
                 If i < UpTo - 1 Then wide = wide + StepOf(K, i + 1, start) - K.Font.Measure(K.Text + i * 2& + 2, 1, True, 0)

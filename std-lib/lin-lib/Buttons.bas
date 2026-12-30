@@ -130,7 +130,7 @@ Public Function ButtonProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As 
     Case Else
         ButtonProc = Win32.DefWindowProcW(hWnd, Msg, W, L)
         Select Case Msg
-        Case 12, &H128: Redraw hWnd, d, 1          ' WM_SETTEXT, WM_UPDATEUISTATE
+        Case 12, 125, &H128: Redraw hWnd, d, 1     ' WM_SETTEXT, WM_STYLECHANGED, WM_UPDATEUISTATE
         Case 132: If kind = KIND_GROUP Then ButtonProc = -1                          ' WM_NCHITTEST: the mouse goes through it
         Case 130                                   ' WM_NCDESTROY
             Win32.SetWindowLongPtrW hWnd, 0, 0
@@ -285,6 +285,7 @@ Private Sub Draw(ByVal hWnd As LongPtr, ByVal D As ButtonData, ByVal Dc As LongL
     style = (StyleOf(hWnd) And Not DT_HIDEPREFIX) Or (Win32.SendMessageW(hWnd, &H129, 0, 0) And 2) * (DT_HIDEPREFIX \ 2)
     was = Win32.SaveDC(Dc)
     If D.Font <> 0 Then Win32.SelectObject Dc, D.Font
+    If (Win32.GetWindowLongPtrW(hWnd, -20) And &H2000) <> 0 And (style And 15) <> KIND_OWNERDRAW Then Win32.SetTextAlign Dc, 256       ' TA_RTLREADING
     Win32.GetClientRect hWnd, VarPtr(r(0))
     n = Win32.GetWindowTextLengthW(hWnd)
     If n > 0 Then

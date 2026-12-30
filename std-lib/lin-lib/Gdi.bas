@@ -295,6 +295,21 @@ Public Function SetBkMode(ByVal hDC As LongPtr, ByVal mode As Long) As Long
     SetBkMode = d.Mode: d.Mode = mode
 End Function
 
+' TA_RIGHT 2, TA_CENTER 6, TA_BOTTOM 8, TA_BASELINE 24: what of the text TextOut puts at its x and y. TA_RTLREADING 256: lines go from right to left.
+Public Function SetTextAlign(ByVal hDC As LongPtr, ByVal align As Long) As Long
+    Dim d As GdiDc
+    SetTextAlign = -1
+    Set d = DcAt(hDC)
+    If Not d Is Nothing Then SetTextAlign = d.Align: d.Align = align
+End Function
+
+Public Function GetTextAlign(ByVal hDC As LongPtr) As Long
+    Dim d As GdiDc
+    GetTextAlign = -1
+    Set d = DcAt(hDC)
+    If Not d Is Nothing Then GetTextAlign = d.Align
+End Function
+
 Public Function SetROP2(ByVal hDC As LongPtr, ByVal rop2 As Long) As Long
     Dim d As GdiDc
     Set d = DcAt(hDC)
