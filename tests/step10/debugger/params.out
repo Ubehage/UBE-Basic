@@ -51,8 +51,11 @@
   + ParamsMain =  : ParamsMain
     Left = 2 : Long
   + Mid =  : Variant/Variant(0 to 1)
+    Doubled = 9 : Long
 > ? Left; Right; Left("abc", Left); Right("abc", 2); Right$("abc", Right); Mid(Right)
   =  2  1 abbccone
+> ? Doubled; Doubled(3); ParamsMain.Doubled(4)
+  =  9  6  8 
 > do Right = Left("23", 1) + Right
 > ? Right
   =  3 

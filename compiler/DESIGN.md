@@ -1806,10 +1806,10 @@ std-lib's project is called UBECore (owner, 2026-12-28), and `UBECore.` before a
 
 - **Words of the language:** `Parser.ReadNewName` refuses them as names of variables, constants and parameters. A name in brackets
   keeps a mark (`SourceModule.MarkBracket`), so that the parser does not take `[If]` for the word.
-- **Names of functions:** `Compilation.CheckNames` runs once at the end of `CollectDeclarations`. It hashes the names of all
-  functions a program sees (built in, std-lib's with its Property Gets, the program's own) and looks up every variable,
-  constant and Enum member of the program (not those of modules named by `Internal=`, which no program sees: a std-lib module whose
-  public procedures are not for programs must have that line). The rule and what is free: `vb6-lang/01-language.md`, "Identifiers
+- **Names of functions:** `Compilation.CheckNames` runs once at the end of `CollectDeclarations`. It refuses the names of `KEPT_NAMES` for
+  variables, constants and Enum members of the program, and in a Function or Property Get a local or parameter with its own name. It
+  notes which of their names procedures have too (`mAddedNames`; not those of modules named by `Internal=`, which no program sees: a std-lib
+  module whose public procedures are not for programs must have that line). The rule: `vb6-lang/01-language.md`, "Identifiers
   and type characters". std-lib itself is not checked.
 - **The nearest definition:** a class, a Type and an Enum of one name go by `NameLevel` (`ResolveTypes`); a variable or constant of
   std-lib gives way to a procedure of the program (`FindIn`, `OwnCallable`), and so do the functions that the compiler makes itself
@@ -1826,10 +1826,12 @@ std-lib's project is called UBECore (owner, 2026-12-28), and `UBECore.` before a
   parameter gets `STD_MARK` after its name, in that procedure alone (`PM_BESIDE`), and so do all its other uses. The function keeps its
   name, so nothing that knows functions by name had to change. Callers and named arguments use the name as written. The Immediate window
   decides the same way (`DebugEval.Beside`). Tested in `tests/step7/paramnames` and `tests/step10/debugger/params.txt`.
-- **Variables with the name of a function:** `KEPT_NAMES` lists the functions whose names VB6 refuses as well (words of its language); `CheckNames` lets the
-  program use every other name of the library. `Compilation.AddedNames` then marks (`STD_MARK` before the name) each use where only
-  the function can be meant, by the same test as for parameters. `Mid(s, 2, 1) =` is the statement beside a variable Mid too
-  (`CodeGen.IsMidStatement`). Tested in `tests/step7/addednames`.
+- **Variables with the name of a procedure:** `KEPT_NAMES` lists the functions whose names VB6 refuses as well (words of its language); every other name,
+  the library's or the program's own, is free. `Compilation.NamesBeside` marks each use where only the procedure can be meant, by the same test as for
+  parameters, and each use in a module whose own procedure hides another module's public variable. The mark before the name is `PROC_MARK` (the lookups
+  of variables find nothing with it, those of procedures take it off), or `STD_MARK` when only the library has such a function. A public variable of one
+  module and a public procedure of another are ambiguous where the variable is used without its module (`FindIn`), as in VB6. `Mid(s, 2, 1) =` is the statement beside a variable Mid too
+  (`CodeGen.IsMidStatement`). Tested in `tests/step7/addednames` and `tests/step7/ownnames`.
 - **Type characters:** `CodeGen.CheckSuffix` compares the character of a name that is read, called or assigned to with the
   type of what it names.
 - **Tested:** `NameErr` and `SuffixErr` (step 7) hold one error per procedure; their `.txt` files are the messages.

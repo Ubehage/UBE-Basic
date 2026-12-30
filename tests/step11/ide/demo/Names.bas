@@ -37,3 +37,10 @@ Private Sub Sides()
     Right = Trim
     Debug.Print Right(Trim("abc"), Right)
 End Sub
+
+' And of procedures of the program.
+Private Sub Others()
+    Dim Pick As Long, Twice As Long
+    Pick = 1: Twice = 2
+    Debug.Print Pick("abc", Pick); Twice(Twice); Names.Pick("a", 1)
+End Sub
