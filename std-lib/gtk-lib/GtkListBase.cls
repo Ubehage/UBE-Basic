@@ -26,6 +26,7 @@ Private mModel As LongLong        ' GtkStringList
 Private mChoice As LongLong       ' its selection: GtkSingleSelection or GtkMultiSelection; 0: a GtkDropDown has it
 Private mView As LongLong         ' GtkListView
 Private mBar As LongLong          ' its GtkAdjustment
+Private mColumns As Long          ' Columns: above 0 it is a GtkGridView, that fills one column after the other and scrolls sideways
 Private mKind As Long             ' MultiSelect
 Private mNow As Long              ' ListIndex where several can be chosen
 Private mTopAsked As Long         ' TopIndex before the rows had their height; -1 none
@@ -36,10 +37,16 @@ Private mBlock As LongLong
 Private mTopSeen As Long
 Private mHushed As Long           ' above 0: what GTK tells now comes from the program's own doing
 Private mWasOn As Boolean         ' the mouse went down on the item that was chosen already
+Private mOnItem As Boolean        ' it went down on an item, once
+Private mUp As Long               ' GLib's timer for its MouseUp, and what that is told with
+Private mUpBlock As LongLong
+Private mUpState As LongLong
+Private mUpX As Double
+Private mUpY As Double
 
 Friend Sub ResetList()
     ResetShared vbWindowText, vbWindowBackground
-    mNew = -1: mSorted = False: mFirst = 0: mFirstData = 0: mKind = 0
+    mNew = -1: mSorted = False: mFirst = 0: mFirstData = 0: mKind = 0: mColumns = 0
     mCount = 0: mNow = -1: mTopAsked = 0: mTopSeen = 0: mHushed = 0: mSeen = -1: mThere = 0
     ReDim mText(0 To 15): ReDim mData(0 To 15): ReDim mCheck(0 To 15)
 End Sub
@@ -48,7 +55,7 @@ Friend Sub CopyList(ByVal Other As GtkControl)
     Dim o As GtkListBase
     CopyControl Other
     Set o = Other
-    mSorted = o.Sorted: mKind = o.OwnKind
+    mSorted = o.Sorted: mKind = o.OwnKind: mColumns = o.OwnColumns
 End Sub
 
 Friend Property Get OwnKind() As Long
@@ -58,6 +65,15 @@ End Property
 Friend Property Let OwnKind(ByVal NewKind As Long)
     If NewKind < 0 Or NewKind > 2 Then RaiseNumber 380
     mKind = NewKind
+End Property
+
+Friend Property Get OwnColumns() As Long
+    OwnColumns = mColumns
+End Property
+
+Friend Property Let OwnColumns(ByVal NewColumns As Long)
+    mColumns = NewColumns
+    ColumnsAgain
 End Property
 
 ' Its items have check boxes.
@@ -71,6 +87,8 @@ End Sub
 Friend Sub EndList()
     If mFlush <> 0 Then TimeEnds mFlush, mBlock
     mFlush = 0
+    If mUp <> 0 Then TimeEnds mUp, mUpBlock
+    mUp = 0
     mModel = 0: mChoice = 0: mView = 0: mBar = 0
 End Sub
 
@@ -94,13 +112,19 @@ Friend Function MakeView() As LongLong
         gtk_single_selection_set_can_unselect mChoice, 0
     End If
     f = MakeRows()
-    mView = gtk_list_view_new(mChoice, f)
+    If mColumns > 0 Then
+        mView = gtk_grid_view_new(mChoice, f)
+        gtk_orientable_set_orientation mView, 0                                ' GTK_ORIENTATION_HORIZONTAL
+        gtk_grid_view_set_max_columns mView, 1000                              ' (as many in a column as have room)
+    Else
+        mView = gtk_list_view_new(mChoice, f)
+    End If
     w = gtk_scrolled_window_new()
     gtk_scrolled_window_set_overlay_scrolling w, 0
-    gtk_scrolled_window_set_policy w, 2, 1                                     ' GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC
+    gtk_scrolled_window_set_policy w, IIf(mColumns > 0, 1, 2), IIf(mColumns > 0, 2, 1)     ' GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC
     gtk_scrolled_window_set_has_frame w, 1
     gtk_scrolled_window_set_child w, mView
-    mBar = gtk_scrolled_window_get_vadjustment(w)
+    If mColumns > 0 Then mBar = gtk_scrolled_window_get_hadjustment(w) Else mBar = gtk_scrolled_window_get_vadjustment(w)
     Listen mChoice, "selection-changed", me_, sgSelected, 5
     Listen mBar, "value-changed", me_, sgScrolled
     Listen mBar, "changed", me_, sgBarSized
@@ -147,8 +171,43 @@ Private Sub SetUp(ByVal Row As LongLong)
         gtk_box_append c, l
     End If
     g_object_set_data c, U("ube-row"), Row
+    If mColumns > 0 Then
+        gtk_label_set_ellipsize l, 3                                           ' PANGO_ELLIPSIZE_END
+        gtk_widget_set_size_request c, ColumnWide(), -1
+    End If
     gtk_list_item_set_child Row, c
 End Sub
+
+' The room for an item in a column: without the edges of the list (1) and of the item (4).
+Private Function ColumnWide() As Long
+    ColumnWide = (UnitsOf(TwipsWidth) - 2) \ mColumns - 8
+    If ColumnWide < 1 Then ColumnWide = 1
+End Function
+
+' Another width or number of the columns.
+Private Sub ColumnsAgain()
+    Dim w As LongLong, c As LongLong
+    If mView = 0 Or mColumns = 0 Then Exit Sub
+    w = gtk_widget_get_first_child(mView)
+    Do While w <> 0
+        c = gtk_widget_get_first_child(w)
+        If c <> 0 Then gtk_widget_set_size_request c, ColumnWide(), -1
+        w = gtk_widget_get_next_sibling(w)
+    Loop
+End Sub
+
+Friend Sub PlaceChanged()
+    PlaceIsNew
+    ColumnsAgain
+End Sub
+
+' How many items stand in a column; 0: that is not known yet. (GTK gives them all of the height.)
+Private Function PerColumn() As Long
+    Dim w As LongLong, h As Long
+    w = gtk_widget_get_first_child(mView)
+    If w <> 0 Then h = gtk_widget_get_height(w)
+    If h > 1 Then PerColumn = CLng(gtk_widget_get_height(mView) / h)
+End Function
 
 Private Sub Bind(ByVal Row As LongLong)
     Dim c As LongLong, at As Long, icon As Long, inset As Long
@@ -489,8 +548,8 @@ Friend Function ListSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal 
         i = TopNow()
         If i <> mTopSeen Then mTopSeen = i: RaiseEvent Scroll
     Case sgBarSized
-        ' (GTK is giving places now: what depends on them comes after that)
-        If RowHigh() > 1 And (mTopAsked >= 0 Or mSeen >= 0) And mFlush = 0 Then mFlush = TimeStart(ObjPtr(Me), 0, mBlock)
+        ' (GTK is giving places now: what depends on them comes after that. With Columns the rows have none yet.)
+        If (RowHigh() > 1 Or mColumns > 0) And (mTopAsked >= 0 Or mSeen >= 0) And mFlush = 0 Then mFlush = TimeStart(ObjPtr(Me), 0, mBlock)
     Case sgTimer
         mFlush = 0                                                  ' (it ends with this answer)
         SysFree mBlock
@@ -499,30 +558,42 @@ Friend Function ListSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal 
         If mTopAsked >= 0 Then i = mTopAsked: mTopAsked = -1: mTopSeen = i: PutTop i
         If mSeen >= 0 Then i = mSeen: mSeen = -1: FocusRow i
     Case sgPress
-        mWasOn = False
+        mWasOn = False: mOnItem = False
         ListSignal = ControlSignal(What, A, B, C, X, Y)
         If ListSignal <> 0 Or A <> 1 Or mView = 0 Or Widget = 0 Then Exit Function
         i = RowOf(gtk_widget_pick(PickedFrom, X, Y, 0))
         If i < 0 Then Exit Function
+        mOnItem = (B And 1) <> 0
         If mKind = 1 Then
             ' each click turns the item over, the others stay
             Choose1 i, Not IsChosen(i)
             mNow = i
             If GtkFocus <> ObjPtr(Me) Then TakeFocus
             FocusRow i
-            Picked
+            mWasOn = True
             ListSignal = 1
         Else
             If (B And 1) = 0 Then Exit Function
             If mKind = 0 Then mWasOn = i = Current() Else mWasOn = ShiftIn(C) = 0 And IsOnlyOne(i)
         End If
     Case sgRelease
-        ListSignal = ControlSignal(What, A, B, C, X, Y)
+        If mOnItem And A = 1 And GtkDragging = 0 And Widget <> 0 And mUp = 0 Then
+            ' (as in VB6 Click comes before MouseUp; GTK chooses the item only after this signal)
+            mUpState = C: mUpX = X: mUpY = Y
+            mUp = TimeStart(ObjPtr(Me), 0, mUpBlock, sgReleased)
+        Else
+            ListSignal = ControlSignal(What, A, B, C, X, Y)
+        End If
+        mOnItem = False
         If Not mWasOn Or Widget = 0 Then Exit Function
         mWasOn = False
         If HasChecks Then Exit Function
         i = RowOf(gtk_widget_pick(PickedFrom, X, Y, 0))
-        If i = Current() And i >= 0 Then Picked                     ' (GTK is silent about an item that is chosen again)
+        If mKind = 1 Or (i = Current() And i >= 0) Then Picked      ' (GTK is silent about an item that is chosen again)
+    Case sgReleased
+        mUp = 0                                                     ' (it ends with this answer)
+        SysFree mUpBlock
+        ControlSignal sgRelease, 1, 1, mUpState, mUpX, mUpY
     Case sgKeyDown
         ListSignal = ControlSignal(What, A, B, C, X, Y)
         If ListSignal = 0 And mView <> 0 Then If ListKey(KeyCodeOf(A, B), ShiftIn(C), gdk_keyval_to_unicode(A)) Then ListSignal = 1
@@ -573,9 +644,11 @@ Friend Function ListKey(ByVal Key As Integer, ByVal Shift As Integer, ByVal Lett
         Case 35: n = mCount - 1
         Case 36: n = 0
         Case 38: n = was - 1
+        Case 37: If mColumns > 0 Then n = was - PerColumn()
+        Case 39: If mColumns > 0 Then n = was + PerColumn()
         Case 40: n = was + 1
         End Select
-        If Key >= 33 And Key <= 40 And Key <> 37 And Key <> 39 Then
+        If Key >= 33 And Key <= 40 And ((Key <> 37 And Key <> 39) Or mColumns > 0) Then
             If n < 0 Then n = 0
             If n >= mCount Then n = mCount - 1
         End If
@@ -611,20 +684,31 @@ Friend Sub TurnCheck(ByVal At As Long)
     RaiseCheck At
 End Sub
 
-' ---- the first row that is seen. All are of the same height
+' ---- the first row that is seen. All are of the same height; and with Columns the first column, all of the same width
 
 Private Function RowHigh() As Double
-    If mBar <> 0 And mThere > 0 Then RowHigh = gtk_adjustment_get_upper(mBar) / mThere
+    Dim n As Long
+    If mBar = 0 Or mThere = 0 Then Exit Function
+    n = mThere
+    If mColumns > 0 Then
+        n = PerColumn()
+        If n = 0 Then Exit Function
+        n = (mThere + n - 1) \ n
+    End If
+    RowHigh = gtk_adjustment_get_upper(mBar) / n
 End Function
 
 Friend Function TopNow() As Long
     If mTopAsked >= 0 Then TopNow = mTopAsked: Exit Function
     If RowHigh() > 1 Then TopNow = Int(gtk_adjustment_get_value(mBar) / RowHigh() + 0.5)
+    If mColumns > 0 And mView <> 0 Then TopNow = TopNow * PerColumn()
 End Function
 
 Friend Sub PutTop(ByVal At As Long)
     Flush
-    If RowHigh() > 1 Then gtk_adjustment_set_value mBar, At * RowHigh() Else mTopAsked = At
+    If RowHigh() <= 1 Then mTopAsked = At: Exit Sub
+    If mColumns > 0 Then At = At \ PerColumn()
+    gtk_adjustment_set_value mBar, At * RowHigh()
 End Sub
 
 ' ---------------------------------------------------------------- the members

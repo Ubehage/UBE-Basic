@@ -31,6 +31,7 @@ Public Declare Sub gtk_widget_set_name Lib "~gtk" (ByVal widget As LongPtr, ByVa
 Public Declare Sub gtk_widget_insert_after Lib "~gtk" (ByVal widget As LongPtr, ByVal parent As LongPtr, ByVal sibling As LongPtr)
 Public Declare Sub gtk_widget_insert_before Lib "~gtk" (ByVal widget As LongPtr, ByVal parent As LongPtr, ByVal sibling As LongPtr)
 Public Declare Function gtk_widget_get_parent Lib "~gtk" (ByVal widget As LongPtr) As LongPtr
+Public Declare Sub gtk_widget_unrealize Lib "~gtk" (ByVal widget As LongPtr)
 Public Declare Sub gtk_widget_unparent Lib "~gtk" (ByVal widget As LongPtr)
 Public Declare Sub gtk_widget_add_controller Lib "~gtk" (ByVal widget As LongPtr, ByVal controller As LongPtr)
 Public Declare Sub gtk_widget_set_can_target Lib "~gtk" (ByVal widget As LongPtr, ByVal can As Long)
@@ -161,6 +162,7 @@ Public Declare Sub gtk_scrolled_window_set_child Lib "~gtk" (ByVal box As LongPt
 Public Declare Sub gtk_scrolled_window_set_has_frame Lib "~gtk" (ByVal box As LongPtr, ByVal isOn As Long)
 Public Declare Sub gtk_scrolled_window_set_policy Lib "~gtk" (ByVal box As LongPtr, ByVal across As Long, ByVal down As Long)
 Public Declare Sub gtk_scrolled_window_set_overlay_scrolling Lib "~gtk" (ByVal box As LongPtr, ByVal isOn As Long)
+Public Declare Sub gtk_label_set_ellipsize Lib "~gtk" (ByVal label As LongPtr, ByVal way As Long)
 Public Declare Function gtk_scrolled_window_get_vadjustment Lib "~gtk" (ByVal box As LongPtr) As LongPtr
 Public Declare Function gtk_string_list_new Lib "~gtk" (ByVal texts As LongPtr) As LongPtr
 Public Declare Sub gtk_string_list_splice Lib "~gtk" (ByVal list As LongPtr, ByVal at As Long, ByVal gone As Long, ByVal texts As LongPtr)
@@ -179,6 +181,11 @@ Public Declare Function gtk_list_item_get_item Lib "~gtk" (ByVal row As LongPtr)
 Public Declare Function gtk_list_item_get_position Lib "~gtk" (ByVal row As LongPtr) As Long
 Public Declare Function gtk_list_item_get_child Lib "~gtk" (ByVal row As LongPtr) As LongPtr
 Public Declare Sub gtk_list_item_set_child Lib "~gtk" (ByVal row As LongPtr, ByVal child As LongPtr)
+Public Declare Function gtk_list_view_get_type Lib "~gtk" () As LongPtr
+Public Declare Function gtk_grid_view_new Lib "~gtk" (ByVal choice As LongPtr, ByVal factory As LongPtr) As LongPtr
+Public Declare Sub gtk_grid_view_set_max_columns Lib "~gtk" (ByVal view As LongPtr, ByVal most As Long)
+Public Declare Sub gtk_orientable_set_orientation Lib "~gtk" (ByVal thing As LongPtr, ByVal way As Long)
+Public Declare Function gtk_scrolled_window_get_hadjustment Lib "~gtk" (ByVal window As LongPtr) As LongPtr
 Public Declare Function gtk_list_view_new Lib "~gtk" (ByVal choice As LongPtr, ByVal factory As LongPtr) As LongPtr
 
 Public Declare Function gtk_widget_get_first_child Lib "~gtk" (ByVal widget As LongPtr) As LongPtr
@@ -227,6 +234,9 @@ Public Declare Sub gtk_adjustment_set_value Lib "~gtk" (ByVal a As LongPtr, ByVa
 Public Declare Function gtk_scrollbar_new Lib "~gtk" (ByVal way As Long, ByVal a As LongPtr) As LongPtr
 
 Public Declare Function gtk_picture_new Lib "~gtk" () As LongPtr
+Public Declare Sub gtk_picture_set_content_fit Lib "~gtk" (ByVal picture As LongPtr, ByVal fit As Long)
+Public Declare Function gtk_widget_get_state_flags Lib "~gtk" (ByVal widget As LongPtr) As Long
+Public Declare Sub gtk_widget_set_opacity Lib "~gtk" (ByVal widget As LongPtr, ByVal opacity As Double)
 Public Declare Sub gtk_picture_set_paintable Lib "~gtk" (ByVal picture As LongPtr, ByVal paintable As LongPtr)
 Public Declare Function gtk_widget_get_mapped Lib "~gtk" (ByVal widget As LongPtr) As Long
 Public Declare Function gtk_widget_get_style_context Lib "~gtk" (ByVal widget As LongPtr) As LongPtr
@@ -269,6 +279,7 @@ Public Declare Function gdk_surface_get_device_position Lib "~gtk" (ByVal surfac
 Public Declare Function g_signal_connect_data Lib "~gobject" (ByVal instance As LongPtr, ByVal signal As LongPtr, ByVal handler As LongPtr, _
     ByVal data As LongPtr, ByVal destroy As LongPtr, ByVal flags As Long) As LongLong
 Public Declare Function g_object_ref_sink Lib "~gobject" (ByVal thing As LongPtr) As LongPtr
+Public Declare Function g_object_ref Lib "~gobject" (ByVal thing As LongPtr) As LongPtr
 Public Declare Sub g_object_unref Lib "~gobject" (ByVal thing As LongPtr)
 Public Declare Sub g_object_set_data Lib "~gobject" (ByVal thing As LongPtr, ByVal key As LongPtr, ByVal data As LongPtr)
 Public Declare Function g_object_get_data Lib "~gobject" (ByVal thing As LongPtr, ByVal key As LongPtr) As LongPtr

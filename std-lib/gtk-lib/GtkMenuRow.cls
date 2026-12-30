@@ -15,6 +15,7 @@ Public IsStale As Boolean         ' the model does not have the last changes yet
 Private mModel As LongLong
 Private mList() As LongLong       ' the GtkMenus
 Private mCount As Long
+Private mBold As LongLong         ' the item that PopupMenu shows bold (DefaultMenu), or 0
 
 Public Sub Start()
     mModel = g_menu_new()
@@ -31,6 +32,12 @@ End Property
 
 Public Property Get Count() As Long
     Count = mCount
+End Property
+
+Friend Property Set DefaultItem(ByVal NewItem As GtkMenu)
+    If ObjPtr(NewItem) = mBold Then Exit Property
+    mBold = ObjPtr(NewItem)
+    IsStale = True
 End Property
 
 Private Function Item(ByVal I As Long) As GtkMenu
@@ -98,7 +105,12 @@ Friend Sub Fill(ByVal Actions As LongLong, ByVal IsTop As Boolean)
             Else
                 If m.Row Is Nothing And Not IsTop Then
                     PutAction Actions, m
-                    t = g_menu_item_new(U(Underlined(m.Caption) & ""), U("ube.m" & m.Id))
+                    If ObjPtr(m) = mBold Then
+                        t = g_menu_item_new(U("<b>" & Replace(Replace(Underlined(m.Caption), "&", "&amp;"), "<", "&lt;") & "</b>"), U("ube.m" & m.Id))
+                        g_menu_item_set_attribute_value t, U("use-markup"), g_variant_new_string(U("yes"))
+                    Else
+                        t = g_menu_item_new(U(Underlined(m.Caption) & ""), U("ube.m" & m.Id))
+                    End If
                     If m.KeysNow <> 0 Then g_menu_item_set_attribute_value t, U("accel"), g_variant_new_string(U(m.KeysText()))
                 Else
                     t = g_menu_item_new(U(Underlined(m.Caption) & ""), 0)

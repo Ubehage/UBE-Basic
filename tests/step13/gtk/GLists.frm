@@ -37,6 +37,15 @@ Begin VB.GtkForm GLists
       Top             =   2400
       Width           =   2055
    End
+   Begin VB.GtkListBox List5
+      Columns         =   2
+      Height          =   1335
+      IntegralHeight  =   0   'False
+      Left            =   240
+      TabIndex        =   7
+      Top             =   3780
+      Width           =   2055
+   End
    Begin VB.GtkComboBox Combo1
       Height          =   420
       Left            =   2535
@@ -104,6 +113,10 @@ End Sub
 
 Private Sub List4_Click()
     Tell "List4 Click " & List4.ListIndex & " " & List4.SelCount
+End Sub
+
+Private Sub List5_Click()
+    Tell "List5 Click"
 End Sub
 
 Private Sub Combo1_Change()

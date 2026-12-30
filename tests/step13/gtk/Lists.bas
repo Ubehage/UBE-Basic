@@ -48,7 +48,7 @@ End Sub
 
 Private Sub Fill()
     Dim c As Variant, t As Variant
-    For Each c In Array(GLists.List1, GLists.List2, GLists.List3, GLists.List4, GLists.Combo1, GLists.Combo2, GLists.Combo3)
+    For Each c In Array(GLists.List1, GLists.List2, GLists.List3, GLists.List4, GLists.List5, GLists.Combo1, GLists.Combo2, GLists.Combo3)
         For Each t In Array("Pear", "apple", "Fig", "Orange", "banana", "Cherry", "Grape", "Kiwi", "Lemon", "Mango", "Nut", "Quince")
             c.AddItem t
         Next
@@ -164,6 +164,35 @@ Private Sub Rest()
     GLists.Combo3.SetFocus
     Keys "{DOWN}"
     Tell GLists.Combo3.SelStart & " " & GLists.Combo3.SelLength
+    GLists.Combo2.SetFocus
+    Keys " "
+    Keys "{ENTER}"
+    Tell "-- columns"
+    With GLists.List5
+        Tell .Columns & " " & .IntegralHeight & " " & GLists.List4.Columns & " " & GLists.List4.IntegralHeight
+        .SetFocus
+        .ListIndex = 0
+        Keys "{DOWN}"
+        Tell .ListIndex
+        Keys "{RIGHT}"
+        i = .ListIndex - 1
+        Tell (i > 1) & " " & .TopIndex
+        .ListIndex = 11
+        Pause 0.3
+        Tell (.TopIndex > 0) & " " & (.TopIndex Mod i) & " " & (.TopIndex <= 11)
+        .TopIndex = 0
+        Pause 0.3
+        Tell .TopIndex
+        .Columns = 3
+        Pause 0.3
+        Tell .Columns & " " & .ListIndex
+        On Error Resume Next
+        .Columns = 0
+        Try "Columns"
+        GLists.List4.Columns = 2
+        Try "Columns"
+        On Error GoTo 0
+    End With
     Tell "-- many"
     t = Timer
     Set big = GLists.List4

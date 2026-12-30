@@ -14,7 +14,6 @@ Shows DataSource DataField DataMember DataChanged DataFormat
 Hides DblClick
 
 Private mValue As Long
-Private mStyle As Long
 Private mAlign As Long
 Private mQuiet As Boolean
 
@@ -39,27 +38,27 @@ End Property
 
 Friend Sub Reset()
     ResetButton
-    mValue = 0: mStyle = 0: mAlign = 0
+    mValue = 0: mAlign = 0
 End Sub
 
 Friend Sub CopyFrom(ByVal Other As GtkControl)
     Dim o As GtkCheckBox
     CopyButton Other
     Set o = Other
-    mValue = o.Value: mStyle = o.Style: mAlign = o.Alignment
+    mValue = o.Value: mAlign = o.Alignment
 End Sub
 
 Friend Sub Build()
     Dim w As LongLong
-    If mStyle = 1 Then
+    If OwnStyle = 1 Then
         w = gtk_toggle_button_new()
-        gtk_button_set_child w, MakeLabel(0.5)
+        gtk_button_set_child w, MakeFace(w)
     Else
         w = gtk_check_button_new()
         MakeLabel 0, w
     End If
     PutWidget w, True
-    If mAlign = 1 And mStyle = 0 Then gtk_widget_set_direction w, 2
+    If mAlign = 1 And OwnStyle = 0 Then gtk_widget_set_direction w, 2
     PutValue
     Listen w, "toggled", ObjPtr(Me), sgToggled
 End Sub
@@ -67,7 +66,7 @@ End Sub
 Private Sub PutValue()
     If Widget = 0 Then Exit Sub
     mQuiet = True
-    If mStyle = 1 Then
+    If OwnStyle = 1 Then
         gtk_toggle_button_set_active Widget, IIf(mValue <> 0, 1, 0)
     Else
         gtk_check_button_set_active Widget, IIf(mValue = 1, 1, 0)
@@ -100,15 +99,6 @@ Public Property Let Value(ByVal NewValue As Integer)
     RaiseClick
 End Property
 
-Public Property Get Style() As Integer
-    Ready
-    Style = mStyle
-End Property
-
-Friend Property Let Style(ByVal NewStyle As Integer)
-    mStyle = NewStyle
-End Property
-
 Public Property Get Alignment() As Integer
     Ready
     Alignment = mAlign
@@ -118,5 +108,5 @@ Public Property Let Alignment(ByVal NewAlignment As Integer)
     Ready
     If NewAlignment < 0 Or NewAlignment > 1 Then RaiseNumber 380
     mAlign = NewAlignment
-    If Widget <> 0 And mStyle = 0 Then gtk_widget_set_direction Widget, IIf(mAlign = 1, 2, 1)
+    If Widget <> 0 And OwnStyle = 0 Then gtk_widget_set_direction Widget, IIf(mAlign = 1, 2, 1)
 End Property

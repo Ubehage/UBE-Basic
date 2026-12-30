@@ -7,7 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
-Attribute VB_Ext_KEY = "Fixed", "Sorted Style"
+Attribute VB_Ext_KEY = "Fixed", "IntegralHeight Sorted Style"
 ' ComboBox. Style 2 is GTK's drop-down list; for the others GTK has nothing (any more): an entry with a button that opens the list (0), or with
 ' the list below it (1).
 Option Explicit
@@ -24,6 +24,9 @@ Private mEntry As LongLong
 Private mButton As LongLong       ' Style 0: GtkMenuButton, and the list that it opens
 Private mList As LongLong
 Private mQuiet As Boolean
+Private mWhole As Boolean         ' IntegralHeight
+Private mInner As LongLong        ' Style 2: GTK's list in it, known from the first time that it opens
+Private mWas As Long              ' and what was chosen when it opened
 
 Friend Property Get BoundValue() As Variant
     BoundValue = Words()
@@ -42,14 +45,14 @@ End Property
 
 Friend Sub Reset()
     ResetList
-    mStyle = 0: mLocked = False: mWords = ""
+    mStyle = 0: mLocked = False: mWords = "": mWhole = True
 End Sub
 
 Friend Sub CopyFrom(ByVal Other As GtkControl)
     Dim o As GtkComboBox
     CopyList Other
     Set o = Other
-    mStyle = o.Style: mLocked = o.Locked
+    mStyle = o.Style: mLocked = o.Locked: mWhole = o.IntegralHeight
     If mStyle <> 2 Then mWords = o.Text
 End Sub
 
@@ -106,7 +109,7 @@ End Sub
 
 Friend Sub Ended()
     EndList
-    mEntry = 0: mButton = 0: mList = 0
+    mEntry = 0: mButton = 0: mList = 0: mInner = 0
 End Sub
 
 Friend Property Get FocusWidget() As LongLong
@@ -182,12 +185,18 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
     Dim k As Long
     Select Case What
     Case sgOpened
-        If mStyle = 2 Then If gtk_toggle_button_get_active(A) = 0 Then Exit Function
+        If mStyle = 2 Then
+            If gtk_toggle_button_get_active(A) = 0 Then Exit Function
+            mWas = Current()
+            If mInner = 0 Then mInner = ListIn(Widget): If mInner <> 0 Then Listen mInner, "activate", ObjPtr(Me), sgActivated, 1
+        End If
         If mStyle = 0 Then
             gtk_widget_set_size_request mList, gtk_widget_get_width(Widget), -1
             Reveal Current()
         End If
         RaiseEvent DropDown
+    Case sgActivated
+        If B = mWas And B = Current() Then Picked                  ' (GTK is silent about an item that is chosen again)
     Case sgChanged
         If Not mQuiet Then Typed
     Case sgSelected
@@ -210,6 +219,15 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
     Case Else
         Signal = ListSignal(What, A, B, C, X, Y)
     End Select
+End Function
+
+' GTK's list in W.
+Private Function ListIn(ByVal W As LongLong) As LongLong
+    W = gtk_widget_get_first_child(W)
+    Do While W <> 0 And ListIn = 0
+        If g_type_check_instance_is_a(W, gtk_list_view_get_type()) <> 0 Then ListIn = W Else ListIn = ListIn(W)
+        W = gtk_widget_get_next_sibling(W)
+    Loop
 End Function
 
 Private Function StepBy(ByVal Count As Long) As Boolean
@@ -317,6 +335,16 @@ Public Property Let Locked(ByVal NewLocked As Boolean)
     Ready
     mLocked = NewLocked
     PutLock
+End Property
+
+' It is kept, but the last row may always be seen in part: GTK's lists scroll by pixels, and how high a row is depends on the theme.
+Public Property Get IntegralHeight() As Boolean
+    Ready
+    IntegralHeight = mWhole
+End Property
+
+Friend Property Let IntegralHeight(ByVal NewWhole As Boolean)
+    mWhole = NewWhole
 End Property
 
 Public Property Get Style() As Integer

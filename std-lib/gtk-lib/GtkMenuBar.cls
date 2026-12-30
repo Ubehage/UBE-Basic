@@ -24,6 +24,9 @@ Private mBlock As LongLong
 Private mOpen As Long             ' how many menus are open
 Private mBack As Boolean          ' the last open one was closed just now
 Private mPopup As LongLong        ' the one of PopupMenu, 0 when there is none
+Private mClosed() As LongLong     ' on Windows: those that were closed since the first one opened
+Private mLast As Long             ' how many these are
+Private mDeep As Boolean          ' one of them was in another one
 
 Public Sub Start(ByVal Form As LongLong)
     mForm = Form
@@ -91,6 +94,7 @@ End Sub
 Public Sub Flush()
     mTimer = 0
     SysFree mBlock
+    If mOpen = 0 Then LetGo
     If mBack And mOpen = 0 And mForm <> 0 Then GtkFormAt(mForm).KeysBack
     mBack = False
     If mForm <> 0 Then Renew
@@ -176,18 +180,37 @@ End Sub
 
 Public Sub Closing(ByVal Popover As LongLong)
     If mOpen > 0 Then mOpen = mOpen - 1
+#If Win32 Then
+    If mOpen > 0 Then mDeep = True
+    If mLast = 0 Then ReDim mClosed(0 To 7)
+    If mLast > UBound(mClosed) Then ReDim Preserve mClosed(0 To mLast * 2)
+    mClosed(mLast) = g_object_ref(Popover)
+    mLast = mLast + 1
+#End If
     If Popover = mPopup Then mPopup = 0
     ' (GTK had the keys go to the menu: the control that has the focus gets them again)
     ' (and on Windows GTK gives them to the title a moment later: then once more)
     If mOpen = 0 Then GtkFormAt(mForm).KeysBack: mBack = True: Ask
 End Sub
 
+' On Windows GDK leaves the keyboard with a menu that was closed in another one, and the form gets no key any more: it lets go when the menu's surface goes.
+' (GTK makes a new one when the menu opens again.)
+Private Sub LetGo()
+    Dim i As Long
+    For i = 0 To mLast - 1
+        If mDeep Then If gtk_widget_get_visible(mClosed(i)) = 0 Then gtk_widget_unrealize mClosed(i)
+        g_object_unref mClosed(i)
+    Next
+    mLast = 0: mDeep = False
+End Sub
+
 ' The items of M at a place of the form's area; returns when a choice is made and its Click is over.
-Friend Sub OpenPopup(ByVal M As GtkMenu, ByVal Flags As Long, ByVal X As Long, ByVal Y As Long)
+Friend Sub OpenPopup(ByVal M As GtkMenu, ByVal Flags As Long, ByVal X As Long, ByVal Y As Long, ByVal Bold As GtkMenu)
     Dim p As LongLong, r(0 To 3) As Long, f As GtkForm
     If M.Row Is Nothing Then FormError 428
     If mPopup <> 0 Then Exit Sub
     Set f = GtkFormAt(mForm)
+    Set M.Row.DefaultItem = Bold
     FillStale
     p = gtk_popover_menu_new_from_model_full(M.Row.Model, 1)                             ' GTK_POPOVER_MENU_NESTED
     gtk_popover_set_has_arrow p, 0
@@ -206,7 +229,10 @@ Friend Sub OpenPopup(ByVal M As GtkMenu, ByVal Flags As Long, ByVal X As Long, B
     Do While Pending And mForm <> 0
         GtkSys.GuestWait
     Loop
-    If mForm <> 0 Then gtk_widget_unparent p
+    If mForm = 0 Then Exit Sub
+    gtk_widget_unparent p
+    ' (in the menu bar the same menu has none)
+    If Not M.Row Is Nothing And Not Bold Is Nothing Then Set M.Row.DefaultItem = Nothing: Ask
 End Sub
 
 ' ---------------------------------------------------------------- shortcuts
@@ -259,6 +285,8 @@ End Function
 ' The form's window goes.
 Public Sub Finish()
     If mTimer <> 0 Then TimeEnds mTimer, mBlock: mTimer = 0
+    mDeep = False
+    LetGo
     If mActions <> 0 Then g_object_unref mActions
     mActions = 0: mBar = 0: mForm = 0: mPopup = 0
 End Sub

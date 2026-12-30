@@ -4,6 +4,13 @@ Option Explicit
 
 #If Win32 Then
 Private Declare Function GetForegroundWindow Lib "user32" () As LongPtr
+Private Declare Function SetCursorPos Lib "user32" (ByVal X As Long, ByVal Y As Long) As Long
+#Else
+Private Declare Function XOpenDisplay Lib "libX11.so.6" (ByVal Name As LongPtr) As LongPtr
+Private Declare Function XCloseDisplay Lib "libX11.so.6" (ByVal Dpy As LongPtr) As Long
+Private Declare Function XDefaultRootWindow Lib "libX11.so.6" (ByVal Dpy As LongPtr) As LongPtr
+Private Declare Function XWarpPointer Lib "libX11.so.6" (ByVal Dpy As LongPtr, ByVal From As LongPtr, ByVal Into As LongPtr, ByVal X As Long, ByVal Y As Long, _
+    ByVal W As Long, ByVal H As Long, ByVal ToX As Long, ByVal ToY As Long) As Long
 #End If
 Private mFile As Integer
 
@@ -44,7 +51,20 @@ Private Sub Try(ByVal What As String)
     Err.Clear
 End Sub
 
+' (On an item it would open the menu of that.)
+Private Sub MouseAway()
+#If Win32 Then
+    SetCursorPos 900, 500
+#Else
+    Dim d As LongPtr
+    d = XOpenDisplay(0)
+    XWarpPointer d, 0, XDefaultRootWindow(d), 0, 0, 0, 0, 900, 500
+    XCloseDisplay d
+#End If
+End Sub
+
 Sub Main()
+    MouseAway
     If Command$ <> "" Then
         GMenus.Show
         Load GMenus.mnuRecent(1)
@@ -54,7 +74,7 @@ Sub Main()
         If Not IsFront() Then Exit Sub
         If Command$ = "open" Then Keys "%f"
         If Command$ = "sub" Then Keys "%v": Keys "s"
-        If Command$ = "popup" Then GMenus.PopupMenu GMenus.mnuPopup, 0, 3000, 1200
+        If Command$ = "popup" Then GMenus.PopupMenu GMenus.mnuPopup, 0, 3000, 1200, GMenus.mnuPaste
         Exit Sub
     End If
     mFile = FreeFile

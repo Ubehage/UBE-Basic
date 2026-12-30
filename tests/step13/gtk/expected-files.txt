@@ -22,10 +22,14 @@ gtkfiles/Alpha 1 1
 Dir1 Change gtkfiles
 File1 PathChange 3
 3 -1
+File1 MouseDown 1 -1
 File1 Click one.txt
+File1 MouseUp 1 0
+File1 MouseDown 1 0
 File1 Click one.txt
+File1 MouseUp 1 0
 File1 DblClick one.txt
-File1 Click one.txt
+File1 MouseUp 1 0
 0 True False
 GFiles MouseDown 1
 -- by code

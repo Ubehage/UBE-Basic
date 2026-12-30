@@ -46,6 +46,21 @@ Combo2 Click Nut 10
 Combo2 Click Pear 0
 Combo3 Click Pear
 0 4
+Combo2 DropDown
+Combo2 Click Pear 0
+-- columns
+2 False 0 True
+List5 Click
+List5 Click
+1
+List5 Click
+True 0
+List5 Click
+True 0 True
+0
+3 11
+Columns: 380 Invalid property value
+Columns: 380 Invalid property value
 -- many
 20000 True
 List4 Click 15000 0

@@ -7,7 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
-Attribute VB_Ext_KEY = "Fixed", "MultiSelect Sorted Style"
+Attribute VB_Ext_KEY = "Fixed", "IntegralHeight MultiSelect Sorted Style"
 ' ListBox. With Style 1 each item has a check box, and Selected is whether it is checked.
 Option Explicit
 Inherits GtkListBase
@@ -16,6 +16,7 @@ Shows DataSource DataField DataMember DataChanged DataFormat
 Public Event ItemCheck(Item As Long)
 
 Private mStyle As Long
+Private mWhole As Boolean         ' IntegralHeight
 
 Friend Property Get BoundValue() As Variant
     BoundValue = ItemText(Current())
@@ -31,14 +32,14 @@ End Property
 
 Friend Sub Reset()
     ResetList
-    mStyle = 0
+    mStyle = 0: mWhole = True
 End Sub
 
 Friend Sub CopyFrom(ByVal Other As GtkControl)
     Dim o As GtkListBox
     CopyList Other
     Set o = Other
-    mStyle = o.Style
+    mStyle = o.Style: mWhole = o.IntegralHeight
 End Sub
 
 Friend Sub Build()
@@ -52,7 +53,7 @@ Friend Property Get FocusWidget() As LongLong
 End Property
 
 Friend Function BackParts() As String
-    BackParts = " listview"
+    BackParts = IIf(OwnColumns > 0, " gridview", " listview")
 End Function
 
 Friend Property Get HasChecks() As Boolean
@@ -103,6 +104,29 @@ End Property
 
 Friend Property Let MultiSelect(ByVal NewKind As Integer)
     OwnKind = NewKind
+End Property
+
+' It is kept, but the last row may always be seen in part: GTK's lists scroll by pixels, and how high a row is depends on the theme.
+Public Property Get IntegralHeight() As Boolean
+    Ready
+    IntegralHeight = mWhole
+End Property
+
+Friend Property Let IntegralHeight(ByVal NewWhole As Boolean)
+    mWhole = NewWhole
+End Property
+
+' 0: one column, that scrolls down; else so many beside each other, that scroll sideways. A program cannot change the one into the other.
+Public Property Get Columns() As Integer
+    Ready
+    Columns = OwnColumns
+End Property
+
+Public Property Let Columns(ByVal NewColumns As Integer)
+    Ready
+    If NewColumns < 0 Then RaiseNumber 380
+    If Not IsRaw And (NewColumns = 0 Or OwnColumns = 0) Then RaiseNumber 380
+    OwnColumns = NewColumns
 End Property
 
 Public Property Get Style() As Integer

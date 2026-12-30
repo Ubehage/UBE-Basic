@@ -1,0 +1,6 @@
+Type=Exe
+Form=GFaces.frm
+Module=Faces; Faces.bas
+Startup="Sub Main"
+Name="Faces"
+GtkControls=1

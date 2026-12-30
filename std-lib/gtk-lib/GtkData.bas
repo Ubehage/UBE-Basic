@@ -39,11 +39,13 @@ Public Enum GtkSignals
     sgSized
     sgDraw                ' what is drawn on it is to be shown (GtkPainter)
     sgMapped
+    sgState               ' a button is pressed, or not any more
     sgPointer             ' GTK gave a text another pointer
     sgMenuOpens
     sgMenuCloses
     sgLeft                ' a form of the other set is the active one now
     sgMenusStale          ' GtkMenuBar.Ask
+    sgReleased            ' a list: the release that waited for the choice
 End Enum
 
 Public GtkForms As Collection            ' the loaded forms, in the order of loading
@@ -84,7 +86,7 @@ Public Sub GtkStart()
     gtk_css_provider_load_from_data css, U(".ube button, .ube entry, .ube checkbutton, .ube scrolledwindow, .ube scrollbar, .ube dropdown > button { min-height: 0; min-width: 0; } " & _
         ".ube button { padding: 0 4px; } .ube entry { padding: 0 6px; } .ube checkbutton { padding: 0; } .ube frame > label { margin: 0 6px; } " & _
         ".ube .plain { border: none; box-shadow: none; outline: none; background: none; border-radius: 0; } " & _
-        ".ube listview > row { padding: 1px 4px; min-height: 0; } .ube listview > row:selected { background-color: @theme_selected_bg_color; color: @theme_selected_fg_color; } .ubelist > contents { padding: 0; } .ube textview { padding: 2px 4px; } .ube .edged { border: 1px solid alpha(currentColor, 0.4); }"), -1
+        ".ube listview > row { padding: 1px 4px; min-height: 0; } .ube listview > row:selected { background-color: @theme_selected_bg_color; color: @theme_selected_fg_color; } .ube gridview > child { padding: 1px 4px; margin: 0; min-height: 0; border-radius: 0; } .ube gridview > child:selected { background-color: @theme_selected_bg_color; color: @theme_selected_fg_color; } .ubelist > contents { padding: 0; } .ube textview { padding: 2px 4px; } .ube .edged { border: 1px solid alpha(currentColor, 0.4); }"), -1
     gtk_style_context_add_provider_for_display gdk_display_get_default(), css, 600
     If g_main_context_acquire(0) = 0 Then Err.Raise 5, , "GTK's work belongs to another thread"
     If FormMessage = 0 Then FormMessage = AddressOf PlainMessage

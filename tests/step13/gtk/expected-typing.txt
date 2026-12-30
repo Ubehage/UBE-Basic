@@ -11,8 +11,8 @@ GBare KeyUp 9 1
 GBare KeyUp 16 0
 GBare True
 -- Screen
-GTyping Text1
 Text1 GotFocus
+GTyping Text1
 FOwn Command1
 Text1 LostFocus
 GTyping Deactivate

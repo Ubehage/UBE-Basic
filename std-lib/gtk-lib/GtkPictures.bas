@@ -46,14 +46,15 @@ Public Function ListIcon(ByVal Kind As Long) As LongLong
     ListIcon = mIcons(Kind)
 End Function
 
-Public Function TextureOfPicture(ByVal Pic As StdPicture, ByVal Wide As Long, ByVal High As Long) As LongLong
+' Mask: the color of a bitmap that is clear, -1 for none; then the size is the picture's own.
+Public Function TextureOfPicture(ByVal Pic As StdPicture, ByVal Wide As Long, ByVal High As Long, Optional ByVal Mask As Long = -1) As LongLong
     If Pic Is Nothing Then Exit Function
-    If Not Pic.IsEmpty Then TextureOfPicture = TextureOf(Pic, Nothing, 0, 0, 0, Wide, High)
+    If Not Pic.IsEmpty Then TextureOfPicture = TextureOf(Pic, Nothing, 0, 0, 0, Wide, High, Mask)
 End Function
 
 ' Pic as Wide x High pixels; 0 for an empty one. What is clear in it stays clear: it is drawn on black and on white, and the difference says how solid each
 ' pixel is, whatever kind of picture it is.
-Private Function TextureOf(ByVal Pic As StdPicture, ByVal Drawn As GtkDrawn, ByVal Icon As Long, ByVal Left As Long, ByVal Top As Long, ByVal Wide As Long, ByVal High As Long) As LongLong
+Private Function TextureOf(ByVal Pic As StdPicture, ByVal Drawn As GtkDrawn, ByVal Icon As Long, ByVal Left As Long, ByVal Top As Long, ByVal Wide As Long, ByVal High As Long, Optional ByVal Mask As Long = -1) As LongLong
     Dim dc As LongLong, m As LongLong, bmp(0 To 1) As LongLong, bits(0 To 1) As LongLong, old As LongLong, i As Long, r(0 To 3) As Long, last As Long
     Dim p As LongLong, a As LongLong, b As LongLong, c As LongLong, x As Long, y As Long, k As Long
     If Wide < 1 Or High < 1 Then Exit Function
@@ -61,14 +62,14 @@ Private Function TextureOf(ByVal Pic As StdPicture, ByVal Drawn As GtkDrawn, ByV
     m = Win32.CreateCompatibleDC(dc)
     Win32.ReleaseDC 0, dc
     last = 1
-    If Not Pic Is Nothing Then If Pic.FillsAll Then last = 0
+    If Not Pic Is Nothing Then If Pic.FillsAll And Mask < 0 Then last = 0
     r(2) = Wide: r(3) = High
     For i = 0 To last
         bits(i) = NewBits(m, Wide, High, bmp(i))
         If i = 0 Then old = Win32.SelectObject(m, bmp(0)) Else Win32.SelectObject m, bmp(1)
         Win32.FillRect m, VarPtr(r(0)), Win32.GetStockObject(IIf(i = 0, 4, 0))        ' BLACK_BRUSH, WHITE_BRUSH
         If Not Pic Is Nothing Then
-            Pic.Draw m, 0, 0, Wide, High, 0, 0, Pic.PixW, Pic.PixH, vbSrcCopy
+            If Mask >= 0 Then Pic.DrawOn m, 0, 0, Mask, False Else Pic.Draw m, 0, 0, Wide, High, 0, 0, Pic.PixW, Pic.PixH, vbSrcCopy
         ElseIf Not Drawn Is Nothing Then
             Drawn.DrawOn m, Left, Top
         ElseIf Icon < 3 Then
@@ -96,6 +97,17 @@ Private Function TextureOf(ByVal Pic As StdPicture, ByVal Drawn As GtkDrawn, ByV
     Win32.SelectObject m, old
     Win32.DeleteDC m
     For i = 0 To last: Win32.DeleteObject bmp(i): Next
+End Function
+
+' A pointer that shows Pic; 0 for an empty one. The caller frees it.
+Public Function PointerOf(ByVal Pic As StdPicture) As LongLong
+    Dim t As LongLong, x As Long, y As Long
+    If Pic Is Nothing Then Exit Function
+    t = TextureOfPicture(Pic, Pic.PixW, Pic.PixH)
+    If t = 0 Then Exit Function
+    Pic.HotSpot x, y
+    PointerOf = gdk_cursor_new_from_texture(t, x, y, 0)
+    g_object_unref t
 End Function
 
 ' The icon of a window, in the sizes that systems show.

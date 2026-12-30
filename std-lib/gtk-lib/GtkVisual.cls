@@ -41,6 +41,7 @@ Private mForeSet As Boolean
 Private mBackSet As Boolean
 Private mOn As Boolean            ' Enabled
 Private mPointer As Long
+Private mMouseIcon As StdPicture
 Private mHelp As Long
 Private mRight As Boolean
 Private mX As Double              ' the mouse, at the last event
@@ -84,6 +85,7 @@ Friend Sub ResetShared(ByVal ForeColor As Long, ByVal BackColor As Long)
     Set mPainter = Nothing
     mFore = ForeColor: mBack = BackColor
     mTag = "": mOn = True: mPointer = 0: mHelp = 0: mRight = False
+    Set mMouseIcon = Nothing
     GtkFont name, points
     Set mFont = New StdFont
     mFont.Name = name
@@ -94,6 +96,7 @@ End Sub
 Friend Sub CopyShared(ByVal Other As GtkVisual)
     mFore = Other.ForeColor: mBack = Other.BackColor
     mTag = Other.Tag: mOn = Other.Enabled: mPointer = Other.MousePointer: mHelp = Other.HelpContextID: mRight = Other.RightToLeft
+    Set mMouseIcon = Other.OwnIcon
     mFont.Take Other.Font
     mFontSet = Other.HasOwn(1): mForeSet = Other.HasOwn(2): mBackSet = Other.HasOwn(3)
 End Sub
@@ -205,9 +208,9 @@ Friend Function SharedSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVa
     Case sgPress
         mX = X: mY = Y
         If A = 1 And DragsSelf Then GtkDragStart GtkControlAt(ObjPtr(Me)), ObjPtr(Me): SharedSignal = 1: Exit Function
-        RaiseMouse 0, PressedButton(A), ShiftIn(C), X, Y
+        mTwice = (B And 1) = 0                                       ' (as in VB6 the second press gives DblClick and no MouseDown)
+        If Not mTwice Then RaiseMouse 0, PressedButton(A), ShiftIn(C), X, Y
         If GtkDragging <> 0 Then SharedSignal = 1: Exit Function                 ' (its MouseDown says Drag: it is not pressed)
-        mTwice = (B And 1) = 0
         If mTwice And mWidget <> 0 Then DoubleClicked
     Case sgRelease
         mX = X: mY = Y
@@ -569,10 +572,16 @@ Private Sub mFont_FontChanged(ByVal PropertyName As String)
 End Sub
 
 Friend Sub PutPointer()
-    Dim n As String, c As LongLong, ink As LongLong, alone As Boolean
+    Dim n As String, c As LongLong, ink As LongLong, alone As Boolean, p As Long
     If mWidget = 0 Then Exit Sub
     ink = InkWidget
-    Select Case IIf(ScreenPointer <> 0, ScreenPointer, mPointer)
+    p = ScreenPointer
+    If p = 0 Then p = mPointer
+    If p = 99 Then
+        If ScreenPointer = 99 Then c = PointerOf(ScreenIcon) Else c = PointerOf(mMouseIcon)
+        If c = 0 Then p = 0                                       ' (an empty picture: as if it were not set)
+    End If
+    Select Case p
     Case 0
         gtk_widget_set_cursor mWidget, 0
         If ink = 0 Then Exit Sub
@@ -592,7 +601,7 @@ Friend Sub PutPointer()
     Case 14: n = "help"
     Case Else: n = "default"
     End Select
-    c = gdk_cursor_new_from_name(U(n), 0)
+    If c = 0 Then c = gdk_cursor_new_from_name(U(n), 0)
     If Not alone Then gtk_widget_set_cursor mWidget, c
     mPutting = True
     If ink <> 0 Then gtk_widget_set_cursor ink, c
@@ -683,9 +692,30 @@ End Property
 
 Public Property Let MousePointer(ByVal NewPointer As Integer)
     Ready
-    If NewPointer < 0 Or NewPointer > 15 Then RaiseNumber 380
+    If (NewPointer < 0 Or NewPointer > 15) And NewPointer <> 99 Then RaiseNumber 380
     mPointer = NewPointer
     PutPointer
+End Property
+
+Friend Property Get OwnIcon() As StdPicture
+    Set OwnIcon = mMouseIcon
+End Property
+
+' The pointer of MousePointer 99.
+Public Property Get MouseIcon() As StdPicture
+    Ready
+    If mMouseIcon Is Nothing Then Set mMouseIcon = NoPicture()
+    Set MouseIcon = mMouseIcon
+End Property
+
+Public Property Set MouseIcon(ByVal NewIcon As StdPicture)
+    Ready
+    Set mMouseIcon = IconOrNone(NewIcon)
+    If mPointer = 99 Then PutPointer
+End Property
+
+Public Property Let MouseIcon(ByVal NewIcon As StdPicture)
+    Set MouseIcon = NewIcon
 End Property
 
 Public Property Get HelpContextID() As Long

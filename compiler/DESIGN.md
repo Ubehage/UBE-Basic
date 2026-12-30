@@ -1995,6 +1995,15 @@ widget of the area (`FloorOf`). What a program draws through `hDC` is seen after
 **Menus** are GMenu models (`GtkMenuRow`, one for each menu) and actions, shown by a GtkPopoverMenuBar above the form's area; its height is added to the window's, the area keeps its size. Each menu's
 Click comes when it opens, before its items are filled in. Changes are collected until the next turn of the loop. The chosen item's Click comes after the menu is closed. PopupMenu
 waits in a loop of its own until then. When a menu closes, GTK gives the keys to its title; the control with the focus gets them back (`KeysBack`), once more a moment later for Windows.
+On Windows GDK also leaves the keyboard with a menu that was closed inside another one, although it is not seen any more: `LetGo` unrealizes the closed menus then, and GTK makes new surfaces when
+they open again.
+
+**Buttons with Style 1** have a picture above the caption (`GtkButtonBase.MakeFace`); the signal `state-flags-changed` says when it is DownPicture's turn. Without a DisabledPicture the
+picture is half as solid when the button is off. **Pointers of the program's own** (MousePointer 99) are textures too (`GtkPictures.PointerOf`), with the place that the .cur file names.
+
+**A list box with Columns** is a GtkGridView that fills one column after the other; all else of `GtkListBase` is the same.
+**The mouse on a list:** GTK chooses the item only after the control has heard that the button is up, so MouseUp waits for the next turn of the loop (`sgReleased`): Click, then MouseUp, as in VB6.
+An item that is chosen again gives Click too; the second press of a double click gives DblClick and MouseUp, without MouseDown and Click (m147).
 
 **Keys.** KeyPress needs the character before GTK's widget has it: `TypedText` gives every key to an input context of its own (gtk_im_context_simple), so that a dead key gives nothing, and with
 the next one a single character. A character that the program changes is put into the text by the control (`TakeCharacter`). Without a control that can have the focus the keys are
@@ -2007,7 +2016,9 @@ that the program gives (an ADO Recordset, a class or a UserControl that is a dat
 Once a gesture of GTK has taken a press, only that one hears of the mouse until the button is up: its signals `update` and `end` say where the dragged control is.
 
 **Both sets in one program:** Screen.ActiveForm and ActiveControl are Objects in such a program, and give the form of either set that has the focus or had it last; Screen.MousePointer
-is for both. A GtkForm gets Deactivate, and its control LostFocus, when a form of the other set becomes the active one.
+is for both. Show returns when GTK has done what a shown window brings with it (`GtkForm.Settle`, at most 0.3 s): Activate and GotFocus are over then, as in VB6, and on Linux GDK does not
+take the focus back from a form that is shown next.
+A GtkForm gets Deactivate, and its control LostFocus, when a form of the other set becomes the active one.
 
 **Threads.** GTK may be called only by the thread that started it: the first one that uses a GtkForm. A public member of a class of gtk-lib that is called on another thread is
 carried to that one and answered from there. There is to be one mechanism for that, the one that forms of the other set get (section "Threads" when that work is merged), with GTK's
@@ -2038,11 +2049,9 @@ file lists, shape and line, drag and drop, data binding; 7 the designer and the 
 setting; each is in one place: the names of the classes in `GtkKinds.bas` and `GtkLib.ube`, `GtkSys.BeforeStart` (`GTK_CSD`), and the style sheet in `GtkData.bas`.
 
 Known gaps:
-- Choosing the same item again in a DropDown list gives no Click.
-- On Linux a form of the other set that is shown after a GtkForm does not come before it.
-- GtkListBox has no Columns and no IntegralHeight. MousePointer 99 and MouseIcon are not there; buttons have no Picture.
 - Drag and drop between programs (OLEDrag...) is not there.
-- Of a menu DefaultMenu is not bold in PopupMenu, WindowList is accepted and does nothing (GtkForm has no MDI).
+- IntegralHeight is kept, but the last row of a list may be seen in part with True too: how high a row is depends on the theme.
+- WindowList of a menu is accepted and does nothing (GtkForm has no MDI).
 
 At each stage: programs without the set the same to the byte (`cmp`, both systems), the seed, the fixed point, the test programs.
 

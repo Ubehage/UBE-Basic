@@ -28,7 +28,7 @@ End Sub
 Friend Sub Build()
     Dim w As LongLong
     w = gtk_button_new()
-    gtk_button_set_child w, MakeLabel(0.5)
+    gtk_button_set_child w, MakeFace(w)
     gtk_widget_set_receives_default w, 1
     PutWidget w, True
     Listen w, "clicked", ObjPtr(Me), sgClicked

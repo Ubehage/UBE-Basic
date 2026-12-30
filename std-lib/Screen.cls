@@ -92,6 +92,9 @@ End Property
 Public Property Set MouseIcon(ByVal NewIcon As StdPicture)
     Set ScreenIcon = IconOrNone(NewIcon)
     ShowPointer
+#If GtkControls Then
+    GtkPointers
+#End If
 End Property
 
 Public Property Let MouseIcon(ByVal NewIcon As StdPicture)

@@ -336,6 +336,22 @@ Friend Sub ShowNow()
         mTold = True
         AreaIs UnitsOf(mFirstW), UnitsOf(mFirstH)
     End If
+    If mWinState <> 1 And Widget <> 0 Then Settle
+End Sub
+
+' What GTK has to do for a window that was shown is done, as far as that goes in 0.3 s: Activate and GotFocus are over when Show returns, as in VB6. On Linux
+' the window manager's words come last, and GDK answers them by taking the focus: later it would take that back from a form of the other set that is shown next.
+Private Sub Settle()
+    Dim ends As LongLong, is1 As Boolean, k As Long
+    ends = SysMilliseconds() + 300
+    Do
+        GtkSys.GuestTurn
+        If Widget = 0 Or Not mShown Then Exit Sub
+        If Not is1 Then If gtk_window_is_active(Widget) <> 0 Then is1 = True: ends = SysMilliseconds() + 30
+        If SysMilliseconds() >= ends Then Exit Sub
+        k = 0
+        k = SysWaitWhile(VarPtr(k), 0, 3)
+    Loop
 End Sub
 
 Private Sub HideNow()
@@ -781,13 +797,16 @@ Private Sub PutOwner(ByVal Owner As Object)
     If Not Owner Is Me Then gtk_window_set_transient_for Widget, GtkFormAt(ObjPtr(Owner)).Widget
 End Sub
 
-' DefaultMenu is taken, but GTK shows no item bold.
+' DefaultMenu: the item that is shown bold.
 Public Sub PopupMenu(ByVal Menu As Object, Optional Flags As Variant, Optional X As Variant, Optional Y As Variant, Optional DefaultMenu As Variant)
-    Dim p(0 To 1) As Double, k As Long, b As GtkMenuBar, m As GtkMenu, s As LongLong, a As Double, c As Double
+    Dim p(0 To 1) As Double, k As Long, b As GtkMenuBar, m As GtkMenu, d As GtkMenu, s As LongLong, a As Double, c As Double
     Ready
     If Menu Is Nothing Then FormError 427
     If Not TypeOf Menu Is GtkMenu Then FormError 427
-    If Not IsMissing(DefaultMenu) Then If Not TypeOf DefaultMenu Is GtkMenu Then FormError 427
+    If Not IsMissing(DefaultMenu) Then
+        If Not TypeOf DefaultMenu Is GtkMenu Then FormError 427
+        Set d = DefaultMenu
+    End If
     Set m = Menu
     m.Ready
     If Not IsMissing(Flags) Then k = Flags
@@ -802,7 +821,7 @@ Public Sub PopupMenu(ByVal Menu As Object, Optional Flags As Variant, Optional X
     If Not mShown Then Exit Sub
     Set b = GtkFormAt(m.FormAddress).Menus
     If m.FormAddress <> ObjPtr(Me) Then RaiseNumber 5
-    b.OpenPopup m, k, p(0), p(1)
+    b.OpenPopup m, k, p(0), p(1), d
 End Sub
 
 Public Sub Hide()

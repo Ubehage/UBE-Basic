@@ -1,0 +1,16 @@
+1 0 3 1 0
+C0C0C0 False True
+Command2 Click
+Check1 Click 1
+-- pointers
+16 16
+3 5
+16 16
+3 5
+False 99 0
+MousePointer: 380 Invalid property value
+MouseIcon: 380 Invalid property value
+MaskColor: 380 Invalid property value
+Picture: 0 
+0
+Forms 0

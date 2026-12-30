@@ -13,10 +13,10 @@ Label1 Click
 Label1 DblClick
 Text1 MouseUp 1
 Text1 Click
-List1 MouseUp 1
 List1 Click 0
 List1 MouseUp 1
 List1 Click 0
+List1 MouseUp 1
 -- bars
 20 50
 HScroll1 Change 21

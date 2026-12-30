@@ -193,6 +193,14 @@ Private Sub File1_Click()
     Tell "File1 Click " & File1.FileName
 End Sub
 
+Private Sub File1_MouseDown(Button As Integer, Shift As Integer, X As Single, Y As Single)
+    Tell "File1 MouseDown " & Button & " " & File1.ListIndex
+End Sub
+
+Private Sub File1_MouseUp(Button As Integer, Shift As Integer, X As Single, Y As Single)
+    Tell "File1 MouseUp " & Button & " " & File1.ListIndex
+End Sub
+
 Private Sub File1_DblClick()
     Tell "File1 DblClick " & File1.FileName
 End Sub

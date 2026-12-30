@@ -113,20 +113,15 @@ Public Sub GtkDropHere()
 End Sub
 
 Private Sub ShowPointers()
-    Dim c As LongLong, t As LongLong, i As StdPicture, v As GtkVisual
+    Dim c As LongLong, i As StdPicture, v As GtkVisual
     Set v = GtkAt(mHeld)
     If v Is Nothing Then Exit Sub
     Set i = GtkControlAt(GtkDragging).DragPicture
     If mTarget = 0 Then
         c = gdk_cursor_new_from_name(U("not-allowed"), 0)
     Else
-        If Not i Is Nothing Then t = TextureOfPicture(i, i.PixW, i.PixH)
-        If t <> 0 Then
-            c = gdk_cursor_new_from_texture(t, i.PixW \ 2, i.PixH \ 2, 0)
-            g_object_unref t
-        Else
-            c = gdk_cursor_new_from_name(U("grabbing"), 0)
-        End If
+        c = PointerOf(i)
+        If c = 0 Then c = gdk_cursor_new_from_name(U("grabbing"), 0)
     End If
     gtk_widget_set_cursor v.Widget, c
     If v.InkWidget <> 0 Then gtk_widget_set_cursor v.InkWidget, c

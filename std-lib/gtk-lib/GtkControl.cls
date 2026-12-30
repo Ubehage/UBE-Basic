@@ -359,6 +359,10 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
     Signal = ControlSignal(What, A, B, C, X, Y)
 End Function
 
+' The picture for the state that a button has.
+Friend Sub ShowFace()
+End Sub
+
 Friend Property Get DragsSelf() As Boolean
     DragsSelf = mDrag = 1
 End Property
@@ -407,6 +411,8 @@ End Sub
 Friend Function ControlSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
     Dim old As GtkControl
     Select Case What
+    Case sgState
+        ShowFace
     Case sgFocus
         GtkFormAt(mForm).FocusedAt = ObjPtr(Me)
         If GtkFocus = ObjPtr(Me) Or GtkActive <> mForm Then Exit Function            ' (the form tells it when it becomes the active one)
@@ -426,6 +432,7 @@ Friend Sub EnabledChanged()
     If mCell = 0 Then Exit Sub
     If Not IsOn Then LeaveFocus
     gtk_widget_set_sensitive mCell, -CLng(IsOn)
+    ShowFace
 End Sub
 
 ' It cannot keep the focus: the next control gets it.
