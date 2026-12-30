@@ -11,3 +11,6 @@ All of these show windows and take the focus: run them in the virtual machine "U
   with `AutoSize` has the size of its text from the start; VB6 leaves that to its designer.
 - **names/run.sh**: what names mean inside a form, compile errors included; runs anywhere. The same cases as `vb6-lang/measure/m134-form-names`.
 - `vb6-lang/measure/m135-form-life` compiled by UBE is the test of events, keys, mouse and focus; its README lists what differs.
+
+`toolbar/ToolBar.ube` shows four windows: the two tool windows with ShowInTaskbar (BorderStyle 4 and 5) and the plain one have a button in the taskbar,
+the tool window without it has none (look at the screen; Cinnamon groups them and shows 3 at the icon).

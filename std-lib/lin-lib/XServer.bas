@@ -392,7 +392,7 @@ Private Sub AllHints(ByVal w As WinData, ByVal Quiet As Boolean)
         XLib.XSetTransientForHint Dpy, w.Handle, OwnerThere
         OwnerThere = 0
     End If
-    a(0) = Atom(IIf((w.ExStyle And 128) <> 0, NetKindUtility, IIf((w.ExStyle And 1) <> 0, NetKindDialog, NetKindNormal)))
+    a(0) = Atom(IIf(IsUtility(w.ExStyle), NetKindUtility, IIf((w.ExStyle And 1) <> 0, NetKindDialog, NetKindNormal)))
     WriteLongs w.Handle, Atom(NetKind), 4, a, 1
     n = 0
     ReDim s(0 To 5) As LongLong
@@ -414,6 +414,11 @@ Public Sub XTitle(ByVal w As WinData)
     XLib.XChangeProperty Dpy, w.Handle, 39, Atom(Utf8Text), 8, 0, b, n           ' WM_NAME
     MemFree b
 End Sub
+
+' A tool window; one that is to have a button in the taskbar (WS_EX_APPWINDOW) is an ordinary window: window managers never give a utility window one.
+Private Function IsUtility(ByVal ExStyle As LongLong) As Boolean
+    IsUtility = (ExStyle And &H40080) = 128
+End Function
 
 ' The buttons and borders that its styles mean.
 Public Sub Styles(ByVal w As WinData)
@@ -590,7 +595,7 @@ Public Sub FrameOf(ByVal Style As LongLong, ByVal ExStyle As LongLong, R() As Lo
     XStart
     If (Style And &HC00000) = &HC00000 Then k = 1
     If (Style And &H40000) <> 0 Then k = k Or 2
-    If (ExStyle And 128) <> 0 Then k = k Or 8
+    If IsUtility(ExStyle) Then k = k Or 8
     If (k And 3) <> 0 And mManager And Not mKnown(k) Then AskFrame k, Style, ExStyle
     For i = 0 To 3: R(i) = mFrames(k, i): Next
 End Sub
@@ -602,7 +607,7 @@ Private Sub AskFrame(ByVal K As Long, ByVal Style As LongLong, ByVal ExStyle As 
     a(9) = &H400000: a(12) = mColors
     h = XLib.XCreateWindow(Dpy, RootWnd, 0, 0, 200, 200, 0, mDepth, 1, mVisual, 8 Or 2048 Or 8192, VarPtr(a(0)))
     WriteMotif h, Style, ExStyle
-    a(0) = Atom(IIf((ExStyle And 128) <> 0, NetKindUtility, NetKindNormal))
+    a(0) = Atom(IIf(IsUtility(ExStyle), NetKindUtility, NetKindNormal))
     WriteLongs h, Atom(NetKind), 4, a, 1
     Tell h, NetAskFrame, 0, 0, 0, 0
     ends = SysMilliseconds() + 300
