@@ -1,0 +1,8 @@
+Type=Exe
+Form=FA.frm
+Module=Main1; Main.bas
+Startup="Sub Main"
+ExeName32="Options.exe"
+Name="Options"
+Title="Options"
+AutoIncrementVer=0

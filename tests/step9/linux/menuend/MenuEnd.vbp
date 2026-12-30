@@ -1,0 +1,9 @@
+Type=Exe
+Form=FEnd.frm
+Module=MainEnd; Main.bas
+Startup="Sub Main"
+ExeName32="MenuEnd.exe"
+Name="MenuEnd"
+MajorVer=1
+MinorVer=0
+CompilationType=0
