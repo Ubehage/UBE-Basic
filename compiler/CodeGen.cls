@@ -314,7 +314,9 @@ Public Sub Start(ByVal Comp As Compilation, ByVal ModuleIndex As Long, ByVal Dia
     For sv = 0 To c.VarCount - 1
         If c.VarModule(sv) = mIdx And c.VarIsStatic(sv) Then
             n = c.VarNode(sv)
-            If c.VarIsSelf(sv) Then
+            If (m.Flags(n) And DF_PERTHREAD) <> 0 Then
+                ' (in the thread's block)
+            ElseIf c.VarIsSelf(sv) Then
                 mOut.AppendLine SymRef(c.VarSymbol(sv)) & " = global ptr null, align 8"
             ElseIf IsBareArray(m, n) Then
                 mOut.AppendLine SymRef(c.VarSymbol(sv)) & " = internal global " & BareStorage(m, n, False)
@@ -389,21 +391,25 @@ End Function
 
 ' Module.$threadvars: a thread ends; what the module's PerThread variables hold of it is freed (GenerateEntry calls it).
 Private Sub WriteThreadVars()
-    Dim i As Long, slot As String, ty As Long
+    Dim i As Long, slot As String, ty As Long, turn As Long
     Set mBody = New TextBuilder
     Set mAlloca = New TextBuilder
     mOpen = True
-    For i = 0 To c.VarCount - 1
-        ty = TY_NONE
-        If c.VarModule(i) = mIdx Then
-            If (m.Flags(c.VarNode(i)) And DF_PERTHREAD) <> 0 Then ty = m.TypeId(c.VarNode(i))
-        End If
-        If ty <> TY_NONE Then
-            If Owns(ty) Or c.IsUdtType(ty) Then
-                slot = ModuleVarRef(i)
-                FreeSlot slot, SlotKindOf(ty)
+    ' (first the objects, whose Class_Terminate may read the other variables)
+    For turn = 1 To 2
+        For i = 0 To c.VarCount - 1
+            ty = TY_NONE
+            If c.VarModule(i) = mIdx Then
+                If (m.Flags(c.VarNode(i)) And DF_PERTHREAD) <> 0 Then ty = m.TypeId(c.VarNode(i))
             End If
-        End If
+            If ty <> TY_NONE Then If IsObj(ty) <> (turn = 1) Then ty = TY_NONE
+            If ty <> TY_NONE Then
+                If Owns(ty) Or c.IsUdtType(ty) Then
+                    slot = ModuleVarRef(i)
+                    FreeSlot slot, SlotKindOf(ty)
+                End If
+            End If
+        Next
     Next
     mOut.AppendLine "define void " & SymRef(m.SymbolName & ".$threadvars") & "(ptr %tb) #0 {"
     mOut.AppendLine "entry:"
@@ -2404,7 +2410,7 @@ Private Sub WriteDebugModule()
         If c.VarModule(i) = mIdx Then
             n = c.VarNode(i)
             If c.VarIsSelf(i) Then
-                own = SymRef(c.VarSymbol(i))
+                If (m.Flags(n) And DF_PERTHREAD) = 0 Then own = SymRef(c.VarSymbol(i))
             ElseIf Not c.VarIsStatic(i) Then
                 If c.VarIsConst(i) Then
                     AddEntry vars, nv, DebugConst(n)

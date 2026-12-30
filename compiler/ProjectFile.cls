@@ -18,6 +18,9 @@ Option Explicit
 Public Name As String            ' the project's Name= (the program's name for Err.Source)
 Public Console As Boolean        ' Console=Yes
 Public OutOfProcess As Boolean   ' Type=OleExe: a program whose Public classes other programs use (Component too, where that is possible)
+Private mPerObject As Boolean     ' ThreadPerObject=, MaxNumberOfThreads= and Type=OleExe (ServerThreads)
+Private mMostThreads As Long
+Private mOleExe As Boolean
 Public Component As Boolean      ' Type=OleDll: a library whose Public classes others use
 Public OffersControls As Boolean ' Type=Control: such a library, whose Public UserControls others put on their forms (Component too)
 Public Description As String      ' what others see of it
@@ -247,6 +250,13 @@ End Sub
 
 ' Reads a project file and adds its modules. Returns "" or an error message.
 ' Lines used: Module=Name; path   Class=Name; path   Name="..."   Console=Yes   CondComp="A = 1 : B = 2"
+' On which threads an ActiveX EXE makes the objects that others ask for: -1 each on a new one, 2 and more so many threads take turns, 0 all
+' on the program's first. VB6 writes these lines for every project; they mean something for Type=OleExe only.
+Public Property Get ServerThreads() As Long
+    If Not mOleExe Then Exit Property
+    If mPerObject Then ServerThreads = -1 Else ServerThreads = mMostThreads
+End Property
+
 ' Title= HelpFile= Startup= ExeName32= Path32= Unattended= MajorVer= MinorVer= RevisionVer= Version...=
 ' Form=path, UserControl=path, PropertyPage=path, UserDocument=path (the name is in the file)   ResFile32="file.res" (of two such lines the last counts, as in VB6)
 ' Library=folder (UBE: the standard library for this project)
@@ -318,15 +328,15 @@ Private Function TakeLine(ByVal Path As String, ByVal Index As Long, ByVal Name 
             Select Case LCase$(Unquote(Value))
             Case "exe"
             Case "oledll": Component = True
-            Case "oleexe": Component = True: OutOfProcess = True
+            Case "oleexe": Component = True: OutOfProcess = True: mOleExe = True
             Case "control": Component = True: OffersControls = True
             Case Else: Warning Path, Index, "unknown Type " & Unquote(Value) & ": this makes an ordinary program"
             End Select
         End If
     Case "threadperobject"
-        If Not IsLibrary Then If Val(Value) <> 0 Then Warning Path, Index, "ThreadPerObject is not possible yet: all objects are made on the program's first thread"
+        If Not IsLibrary Then mPerObject = (Val(Value) <> 0)
     Case "maxnumberofthreads"
-        If Not IsLibrary Then If Val(Value) > 1 Then Warning Path, Index, "MaxNumberOfThreads is not possible yet: all objects are made on the program's first thread"
+        If Not IsLibrary Then If Val(Value) > 1 And Val(Value) <= 32767 Then mMostThreads = Val(Value) Else mMostThreads = 0
     Case "reference"
         If Not IsLibrary Then
             If RefCount > UBound(mRef) Then ReDim Preserve mRef(0 To RefCount * 2): ReDim Preserve mRefPlace(0 To RefCount * 2)

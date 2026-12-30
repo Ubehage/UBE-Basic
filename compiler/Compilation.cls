@@ -31,6 +31,7 @@ Private Const OWN_DOC As String = "UserDocument"         ' and of a document's
 Public ComLevel As Long                ' LookForCom: 0 the program has nothing to do with COM; 1 a variable may hold an object of another
                                        ' program; 2 other programs may call its objects too
 Public ComAtStart As Boolean           ' LookForCom: what the program declares may need COM, which is made ready before Main
+Public OwnPerThread As Boolean         ' each thread has its own copy of all the program's module variables (ProjectFile.ServerThreads)
 Public OutOfProcess As Boolean         ' (IsComponent too) it is a program of its own, not a library
 Public IsLive As Boolean               ' it shows its controls to the IDE's designer (Driver, -live)
 Public IsComponent As Boolean          ' a library is made, whose Public classes others use (ComServer)
@@ -2195,6 +2196,13 @@ End Sub
 Public Sub PlaceThreadVars(ByVal Diag As Diagnostics)
     Dim i As Long, off As Long, sz As Long, al As Long, mm As SourceModule, n As Long
     ReDim mVarThreadAt(0 To mVarCount)
+    If OwnPerThread Then
+        ' (Static locals and the objects of predeclared classes too)
+        For i = 0 To mVarCount - 1
+            Set mm = mMod(mVarModule(i))
+            If Not mm.IsLibrary And Not VarIsConst(i) Then mm.Flags(mVarNode(i)) = mm.Flags(mVarNode(i)) Or DF_PERTHREAD
+        Next
+    End If
     For i = 0 To mVarCount - 1
         Set mm = mMod(mVarModule(i))
         n = mVarNode(i)
