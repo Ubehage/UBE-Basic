@@ -107,13 +107,15 @@ Windows' own.
 You need [LLVM](https://llvm.org) (clang and lld); UBE is developed with version 23. On Windows, install it in
 `C:\Program Files\LLVM` or have its `bin` folder in `PATH`. On Linux, `clang` and `ld.lld` must be in `PATH`.
 
-The latest compiler is in the `builds` folder, and works from there:
+The latest compiler and IDE are in the `builds` folder, and work from there:
 
 | File | For |
 |---|---|
 | `ubec.com` | Windows, in a terminal |
 | `ubec.exe` | Windows, the same compiler without a console window, for programs that start it |
 | `ubec` | Linux |
+| `UBE-IDE.exe` | The IDE for Windows |
+| `ube-ide` | The IDE for Linux |
 
 ```
 ubec <project.ube | project.vbp | module.bas> [output] [options]
@@ -163,10 +165,10 @@ You can write, run and debug programs in it, and draw their forms.
 - Changing code while the program is stopped: the IDE asks whether to restart the program.
 - Changing the standard library from inside a project. Its files open for reading.
 
-The IDE is not in `builds` yet. Make it yourself:
+The IDE is in `builds`, for both systems. To make it yourself:
 
 ```
-builds\ubec.com ide\IdeWindows.ube builds\ube-ide.exe
+builds\ubec.com ide\IdeWindows.ube builds\UBE-IDE.exe
 builds\ubec.com ide\IdeLinux.ube builds/ube-ide -target linux
 ```
 
