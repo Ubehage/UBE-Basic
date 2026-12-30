@@ -277,6 +277,9 @@ Private Function UseField(ByVal V As LongLong, ByVal Site As LongLong, ByVal Kin
     If p = 0 Then Exit Function
     UseField = True
     If NameCount > 0 Then RaiseNumber 448
+    If Kind = LK_LET Then
+        If (MemInteger(MemLongLong(Args + 8 * Count)) And &H3FFF) = VT_OBJECT Then StoreValue V, Site, Args, Count, Out: Exit Function
+    End If
     FindField p, FieldOf(info, Site), Args, Count, f, 0
     If Not f.Rest Then
         If Kind = LK_METHOD Then RaiseNumber 438
@@ -297,6 +300,20 @@ FailedInner:
     VarFree VarPtr(held)
     RaisePending
 End Function
+
+' A Let of an object: its value goes into the field.
+Private Sub StoreValue(ByVal V As LongLong, ByVal Site As LongLong, ByVal Args As LongLong, ByVal Count As Long, ByVal Out As LongLong)
+    Dim t As Box, done As Boolean
+    LateReadValue VarPtr(t), MemLongLong(Args + 8 * Count)
+    On Error GoTo Failed
+    MemLongLong(Args + 8 * Count) = VarPtr(t)
+    done = UseField(V, Site, LK_LET, Args, Count, 0, Out)
+    VarFree VarPtr(t)
+    Exit Sub
+Failed:
+    VarFree VarPtr(t)
+    RaisePending
+End Sub
 
 ' V.Name(Args) of which a member is wanted: the address of a Variant that is it, or refers to it in the Type (then in Out). Hold
 ' (which holds nothing) gets what an object gives. Keep: what is found stays there while the statement goes on, by Hold and Lock.

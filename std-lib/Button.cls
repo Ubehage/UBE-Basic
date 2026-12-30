@@ -7,6 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Fixed", "Style"
 ' What CommandButton, CheckBox and OptionButton share: a caption, and with Style 1 pictures (vb6-lang/21-controls-a.md).
 Option Explicit
 Inherits Control

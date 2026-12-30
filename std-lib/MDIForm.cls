@@ -7,10 +7,12 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Fixed", "ScrollBars"
 ' VB6's MDIForm (vb6-lang/20-forms.md "MDI"): the window that holds the windows of the project's MDI children. Between its aligned
 ' controls lies Windows' MDI client, which arranges them; what the user does on that is the MDI form's mouse event.
 Option Explicit
 Inherits Form
+Hides NegotiateMenus
 Hides AutoRedraw BorderStyle ClipControls ControlBox CurrentX CurrentY DrawMode DrawStyle DrawWidth FillColor FillStyle Font FontBold FontItalic
 Hides FontName FontSize FontStrikethru FontTransparent FontUnderline ForeColor HasDC hDC Image KeyPreview MaxButton MDIChild MinButton PaletteMode
 Hides ScaleLeft ScaleMode ScaleTop ScaleX ScaleY Scale ShowInTaskbar WhatsThisButton Circle Cls Line PaintPicture Point [@Print] PrintForm PSet Refresh

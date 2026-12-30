@@ -7,6 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Fixed", "EXEName LogMode LogPath Path PrevInstance RetainedProject StartMode ThreadID UnattendedApp"
 ' The program (vb6-lang/24-app-and-globals.md "App"). It keeps nothing itself: what can change is in AppData, one for the
 ' whole program; the rest are constants from the project file (CodeGen.ProjectValue).
 Option Explicit

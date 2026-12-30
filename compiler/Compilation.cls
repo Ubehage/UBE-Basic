@@ -3480,6 +3480,49 @@ Private Function MemberNames(ByVal M As Long, ByVal All As Boolean) As String
     MemberNames = s
 End Function
 
+Private Function IsFriendProc(ByVal Pi As Long) As Boolean
+    If Pi >= 0 Then IsFriendProc = (mMod(mProcModule(Pi)).Flags(mProcNode(Pi)) And PF_FRIEND) <> 0
+End Function
+
+' What an object of class M says when its property Name (in lower case) is used in a way that it has not (compiler/DESIGN.md "Late binding"): -1 the
+' class is none of those that stand for VB6's own forms, controls and objects, 0 an ordinary read-only property, 2 one that only the design sets
+' (Attribute VB_Ext_KEY = "Fixed", "Name Name ..." of the class), 3 one that cannot be read either ("Unread"). "": whether it is such a class.
+Public Function Refuses(ByVal M As Long, ByVal Name As String) As Long
+    Dim fixed As String, unread As String
+    Refuses = -1
+    Do While M >= 0
+        If mMod(M).IsLibrary Then
+            fixed = mMod(M).NoteOf("", "fixed")
+            unread = mMod(M).NoteOf("", "unread")
+            If fixed <> "" Then
+                Refuses = 0
+                If Name = "" Then Exit Function
+                If InStr(" " & fixed & " ", " " & Name & " ") > 0 Then Refuses = 2: Exit Function
+                If InStr(" " & unread & " ", " " & Name & " ") > 0 Then Refuses = 3: Exit Function
+            End If
+            If Name <> "" Then If HiddenIn(mMod(M), Name) Then Name = " "
+        End If
+        M = mClassBase(M)
+    Loop
+End Function
+
+Private Function HiddenIn(ByVal Mm As SourceModule, ByVal Name As String) As Boolean
+    Dim n As Long
+    n = Mm.A(Mm.RootNode)
+    Do While n <> 0
+        If Mm.Kind(n) = ND_HIDES Then If Mm.Flags(n) = 0 Then If LCase$(Mm.Text(n)) = Name Then HiddenIn = True: Exit Function
+        n = Mm.NextNode(n)
+    Loop
+End Function
+
+' "name name ": those names of class M and of the classes that it extends.
+Public Function RefusedNames(ByVal M As Long) As String
+    Do While M >= 0
+        If mMod(M).IsLibrary Then RefusedNames = RefusedNames & mMod(M).NoteOf("", "fixed") & " " & mMod(M).NoteOf("", "unread") & " "
+        M = mClassBase(M)
+    Loop
+End Function
+
 ' Hides and Shows of std-lib's class M (being built): what it inherits under those names.
 Private Sub HideNames(ByVal M As Long, ByVal Diag As Diagnostics)
     Dim n As Long, j As Long, w As String, mm As SourceModule, found As Boolean, i As Long
@@ -3491,7 +3534,7 @@ Private Sub HideNames(ByVal M As Long, ByVal Diag As Diagnostics)
             found = False
             For j = 0 To mClassSlotCount(M) - 1
                 i = mClassFirstSlot(M) + j
-                If LCase$(mSlotName(i)) = w Then mSlotFriend(i) = (mm.Flags(n) = 0): found = True
+                If LCase$(mSlotName(i)) = w Then mSlotFriend(i) = (mm.Flags(n) = 0 Or IsFriendProc(mSlotProc(i))): found = True
             Next
             For j = 0 To mClassEventCount(M) - 1
                 i = mClassFirstEvent(M) + j

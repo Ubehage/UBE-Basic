@@ -7,6 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Fixed", "Left Top"
 ' VB6's Timer (vb6-lang/22-controls-b.md "Timer"): it counts from the end of its event; another Interval counts from the next tick on.
 Option Explicit
 Inherits Control
