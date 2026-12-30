@@ -6,6 +6,8 @@ Public Const ENC_ANSI As Long = 0
 Public Const ENC_UTF8 As Long = 1
 Public Const ENC_MARKED As Long = 2           ' UTF-8 with its mark at the start
 
+Public ProgramIsOn As Boolean                 ' a program that the IDE started runs or is stopped: a text read now is what it was made from
+
 #If Linux Then
 Private Declare Function CRename Lib "libc.so.6" Alias "rename" (ByVal OldPath As LongPtr, ByVal NewPath As LongPtr) As Long
 Private Declare Function CStat Lib "libc.so.6" Alias "stat" (ByVal Path As LongPtr, ByVal Buffer As LongPtr) As Long
@@ -374,7 +376,7 @@ Public Sub SweepLeftovers()
     Do While f <> ""
         w = Split(f, "-")
         Select Case w(0)
-        Case "make", "live", "check", "picture"
+        Case "make", "live", "check", "picture", "edit"
             id = Val(w(1))
             If id > 0 Then If Not IsProcessThere(id) Then list.Add f
         End Select
@@ -391,11 +393,21 @@ Public Sub SweepLeftovers()
                     If FolderExists(job) Then RemoveFolder job
                 End If
             End If
-            RemoveFolder f
+            RemoveTree f
         Else
             Kill f
         End If
     Next
+End Sub
+
+' A folder with the folders in it, which have numbers for names (0, 1, 2 ...: what the compiler keeps of a program that can be changed).
+Public Sub RemoveTree(ByVal Path As String)
+    Dim n As Long
+    Do While FolderExists(JoinPath(Path, CStr(n)))
+        RemoveFolder JoinPath(Path, CStr(n))
+        n = n + 1
+    Loop
+    RemoveFolder Path
 End Sub
 
 ' ---------------------------------------------------------------- the head of a module's file

@@ -1209,6 +1209,8 @@ Private mRunDoc As ModuleDoc, mRunLine As Long, mCallLine As Long
 Private mMistakes As Long, mMisPath() As String, mMisLine() As Long, mMisText() As String, mMisKind() As Long
 Private mTrail As Collection             ' where the cursor was before a jump: "path|line|column"
 Private mAsked As Boolean                ' the question about a restart is on the screen
+Private mHeldBack As Boolean             ' a line that was left needs a restart: the command that left it is not carried out
+Private mRunFile As Long                 ' the running statement's or the call's line, as the program's file counts
 Private mGoing As Boolean
 Private mRuns As Long                    ' looks since the program runs
 Private mLibrary As Collection           ' modules of std-lib that were looked at
@@ -2185,6 +2187,7 @@ End Sub
 Private Sub Code_Edited(Index As Integer)
     On Error GoTo Fault
     Edited1
+    If Not mRunDoc Is Nothing Then If mShown(Index) Is mRunDoc Then PlaceRunning
     Exit Sub
 Fault:
     Oops "Code_Edited"
@@ -2203,7 +2206,7 @@ Private Sub EditNotes()
         Next
         s = p.Setting("HelpFile")
     End If
-    If Not MayEdit() Then Exit Sub
+    If Not MayChange(mShown(mNow), "the attributes of procedures are part of its classes") Then Exit Sub
     If NotesBox.Edit(b, name, pages, s) Then
         k = Code(mNow).CaretL
         Code(mNow).GoToLine IIf(k < b.Count, k, b.Count - 1), 0
@@ -2249,10 +2252,38 @@ Private Sub Code_LinesDone(Index As Integer, ByVal First As Long, ByVal Last As 
         wrong = LineProblem(t, mHelp.Model.ProcTop(b, k) >= 0)
         If wrong <> "" Then MsgBox "Compile error:" & vbCrLf & vbCrLf & wrong, vbExclamation, IDE_NAME
     End If
+    If Not mTicking And wrong = "" Then AskRestart Index, First, Last
     Exit Sub
 Fault:
     Oops "Code_LinesDone"
 End Sub
+
+' A changed line was left while a program is on: when it is certain that the program cannot take it, the user is asked now, as in VB6.
+Private Sub AskRestart(ByVal Index As Integer, ByVal First As Long, ByVal Last As Long)
+    Dim d As ModuleDoc, why As String
+    Set d = mShown(Index)
+    If mAsked Or Not mDesk.IsOf(d) Then Exit Sub
+    If Not d.Buffer.IsOther Then Exit Sub
+    why = ChangeProblem(d.Buffer, d.Kind, First, Last, mDesk.RunningIn(d.Name))
+    If why = "" Then Exit Sub
+    mAsked = True
+    mHeldBack = True
+    If MsgBox("This change needs a restart: " & why & "." & vbCrLf & vbCrLf & "OK ends the program and keeps the change: F5 starts it again. Cancel takes the change back.", vbExclamation + vbOKCancel, IDE_NAME) = vbOK Then
+        mDesk.EndAndWait
+    Else
+        Code(Index).TakeBack
+        Edited1
+        If mShown(Index) Is mRunDoc Then PlaceRunning
+    End If
+    mAsked = False
+End Sub
+
+' Before the stopped program goes on: the lines that were changed are done. False: it does not.
+Private Function BeforeGoingOn() As Boolean
+    mHeldBack = False
+    LeaveEditors
+    BeforeGoingOn = Not mHeldBack
+End Function
 
 Private Sub Code_Typed(Index As Integer, ByVal Letter As String)
     On Error GoTo Fault
@@ -2264,24 +2295,25 @@ End Sub
 
 Private Sub Code_BeforeChange(Index As Integer, Cancel As Boolean)
     On Error GoTo Fault
-    Cancel = Not MayChange(mShown(Index))
+    Cancel = Not MayChange(mShown(Index), "")
     Exit Sub
 Fault:
     Oops "Code_BeforeChange"
 End Sub
 
-' The user begins to change Doc, its code or its form. False: it stays as it is.
-Private Function MayChange(ByVal Doc As ModuleDoc) As Boolean
+' The user begins to change Doc. Why: why a program that is on cannot take that, "" for code, which it can. False: it stays as it is.
+Private Function MayChange(ByVal Doc As ModuleDoc, Optional ByVal Why As String = "the design of a form cannot change while the program runs") As Boolean
     If Not Doc Is Nothing Then If Doc.IsLibrary Then MayChange = MayChangeLibrary(Doc): Exit Function
     If mDesk.State = dskDesign Then MayChange = True: Exit Function
     If mAsked Then Exit Function
     If mDesk.State = dskCompiling Then
+        ' (when that was for the stopped program, it is still there)
         mDesk.CancelMake
-        MayChange = True
-        Exit Function
+        If mDesk.State = dskDesign Then MayChange = True: Exit Function
     End If
+    If Why = "" Then MayChange = True: Exit Function
     mAsked = True
-    If MsgBox("This change needs a restart. Restart now?" & vbCrLf & vbCrLf & "Yes ends the program, and your change is made: F5 starts it again.", vbQuestion + vbYesNo, IDE_NAME) = vbYes Then
+    If MsgBox("This change needs a restart: " & Why & "." & vbCrLf & vbCrLf & "OK ends the program, and your change is made: F5 starts it again.", vbExclamation + vbOKCancel, IDE_NAME) = vbOK Then
         mDesk.EndAndWait
         MayChange = True
     End If
@@ -2668,7 +2700,7 @@ Private Sub Stage_Opened(Index As Integer, ByVal It As FormItem)
     FocusHalf
     k = mHelp.FindProc(d.Buffer, nm & "_" & ev)
     If k >= 0 Then Code(mNow).GoToLine k + 1, 0: Exit Sub
-    If Not MayChange(d) Then Exit Sub
+    If Not MayChange(d, "") Then Exit Sub
     mHelp.WriteEvent Code(mNow), d, nm, ev, cls, It.Has("Index")
     Edited1
     Exit Sub
@@ -2947,7 +2979,7 @@ Private Sub Immediate_Typed(ByVal Letter As String)
     On Error GoTo Fault
     If Letter <> vbCr Then Exit Sub
     l = Immediate.CaretL - 1
-    If l >= 0 Then mDesk.Execute Immediate.Buffer.Item(l)
+    If l >= 0 Then If BeforeGoingOn() Then mDesk.Execute Immediate.Buffer.Item(l)
     Exit Sub
 Fault:
     Oops "Immediate_Typed"
@@ -3041,7 +3073,8 @@ End Sub
 ' Whether the first letter asks (Code_BeforeChange).
 Private Sub SetAsking(ByVal Half As Long)
     Dim yes As Boolean
-    yes = (mDesk.State <> dskDesign)
+    ' (a program that is on takes changed code when it goes on; only a compiler that works is stopped)
+    yes = (mDesk.State = dskCompiling)
     If Not mShown(Half) Is Nothing Then If mShown(Half).IsLibrary Then yes = True
     Code(Half).AsksFirst = yes
 End Sub
@@ -3074,13 +3107,33 @@ Public Sub ShowRunning(ByVal Doc As ModuleDoc, ByVal FileLine As Long, ByVal IsN
     If Doc Is Nothing Then Exit Sub
     If Doc.OpenText() <> "" Then Exit Sub
     Set mRunDoc = Doc
-    k = Doc.Buffer.LineAt(FileLine)
+    k = Doc.Buffer.LineShown(FileLine)
+    mRunFile = FileLine
     mRunLine = IIf(IsNext, k, -1)
     mCallLine = IIf(IsNext, -1, k)
     ShowDoc Doc
     Code(mNow).GoToLine k, 0
     ShowRunningIn 0: ShowRunningIn 1
     Code(mNow).SetFocus
+End Sub
+
+' The mark of the running line stays with its statement when the text changes.
+Private Sub PlaceRunning()
+    Dim k As Long
+    k = mRunDoc.Buffer.LineShown(mRunFile)
+    If mRunLine >= 0 Then mRunLine = k Else mCallLine = k
+    ShowRunningIn 0: ShowRunningIn 1
+End Sub
+
+' For RunDesk: the box when a stopped program cannot take the changes (1 restart, 2 without them, 3 neither), and when the texts are as before.
+Public Function AskChange(ByVal Reason As String) As Long
+    AskChange = ChangeBox.Ask(Reason)
+    Unload ChangeBox
+End Function
+
+Public Sub TextsPutBack()
+    Edited1
+    If Not mRunDoc Is Nothing Then PlaceRunning
 End Sub
 
 Private Sub ShowRunningIn(ByVal Half As Long)
@@ -4290,17 +4343,21 @@ Private Sub Do1(ByVal Key As String)
     Case "into", "over", "out"
         If mDesk.State = dskDesign Then
             If BeforeRun() Then mDesk.GoOn Key
-        Else
+        ElseIf BeforeGoingOn() Then
             mDesk.GoOn Key
         End If
     Case "start"
         If mDesk.State = dskDesign Then
             If BeforeRun() Then mDesk.GoOn "go"
-        Else
+        ElseIf BeforeGoingOn() Then
             mDesk.GoOn "go"
         End If
     Case "runto"
-        If mDesk.State = dskDesign Then If Not BeforeRun() Then Exit Sub
+        If mDesk.State = dskDesign Then
+            If Not BeforeRun() Then Exit Sub
+        ElseIf Not BeforeGoingOn() Then
+            Exit Sub
+        End If
         mDesk.RunTo d, Code(mNow).CaretL
     Case "addwatch": AskWatch ""
     Case "editwatch": AskWatch WatchList.RowKey(WatchList.Chosen)
@@ -4311,12 +4368,12 @@ Private Sub Do1(ByVal Key As String)
         If MsgBox(s & vbCrLf & vbCrLf & mDesk.ValueOf(s) & vbCrLf & vbCrLf & "Add it to the watches?", vbQuestion + vbYesNo, "Quick Watch") = vbYes Then mDesk.AddWatch s, 0, "*", "*": SeeLow 1, 1
     Case "breakpoint": ToggleBreakpoint d, Code(mNow).CaretL
     Case "clearbreaks": ClearMarks 2: mDesk.ForgetBreakpoints
-    Case "setnext": mDesk.SetNext d, Code(mNow).CaretL
+    Case "setnext": If BeforeGoingOn() Then mDesk.SetNext d, Code(mNow).CaretL
     Case "shownext": mDesk.PickFrame "f0"
     ' ---- Run
     Case "break": mDesk.BreakNow
     Case "end": mDesk.EndRun
-    Case "restart": mDesk.Restart
+    Case "restart": LeaveEditors: mDesk.Restart
     ' ---- Tools, Window, Help
     Case "addproc"
         s = ProcBox.Ask()

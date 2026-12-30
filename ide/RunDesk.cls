@@ -33,6 +33,13 @@ Private mFrame As Long                   ' the procedure of the call stack that 
 Private mOpened As String                ' the variables that are open: vbLf, expression, vbLf ...
 Private mBegan As Double
 Private mStarted As Double               ' when the program was started
+Private mEdit As String                  ' the folder with what the compiler keeps of the running program, for changes
+Private mGoneEdit As String              ' such a folder that is to be deleted
+Private mPatching As Boolean             ' the compiler makes the changes for the program that is stopped; then:
+Private mThen As String                  ' the command that waits for it, with its place or its text
+Private mThenDoc As ModuleDoc
+Private mThenLine As Long
+Private mThenText As String
 Private mShown As Long                   ' the seconds in the status line
 
 Private Sub Class_Initialize()
@@ -79,9 +86,20 @@ Public Sub Start(ByVal StepInto As Boolean)
     mFile = JoinPath(folder, nm)
     mInto = StepInto
     mStarts = True
+    mEdit = NewEditFolder()
     MainWindow.ClearImmediate
     BeginMake mFile, PathSeparator() = "/", True
 End Sub
+
+' (that of a program that ended just now may not be gone yet)
+Private Function NewEditFolder() As String
+    Dim n As Long
+    For n = 1 To 99
+        NewEditFolder = JoinPath(StateFolder(), "edit-" & ProcessId() & "-" & n)
+        If FolderExists(NewEditFolder) Then RemoveTree NewEditFolder
+        If Not FolderExists(NewEditFolder) Then Exit Function
+    Next
+End Function
 
 Private Function CanWrite(ByVal Folder As String) As Boolean
     Dim f As Integer, p As String
@@ -106,7 +124,7 @@ Private Sub BeginMake(ByVal Output As String, ByVal ForLinux As Boolean, ByVal D
     Dim problem As String
     mOutput = Output
     mBegan = Timer
-    problem = mJob.Begin(Work, mProject, Output, ForLinux, IIf(Debugging, "-debug", ""))
+    problem = mJob.Begin(Work, mProject, Output, ForLinux, IIf(Debugging, "-edit """ & mEdit & """", ""))
     If problem <> "" Then MsgBox problem, vbExclamation, IDE_NAME: Exit Sub
     MainWindow.StateChanged
     mShown = 0
@@ -114,14 +132,20 @@ Private Sub BeginMake(ByVal Output As String, ByVal ForLinux As Boolean, ByVal D
 End Sub
 
 Private Sub SayCompiling()
-    MainWindow.Say "Compiling " & mProject.Name & "...  " & IIf(mShown > 0, mShown & " s  ", "") & "(Ctrl+Break or a click here cancels)"
+    MainWindow.Say IIf(mPatching, "Compiling the changes", "Compiling " & mProject.Name) & "...  " & IIf(mShown > 0, mShown & " s  ", "") & "(Ctrl+Break or a click here cancels)"
 End Sub
 
 Public Sub CancelMake()
     If Not mJob.Runs Then Exit Sub
     mJob.Cancel
+    If mPatching Then
+        mPatching = False
+        MainWindow.StateChanged
+        MainWindow.Say "Compiling the changes was cancelled: the program is still stopped."
+        Exit Sub
+    End If
     mAgain = False
-    If mStarts Then mGone = mFile
+    If mStarts Then mGone = mFile: mGoneEdit = mEdit
     MainWindow.StateChanged
     MainWindow.Say "Compiling was cancelled."
 End Sub
@@ -130,6 +154,7 @@ Private Sub Made(ByVal Said As String, ByVal Code As Long)
     Dim n As Long, k As Long, d As ModuleDoc, args As String
     n = MainWindow.TakeMessages(Said, True)
     If Code <> 0 Then
+        If mStarts Then mGoneEdit = mEdit
         MainWindow.StateChanged
         If n = 0 Then MainWindow.TakeMessages "ubec: error: the compiler ended with the code " & Code, True: n = 1
         MainWindow.Say "Not compiled: " & IIf(MainWindow.MistakeAtLarge <> "", MainWindow.MistakeAtLarge, n & IIf(n = 1, " error.", " errors."))
@@ -141,14 +166,8 @@ Private Sub Made(ByVal Said As String, ByVal Code As Long)
         MainWindow.Say "Made " & mOutput & " in " & Format$(Timer - mBegan, "0.0") & " s."
         Exit Sub
     End If
-    mBug.ClearBreakpoints
-    For Each d In mProject.Docs
-        If Not d.Buffer Is Nothing Then
-            For k = 0 To d.Buffer.Count - 1
-                If (d.Buffer.Mark(k) And 2) <> 0 Then mBug.SetBreakpoint d.Name, d.Buffer.FileLine(k)
-            Next
-        End If
-    Next
+    KeepAll
+    ProgramIsOn = True
     mBug.ErrorTrapping = OptTrap
     args = mProject.Setting("Command32")
     mFrame = 0
@@ -156,10 +175,133 @@ Private Sub Made(ByVal Said As String, ByVal Code As Long)
     If mBug.Start(mFile, args, mProject.Folder, mInto) Then
         MainWindow.Say "Running."
     Else
+        ProgramIsOn = False
+        mGone = mFile: mGoneEdit = mEdit
         MsgBox mFile & " cannot be started.", vbExclamation, IDE_NAME
     End If
     MainWindow.StateChanged
 End Sub
+
+' The program has the texts as they are now; its breakpoints are where the marks are.
+Private Sub KeepAll()
+    Dim d As ModuleDoc, k As Long
+    mBug.ClearBreakpoints
+    For Each d In mProject.Docs
+        If Not d.Buffer Is Nothing Then
+            d.Buffer.Keep
+            For k = 0 To d.Buffer.Count - 1
+                If (d.Buffer.Mark(k) And 2) <> 0 Then mBug.SetBreakpoint d.Name, d.Buffer.FileLine(k)
+            Next
+        End If
+    Next
+End Sub
+
+' ---------------------------------------------------------------- changed code (ide/DESIGN.md "Changing code in break mode")
+
+' The program that is on is made from Doc.
+Public Function IsOf(ByVal Doc As ModuleDoc) As Boolean
+    If mBug.State = dbgNotRunning Or Doc Is Nothing Then Exit Function
+    IsOf = (Doc.Project Is mProject)
+End Function
+
+' There is code that the program does not have.
+Private Function HasChanges() As Boolean
+    Dim d As ModuleDoc
+    For Each d In mProject.Docs
+        If Not d.Buffer Is Nothing Then If d.Buffer.IsOther Then HasChanges = True: Exit Function
+    Next
+End Function
+
+' The program is to go on with How. True: there is changed code, which the compiler makes first; then the command is carried out.
+Private Function Waits(ByVal How As String, ByVal Doc As ModuleDoc, ByVal Line As Long, ByVal Text As String) As Boolean
+    Dim d As ModuleDoc, moved As String, problem As String, s As String
+    If Not HasChanges() Then Exit Function
+    Waits = True
+    For Each d In mProject.Docs
+        If Not d.Buffer Is Nothing Then
+            s = d.Buffer.Moves()
+            If s <> "" Then moved = moved & d.PlaceForCompiler & vbTab & s & vbLf
+        End If
+    Next
+    mThen = How: Set mThenDoc = Doc: mThenLine = Line: mThenText = Text
+    mBegan = Timer
+    problem = mJob.Begin(Work, mProject, mFile, PathSeparator() = "/", "-edit """ & mEdit & """ -patch " & mBug.PatchBases(), , moved)
+    If problem <> "" Then MsgBox problem, vbExclamation, IDE_NAME: Exit Function
+    mPatching = True
+    mShown = 0
+    MainWindow.StateChanged
+    SayCompiling
+End Function
+
+' The compiler has made the changes, or says why not.
+Private Sub Patched(ByVal Said As String, ByVal Code As Long)
+    Dim rows() As String, k As Long, why As String, n As Long, p As Long, d As ModuleDoc
+    Const NOT_SO As String = "the running program cannot be changed: "
+    mPatching = False
+    MainWindow.StateChanged
+    n = MainWindow.TakeMessages(Said, True)
+    rows = Split(Replace(Said, vbCr, ""), vbLf)
+    For k = 0 To UBound(rows)
+        p = InStr(rows(k), NOT_SO)
+        If p > 0 Then why = Mid$(rows(k), p + Len(NOT_SO))
+        If Code = 0 And Left$(rows(k), 6) = "patch " And rows(k) <> "patch none" Then why = mBug.ApplyPatch(Mid$(rows(k), 7))
+    Next
+    If Code <> 0 And why = "" Then
+        ' mistakes in the code
+        If n = 0 Then MainWindow.TakeMessages "ubec: error: the compiler ended with the code " & Code, True: n = 1
+        If mThen = "line" Then
+            MainWindow.PrintImmediate "(the changed code has mistakes: this ran the code as it was before)", True
+            Execute1 mThenText
+            Exit Sub
+        End If
+        MainWindow.Say "Not compiled, the program is still stopped: " & IIf(MainWindow.MistakeAtLarge <> "", MainWindow.MistakeAtLarge, n & IIf(n = 1, " error.", " errors."))
+        MainWindow.FirstMistake
+        Exit Sub
+    End If
+    If why <> "" Then
+        If mThen = "line" Then
+            MainWindow.PrintImmediate "(the changes need a restart, " & why & ": this ran the code as it was before)", True
+            Execute1 mThenText
+            Exit Sub
+        End If
+        MainWindow.Say "The changes need a restart: " & why & "."
+        Select Case MainWindow.AskChange(why)
+        Case 1: Restart: Exit Sub
+        Case 2
+            For Each d In mProject.Docs
+                If Not d.Buffer Is Nothing Then d.Buffer.PutKeptBack
+            Next
+            MainWindow.TextsPutBack
+            ' (a place that is named by its line was one of the changed text)
+            If mThen = "runto" Or mThen = "setnext" Then ShowPlace: MainWindow.Say "The code is as the program has it. Undo (Ctrl+Z) brings the changes back.": Exit Sub
+        Case Else: ShowPlace: Exit Sub
+        End Select
+    End If
+    KeepAll
+    Select Case mThen
+    Case "runto": RunTo mThenDoc, mThenLine
+    Case "setnext": SetNext mThenDoc, mThenLine
+    Case "line": Execute1 mThenText
+    Case Else: GoOn mThen
+    End Select
+End Sub
+
+' The procedures of a module that are on a call stack: |name|name|, in small letters.
+Public Function RunningIn(ByVal ModuleName As String) As String
+    Dim t() As String, rows() As String, w() As String, k As Long, j As Long
+    If State <> dskBreak Then Exit Function
+    t = Split(mBug.Threads, vbLf)
+    RunningIn = "|"
+    For k = 0 To UBound(t)
+        If t(k) <> "" Then
+            rows = Split(mBug.CallStack(Val(Split(t(k), vbTab)(0))), vbLf)
+            For j = 0 To UBound(rows)
+                w = Split(rows(j) & vbTab & vbTab, vbTab)
+                If LCase$(w(0)) = LCase$(ModuleName) And w(1) <> "" Then RunningIn = RunningIn & LCase$(w(1)) & "|"
+            Next
+        End If
+    Next
+End Function
 
 ' (Before the IDE ends.)
 Public Sub Tidy()
@@ -170,8 +312,10 @@ End Sub
 Public Function Tick() As Boolean
     Dim said As String, code As Long, k As Long
     If mJob.Runs Then
+        ' (a program that waits for its changes can be ended from outside)
+        If mPatching Then mBug.Poll: If Not mJob.Runs Then Exit Function
         If mJob.Done(said, code) Then
-            Made said, code
+            If mPatching Then Patched said, code Else Made said, code
             Tick = True
         ElseIf Int(Abs(Timer - mBegan)) <> mShown Then
             mShown = Int(Abs(Timer - mBegan))
@@ -186,10 +330,16 @@ Public Function Tick() As Boolean
             k = k + 1
             If k > 200 Then Exit Do
         Loop
-    ElseIf mGone <> "" Then
+    ElseIf mGone <> "" Or mGoneEdit <> "" Then
         On Error Resume Next
-        If FileExists(mGone) Then Kill mGone
-        If Not FileExists(mGone) Then mGone = ""
+        If mGone <> "" Then
+            If FileExists(mGone) Then Kill mGone
+            If Not FileExists(mGone) Then mGone = ""
+        End If
+        If mGoneEdit <> "" Then
+            If FolderExists(mGoneEdit) Then RemoveTree mGoneEdit
+            If Not FolderExists(mGoneEdit) Then mGoneEdit = ""
+        End If
     End If
 End Function
 
@@ -201,6 +351,7 @@ Public Sub GoOn(ByVal How As String)
         Exit Sub
     End If
     If State <> dskBreak Then Exit Sub
+    If Waits(How, Nothing, 0, "") Then Exit Sub
     MainWindow.LeaveBreak
     Select Case How
     Case "go": mBug.Continue
@@ -218,6 +369,7 @@ Public Sub RunTo(ByVal Doc As ModuleDoc, ByVal Line As Long)
         Exit Sub
     End If
     If State <> dskBreak Then Exit Sub
+    If Waits("runto", Doc, Line, "") Then Exit Sub
     If Not mBug.RunTo(Doc.Name, Doc.Buffer.FileLine(Line)) Then
         MsgBox "There is no statement in this line.", vbExclamation, IDE_NAME
         Exit Sub
@@ -229,6 +381,7 @@ End Sub
 Public Sub SetNext(ByVal Doc As ModuleDoc, ByVal Line As Long)
     Dim s As String
     If State <> dskBreak Then Exit Sub
+    If Waits("setnext", Doc, Line, "") Then Exit Sub
     If LCase$(Doc.Name) <> LCase$(mBug.Module) Then s = "The next statement must be in the procedure that runs." Else s = mBug.SetNext(Doc.Buffer.FileLine(Line))
     If s <> "" Then MsgBox s, vbExclamation, IDE_NAME Else ShowPlace
 End Sub
@@ -238,6 +391,7 @@ Public Sub BreakNow()
 End Sub
 
 Public Sub EndRun()
+    If mPatching Then CancelMake
     If State = dskCompiling Then
         CancelMake
     ElseIf State = dskRunning Or State = dskBreak Then
@@ -250,6 +404,7 @@ End Sub
 
 Public Sub Restart()
     If State = dskDesign Then Start False: Exit Sub
+    If mPatching Then CancelMake
     If State = dskCompiling Then Exit Sub
     mAgain = True
     EndRun
@@ -258,6 +413,7 @@ End Sub
 ' Ends the program and waits for that (before the IDE closes, or for a change in the code).
 Public Sub EndAndWait()
     Dim k As Long
+    If mPatching Then CancelMake
     If State = dskCompiling Then CancelMake: Exit Sub
     If State = dskDesign Then Exit Sub
     EndRun
@@ -269,12 +425,15 @@ Public Sub EndAndWait()
     Next
 End Sub
 
-' A breakpoint was set or taken away. False: the line has no statement.
+' A breakpoint was set or taken away. False: the line has no statement. (In changed code the mark stays: it is set when the program takes the changes.)
 Public Function Breakpoint(ByVal Doc As ModuleDoc, ByVal Line As Long, ByVal IsOn As Boolean) As Boolean
+    Dim there As Long
     Breakpoint = True
     If mBug.State = dbgNotRunning Then Exit Function
     If Not Doc.Project Is mProject Then Exit Function
-    Breakpoint = mBug.SetBreakpoint(Doc.Name, Doc.Buffer.FileLine(Line), IsOn)
+    there = Doc.Buffer.LineThere(Line)
+    If there > 0 Then Breakpoint = mBug.SetBreakpoint(Doc.Name, there, IsOn)
+    If Doc.Buffer.IsOther Then Breakpoint = True
 End Function
 
 Public Sub ForgetBreakpoints()
@@ -289,7 +448,7 @@ Private Sub mBug_Stopped(ByVal Reason As String)
     If Not mToDoc Is Nothing Then
         Set d = mToDoc
         Set mToDoc = Nothing
-        If Reason = "step" Then If mBug.RunTo(d.Name, d.Buffer.FileLine(mToLine)) Then Exit Sub
+        If Reason = "step" Then If mBug.RunTo(d.Name, d.Buffer.LineThere(mToLine)) Then Exit Sub
         MainWindow.Say "There is no statement in the line of the cursor."
     End If
     MainWindow.ComeUp
@@ -324,7 +483,11 @@ Private Sub mBug_Answered(ByVal Text As String)
 End Sub
 
 Private Sub mBug_Ended(ByVal ExitCode As Long)
+    ' (it was ended from outside while the compiler worked for it)
+    If mPatching Then mJob.Cancel: mPatching = False
+    ProgramIsOn = False
     mGone = mFile
+    mGoneEdit = mEdit
     MainWindow.LeaveBreak
     MainWindow.StateChanged
     MainWindow.Say IIf(ExitCode = 0 Or mEnding, "The program has ended.", "The program has ended with the code " & ExitCode & ".")
@@ -390,7 +553,7 @@ Private Function LineShown(ByVal ModuleName As String, ByVal FileLine As Long) A
     Dim d As ModuleDoc
     Set d = Work.DocNamed(mProject, ModuleName, True)
     If d Is Nothing Or FileLine <= 0 Then Exit Function
-    If d.OpenText() = "" Then LineShown = CStr(d.Buffer.LineAt(FileLine) + 1)
+    If d.OpenText() = "" Then LineShown = CStr(d.Buffer.LineShown(FileLine) + 1)
 End Function
 
 Private Function IsOpen(ByVal What As String) As Boolean
@@ -495,12 +658,35 @@ End Sub
 
 ' A line of the Immediate window.
 Public Sub Execute(ByVal Text As String)
-    Dim s As String, held As Boolean
     If Trim$(Text) = "" Then Exit Sub
     If State <> dskBreak Then
         MainWindow.PrintImmediate "(a line here runs while the program is in break mode)", True
         Exit Sub
     End If
+    ' (only a line that calls the project's code needs the changes)
+    If CallsCode(Text) Then If Waits("line", Nothing, 0, Text) Then Exit Sub
+    Execute1 Text
+End Sub
+
+Private Function CallsCode(ByVal Text As String) As Boolean
+    Dim p() As Piece, n As Long, k As Long, d As ModuleDoc, j As Long, names As String, nm As String
+    If Not HasChanges() Then Exit Function
+    n = Pieces(Text, p)
+    names = " "
+    For k = 0 To n - 1
+        If p(k).Kind = PC_NAME Then names = names & LCase$(Mid$(Text, p(k).At, p(k).Size)) & " "
+    Next
+    For Each d In mProject.Docs
+        If Not d.Buffer Is Nothing Then
+            For j = 0 To d.Buffer.Count - 1
+                If ProcStart(d.Buffer.Item(j), nm) <> "" Then If InStr(names, " " & LCase$(nm) & " ") > 0 Then CallsCode = True: Exit Function
+            Next
+        End If
+    Next
+End Function
+
+Private Sub Execute1(ByVal Text As String)
+    Dim s As String, held As Boolean
     s = mBug.Execute(Text, mFrame, held)
     If s <> "" Then MainWindow.PrintImmediate s, True
     If State = dskBreak And Not held Then FillPanes

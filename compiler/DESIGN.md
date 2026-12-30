@@ -2508,6 +2508,8 @@ version calls the form (block `dbg.over`) and then leaves through its own exit, 
 - *Where it goes on.* The IDE says how the lines moved: `-moved file`, a line for each changed file, `path<tab>from-to>new ...` (a `to` of 0: to the end of the
   file; a file that is not named has not moved). The compiler makes from it, for each statement of the old version, the statement where the new one goes on
   (`PatchMaker.StatementMap`). A changed line runs with its new text; for a deleted one the next statement counts, or the end of the procedure. Without `-moved` a changed procedure that is running asks.
+- *Paths.* A program made with `-edit` has the full paths of its modules in it, and the folder keeps them (`0/paths.txt`): however the project's path is written for the
+  patch (`./`, `/` or `\`, another folder to start from, on Windows other capitals), it is the same program (`Driver.OneSpelling`). `-texts` and `-moved` find their files in the same way (`PathKey`).
 - *When.* The procedure that stopped changes over at once. A caller is in the middle of a line: it ends that line in the old code, and its next statement
   changes over. For that its bytes in the debugger's map are set, so there is no new test in the code. Lines that were added right after the caller's line are run as well.
   The same goes for the procedures of other threads: each thread changes over its own frames, the one that takes the patch only reads them.

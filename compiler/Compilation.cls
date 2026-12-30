@@ -2231,7 +2231,7 @@ End Sub
 
 ' Where the lines of each module of the program are in the debugger's map (compiler/DESIGN.md "The debugger").
 Public Sub PlaceDebug()
-    Dim i As Long, k As Long, all As String
+    Dim i As Long, k As Long, all As String, file As String
     ReDim mDebugAt(0 To mModCount)
     For i = 0 To mProcCount - 1
         ' (a Declare that gives an object: what its hidden procedure gives is Set)
@@ -2250,8 +2250,9 @@ Public Sub PlaceDebug()
             DebugBytes = DebugBytes + 2
             Places = Places & i & ":" & mDebugAt(i) & ":" & (DebugBytes - mDebugAt(i)) & "|"
             If Moved <> "" And Not mMod(i).IsLibrary Then
-                k = InStr(vbLf & Moved, vbLf & mMod(i).FileName & vbTab)
-                If k = 0 Then all = all & i & "=1-0>1|" Else all = all & i & "=" & Mid$(Moved, k + Len(mMod(i).FileName) + 1, InStr(k, Moved, vbLf) - k - Len(mMod(i).FileName) - 1) & "|"
+                file = PathKey(mMod(i).FileName)
+                k = InStr(vbLf & Moved, vbLf & file & vbTab)
+                If k = 0 Then all = all & i & "=1-0>1|" Else all = all & i & "=" & Mid$(Moved, k + Len(file) + 1, InStr(k, Moved, vbLf) - k - Len(file) - 1) & "|"
             End If
         End If
     Next
