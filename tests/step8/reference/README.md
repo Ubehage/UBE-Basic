@@ -7,7 +7,7 @@
 | `Events` | `WithEvents` on ADO objects: order, ByRef arguments, letting go | VB6 (`Events.vbp`) |
 | `Server` | every kind of argument, events, `Implements`, callbacks, errors both ways | `Server.txt` |
 
-Build with `ube X.ube X.exe`. The VB6 programs write `X.txt`, the UBE ones write to the console.
+Build with `ubec X.ube X.exe`. The VB6 programs write `X.txt`, the UBE ones write to the console.
 
 `Uses` differs from VB6 on purpose in three places: numbers and dates as text, and the text of an error the object does not explain.
 

@@ -2,8 +2,8 @@ Attribute VB_Name = "Driver"
 ' The compiler's start: reads the command line and the project, compiles every module, and runs LLVM's
 ' tools to make the program.
 '
-'   ube <project.ube | project.vbp | module.bas> <output> [-target windows|linux] [-d A=1:B=2] [-library folder] [-debug] [-check] [-keep]
-'   ube <project or module> <output> -bare [-address 0x100000]     a program without an operating system (DESIGN.md "Programs without an operating system")
+'   ubec <project.ube | project.vbp | module.bas> <output> [-target windows|linux] [-d A=1:B=2] [-library folder] [-debug] [-check] [-keep]
+'   ubec <project or module> <output> -bare [-address 0x100000]     a program without an operating system (DESIGN.md "Programs without an operating system")
 '
 ' A project's own ExeName32= names the output when it is left out.
 ' Without -target the program is made for the system the compiler runs on.
@@ -141,7 +141,7 @@ Public Sub RunCommand(ByVal Line As String)
     Next
     If inputPath = "" Then Usage "": Exit Sub
     code = Compile(inputPath, outputPath, linux, keep, defines, debugging, whole, library, bare, address, target)
-    If code = 0 And Not mCheck Then Say "ube: made " & outputPath & " in " & Seconds(Milliseconds() - started) & " s"
+    If code = 0 And Not mCheck Then Say "ubec: made " & outputPath & " in " & Seconds(Milliseconds() - started) & " s"
     EndProcess code
     Exit Sub
 Crashed:
@@ -155,20 +155,20 @@ Crashed:
 End Sub
 
 Private Function InternalError(ByVal Number As Long, ByVal What As String) As String
-    InternalError = "ube: internal error " & Number & ": " & What & " (please report it"
+    InternalError = "ubec: internal error " & Number & ": " & What & " (please report it"
     If mLibFrom <> "" Then InternalError = InternalError & "; the standard library in " & mLibRoot & mLibFrom & " may not fit this compiler"
     InternalError = InternalError & ")"
 End Function
 
 Private Function LibraryLacks(ByVal What As String) As String
-    LibraryLacks = "ube: error: the standard library in " & mLibRoot & mLibFrom & " has no " & What & _
+    LibraryLacks = "ubec: error: the standard library in " & mLibRoot & mLibFrom & " has no " & What & _
         ", which this compiler needs: it may be the library of another version of UBE"
 End Function
 
 Private Sub Usage(ByVal Problem As String)
-    If Problem <> "" Then Say "ube: error: " & Problem
-    Say "usage: ube <project.ube | project.vbp | module.bas> [output] [-target windows|linux] [-d A=1:B=2] [-library folder] [-debug] [-keep]"
-    Say "       ube <project or module> <output, .efi for a UEFI program> -bare [-address 0x100000] [-d A=1:B=2] [-keep]"
+    If Problem <> "" Then Say "ubec: error: " & Problem
+    Say "usage: ubec <project.ube | project.vbp | module.bas> [output] [-target windows|linux] [-d A=1:B=2] [-library folder] [-debug] [-keep]"
+    Say "       ubec <project or module> <output, .efi for a UEFI program> -bare [-address 0x100000] [-d A=1:B=2] [-keep]"
     EndProcess 2
 End Sub
 
@@ -347,13 +347,13 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     ext = LCase$(Mid$(InputPath, InStrRev(InputPath, ".") + 1))
     If ext = "ube" Or ext = "vbp" Then
         msg = proj.Load(InputPath, False)
-        If msg <> "" Then Say "ube: error: " & msg: Compile = 2: Exit Function
+        If msg <> "" Then Say "ubec: error: " & msg: Compile = 2: Exit Function
     ElseIf ext = "bas" Then
-        If Not SourceThere(InputPath) Then Say "ube: error: " & InputPath & " was not found": Compile = 2: Exit Function
+        If Not SourceThere(InputPath) Then Say "ubec: error: " & InputPath & " was not found": Compile = 2: Exit Function
         proj.AddModule ModuleNameOf(InputPath), InputPath, False, False, False
         ReadSettings proj, Linux, Bare, Defines
     Else
-        Say "ube: error: give a .ube, .vbp or .bas file": Compile = 2: Exit Function
+        Say "ubec: error: give a .ube, .vbp or .bas file": Compile = 2: Exit Function
     End If
     If proj.Warnings <> "" Then Say Left$(proj.Warnings, Len(proj.Warnings) - 1)
     If proj.Faults <> "" Then Say Left$(proj.Faults, Len(proj.Faults) - 1): Compile = 1: Exit Function
@@ -366,7 +366,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     If OutputPath = "" Then
         OutputPath = proj.ExeName
         If OutputPath = "" And Not mCheck Then
-            Say "ube: error: name the program to make, or " & IIf(ext = "bas", "write #Set EXENAME=""name"" in the file", "give the project an ExeName32= line")
+            Say "ubec: error: name the program to make, or " & IIf(ext = "bas", "write #Set EXENAME=""name"" in the file", "give the project an ExeName32= line")
             Compile = 2
             Exit Function
         End If
@@ -380,12 +380,12 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         ' (a check has no output: then the project tells)
         ext = LCase$(Right$(IIf(mCheck And proj.ExeName <> "", proj.ExeName, OutputPath), 4))
         msg = BareProblem(proj, ext, Address, Debugging, Target)
-        If msg <> "" Then Say "ube: error: " & msg: Compile = 2: Exit Function
+        If msg <> "" Then Say "ubec: error: " & msg: Compile = 2: Exit Function
         ' a raw file is made by the way for Linux, a UEFI program by that for Windows, on every system
         Linux = (ext <> ".efi")
         ext = LCase$(Mid$(InputPath, InStrRev(InputPath, ".") + 1))
     ElseIf Address <> "" Then
-        Say "ube: error: -address is for a program without an operating system: it goes with -bare": Compile = 2: Exit Function
+        Say "ubec: error: -address is for a program without an operating system: it goes with -bare": Compile = 2: Exit Function
     End If
     If Linux And proj.OutOfProcess Then
         ' (nothing on Linux carries calls to objects from one program to another)
@@ -403,19 +403,19 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Else
         libRoot = ExeFolder() & PathSeparator() & "std-lib"
         If Not FolderExists(libRoot) Then libRoot = proj.FolderOf(ExeFolder()) & PathSeparator() & "std-lib"
-        If Not FolderExists(libRoot) Then Say "ube: error: std-lib was not found next to the compiler or one folder up": Compile = 2: Exit Function
+        If Not FolderExists(libRoot) Then Say "ubec: error: std-lib was not found next to the compiler or one folder up": Compile = 2: Exit Function
     End If
-    If mLibFrom <> "" And Not FolderExists(libRoot) Then Say "ube: error: the folder of the standard library " & libRoot & " was not found" & mLibFrom: Compile = 2: Exit Function
+    If mLibFrom <> "" And Not FolderExists(libRoot) Then Say "ubec: error: the folder of the standard library " & libRoot & " was not found" & mLibFrom: Compile = 2: Exit Function
     mLibRoot = libRoot
     mKeep = Keep
     msg = proj.Load(libRoot & PathSeparator() & "UBECore.ube", True)
-    If msg <> "" Then Say "ube: error: " & msg & mLibFrom: Compile = 2: Exit Function
+    If msg <> "" Then Say "ubec: error: " & msg & mLibFrom: Compile = 2: Exit Function
     If Linux Then
         msg = proj.Load(libRoot & PathSeparator() & "lin-lib" & PathSeparator() & "LinLib.ube", True)
     Else
         msg = proj.Load(libRoot & PathSeparator() & "win-lib" & PathSeparator() & "WinLib.ube", True)
     End If
-    If msg <> "" Then Say "ube: error: " & msg & mLibFrom: Compile = 2: Exit Function
+    If msg <> "" Then Say "ubec: error: " & msg & mLibFrom: Compile = 2: Exit Function
 
     ' ---- compiler constants: std-lib sees the predefined ones; the program also its CondComp and -d
     ' (-d goes over CondComp)
@@ -424,14 +424,14 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     If Debugging Then libConsts.SetConst "DebugBuild", CK_BOOLEAN, -1, ""          ' (only std-lib sees it)
     If mBare Then Set userConsts = BareConsts() Else Set userConsts = PredefinedConsts(Linux)
     msg = userConsts.AddList(proj.CondComp)
-    If msg <> "" Then Say "ube: error: " & IIf(ext = "bas", "#Set CONDCOMP: ", "the project's CondComp: ") & msg: Compile = 2: Exit Function
+    If msg <> "" Then Say "ubec: error: " & IIf(ext = "bas", "#Set CONDCOMP: ", "the project's CondComp: ") & msg: Compile = 2: Exit Function
     msg = userConsts.AddList(Defines)
-    If msg <> "" Then Say "ube: error: -d: " & msg: Compile = 2: Exit Function
+    If msg <> "" Then Say "ubec: error: -d: " & msg: Compile = 2: Exit Function
 
     n = proj.Count
     For i = 0 To n - 1
         If Not SourceThere(proj.ModPath(i)) Then
-            Say "ube: error: the module file " & proj.ModPath(i) & " was not found" & IIf(proj.ModLibrary(i), mLibFrom, "")
+            Say "ubec: error: the module file " & proj.ModPath(i) & " was not found" & IIf(proj.ModLibrary(i), mLibFrom, "")
             Compile = 2
             Exit Function
         End If
@@ -467,8 +467,8 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         server.Bitmaps = bitmaps
         server.Describe comp, proj, FileNameOf(OutputPath)
         If proj.OlderPath <> "" And proj.OlderMode > 0 And server.Count > 0 Then Set server = KeepOlder(server, comp, proj, FileNameOf(OutputPath))
-        If server.Count = 0 And proj.OffersControls Then Say "ube: error: an ActiveX control project needs a UserControl that others see: one with Attribute VB_Exposed = True (Public)": Compile = 1: Exit Function
-        If server.Count = 0 Then Say "ube: error: an ActiveX " & IIf(proj.OutOfProcess, "EXE", "DLL") & " needs a class that others see: one with Attribute VB_Exposed = True (Instancing PublicNotCreatable or MultiUse)": Compile = 1: Exit Function
+        If server.Count = 0 And proj.OffersControls Then Say "ubec: error: an ActiveX control project needs a UserControl that others see: one with Attribute VB_Exposed = True (Public)": Compile = 1: Exit Function
+        If server.Count = 0 Then Say "ubec: error: an ActiveX " & IIf(proj.OutOfProcess, "EXE", "DLL") & " needs a class that others see: one with Attribute VB_Exposed = True (Instancing PublicNotCreatable or MultiUse)": Compile = 1: Exit Function
         If server.Problems <> "" Then Say Left$(server.Problems, Len(server.Problems) - 1)
         Set diag = New Diagnostics
         Set comp = ReadProgram(proj, diag, Linux, Debugging, Whole, ext = "bas", proj.FolderOf(InputPath), IIf(Keep, OutputPath & ".references.txt", ""), server)
@@ -649,7 +649,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         RemoveFolder work & PathSeparator() & "stub"     ' the Linux stand-ins (RemoveFolder takes no subfolders)
         RemoveFolder work
     Else
-        Say "ube: kept the intermediate files in " & work
+        Say "ubec: kept the intermediate files in " & work
     End If
 End Function
 
@@ -1188,7 +1188,7 @@ Private Function FindMain(ByVal Comp As Compilation, ByVal Diag As Diagnostics) 
             End If
         End If
     Next
-    If found < 0 And Not Comp.IsComponent Then Diag.Add "ube", 0, "the program has no Sub Main() or Function Main() As Long"
+    If found < 0 And Not Comp.IsComponent Then Diag.Add "ubec", 0, "the program has no Sub Main() or Function Main() As Long"
     FindMain = found
 End Function
 
@@ -1261,13 +1261,13 @@ Private Function BuildWindows(ByVal Work As String, ByRef LlFiles() As String, B
         End If
     Next
     i = RunTools(tools)
-    If i >= 0 Then Say "ube: error: " & Failure("llvm-lib", mToolRc(i)): BuildWindows = 2: Exit Function
+    If i >= 0 Then Say "ubec: error: " & Failure("llvm-lib", mToolRc(i)): BuildWindows = 2: Exit Function
     ' compile each module
     For i = 0 To Count - 1
         objs = objs & vbLf & """" & ObjectOf(LlFiles(i)) & """"
     Next
     i = RunClang(" --target=x86_64-pc-windows-msvc -c -O2 -ffunction-sections -fdata-sections -Wno-override-module", LlFiles, Count)
-    If i >= 0 Then Say "ube: error: " & Failure("clang", mToolRc(i), LlFiles(i)): BuildWindows = 2: Exit Function
+    If i >= 0 Then Say "ubec: error: " & Failure("clang", mToolRc(i), LlFiles(i)): BuildWindows = 2: Exit Function
     ' link
     Dim subsystem As String
     If Console Then subsystem = "console" Else subsystem = "windows"
@@ -1276,7 +1276,7 @@ Private Function BuildWindows(ByVal Work As String, ByRef LlFiles() As String, B
     If IsDll Then cmd = cmd & " /dll /noimplib /base:0x11000000"
     If ResFile <> "" Then cmd = cmd & " " & Quote(ResFile)
     rc = RunTool(cmd)
-    If rc <> 0 Then Say "ube: error: " & Failure("lld-link", rc): BuildWindows = 2: Exit Function
+    If rc <> 0 Then Say "ubec: error: " & Failure("lld-link", rc): BuildWindows = 2: Exit Function
 End Function
 
 ' ---------------------------------------------------------------- without an operating system
@@ -1291,18 +1291,18 @@ Private Function BuildBare(ByVal Work As String, ByRef LlFiles() As String, ByVa
         objs = objs & vbLf & """" & ObjectOf(LlFiles(i)) & """"
     Next
     i = RunClang(target & " -flto", LlFiles, Count)
-    If i >= 0 Then Say "ube: error: " & Failure("clang", mToolRc(i), LlFiles(i)): BuildBare = 2: Exit Function
+    If i >= 0 Then Say "ubec: error: " & Failure("clang", mToolRc(i), LlFiles(i)): BuildBare = 2: Exit Function
     Set gen = New CodeGen
     mem(0) = Work & PathSeparator() & "memory.ll"
     WriteTextFile mem(0), gen.BareMemory(Efi)
     objs = objs & vbLf & """" & ObjectOf(mem(0)) & """"
     i = RunClang(target & " -ffunction-sections -fdata-sections", mem, 1)
-    If i >= 0 Then Say "ube: error: " & Failure("clang", mToolRc(i), mem(0)): BuildBare = 2: Exit Function
+    If i >= 0 Then Say "ubec: error: " & Failure("clang", mToolRc(i), mem(0)): BuildBare = 2: Exit Function
     If Efi Then
         cmd = LlvmTool("lld-link") & " /nologo /entry:UbeStart /subsystem:efi_application /nodefaultlib /opt:ref /timestamp:0 /out:" & _
             Quote(OutputPath) & " " & ListFile(Work, objs)
         rc = RunTool(cmd)
-        If rc <> 0 Then Say "ube: error: " & Failure("lld-link", rc): BuildBare = 2
+        If rc <> 0 Then Say "ubec: error: " & Failure("lld-link", rc): BuildBare = 2
         Exit Function
     End If
     If Address = "" Then Address = "0x100000"
@@ -1314,7 +1314,7 @@ Private Function BuildBare(ByVal Work As String, ByRef LlFiles() As String, ByVa
     cmd = LlvmTool("ld.lld") & " -pie --no-dynamic-linker -z text --gc-sections --oformat=binary -T " & Quote(script) & _
         " -o " & Quote(OutputPath) & " " & ListFile(Work, objs)
     rc = RunTool(cmd)
-    If rc <> 0 Then Say "ube: error: " & Failure("ld.lld", rc): BuildBare = 2
+    If rc <> 0 Then Say "ubec: error: " & Failure("ld.lld", rc): BuildBare = 2
 End Function
 
 ' ---------------------------------------------------------------- Linux
@@ -1373,7 +1373,7 @@ Private Function BuildLinux(ByVal Work As String, ByRef LlFiles() As String, ByV
         End If
     Next
     i = RunClang(" --target=x86_64-pc-linux-gnu -c -fPIC -Wno-override-module", stubLl, stubs)
-    If i >= 0 Then Say "ube: error: " & Failure("clang", mToolRc(i), "the stand-in for " & names(i)): BuildLinux = 2: Exit Function
+    If i >= 0 Then Say "ubec: error: " & Failure("clang", mToolRc(i), "the stand-in for " & names(i)): BuildLinux = 2: Exit Function
     StartTools stubs
     For k = 0 To stubs - 1
         stubSo = Work & PathSeparator() & "stub" & PathSeparator() & names(k)
@@ -1381,13 +1381,13 @@ Private Function BuildLinux(ByVal Work As String, ByRef LlFiles() As String, ByV
         libs = libs & " " & Quote(stubSo)
     Next
     i = RunTools(stubs)
-    If i >= 0 Then Say "ube: error: " & Failure("ld.lld", mToolRc(i), "the stand-in for " & names(i)): BuildLinux = 2: Exit Function
+    If i >= 0 Then Say "ubec: error: " & Failure("ld.lld", mToolRc(i), "the stand-in for " & names(i)): BuildLinux = 2: Exit Function
     ' compile each module
     For i = 0 To Count - 1
         objs = objs & vbLf & """" & ObjectOf(LlFiles(i)) & """"
     Next
     i = RunClang(" --target=x86_64-pc-linux-gnu -c -O2 -fPIE -ffunction-sections -fdata-sections -Wno-override-module", LlFiles, Count)
-    If i >= 0 Then Say "ube: error: " & Failure("clang", mToolRc(i), LlFiles(i)): BuildLinux = 2: Exit Function
+    If i >= 0 Then Say "ubec: error: " & Failure("clang", mToolRc(i), LlFiles(i)): BuildLinux = 2: Exit Function
     ' link
     If IsLib Then
         ' (nodelete: it stays in memory once it was loaded, as its threads and the ends of the program's threads run code of it)
@@ -1400,5 +1400,5 @@ Private Function BuildLinux(ByVal Work As String, ByRef LlFiles() As String, ByV
     cmd = cmd & " --hash-style=gnu -s --gc-sections -z now -z relro -z noexecstack" & _
         " -o " & Quote(OutputPath) & " " & ListFile(Work, objs) & libs
     rc = RunTool(cmd)
-    If rc <> 0 Then Say "ube: error: " & Failure("ld.lld", rc): BuildLinux = 2: Exit Function
+    If rc <> 0 Then Say "ubec: error: " & Failure("ld.lld", rc): BuildLinux = 2: Exit Function
 End Function

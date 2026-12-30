@@ -14,7 +14,7 @@ function Run($file, $arg, $in, $seconds) {
   $p.WaitForExit(); $script:code = $p.ExitCode; $o.Result + $e.Result
 }
 $gate = New-Object Threading.Semaphore 4, 4, 'ube-help-compile'; $held = $gate.WaitOne(120000)
-try { $t = Run "$repo\temp\helpwork\head7\ube.com" """$src"" ""$exe"" $Flags" '' 120 } finally { if ($held) { [void]$gate.Release() } }
+try { $t = Run "$repo\temp\helpwork\head7\ubec.com" """$src"" ""$exe"" $Flags" '' 120 } finally { if ($held) { [void]$gate.Release() } }
 if ($code -ne 0) { "NOT BUILT`n$t"; exit 1 }
 if ($t -match 'warning') { $t }
 if ([IO.File]::ReadAllText($src) -notmatch '(?im)^\s*Option\s+Console|^\s*Console=Yes') { "built only (no console program): $exe"; exit 0 }

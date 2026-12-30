@@ -1,8 +1,8 @@
 #!/bin/sh
-# Tests the compiler's writer of type libraries: sh tests/step8/typelib/write.sh [the compiler, default temp/ube.com]
+# Tests the compiler's writer of type libraries: sh tests/step8/typelib/write.sh [the compiler, default temp/ubec.com]
 # For each spec of specs.pl our bytes must be those of Windows' own CreateTypeLib2, what Windows and our reader say must agree, and
 # every name and GUID must be found. Works in temp/typelib-write. Only files are read and written; nothing is registered.
-root=$(cd "$(dirname "$0")/../../.." && pwd); here=$root/tests/step8/typelib; ube=${1:-$root/temp/ube.com}
+root=$(cd "$(dirname "$0")/../../.." && pwd); here=$root/tests/step8/typelib; ube=${1:-$root/temp/ubec.com}
 work=$root/temp/typelib-write; rm -rf "$work"; mkdir -p "$work/w" "$work/o" "$work/t"; cd "$work" || exit 1
 csc=/c/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe
 for p in Oracle Dump Invoke; do timeout 60 $csc -nologo -warn:0 -platform:x64 "-out:$p.exe" "$(cygpath -w "$here/$p.cs")" || exit 1; done

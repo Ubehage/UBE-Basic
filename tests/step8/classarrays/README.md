@@ -3,8 +3,8 @@
 `UbeRows.vbp` makes a DLL (`.so`), `UbeRowsFar.vbp` the same as an ActiveX EXE (Windows). `ClientMain.bas` passes arrays of their classes in every way:
 results, ByRef and fixed arrays, two dimensions, properties, Types, events, a class of the client's own that implements one of theirs, late bound.
 
-    ube UbeRows.vbp UbeRows.dll    ube Client.ube Client.exe
-    ube UbeRowsFar.vbp UbeRowsFar.exe    ube FarClient.ube FarClient.exe
+    ubec UbeRows.vbp UbeRows.dll    ubec Client.ube Client.exe
+    ubec UbeRowsFar.vbp UbeRowsFar.exe    ubec FarClient.ube FarClient.exe
 
 On Linux: `-target linux`, `UbeRows.so` and `Client`. Copy a client to a folder with its component and run it on a test machine.
 

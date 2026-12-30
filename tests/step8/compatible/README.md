@@ -3,9 +3,9 @@
 `v1` to `v4` are four generations of one component, each compatible with the one before (CompatibleMode 2): v2 and v3 have more members and events, in another
 order, v4 changes one. `UbeKeep.vbp` makes the DLL (`.so`), `UbeKept.vbp` the ActiveX EXE (Windows). Make them in this order, each in its own folder:
 
-    cd v1    ube UbeKeep.vbp UbeKeep.dll    ube UbeKept.vbp UbeKept.exe    (the same in v2, v3, v4)
-    ube Client.ube Client.exe
-    ube FarClient.ube FarClient.exe
+    cd v1    ubec UbeKeep.vbp UbeKeep.dll    ubec UbeKept.vbp UbeKept.exe    (the same in v2, v3, v4)
+    ubec Client.ube Client.exe
+    ubec FarClient.ube FarClient.exe
 
 On Linux: `-target linux`, `UbeKeep.so` and `Client`. Copy a client, which knows v1 alone, to a folder with each generation in turn and run it there.
 

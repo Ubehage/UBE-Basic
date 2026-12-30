@@ -11,6 +11,6 @@ if [ "$1" = check ]; then
 fi
 E=.exe; [ "$4" = linux ] && E=
 for p in $P; do [ $p = AnyArrays ] && [ "$4" = linux ] && continue          # (a whole array goes to a Declare on Windows only)
-  f=$D/$p.ube; [ -f $f ] || f=$D/$p.bas; "$1" $f "$T/$p$E" $3 $4 < /dev/null 2>&1 | grep -v "^ube: made" & done; wait
+  f=$D/$p.ube; [ -f $f ] || f=$D/$p.bas; "$1" $f "$T/$p$E" $3 $4 < /dev/null 2>&1 | grep -v "^ubec: made" & done; wait
 for f in SameIndex/Example.ube ExitKind.bas MeInModule.bas LibraryModule.bas OtherLines.vbp; do echo "== $f"; "$1" $D/errors/$f "$T/x$E" $3 $4 < /dev/null; done 2>&1 |
-  sed 's/^ube: made.*/made/' | tr -d '\r' | tr '\\' / | diff $D/errors/errors.txt - && echo "errors same"
+  sed 's/^ubec: made.*/made/' | tr -d '\r' | tr '\\' / | diff $D/errors/errors.txt - && echo "errors same"

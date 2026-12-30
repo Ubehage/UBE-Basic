@@ -4,7 +4,7 @@
 On Windows the test needs Paint, and a small server written for it: `server/UbeBox.cs`, a colored box with a text, two verbs, a menu of its own and
 text formats, active in place. The test sends keys and moves the mouse, so it belongs on a test machine.
 
-    ube OleTest.vbp OleTest.exe
+    ubec OleTest.vbp OleTest.exe
     csc -target:library server/UbeBox.cs
     server\on.bat
 

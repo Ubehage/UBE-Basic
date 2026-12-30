@@ -2,7 +2,7 @@
 
 `#Set ICON="file"` in a program of a single `.bas` file, with every kind of file that it takes:
 
-    bash tests/step7/icons/check.sh builds/ube.com temp/icons        (the folder must exist)
+    bash tests/step7/icons/check.sh builds/ubec.com temp/icons        (the folder must exist)
 
 It prints `ok` or `WRONG` for each. The programs must be looked at as well, for example in Explorer with large icons: all show UBE's cube, `b1` in
 black and white, `grey` in greys, `palette4` in its own test colors, and the PNG files with alpha have nothing around the cube.

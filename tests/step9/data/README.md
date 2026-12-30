@@ -3,12 +3,12 @@
 `DataTest` makes a small database (`people.mdb`) itself, goes through it with a Data control and looks at what the controls show. `Binds` binds
 controls to the program's own classes and UserControls, without a database. The windows must be in sight: leave the test machine alone.
 
-    ube DataTest.vbp DataTest.exe
-    ube Binds.vbp Binds.exe
-    ube UbeMeters.vbp UbeMeters.ocx
-    ube FarBinds.vbp FarBinds.exe
-    ube standin/DaoFake.vbp DaoFake.dll
-    ube standin/Early.vbp Early.exe
+    ubec DataTest.vbp DataTest.exe
+    ubec Binds.vbp Binds.exe
+    ubec UbeMeters.vbp UbeMeters.ocx
+    ubec FarBinds.vbp FarBinds.exe
+    ubec standin/DaoFake.vbp DaoFake.dll
+    ubec standin/Early.vbp Early.exe
 
 On Linux: `-target linux`, with `UbeMeters.so`. The control library lies beside `FarBinds.vbp` and beside the program. Each program writes what it found
 to a text file with its name.

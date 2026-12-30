@@ -4,15 +4,15 @@
 `KnobDoc.dob` holds an ActiveX control of `../ocx` and a picture (`KnobDoc.dox`). `Hands` and `Knobs` send keys and move the mouse, so they belong on
 a test machine: leave its mouse and keyboard alone, and let no other window be in front.
 
-    ube Docs.vbp Docs.exe
-    ube Hands.vbp Hands.exe
-    ube ../ocx/UbeKnobs.vbp UbeKnobs.ocx
-    ube Knobs.vbp Knobs.exe
-    ube DocsDll.vbp Papers.dll
-    ube DocsExe.vbp Papers.exe
-    ube InPapers.bas InPapers.exe
-    ube OnlyDocs.vbp OnlyDocs.dll
-    ube UseDocs.bas UseDocs.exe
+    ubec Docs.vbp Docs.exe
+    ubec Hands.vbp Hands.exe
+    ubec ../ocx/UbeKnobs.vbp UbeKnobs.ocx
+    ubec Knobs.vbp Knobs.exe
+    ubec DocsDll.vbp Papers.dll
+    ubec DocsExe.vbp Papers.exe
+    ubec InPapers.bas InPapers.exe
+    ubec OnlyDocs.vbp OnlyDocs.dll
+    ubec UseDocs.bas UseDocs.exe
 
 On Linux: `-target linux`, with `UbeKnobs.so` and `Papers.so`. The components lie beside the programs. Each program writes what it found to a text file
 with its name, and its documents leave their `.vbd` files there.
