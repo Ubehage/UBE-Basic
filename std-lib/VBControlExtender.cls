@@ -184,6 +184,7 @@ Friend Sub Build()
         Win32.GetWindowRect Handle, VarPtr(r(0))
         PutSize TwipsLeft, TwipsTop, ToTwips(r(2) - r(0)), ToTwips(r(3) - r(1))
     End If
+    If [@Handled]("@CARRY", "") Then If Bares > 0 Then If Not BareFormOf(Me) Is Nothing Then If c.MayBeBare Then c.GoBare True Else FormError 724
     PlaceChanged
     c.ReadArea
     If c.InvisibleAtRuntime Then FormObject(FormAddress).LessTabs
@@ -207,6 +208,14 @@ Friend Sub SettleInside()
     If Handle = 0 Or Not OwnShown Or IsUnseen(c) Then Exit Sub
     Win32.ShowWindow Handle, 8
     If FormObject(FormAddress).WasShown Then Appear
+End Sub
+
+Friend Property Get NeedsWindow() As Boolean
+    If Not mInside Is Nothing Then NeedsWindow = Not mInside.MayBeBare
+End Property
+
+Friend Sub GoBare(ByVal Wanted As Boolean)
+    If Not mInside Is Nothing Then mInside.GoBare Wanted
 End Sub
 
 ' InvisibleAtRuntime. (In the IDE's designer it is seen.)
@@ -372,14 +381,14 @@ Friend Function HasFocus() As Boolean
     Dim h As LongLong
     If Handle = 0 Then Exit Function
     If FormObject(FormAddress).FocusedAt <> ObjPtr(Me) Then Exit Function        ' (another control may stand on it)
-    h = Win32.GetFocus()
+    h = FocusNow()
     If h = Handle Then HasFocus = True Else HasFocus = Win32.IsChild(Handle, h) <> 0
 End Function
 
 Friend Sub Enter(ByVal Back As Boolean)
     Dim c As Control
     If Back Then Set c = mInside.LastStop() Else Set c = mInside.FirstStop()
-    If c Is Nothing Then Win32.SetFocus Handle Else c.Enter Back
+    If c Is Nothing Then GiveFocus Handle Else c.Enter Back
 End Sub
 
 Friend Sub RaiseEnter()

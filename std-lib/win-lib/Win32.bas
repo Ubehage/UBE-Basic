@@ -64,6 +64,8 @@ Public Declare Function IsZoomed Lib "user32" (ByVal hWnd As LongPtr) As Long
 Public Declare Function InvalidateRect Lib "user32" (ByVal hWnd As LongPtr, ByVal lpRect As LongPtr, ByVal bErase As Long) As Long
 Public Declare Function RedrawWindow Lib "user32" (ByVal hWnd As LongPtr, ByVal lprcUpdate As LongPtr, ByVal hrgnUpdate As LongPtr, ByVal flags As Long) As Long
 Public Declare Function GetWindow Lib "user32" (ByVal hWnd As LongPtr, ByVal uCmd As Long) As LongPtr
+Public Declare Function SetWindowRgn Lib "user32" (ByVal hWnd As LongPtr, ByVal hRgn As LongPtr, ByVal bRedraw As Long) As Long
+Public Declare Function RegisterWindowMessageW Lib "user32" (ByVal lpString As LongPtr) As Long
 Public Declare Function CreateRectRgn Lib "gdi32" (ByVal x1 As Long, ByVal y1 As Long, ByVal x2 As Long, ByVal y2 As Long) As LongPtr
 Public Declare Function CombineRgn Lib "gdi32" (ByVal hrgnDst As LongPtr, ByVal hrgnSrc1 As LongPtr, ByVal hrgnSrc2 As LongPtr, ByVal iMode As Long) As Long
 Public Declare Function SelectClipRgn Lib "gdi32" (ByVal hdc As LongPtr, ByVal hrgn As LongPtr) As Long

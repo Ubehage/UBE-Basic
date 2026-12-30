@@ -28,6 +28,9 @@ Public DownloadProc As LongLong           ' Downloads.DownloadsHere, from the fi
 Public ControlProc As LongLong            ' Components.ControlMessage, from the first UserControl on
 Public CarryProc As LongLong              ' Carriers.CarryFocus, from the first ActiveX control on that others have
 Public Carried As Long                    ' how many of those there are
+Public PerThread Bares As Long            ' how many of those have no window in their container (Carrier.GoPlace)
+Public PerThread Shapeds As Long          ' how many of those have a window of the shape of what is drawn (Carrier.Reshape)
+Public PerThread BareFocus As LongLong    ' the window in such a one that has the focus, while the container has it for the control
 Public BindProc As LongLong               ' Feeds.BindTell, from the first control on that shows a field of a record
 Public NoteProc As LongLong               ' HostBinds.NoteEnd, from the first ActiveX control on that shows a field
 Public LinkProc As LongLong               ' Links.LinkTell, from the first DDE link on
@@ -232,6 +235,8 @@ Public Sub FormError(ByVal Number As Long, Optional ByVal Name As String)
     Case 480: s = "Can't create AutoRedraw image"
     Case 481: s = "Invalid picture"
     Case 730: s = "Control '" & Name & "' not found"
+    Case 391: s = "Windowless UserControls only support BorderStyle = None"
+    Case 724: s = "Can't have windowed child controls on a windowless control."
     End Select
     Err.Raise Number, , s
 End Sub
@@ -282,6 +287,142 @@ Public Function FormBehind(ByVal Window As LongLong) As LongLong
         Next
         h = Win32.GetWindow(h, 2)                                 ' GW_HWNDNEXT
     Loop
+End Function
+
+' ---- an ActiveX control without a window: its own windows are never shown, and what they do is done in the container's
+
+' What such a control is asked (Carrier.Bare).
+Public Enum BareAsks
+    BareWant = 1                          ' the window H is to have the focus
+    BareSpoil                             ' its area at P (0: all) is to be painted again,
+    BareNow                               ' at once
+    BareHold                              ' it wants all of the mouse (P 1), or no more
+    BareFetch                             ' its pixels, as they are in the container, into the Shadow at P
+    BarePut                               ' and back
+    BareTip                               ' the container's window, for a tip, and the place there: P: the window H, the place in that
+End Enum
+
+' The form of the control that V stands on, when that has no window; else Nothing.
+Public Function BareFormOf(ByVal V As Visual) As Form
+    Dim f As Form
+    If Bares = 0 Then Exit Function
+    Set f = V.FormOf()
+    If f Is Nothing Then Exit Function
+    Set f = f.RealForm()
+    If f.IsBare Then Set BareFormOf = f
+End Function
+
+' The same for one with BackStyle 0 whose window has the shape of what is drawn, when V is drawn in that.
+Public Function ShapedFormOf(ByVal V As Visual) As Form
+    Dim f As Form
+    If Shapeds = 0 Then Exit Function
+    Set f = V.FormOf()
+    If f Is Nothing Then Exit Function
+    Set f = f.RealForm()
+    If f.ShapeHas(V.Ground) Then Set ShapedFormOf = f
+End Function
+
+' What stands on V was moved, shown or hidden.
+Public Sub ShapeStale(ByVal V As Visual)
+    Dim f As Form
+    Set f = ShapedFormOf(V)
+    If Not f Is Nothing Then f.Reshape False
+End Sub
+
+' The region of the rectangles number First to Last at At (4 Longs each), moved by X, Y.
+Public Function ShapeRegion(ByVal At As LongLong, ByVal First As Long, ByVal Last As Long, ByVal X As Long, ByVal Y As Long) As LongLong
+    Dim other As LongLong, p As LongLong
+    If First > Last Then ShapeRegion = Win32.CreateRectRgn(0, 0, 0, 0): Exit Function
+    If First = Last Then
+        p = At + First * 16^
+        ShapeRegion = Win32.CreateRectRgn(MemLong(p) + X, MemLong(p + 4) + Y, MemLong(p + 8) + X, MemLong(p + 12) + Y)
+        Exit Function
+    End If
+    ShapeRegion = ShapeRegion(At, First, (First + Last) \ 2, X, Y)
+    other = ShapeRegion(At, (First + Last) \ 2 + 1, Last, X, Y)
+    Win32.CombineRgn ShapeRegion, ShapeRegion, other, 2                      ' RGN_OR
+    Win32.DeleteObject other
+End Function
+
+' The window H gets the shape of the N rectangles at At (N below 0: all of it again). Was is the region that it had before, as this kept it (0: all);
+' what it does not cover any more is painted by what is behind it.
+Public Sub ShapeWindow(ByVal H As LongLong, ByVal N As Long, ByVal At As LongLong, ByRef Was As LongLong)
+    Dim r(0 To 3) As Long, p(0 To 1) As Long, all As LongLong, old As LongLong
+    Win32.GetWindowRect H, VarPtr(r(0))
+    p(0) = r(0): p(1) = r(1)
+    Win32.ScreenToClient Win32.GetParent(H), VarPtr(p(0))
+    all = Win32.CreateRectRgn(p(0), p(1), p(0) + r(2) - r(0), p(1) + r(3) - r(1))
+    old = Was
+    If old = 0 Then old = all
+    If N < 0 Then
+        Was = 0
+        Win32.SetWindowRgn H, 0, 1
+    Else
+        Was = ShapeRegion(At, 0, N - 1, p(0), p(1))
+        Win32.SetWindowRgn H, ShapeRegion(At, 0, N - 1, 0, 0), 0             ' (the system has that now)
+        Win32.CombineRgn old, old, Was, 4                                   ' RGN_DIFF
+        Win32.RedrawWindow Win32.GetParent(H), 0, old, 133                  ' RDW_INVALIDATE, RDW_ERASE, RDW_ALLCHILDREN
+    End If
+    If old <> all Then Win32.DeleteObject old
+    Win32.DeleteObject all
+End Sub
+
+Public Sub GiveFocus(ByVal hWnd As LongLong)
+    Dim v As Visual, f As Form
+    If [@Handled]("@CARRY", "") Then
+        If Bares > 0 Then
+            Set v = VisualOf(hWnd)
+            If Not v Is Nothing Then Set f = BareFormOf(v)
+            If Not f Is Nothing Then f.Bare BareWant, hWnd, 0: Exit Sub
+        End If
+    End If
+    Win32.SetFocus hWnd
+End Sub
+
+Public Function FocusNow() As LongLong
+    If BareFocus <> 0 Then FocusNow = BareFocus Else FocusNow = Win32.GetFocus()
+End Function
+
+' The window H shows what is behind it: the area at R (0: all) of what it stands on is painted first.
+Public Sub SpoilBehind(ByVal H As LongLong, ByVal R As LongLong, ByVal Box As Visual)
+    Dim p(0 To 3) As Long, k As Long
+    If Win32.IsWindowVisible(H) = 0 Then Exit Sub
+    If R = 0 Then Win32.GetClientRect H, VarPtr(p(0)) Else MemCopy VarPtr(p(0)), R, 16
+    For k = 0 To 2 Step 2
+        Win32.ClientToScreen H, VarPtr(p(k))
+        Win32.ScreenToClient Box.Ground, VarPtr(p(k))
+    Next
+    Box.Spoil VarPtr(p(0)), True, True
+End Sub
+
+' Whether V, which shows what is behind it, takes the mouse at the place L of the screen. (What is in front of it was asked before and did not.)
+Public Function TakesHit(ByVal V As Visual, ByVal L As LongLong, ByVal Box As Visual) As Boolean
+    Dim p(0 To 1) As Long, q(0 To 1) As Long, r(0 To 3) As Long, mine As Long, h As LongLong, o As Visual
+    p(0) = PlaceIn(L, 0): p(1) = PlaceIn(L, 16)
+    q(0) = p(0): q(1) = p(1)
+    Win32.ScreenToClient V.Handle, VarPtr(q(0))
+    mine = V.HitAt(q(0), q(1))
+    If mine >= 3 Or mine <= 0 Or V.Handle = 0 Then TakesHit = (mine >= 3): Exit Function
+    ' (near it, or on something that lets through: something behind it may want it more)
+    h = V.Handle
+    Do
+        h = Win32.GetWindow(h, 2)                                 ' GW_HWNDNEXT
+        If h = 0 Then Exit Do
+        If Win32.IsWindowVisible(h) <> 0 Then
+            Win32.GetWindowRect h, VarPtr(r(0))
+            If p(0) >= r(0) And p(0) < r(2) And p(1) >= r(1) And p(1) < r(3) Then
+                Set o = VisualOf(h)
+                If o Is Nothing Then Exit Function
+                If Not o.SeesThrough Then Exit Function
+                q(0) = p(0): q(1) = p(1)
+                Win32.ScreenToClient h, VarPtr(q(0))
+                If o.HitAt(q(0), q(1)) > mine Then Exit Function
+            End If
+        End If
+    Loop
+    q(0) = p(0): q(1) = p(1)
+    Win32.ScreenToClient Box.Ground, VarPtr(q(0))
+    TakesHit = Box.BoxUnder(q(0), q(1)) Is Nothing
 End Function
 
 ' Before V, a UserControl with BackStyle 0, is painted: what lies under it.
@@ -827,6 +968,7 @@ End Function
 ' Windows will say when the mouse leaves the window (WM_MOUSELEAVE).
 Public Sub AskLeave(ByVal hWnd As LongLong)
     Dim t(0 To 2) As LongLong                      ' TRACKMOUSEEVENT
+    If [@Handled]("@CARRY", "") Then If Bares > 0 Then If Not BareFormOf(VisualOf(hWnd)) Is Nothing Then Exit Sub          ' (Carrier sees to that)
     t(0) = 24 + 2 * 4294967296^: t(1) = hWnd       ' TME_LEAVE
     Win32.TrackMouseEvent VarPtr(t(0))
 End Sub
@@ -834,6 +976,7 @@ End Sub
 ' The mouse is on Target now, at a place of that window: Windows is to say when it rests (WM_MOUSEHOVER). It does so once each time it rests.
 Public Sub HoverMove(ByVal hWnd As LongLong, ByVal Target As LongLong, ByVal X As Long, ByVal Y As Long)
     Dim t(0 To 2) As LongLong                      ' TRACKMOUSEEVENT
+    If [@Handled]("@CARRY", "") Then If Bares > 0 Then If Not BareFormOf(VisualOf(hWnd)) Is Nothing Then Exit Sub
     If Target = mHover Then If mHoverWaits Or (Abs(X - mHoverX) <= 4 And Abs(Y - mHoverY) <= 4) Then Exit Sub
     mHover = Target
     mHoverWaits = True

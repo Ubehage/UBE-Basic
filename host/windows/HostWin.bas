@@ -82,6 +82,14 @@ Private Declare Function GetActiveProcessorCount Lib "kernel32" (ByVal GroupNumb
 Private Declare Sub RtlMoveMemory Lib "kernel32" (ByVal Destination As LongPtr, ByVal Source As LongPtr, _
     ByVal Length As LongPtr)
 
+Private Declare Function CLSIDFromString Lib "ole32" (ByVal lpsz As LongPtr, pclsid As Any) As Long
+Private Declare Function CoInitializeEx Lib "ole32" (ByVal pvReserved As LongPtr, ByVal dwCoInit As Long) As Long
+Private Declare Function CoGetClassObject Lib "ole32" (rclsid As Any, ByVal dwClsContext As Long, ByVal pvReserved As LongPtr, riid As Any, ppv As LongPtr) As Long
+Private Declare Function DispCallFunc Lib "oleaut32" (ByVal pvInstance As LongPtr, ByVal oVft As LongPtr, ByVal cc As Long, ByVal vtReturn As Integer, _
+    ByVal cActuals As Long, prgvt As Any, prgpvarg As Any, ByRef pvargResult As Variant) As Long
+Private Declare Function SysStringLen Lib "oleaut32" (ByVal bstr As LongPtr) As Long
+Private Declare Sub SysFreeString Lib "oleaut32" (ByVal bstr As LongPtr)
+Private Declare Function RtlGenRandom Lib "advapi32" Alias "SystemFunction036" (Buffer As Any, ByVal Length As Long) As Byte
 Private Declare Function RegGetValueW Lib "advapi32" (ByVal hkey As LongPtr, ByVal lpSubKey As LongPtr, ByVal lpValue As LongPtr, _
     ByVal dwFlags As Long, ByVal pdwType As LongPtr, ByVal pvData As LongPtr, pcbData As Long) As Long
 Private Declare Function RegOpenKeyExW Lib "advapi32" (ByVal hKey As LongPtr, ByVal lpSubKey As LongPtr, ByVal ulOptions As Long, _
@@ -186,6 +194,37 @@ Public Function EnvVar(ByVal Name As String) As String
     buf = Space$(32768)
     n = GetEnvironmentVariableW(StrPtr(Name), StrPtr(buf), 32768)
     If n > 0 And n < 32768 Then EnvVar = Left$(buf, n)
+End Function
+
+' The license key of the control with that CLSID ("{...}"), as the control itself gives it on a PC that has its license; "": it gives none.
+Public Function LicenseKeyOf(ByVal Clsid As String) As String
+    Dim id(0 To 1) As LongLong, face(0 To 1) As LongLong, p As LongPtr, key As LongPtr, reserved As Long, hr As Variant, vt(0 To 1) As Integer, at(0 To 1) As LongPtr
+    Dim a As Variant, b As Variant
+    If CLSIDFromString(StrPtr(Clsid), id(0)) < 0 Then Exit Function
+    reserved = CoInitializeEx(0, 2)
+    face(0) = &H101ABAB4B196B28F^: face(1) = &H71D3400AA009CB6^
+    If CoGetClassObject(id(0), 1, 0, face(0), p) < 0 Then Exit Function
+    a = 0&: b = CLngPtr(VarPtr(key))
+    vt(0) = vbLong: vt(1) = vbLongLong
+    at(0) = VarPtr(a): at(1) = VarPtr(b)
+    If DispCallFunc(p, 48, 4, vbLong, 2, vt(0), at(0), hr) >= 0 Then            ' RequestLicKey
+        If hr >= 0 And key <> 0 Then
+            LicenseKeyOf = Space$(SysStringLen(key))
+            RtlMoveMemory StrPtr(LicenseKeyOf), key, 2 * Len(LicenseKeyOf)
+            SysFreeString key
+        End If
+    End If
+    reserved = DispCallFunc(p, 16, 4, vbLong, 0, vt(0), at(0), hr)              ' Release
+End Function
+
+' Count letters from a to p that nobody can foretell.
+Public Function RandomLetters(ByVal Count As Long) As String
+    Dim b() As Byte, i As Long
+    ReDim b(0 To Count - 1)
+    If RtlGenRandom(b(0), Count) = 0 Then Err.Raise 51
+    For i = 0 To Count - 1
+        RandomLetters = RandomLetters & Chr$(97 + (b(i) And 15))
+    Next
 End Function
 
 ' The default value of the key Path under HKEY_CLASSES_ROOT, "" when there is none.

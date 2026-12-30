@@ -49,7 +49,7 @@ Public Sub Forget(ByVal Address As LongLong)
     If mOver = Address Then mOver = 0
     If mPressed <> Address Or mHeld = 0 Then Exit Sub
     mPressed = 0: mHeld = 0
-    Win32.ReleaseCapture
+    VisualAt(mOwner).HoldMouse False
 End Sub
 
 ' Something is dragged: the button that is held means nothing more.
@@ -156,6 +156,25 @@ Public Sub Paint()
     End If
 End Sub
 
+' All of it, into Dc and not its window, which nobody sees (Carrier.PaintTree).
+Public Sub PaintInto(ByVal Dc As LongLong)
+    Dim v As Visual, i As Long
+    Set v = VisualAt(mOwner)
+    If v.FormOf() Is Nothing Then Exit Sub
+    v.PaintFace Dc
+    If v.Surface.AutoRedraw Or Not v.SeesThrough Then v.Surface.Backdrop Dc
+    If Not v.Surface.AutoRedraw Then
+        v.Surface.Painting Dc
+        v.RaisePaint
+        v.Surface.Painting 0
+    End If
+    If v.Handle = 0 Then Exit Sub
+    v.FaceDone Dc
+    i = Win32.SaveDC(Dc)
+    DrawBoxes Dc
+    Win32.RestoreDC Dc, i
+End Sub
+
 ' What was drawn is gone, and the program gets no Paint for it: Ground also draws the background, the controls without a window
 ' come on top. With AutoRedraw the memory is shown again.
 Public Sub Wipe(ByVal Ground As Boolean)
@@ -166,12 +185,12 @@ Public Sub Wipe(ByVal Ground As Boolean)
         If Ground Then v.Spoil 0, True
         Exit Sub
     End If
-    dc = Win32.GetDC(v.Handle)
+    dc = v.OpenContext()
     i = Win32.SaveDC(dc)
     If Ground Then v.Surface.Backdrop dc
     DrawBoxes dc
     Win32.RestoreDC dc, i
-    Win32.ReleaseDC v.Handle, dc
+    v.CloseContext dc
     If SeeThroughs Then Win32.GetClientRect v.Handle, VarPtr(r(0)): PaintOver v, r
 End Sub
 
@@ -359,7 +378,7 @@ Private Sub Mouse(ByVal Msg As Long, ByVal W As LongLong, ByVal X As Long, ByVal
         If mSwallow Then mSwallow = False: Exit Sub
         If (mHeld And b) = 0 Then Exit Sub
         mHeld = mHeld And Not b
-        If mHeld = 0 Then Win32.ReleaseCapture
+        If mHeld = 0 Then v.HoldMouse False
         If c Is Nothing Then v.RaiseMouse 2, b, X, Y Else c.MouseAt 2, b, X, Y
         If v.Handle = 0 Or Not mClicks Then Exit Sub
         If c Is Nothing Then
@@ -378,7 +397,7 @@ Private Sub Mouse(ByVal Msg As Long, ByVal W As LongLong, ByVal X As Long, ByVal
             If v.Handle = 0 Then Exit Sub
         End If
         mSwallow = False
-        If mHeld = 0 Then mPressed = ObjPtr(c): Win32.SetCapture v.Ground
+        If mHeld = 0 Then mPressed = ObjPtr(c): v.HoldMouse True
         mHeld = mHeld Or b
         mClicks = down
         If mClicks Then

@@ -848,6 +848,7 @@ Public Sub ShowDrawn()
             DirtyInto w
             FindCovered w
             If Not w.Covered Is Nothing And Not w.Todo Is Nothing Then w.Todo.RemoveList w.Covered
+            If w.Host <> 0 And Not w.Shape Is Nothing And Not w.Todo Is Nothing Then w.Todo.KeepList w.Shape
             If Not w.Todo Is Nothing Then If w.Todo.Count > 0 Then PutSheet w: sent = True
         End If
         Set w = w.NextKid
@@ -859,7 +860,7 @@ End Sub
 Private Sub PutSheet(ByVal w As WinData)
     Dim r(0 To 3) As Long, i As Long
     w.Todo.Keep 0, 0, w.AtW, w.AtH
-    If w.Todo.Count > 20 And w.Covered Is Nothing Then
+    If w.Todo.Count > 20 And w.Covered Is Nothing And w.Shape Is Nothing Then
         w.Todo.Bounds r
         w.Todo.Clear
         w.Todo.Add r(0), r(1), r(2), r(3)
@@ -874,10 +875,11 @@ End Sub
 ' R without what windows of other modules cover.
 Private Sub PutFree(ByVal w As WinData, R() As Long)
     Dim a As RectList, i As Long, q(0 To 3) As Long
-    If w.Covered Is Nothing Then PutPart w, R: Exit Sub
+    If w.Covered Is Nothing And w.Shape Is Nothing Then PutPart w, R: Exit Sub
     Set a = New RectList
     a.Add R(0), R(1), R(2), R(3)
-    a.RemoveList w.Covered
+    If Not w.Covered Is Nothing Then a.RemoveList w.Covered
+    If Not w.Shape Is Nothing Then a.KeepList w.Shape
     For i = 0 To a.Count - 1
         a.Item i, q
         PutPart w, q

@@ -131,7 +131,7 @@ Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As Long
             Win32.SetFocus FormObject(mChild).Handle
             OnMessage = True
         ElseIf c Is Nothing And CanTake(StillOn(mKept)) Then
-            Win32.SetFocus StillOn(mKept).Handle
+            GiveFocus StillOn(mKept).Handle
             OnMessage = True
         Else
             OnMessage = FormMessage(Msg, W, L, Result)

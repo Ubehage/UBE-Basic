@@ -65,6 +65,7 @@ Public Function MakeWindow(ByVal ExStyle As Long, ByVal Class As String, ByVal T
     Enter n
     MakeWindow = n.Handle
     PutAfter n, IIf(n.IsTop, 0, 1)
+    If Not n.IsTop Then XLib.XLowerWindow Dpy, n.Handle                   ' (the server puts a new one in front; a guest would be under its neighbours)
     If n.IsTop And Menu <> 0 Then Win32.SetMenu n.Handle, Menu
     cs(0) = Param: cs(1) = Instance: cs(2) = Menu: cs(3) = Parent                            ' CREATESTRUCTW
     MemLong(VarPtr(cs(4))) = n.H: MemLong(VarPtr(cs(4)) + 4) = n.W
@@ -325,6 +326,12 @@ Public Function SetPos(ByVal w As WinData, ByVal After As LongLong, ByVal X As L
                 oldArea.RemoveList AreaOf(w, PART_ALL)
                 If (WinOf(w.Parent).Style And &H2000000) = 0 Then oldArea.AddList a       ' (it is painted under w too)
                 Spoil WinOf(w.Parent), oldArea, True
+                If Not w.Shape Is Nothing Then
+                    ' (a guest in it carries what was seen through it along)
+                    MemLong(VarPtr(nc(0))) = w.X: MemLong(VarPtr(nc(0)) + 4) = w.Y
+                    MemLong(VarPtr(nc(0)) + 8) = w.X + w.W: MemLong(VarPtr(nc(0)) + 12) = w.Y + w.H
+                    SpoilRect WinOf(w.Parent), VarPtr(nc(0)), True, True
+                End If
             End If
         End If
     End If

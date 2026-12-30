@@ -777,30 +777,91 @@ End Function
 
 ' The object P as interface Iid, counted; 0 when it has none.
 Public Function SysComQuery(ByVal P As LongLong, ByVal Iid As LongLong) As LongLong
+    If [@Others](0) Then Exit Function
     If ComCall(P, 0, Iid, VarPtr(SysComQuery)) < 0 Then SysComQuery = 0
 End Function
 
-Private Function OleNew(ByVal Clsid As LongLong, ByVal File As String, ByRef Hr As Long) As LongLong
+Private Function OleNew(ByVal Clsid As LongLong, ByVal File As String, ByRef Hr As Long, Optional ByVal Key As String) As LongLong
     OleStart
     Hr = &H80040154
-    If File <> "" Then Hr = Beside(File, "", Clsid, OleNew, True)
-    If Hr = &H80040154 Then Hr = OleCreate(Clsid, VarPtr(OleNew))
+    If File <> "" Then Hr = Beside(File, "", Clsid, OleNew, True, Key)
+    If Hr = &H80040154 Then Hr = KnownNew(Clsid, OleNew, Key)
     ' (one that UBE did not make goes without the registry too, when Windows does not know it)
-    If Hr = &H80040154 And File <> "" Then Hr = Beside(File, "", Clsid, OleNew, False)
+    If Hr = &H80040154 And File <> "" Then Hr = Beside(File, "", Clsid, OleNew, False, Key)
     If Hr < 0 Then OleNew = 0
 End Function
 
+' One that the system knows, with its license key where that is needed.
+Private Function KnownNew(ByVal Clsid As LongLong, ByRef Obj As LongLong, ByVal Key As String) As Long
+    Dim g As Guid, fac As LongLong
+    g.Hi = IID_TAIL
+    If Key <> "" Then
+        g.Lo = 1
+        If OleFactory(Clsid, VarPtr(g), VarPtr(fac)) >= 0 Then
+            g.Lo = 0
+            KnownNew = MadeBy(fac, Key, VarPtr(g), Obj)
+            ObjRelease fac
+            Exit Function
+        End If
+    End If
+    KnownNew = OleCreate(Clsid, VarPtr(Obj))
+End Function
+
+' What the class factory Fac makes, with the key when it knows of keys.
+Private Function MadeBy(ByVal Fac As LongLong, ByVal Key As String, ByVal Iid As LongLong, ByRef Obj As LongLong) As Long
+    Dim g As Guid, f As LongLong, b As LongLong
+    If Key <> "" Then
+        g.Lo = &H101ABAB4B196B28F^: g.Hi = &H071D3400AA009CB6^      ' IClassFactory2
+        f = SysComQuery(Fac, VarPtr(g))
+    End If
+    If f = 0 Then MadeBy = ComCall(Fac, 3, 0, Iid, VarPtr(Obj)): Exit Function
+    b = SysAllocStringByteLen(StrPtr(Key), LenB(Key))
+    MadeBy = ComCall(f, 7, 0, 0, Iid, b, VarPtr(Obj))
+    SysFreeString b
+    ObjRelease f
+End Function
+
+' For the Licenses collection and Controls.Add: the class factory of the class called Class as the interface that knows of license keys.
+' False: there is no such class; Fac 0: it needs no key.
+Private Function LicenseMaker(ByVal Class As String, ByRef Fac As LongLong) As Boolean
+    Dim h As LongLong, f As LongLong, id As Guid, g As Guid
+    OleStart
+    g.Lo = &H101ABAB4B196B28F^: g.Hi = &H071D3400AA009CB6^
+    If InStr(Class, ".") > 1 Then h = OleOpen(Left$(Class, InStr(Class, ".") - 1) & ".ocx")
+    If h <> 0 Then f = SysProcAddress(h, "UbeClassId", 0)
+    If f <> 0 Then
+        If ComCall(f, -1, StrPtr(Class), VarPtr(id)) = 0 Then
+            LicenseMaker = True
+            f = SysProcAddress(h, "DllGetClassObject", 0)
+            If ComCall(f, -1, VarPtr(id), VarPtr(g), VarPtr(Fac)) < 0 Then Fac = 0
+            Exit Function
+        End If
+    End If
+    If OleClassId(Class, VarPtr(id)) < 0 Then Exit Function
+    LicenseMaker = True
+    If OleFactory(VarPtr(id), VarPtr(g), VarPtr(Fac)) < 0 Then Fac = 0
+End Function
+
+' Key, when it is "", gets the license key of the class called Class, if this PC has that. False: there is no such class.
+Public Function SysComKey(ByVal Class As String, ByRef Key As String) As Boolean
+    Dim f As LongLong, b As LongLong
+    SysComKey = LicenseMaker(Class, f)
+    If f = 0 Then Exit Function
+    If Key = "" Then If ComCall(f, 6, 0, VarPtr(b)) >= 0 And b <> 0 Then Key = StrTake(OwnText(b)): SysFreeString b
+    ObjRelease f
+End Function
+
 ' A new ActiveX control, counted, that is not told to start afresh: of the class Clsid and with the library File, or (Clsid 0) called Class.
-' 0: there is none, Hr says why.
-Public Function SysComRaw(ByVal Class As String, ByVal Clsid As LongLong, ByVal File As String, ByRef Hr As Long) As LongLong
+' Key: its license key. 0: there is none, Hr says why.
+Public Function SysComRaw(ByVal Class As String, ByVal Clsid As LongLong, ByVal File As String, ByRef Hr As Long, Optional ByVal Key As String) As LongLong
     Dim id As Guid
-    If Clsid <> 0 Then SysComRaw = OleNew(Clsid, File, Hr): Exit Function
+    If Clsid <> 0 Then SysComRaw = OleNew(Clsid, File, Hr, Key): Exit Function
     OleStart
     Hr = &H80040154
-    If InStr(Class, ".") > 1 Then Hr = Beside(Left$(Class, InStr(Class, ".") - 1) & ".ocx", Class, 0, SysComRaw, True)
+    If InStr(Class, ".") > 1 Then Hr = Beside(Left$(Class, InStr(Class, ".") - 1) & ".ocx", Class, 0, SysComRaw, True, Key)
     If Hr <> &H80040154 Then Exit Function
     Hr = OleClassId(Class, VarPtr(id))
-    If Hr >= 0 Then Hr = OleCreate(VarPtr(id), VarPtr(SysComRaw))
+    If Hr >= 0 Then Hr = KnownNew(VarPtr(id), SysComRaw, Key)
     If Hr < 0 Then SysComRaw = 0
 End Function
 
@@ -845,7 +906,8 @@ End Function
 
 ' A new object of a component whose file File is beside the program: of the class Clsid, or (OnlyOwn) of that called Class. The HRESULT; that of
 ' a class which is not registered when there is no such file. OnlyOwn: only a component that UBE made.
-Private Function Beside(ByVal File As String, ByVal Class As String, ByVal Clsid As LongLong, ByRef Obj As LongLong, ByVal OnlyOwn As Boolean) As Long
+Private Function Beside(ByVal File As String, ByVal Class As String, ByVal Clsid As LongLong, ByRef Obj As LongLong, ByVal OnlyOwn As Boolean, _
+    Optional ByVal Key As String) As Long
     Dim h As LongLong, f As LongLong, id As Guid, g As Guid, fac As LongLong
     Beside = &H80040154
     If LCase$(Right$(File, 4)) = ".exe" Then
@@ -867,7 +929,7 @@ Private Function Beside(ByVal File As String, ByVal Class As String, ByVal Clsid
     g.Lo = 1: g.Hi = IID_TAIL
     If ComCall(f, -1, Clsid, VarPtr(g), VarPtr(fac)) < 0 Then Exit Function
     g.Lo = 0
-    Beside = ComCall(fac, 3, 0, VarPtr(g), VarPtr(Obj))
+    Beside = MadeBy(fac, Key, VarPtr(g), Obj)
     ObjRelease fac
 End Function
 

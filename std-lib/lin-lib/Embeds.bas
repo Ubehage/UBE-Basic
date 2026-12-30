@@ -19,6 +19,8 @@ Public Enum Questions
     AskFocus                      ' SetFocus
     AskTake                       ' the focus goes to the guest A, or something in it: gives what had it, -1: it cannot
     AskActivate                   ' the mouse was pressed in a guest of it
+    AskMouse                      ' the mouse on a guest in it, where that has nothing: A the event of X, B and C as XEvents.MouseInput
+    AskShow                       ' the server lost what is seen through a guest in it
     TellLose                      ' (to all) the focus goes to A: whoever had it for a guest has it no more
     TellKeys                      ' (to all) the state of the keys at A, the text number B is the one at C
     TellPrint                     ' (to all) the guests in the window A are drawn into the sheet that B describes (PrintGuests)
@@ -80,6 +82,8 @@ Public Function Answer(ByVal P As LongLong) As Long
     Case AskTop: r = Win32.GetAncestor(h, 2)
     Case AskFocus: r = FocusOn(h)
     Case AskTake: r = TakeFor(w, a)
+    Case AskMouse: MouseThrough TopOf(w), a, b, c
+    Case AskShow: ShowThrough w
     Case AskActivate
         Set w = TopOf(w)
         If w.Host <> 0 Then
@@ -158,7 +162,8 @@ Private Sub PrintInto(ByVal Host As LongLong, ByVal S As LongLong)
                 ox = MemLong(S + 32) + g.X: oy = MemLong(S + 36) + g.Y
                 x1 = IIf(ox < 0, -ox, 0): x2 = MemLongLong(S + 16) - ox
                 If x2 > g.W Then x2 = g.W
-                For y = 0 To g.H - 1
+                If Not g.Shape Is Nothing Then PrintShape g, S, bits, ox, oy
+                For y = 0 To IIf(g.Shape Is Nothing, g.H, 0) - 1
                     If oy + y >= 0 And oy + y < MemLongLong(S + 24) And x2 > x1 Then
                         MemCopy MemLongLong(S) + ((oy + y) * MemLongLong(S + 8) + ox + x1) * 4, bits + (CLngLng(y) * g.W + x1) * 4, (x2 - x1) * 4^
                     End If
@@ -170,6 +175,31 @@ Private Sub PrintInto(ByVal Host As LongLong, ByVal S As LongLong)
         End If
         Set g = g.NextKid
     Loop
+End Sub
+
+' The same for one that is not a rectangle.
+Private Sub PrintShape(ByVal g As WinData, ByVal S As LongLong, ByVal Bits As LongLong, ByVal X As Long, ByVal Y As Long)
+    Dim a As RectList, r(0 To 3) As Long, i As Long, n As Long
+    Set a = New RectList
+    a.CopyOf g.Shape
+    a.Keep 0, 0, g.W, g.H
+    a.Shift X, Y
+    a.Keep 0, 0, MemLongLong(S + 16), MemLongLong(S + 24)
+    For i = 0 To a.Count - 1
+        a.Item i, r
+        For n = r(1) To r(3) - 1
+            MemCopy MemLongLong(S) + (n * MemLongLong(S + 8) + r(0)) * 4, Bits + (CLngLng(n - Y) * g.W + r(0) - X) * 4, (r(2) - r(0)) * 4^
+        Next
+    Next
+End Sub
+
+' What the sheet has where the guests in w are goes to the screen again.
+Private Sub ShowThrough(ByVal w As WinData)
+    Dim t As WinData, x As Long, y As Long
+    Set t = PlaceOn(w, x, y)
+    If t.Todo Is Nothing Then Set t.Todo = New RectList
+    t.Todo.Add x, y, x + w.W, y + w.H
+    If t.Host <> 0 Then AskOwner AskShow, t.Host
 End Sub
 
 ' What the guests cover of the top window w: its own picture must not go there, as that would be drawn over them.

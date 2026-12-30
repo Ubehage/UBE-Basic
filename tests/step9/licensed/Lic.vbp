@@ -1,0 +1,7 @@
+Type=Exe
+Object={00000000-0000-0000-0000-000000000000}#1.0#0; UbeLic.ocx
+Form=LicForm.frm
+Module=LicMain; LicMain.bas
+Startup="Sub Main"
+Name="Lic"
+ExeName32="Lic.exe"

@@ -53,6 +53,8 @@ Private Declare Function RegCreateKeyExW Lib "advapi32" (ByVal hKey As LongPtr, 
 Private Declare Function RegSetValueExW Lib "advapi32" (ByVal hKey As LongPtr, ByVal lpValueName As LongPtr, ByVal Reserved As Long, _
     ByVal dwType As Long, ByVal lpData As LongPtr, ByVal cbData As Long) As Long
 Private Declare Function RegCloseKey Lib "advapi32" (ByVal hKey As LongPtr) As Long
+Private Declare Function RegGetValueW Lib "advapi32" (ByVal hkey As LongPtr, ByVal lpSubKey As LongPtr, ByVal lpValue As LongPtr, ByVal dwFlags As Long, _
+    ByVal pdwType As LongPtr, ByVal pvData As LongPtr, ByVal pcbData As LongPtr) As Long
 Private Declare Function RegDeleteTreeW Lib "advapi32" (ByVal hKey As LongPtr, ByVal lpSubKey As LongPtr) As Long
 Private Declare Function UnregisterClassW Lib "user32" (ByVal lpClassName As LongPtr, ByVal hInstance As LongPtr) As Long
 Private Declare Function FormatMessageW Lib "kernel32" (ByVal dwFlags As Long, ByVal lpSource As LongPtr, ByVal dwMessageId As Long, _
@@ -94,6 +96,11 @@ Private ThreadsUsed As Long        ' 1 once the free apartment is there (two thr
 Private OwnLib As LongLong         ' the description of the component, once it was needed
 
 ' ---------------------------------------------------------------- what an ActiveX control on a form needs
+
+' Whether a drawing context of one module can be used by another: ActiveX controls without a window.
+Public Function OleDcShared() As Boolean
+    OleDcShared = True
+End Function
 
 ' (its clipboard, and dragging)
 Public Sub OleWindows()
@@ -198,6 +205,7 @@ End Function
 
 ' A new object of the registered class Clsid.
 Public Function OleCreate(ByVal Clsid As LongLong, ByVal Out As LongLong) As Long
+    If [@Others](0) Then Exit Function
     Dim g As Guid
     g.Hi = IID_TAIL
     OleCreate = CoCreateInstance(Clsid, 0, 5, VarPtr(g), Out)
@@ -205,11 +213,13 @@ End Function
 
 ' The object of the class Clsid that a running program shows.
 Public Function OleActive(ByVal Clsid As LongLong, ByVal Out As LongLong) As Long
+    If [@Others](0) Then Exit Function
     OleActive = GetActiveObject(Clsid, 0, Out)
 End Function
 
 ' A new object of the class called Class on the computer Server.
 Public Function OleCreateThere(ByVal Class As String, ByVal Server As String, ByRef Obj As LongLong) As Long
+    If [@Others](0) Then Exit Function
     Dim id As Guid, g As Guid, info As Trouble, q(0 To 2) As LongLong
     If CLSIDFromProgIDEx(StrPtr(Class), VarPtr(id)) < 0 Then RaiseNumber 463
     info.Source = StrPtr(Server)         ' a COSERVERINFO is smaller than a Trouble, and its name is at the same place
@@ -222,6 +232,7 @@ End Function
 
 ' The object that the text Name names (a moniker, a file).
 Public Function OleBind(ByVal Name As String, ByRef Obj As LongLong) As Long
+    If [@Others](0) Then Exit Function
     Dim bc As LongLong, mk As LongLong, eaten As LongLong, g As Guid
     OleBind = CreateBindCtx(0, VarPtr(bc))
     If OleBind < 0 Then Exit Function
@@ -235,6 +246,7 @@ End Function
 
 ' The component in the file File beside the program, 0: it is not there. (Other DLLs are not loaded.)
 Public Function OleOpen(ByVal File As String) As LongLong
+    If [@Others](0) Then Exit Function
     Dim path As String
     If LCase$(Right$(File, 4)) <> ".dll" And LCase$(Right$(File, 4)) <> ".ocx" Then Exit Function
     path = SysExePath()
@@ -251,6 +263,7 @@ Private ServersStarted As String             ' in a debug build: "|file|" of tho
 ' The ActiveX EXE File beside the program, whose class Clsid, or the one called Class, is wanted: started when it does not run yet, gives its
 ' class factory. &H80040154: there is no such program or class.
 Public Function OleServer(ByVal File As String, ByVal Class As String, ByVal Clsid As LongLong, ByRef Factory As LongLong) As Long
+    If [@Others](0) Then Exit Function
     Dim path As String, id As Guid, g As Guid, h(0 To 2) As LongLong, si(0 To 12) As LongLong, line As String, since As LongLong, code As Long, hr As Long, follow As Boolean
     OleServer = &H80040154
     path = SysExePath()
@@ -334,17 +347,18 @@ Public Function OleComputer() As String
     If GetComputerNameW(StrPtr(b), VarPtr(n)) <> 0 Then OleComputer = Left$(b, n)
 End Function
 
-' Whether a class of that name is registered; Key, when it is "", becomes its license key, if it has one that this computer may give away.
-Public Function SysLicense(ByVal Class As String, ByRef Key As String) As Boolean
-    Dim id As Guid, g As Guid, p As LongLong, b As LongLong
-    OleStart
-    If CLSIDFromProgIDEx(StrPtr(Class), VarPtr(id)) < 0 Then Exit Function
-    SysLicense = True
-    If Key <> "" Then Exit Function
-    g.Lo = &H101ABAB4B196B28F^: g.Hi = &H071D3400AA009CB6^          ' IClassFactory2
-    If CoGetClassObject(VarPtr(id), 5, 0, VarPtr(g), VarPtr(p)) < 0 Then Exit Function
-    If ComCall(p, 6, 0, VarPtr(b)) >= 0 And b <> 0 Then Key = StrTake(OwnText(b)): SysFreeString b
-    ObjRelease p
+' The class factory of the class Clsid as the interface Iid.
+Public Function OleFactory(ByVal Clsid As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+    If [@Others](0) Then Exit Function
+    OleFactory = CoGetClassObject(Clsid, 5, 0, Iid, Out)
+End Function
+
+' The license key that this PC has for the license Id (Licensing.bas), "" when it has none.
+Public Function OleLicense(ByVal Id As String) As String
+    Dim n As Long
+    n = 1024
+    OleLicense = Space$(512)
+    If RegGetValueW(-2147483648^, StrPtr("Licenses\" & Id), 0, 2, 0, StrPtr(OleLicense), VarPtr(n)) = 0 Then OleLicense = Left$(OleLicense, n \ 2 - 1) Else OleLicense = ""
 End Function
 
 ' ---------------------------------------------------------------- errors

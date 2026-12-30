@@ -13,7 +13,7 @@ a source in another process. The windows must be in sight. Each program writes w
     ubec plain/Plain.ube Plain.exe
     ubec plain/Boxes.ube Boxes.exe
 
-On Linux the first two and the last two, with `-target linux` (`UbeGive.so`).
+On Linux the first two and those of `plain`, with `-target linux` (`UbeGive.so`).
 
 | Program | Expected |
 |---|---|
@@ -23,6 +23,7 @@ On Linux the first two and the last two, with `-target linux` (`UbeGive.so`).
 | `Raw`, Windows only | calls the interfaces DataSource and IPropertyNotifySink of its own classes and writes what they answer |
 | `Bind`, Windows only | a BindingCollection with an ADO Recordset; writes what the properties get and what the record holds |
 | `Plain`, `Boxes` | 7 and 10 good, 0 wrong: programs that have nothing else of COM (`Boxes` has a form with a text box, that stays hidden) |
+| `Keys`, `Bound`, `Added` | 4, 4 and 5 good, 0 wrong: the same with the Licenses collection, a form whose text box shows records, and Controls.Add of a control of another library |
 
 `Raw` and `Bind` are programs that were also run with VB6 (its BindingCollection is in MSBIND.DLL, 32-bit); their texts were compared line by line.
 The differences are those that `compiler/DESIGN.md` names under "Data binding".
