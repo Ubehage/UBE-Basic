@@ -19,6 +19,7 @@ Private mFiles As DataObjectFiles
 Private mRead As Boolean          ' a target's: mFiles has the names
 Private mForeign As LongLong
 Private mTwin As DataObject
+Private mLater As Boolean         ' a bitmap was only promised: whether something shows through it is known too late to say
 
 Private Sub Class_Terminate()
     If Not mFiles Is Nothing Then mFiles.Orphan
@@ -95,7 +96,19 @@ Friend Sub Keep(ByVal Code As Long, ByVal Value As Variant)
         mCodes(i) = Code
     End If
     If IsObject(Value) Then Set mValues(i) = Value Else mValues(i) = Value
+    If IsEmpty(Value) And (Code = 2 Or Code = 8) Then mLater = True
 End Sub
+
+' Whether something shows through the picture in a format, or may: one that was only promised is listed before it is there.
+Friend Function IsClear(ByVal Code As Long) As Boolean
+    Dim i As Long, p As StdPicture
+    i = Find(Code)
+    If i < 0 Then Exit Function
+    IsClear = mLater
+    If mLater Or Not IsObject(mValues(i)) Then Exit Function
+    Set p = mValues(i)
+    IsClear = Not p.FillsAll
+End Function
 
 ' What the source has in a format, that it has: what is only promised it gives now. Error 676 when it does not.
 Friend Function Supplied(ByVal Code As Long) As Variant

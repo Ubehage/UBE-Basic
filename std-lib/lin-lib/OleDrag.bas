@@ -137,7 +137,7 @@ Public Function CarryData(ByVal D As DataObject, ByVal Allowed As Long) As Long
     Dim msg(0 To 5) As LongLong, goes As Long, what As Long, again As LongLong, p(0 To 1) As Long, quits As Boolean
     Start
     Set mSel.Data = D
-    mSel.Own LastTime
+    If Not mSel.Own(LastTime) Then mSel.Own 0                    ' (another program may have given it up later than that: 0 is now)
     SayWhat D, Allowed
     mOut = True: mAllowed = Allowed: mTo = 0
     Win32.SetCapture MainWindow
@@ -173,7 +173,7 @@ Public Function CarryData(ByVal D As DataObject, ByVal Allowed As Long) As Long
     If goes = 2 Then CarryData = Drop() Else GoesOff
     mOut = False
     Set mSel.Data = Nothing
-    XLib.XSetSelectionOwner Dpy, mSel.Which, 0, 0
+    mSel.Disown
     If quits Then Win32.PostMessageW 0, 18, msg(2), 0
 End Function
 

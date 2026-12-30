@@ -63,10 +63,6 @@ Friend Property Get Window() As LongLong
     Window = mWnd
 End Property
 
-Friend Property Get Which() As LongLong
-    Which = mWhich
-End Property
-
 ' The number of a name.
 Friend Function AtomOf(ByVal Name As String) As LongLong
     Dim i As Long, b As LongLong, n As LongLong
@@ -106,6 +102,12 @@ Friend Function Own(ByVal Time As LongLong) As Boolean
     XLib.XSetSelectionOwner mDpy, mWhich, mWnd, Time
     Own = IsOwner()
 End Function
+
+' And no more. With the time from which on it was the owner: X refuses whoever then takes the selection with an earlier time than the last one that it
+' was told, and the press that begins the next drag may be older than this moment.
+Friend Sub Disown()
+    XLib.XSetSelectionOwner mDpy, mWhich, 0, mSince
+End Sub
 
 Friend Function IsOwner() As Boolean
     IsOwner = XLib.XGetSelectionOwner(mDpy, mWhich) = mWnd

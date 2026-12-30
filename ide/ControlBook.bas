@@ -21,6 +21,7 @@ Public Const PK_KEYS As Long = 14         ' the shortcut of a menu
 Public Const PK_FORMAT As Long = 15       ' DataFormat
 Public Const PK_SOURCE As Long = 16       ' DataSource: a control of the form
 Public Const PK_OTHER As Long = 17        ' kept as it stands in the file
+Public Const PK_PAGES As Long = 18        ' the property pages of a UserControl
 
 Public Type PropInfo
     Name As String
@@ -159,13 +160,13 @@ Private Function Sheet(ByVal Class As String) As String
         Sheet = DRAWN & FACE & "AccessKeys:s Alignable:b=0 Appearance:Flat3D=1 BackStyle:Back=1 BorderStyle:Single=0 CanGetFocus:b=1 ClientHeight:t! ClientLeft:t! ClientTop:t! ClientWidth:t! " & _
             "ClipBehavior:Clip=1 ControlContainer:b=0 DataBindingBehavior:Binding=0 DataSourceBehavior:Source=0 DefaultCancel:b=0 EditAtDesignTime:b=0 Enabled:b=1 Font:f ForwardFocus:b=0 Height:t " & _
             "HitBehavior:Hit=1 InvisibleAtRuntime:b=0 KeyPreview:b=0 LockControls:b=0 MaskColor:c=&H8000000F& MaskPicture:p MouseIcon:p MousePointer:Pointer=0 OLEDropMode:Drop2=0 Palette:p " & _
-            "PaletteMode:PaletteOf=3 Picture:p PropertyPages:o RightToLeft:b=0 ToolboxBitmap:p Width:t Windowless:b=0 "
+            "PaletteMode:PaletteOf=3 Picture:p PropertyPages:g RightToLeft:b=0 ToolboxBitmap:p Width:t Windowless:b=0 "
     Case "propertypage"
         Sheet = DRAWN & FACE & "Appearance:Flat3D=1 Caption:s ClientHeight:t! ClientLeft:t! ClientTop:t! ClientWidth:t! Font:f Height:t HelpContextID:n=0 KeyPreview:b=0 LockControls:b=0 " & _
             "MouseIcon:p MousePointer:Pointer=0 OLEDropMode:Drop2=0 Palette:p PaletteMode:Palette=0 Picture:p RightToLeft:b=0 Width:t "
     Case "userdocument"
         Sheet = DRAWN & FACE & "Appearance:Flat3D=1 ClientHeight:t! ClientLeft:t! ClientTop:t! ClientWidth:t! ContinuousScroll:b=1 Font:f Height:t HScrollSmallChange:n! KeyPreview:b=0 " & _
-            "LockControls:b=0 MinHeight:t MinWidth:t MouseIcon:p MousePointer:Pointer=0 OLEDropMode:Drop2=0 Palette:p PaletteMode:PaletteOf=3 Picture:p RightToLeft:b=0 ScrollBars:Bars=3 " & _
+            "LockControls:b=0 MouseIcon:p MousePointer:Pointer=0 OLEDropMode:Drop2=0 Palette:p PaletteMode:PaletteOf=3 Picture:p RightToLeft:b=0 ScrollBars:Bars=3 " & _
             "VScrollSmallChange:n! Width:t "
     Case "font": Sheet = "Name:s! Size:t! Charset:n! Weight:n! Underline:b=0! Italic:b=0! Strikethrough:b=0! "
     Case Else
@@ -270,6 +271,7 @@ Private Function BookOf(ByVal Class As String) As Long
         Case "x": one.Kind = PK_INDEX
         Case "k": one.Kind = PK_KEYS
         Case "q": one.Kind = PK_SOURCE: one.Default = """"""
+        Case "g": one.Kind = PK_PAGES
         Case "o": one.Kind = IIf(one.Name = "DataFormat", PK_FORMAT, PK_OTHER)
         Case Else: one.Kind = PK_CHOICE: t = s: one.Values = ValuesOf(s)
         End Select
@@ -329,7 +331,7 @@ Public Function GroupOf(ByVal Name As String) As String
         "maskcolor", "usemaskcolor", "shape", "alignment", "text", "columns", "controlbox", "maxbutton", "minbutton", "displaytype", "sizemode", "maskpicture", "toolboxbitmap"
         GroupOf = "Appearance"
     Case "font", "fonttransparent": GroupOf = "Font"
-    Case "left", "top", "width", "height", "startupposition", "moveable", "x1", "x2", "y1", "y2", "align", "minheight", "minwidth", "standardsize": GroupOf = "Position"
+    Case "left", "top", "width", "height", "startupposition", "moveable", "x1", "x2", "y1", "y2", "align", "standardsize": GroupOf = "Position"
     Case "scaleleft", "scaletop", "scalewidth", "scaleheight", "scalemode": GroupOf = "Scale"
     Case "datafield", "dataformat", "datamember", "datasource", "connect", "databasename", "recordsource", "exclusive", "readonly", "recordsettype", "defaulttype", "defaultcursortype", "options", _
         "bofaction", "eofaction", "databindingbehavior", "datasourcebehavior"
@@ -476,6 +478,24 @@ Public Function Explained(ByVal Class As String, ByVal Name As String) As String
     Case "windowlist": s = "Whether the menu lists the open MDI children."
     Case "windowstate": s = "Whether the window begins normal, minimized or maximized."
     Case "wordwrap": s = "Whether the label with AutoSize grows down instead of to the right."
+    Case "cangetfocus": s = "Whether the control can get the focus."
+    Case "clipbehavior": s = "Whether drawing is cut off at the edge of the region that MaskPicture gives."
+    Case "continuousscroll": s = "Whether the document moves while the thumb of the scroll bar is dragged."
+    Case "controlcontainer": s = "Whether other controls can be put on the control where it is used."
+    Case "databindingbehavior": s = "Whether the control can show data: one field, or a whole set of records."
+    Case "datasourcebehavior": s = "Whether the control can give data to others."
+    Case "defaultcancel": s = "Whether the control has the properties Default and Cancel on a form."
+    Case "editatdesigntime": s = "Whether the control can be used in the designer (Edit in its menu)."
+    Case "forwardfocus": s = "Whether the focus goes on to the next control when the access key is pressed."
+    Case "hitbehavior": s = "What counts as the control for the mouse when BackStyle is Transparent."
+    Case "hscrollsmallchange": s = "How far a click on an arrow of the horizontal scroll bar goes."
+    Case "invisibleatruntime": s = "Whether the control is seen in the designer only, as a Timer is."
+    Case "maskpicture": s = "The picture that gives the control its shape when BackStyle is Transparent."
+    Case "propertypages": s = "The property pages of the control and their order."
+    Case "public": s = "Whether other programs can use the control."
+    Case "toolboxbitmap": s = "The picture for the toolbox, 16 x 15 dots."
+    Case "vscrollsmallchange": s = "How far a click on an arrow of the vertical scroll bar goes."
+    Case "windowless": s = "Whether the control works without a window of its own."
     Case "x1", "x2": s = "The X of an end of the line."
     Case "y1", "y2": s = "The Y of an end of the line."
     End Select
@@ -486,4 +506,56 @@ End Function
 Public Function SystemColors() As String
     SystemColors = "Scroll Bars|Desktop|Active Title Bar|Inactive Title Bar|Menu Bar|Window Background|Window Frame|Menu Text|Window Text|Active Title Bar Text|Active Border|Inactive Border|" & _
         "Application Workspace|Highlight|Highlight Text|Button Face|Button Shadow|Disabled Text|Button Text|Inactive Title Bar Text|Button Highlight|Button Dark Shadow|Button Light Shadow|ToolTip Text|ToolTip"
+End Function
+
+' ---------------------------------------------------------------- the keys of menus
+
+' All that a menu can have, as VB6's list shows them, "|" between them.
+Public Function AllKeys() As String
+    Dim k As Long, s As String, h As Variant
+    s = "(None)"
+    For k = 0 To 25: s = s & "|Ctrl+" & Chr$(65 + k): Next
+    For Each h In Array("", "Ctrl+", "Shift+", "Shift+Ctrl+")
+        For k = 1 To 12
+            If k <> 10 Then s = s & "|" & h & "F" & k
+        Next
+    Next
+    AllKeys = s & "|Ctrl+Ins|Shift+Ins|Del|Shift+Del|Alt+Bksp"
+End Function
+
+' "Shift+Ctrl+F2" of "+^{F2}", as a form's file has it.
+Public Function KeysShown(ByVal Keys As String) As String
+    Dim h As Long
+    If Keys = "" Then KeysShown = "(None)": Exit Function
+    Do While Len(Keys) > 1 And InStr("+^%", Left$(Keys, 1)) > 0
+        h = h Or Choose(InStr("+^%", Left$(Keys, 1)), 1, 2, 4)
+        Keys = Mid$(Keys, 2)
+    Loop
+    KeysShown = IIf((h And 4) <> 0, "Alt+", "") & IIf((h And 1) <> 0, "Shift+", "") & IIf((h And 2) <> 0, "Ctrl+", "")
+    Select Case UCase$(Left$(Keys, 4))
+    Case "{INS": KeysShown = KeysShown & "Ins"
+    Case "{DEL": KeysShown = KeysShown & "Del"
+    Case "{BKS", "{BS}", "{BAC": KeysShown = KeysShown & "Bksp"
+    Case Else: KeysShown = KeysShown & UCase$(Replace(Replace(Keys, "{", ""), "}", ""))
+    End Select
+End Function
+
+' And back; "" for "(None)" and for keys that a menu cannot have.
+Public Function KeysFile(ByVal Shown As String) As String
+    Dim w() As String, k As Long, s As String
+    w = Split(AllKeys(), "|")
+    For k = 1 To UBound(w)
+        If StrComp(w(k), Replace(Shown, " ", ""), vbTextCompare) = 0 Then s = w(k): Exit For
+    Next
+    If s = "" Then Exit Function
+    If InStr(s, "Alt+") > 0 Then KeysFile = "%"
+    If InStr(s, "Shift+") > 0 Then KeysFile = KeysFile & "+"
+    If InStr(s, "Ctrl+") > 0 Then KeysFile = KeysFile & "^"
+    s = Mid$(s, InStrRev(s, "+") + 1)
+    Select Case s
+    Case "Ins": s = "{INSERT}"
+    Case "Del", "Bksp": s = "{" & UCase$(s) & "}"
+    Case Else: If Len(s) > 1 Then s = "{" & s & "}"
+    End Select
+    KeysFile = KeysFile & s
 End Function

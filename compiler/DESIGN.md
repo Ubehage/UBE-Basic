@@ -1462,7 +1462,11 @@ What a form does is fixed in vb6-lang `20` to `22`; what names mean inside a for
   `FormData.OleProc`, so other programs do not contain it. One IDropTarget serves every form window (registered with the form at the top) and finds the
   control under the mouse itself, as VB drag and drop does. The COM objects are records whose vtables hold functions by AddressOf. `Transfers`
   turns values into what the system passes on and back; the Clipboard uses it too. What the program drags to itself does not go through COM.
-- **The Clipboard:** `Clipboard.cls` over win-lib `SysClip.bas`. `Screen.Fonts` and `Printer.Fonts` come from `FontNames.bas`; the list is read again after
+  A bitmap that is only promised is listed as PNG too (`DataObject.IsClear`), as the list cannot change during the drag; `SolidPng` makes the file when
+  nothing shows through the answer.
+- **The Clipboard:** `Clipboard.cls` over win-lib `SysClip.bas`. A picture that something shows through goes twice, as the
+  plain bitmap on white and as a PNG file (`StdPicture.ClearPng`: the file it came from, or `PicPng.EncodePng`, not compressed: 0.1 to 0.2 s for
+  1920 x 1080). On Linux the two stand one behind the other in one block (`Transfers`). `Screen.Fonts` and `Printer.Fonts` come from `FontNames.bas`; the list is read again after
   WM_FONTCHANGE.
 - **The printer:** `Printer.cls` is a `Visual` like a form, so it draws with the same `Canvas`; what is special to it goes through hooks of `Visual`
   (`OpenContext`, `CloseContext`, `Inked`, `NextSheet`, `FontFor`, `FaceFor`). `Canvas` counts in the resolution of its device (`SetPaper`), which

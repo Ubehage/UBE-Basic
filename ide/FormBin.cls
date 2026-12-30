@@ -268,6 +268,30 @@ Public Function ListIn(ByVal Value As String) As String
     Next
 End Function
 
+' The names of a UserControl's property pages, with | between them: how many (four bytes), each with its length (two bytes) and a zero at its end.
+Public Function PackPages(ByVal Names As String) As String
+    Dim w() As String, k As Long, s As String
+    w = Split(Names, "|")
+    PackPages = Le(UBound(w) + 1, 4)
+    For k = 0 To UBound(w)
+        s = AnsiOf(w(k)) & vbNullChar
+        PackPages = PackPages & Le(Len(s), 2) & s
+    Next
+End Function
+
+Public Function PagesIn(ByVal Value As String) As String
+    Dim s As String, n As Long, k As Long, p As Long, size As Long
+    s = Piece(Value)
+    n = Num(s, 1, 4)
+    p = 5
+    For k = 1 To n
+        size = Num(s, p, 2)
+        If size < 1 Then Exit For
+        PagesIn = PagesIn & IIf(PagesIn = "", "", "|") & TextOf(Replace(Mid$(s, p + 2, size), vbNullChar, ""))
+        p = p + 2 + size
+    Next
+End Function
+
 ' A picture: the bytes of its file; "" for none.
 Public Function PackPicture(ByVal File As String) As String
     PackPicture = Le(Len(File) + 8, 4) & "lt" & vbNullChar & vbNullChar & Le(Len(File), 4) & File

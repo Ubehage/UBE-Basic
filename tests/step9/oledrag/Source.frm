@@ -49,6 +49,7 @@ End Sub
 Private Sub Lab_OLESetData(Data As DataObject, DataFormat As Integer)
     Ev "asked for " & DataFormat
     If DataFormat = vbCFText Then Data.SetData "late", vbCFText
+    If DataFormat = vbCFDIB Then Data.SetData LoadPicture("U:\soft.png"), vbCFDIB
     If DataFormat = vbCFFiles Then Data.Files.Add "C:\late.txt"
 End Sub
 

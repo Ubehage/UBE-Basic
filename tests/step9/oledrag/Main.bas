@@ -39,6 +39,8 @@ Public Sub Fill(ByVal D As DataObject, E As Long)
     Case 9: D.SetData , vbCFText
     Case 10: D.SetData , vbCFFiles
     Case 11: D.SetData LoadPicture("U:\clear.gif")
+    Case 12: D.SetData LoadPicture("U:\soft.png")
+    Case 13: D.SetData , vbCFDIB
     End Select
 End Sub
 
@@ -71,9 +73,9 @@ Private Sub Against(ByVal Program As String)
     Close #n
     ClientToScreen Source.hwnd, p(0)
     TX = TX - p(0): TY = TY - p(1)
-    For i = 1 To 11
+    For i = 1 To 13
         Kind = i
-        Go1 Choose(i, "text", "RTF", "DIB", "bitmap", "metafile", "enhanced metafile", "files", "bytes", "promised text", "promised files", "clear GIF"), 30, 20, 30, 20
+        Go1 Choose(i, "text", "RTF", "DIB", "bitmap", "metafile", "enhanced metafile", "files", "bytes", "promised text", "promised files", "clear GIF", "clear PNG", "promised PNG"), 30, 20, 30, 20
     Next
     Source.Txt.Text = "some text": Source.Txt.SelStart = 0: Source.Txt.SelLength = 5
     Source.Txt.SetFocus
