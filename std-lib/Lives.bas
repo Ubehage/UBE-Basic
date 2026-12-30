@@ -49,6 +49,9 @@ Public Sub LiveMain()
     If mPipe = 0 Or mBack = 0 Then Exit Sub
     mView = SysDebugMap(w(1), CLngLng(w(2)))
     If mView <> 0 Then mHalf = CLngLng(w(2)) \ 2
+    ' (the IDE started this program in the project's folder; a control may change the current one)
+    LiveFolder = CurDir$()
+    If Right$(LiveFolder, 1) <> SysPathMark() Then LiveFolder = LiveFolder & SysPathMark()
     GuiStart
     ReDim mSpots(0 To 63): ReDim mNewest(0 To 63)
     Set mWaiting = New Collection

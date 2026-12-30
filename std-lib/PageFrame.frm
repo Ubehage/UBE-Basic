@@ -71,6 +71,7 @@ Private mPages As Collection      ' the pages, and what each stands on
 Private mBoxes As Collection
 Private mNow As Long              ' the one that is seen, from 1
 Private mSeen() As Boolean        ' it was seen since the dialog came up
+Private mWaiting As LongLong      ' the window of the IDE that waits, when this is the designer's
 Private mEdge() As Long           ' where tab i begins, in pixels; the last: where all end
 
 ' The pages in List, for the UserControl Inside; the window Owner waits.
@@ -106,6 +107,7 @@ Friend Sub OpenFor(ByVal Inside As UserControl, ByVal List As Collection, ByVal 
     cmdApply.Move picArea.Left + wide + 30 - cmdApply.Width, picArea.Top + high + 45 + 120
     cmdCancel.Move cmdApply.Left - 90 - cmdCancel.Width, cmdApply.Top
     cmdOK.Move cmdCancel.Left - 90 - cmdOK.Width, cmdApply.Top
+    If ProjectLive <> 0 Then mWaiting = Owner
     PutOver Owner
     ShowPage 1
     Me.Show vbModal
@@ -185,6 +187,12 @@ Private Sub Form_KeyDown(KeyCode As Integer, Shift As Integer)
     If (Shift And 2) = 0 Then Exit Sub
     If KeyCode = 34 Or (KeyCode = 9 And Shift = 2) Then ShowPage mNow + 1: KeyCode = 0
     If KeyCode = 33 Or (KeyCode = 9 And Shift = 3) Then ShowPage mNow - 1: KeyCode = 0
+End Sub
+
+' (Windows gives the focus to the window that waits only if it can take it at that moment; else to another program)
+Private Sub Form_Unload(Cancel As Integer)
+    Dim rc As Long
+    If ProjectLive <> 0 Then If mWaiting <> 0 Then rc = Win32.EnableWindow(mWaiting, 1)
 End Sub
 
 Private Sub cmdOK_Click()

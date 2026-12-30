@@ -1334,6 +1334,7 @@ End Function
 
 ' Lives.LastWords, in a program that shows its controls to the IDE's designer: it tells the IDE instead of showing a box.
 Public LiveLast As LongLong
+Public LiveFolder As String                  ' the project's folder with its mark at the end: App.Path, and where its components are
 Public LiveApplied As LongLong              ' and Lives.PagesApplied: Apply of a dialog of property pages
 
 ' The program's last word on an error nobody handled: "Run-time error 5: ..." to standard error, or

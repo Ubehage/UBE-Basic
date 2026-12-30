@@ -18,6 +18,7 @@ debugger's engine are modules inside the IDE: no dll, nothing to install but LLV
   starts the program. Owner, 2026-12-29: "VB6 has a feature to "start with a full compile". That is the only option in the UBE IDE." So there
   is no "Compile On Demand", no "Background Compile", and nothing is compiled ahead of F5. Meanwhile the status line says that it is
   compiling, the IDE can be used as always, and the user can cancel.
+- **The controls of a project** that the designer shows live run in one more process; see "Live controls".
 - **Running** is the debugger's engine (`debugger/Debugger.cls`), asked by a Timer.
 
 ## Texts
@@ -138,6 +139,40 @@ They have the same designer as a form, with another class at the top of the tree
 
 `MinWidth` and `MinHeight` of a user document are not in Properties: VB6 refuses them in a file. They are set in code.
 
+### Live controls
+
+A UserControl of the project, or of a library that it uses, runs in the designer as in VB6: it draws itself, knows its own properties, has `Ambient.UserMode = False`, and
+`(Custom)` opens its property pages. Owner, 2026-12-29: "UBE should run usercontrols live on the form too. You may decide the best way to implement it. [...] it must be
+outweighed on whether it creates any significant decrease in performance."
+
+**They run in a process of their own**, one for each project. A control is code that is being written: it may stop with an error, overwrite memory or never come back, and the IDE holds
+the user's work. The price was measured before it was chosen (below).
+
+- **Making it.** `LiveDesk` compiles the project with `-live` (compiler/DESIGN.md "Live controls") into the folder `live` of the user's settings, when a designer shows such a control and
+  the code has changed since the last time; what is not saved counts. An unchanged project uses the program that is there. A project with mistakes is tried
+  without its forms, then with only its libraries; the status line says what is wrong. Forms do not count as a change.
+- **The form is there at once.** It shows the last picture of each control, or a box with its name, and the live pictures follow. The IDE never waits for the other process, except where
+  the user has asked for something only the control can answer: a value typed in Properties, and property pages.
+- **What they say to each other.** `LiveLink` sends `PropertyBag`s through a pipe, many in one message, and takes pictures from memory that both processes see. Only controls that are in view send
+  pictures by themselves. A size that a newer one has overtaken is skipped.
+- **Values.** The control writes itself with its own `WriteProperties`, and those lines go into the form's file; undo puts the old lines back and the control is made again from them. A value
+  that the control refuses gives its message, and nothing changes. `CodeModel.SheetOf` tells Properties which properties there are, their kinds and lists, from the code.
+- **When a control fails.** An error that nobody handled, a fault, or ten seconds without an answer end the process. The shared memory says whose turn it was: that control is shown as a box until its code or
+  its properties change, a second failure in the same class takes the class, and all others are started again. The status line names the control and the error. After four ends without anyone to blame no control
+  is shown live until the code changes.
+
+Limits: a control behind which the form should be seen shows the form's colour there, not the dots of the grid. Lines of a kind that only the control knows as an object, other than fonts and pictures, stay in the file as they
+are, but the live control is not told of them. The values of a control's own properties are blank while it is not alive, unless the file has them. A property that belongs to a page opens all pages.
+
+@@FIGURES@@
+
+### Procedure Attributes and DataFormat
+
+`NotesBox.frm` (Tools, Procedure Attributes) has VB6's fields: description, help context, and under Advanced the ID, the page and category in Properties, hiding and data binding. `ProcNotes` reads
+and writes them as the member's `Attribute` lines in the text, so undo takes them back. They are seen in the editor.
+
+`DataFormat` in Properties opens std-lib's own page for it (`FormatCase.ctl` is a control that has nothing but this page), and `Designer.SetFormat` writes the block of lines that VB6 writes. A general format has no lines.
+
 ### What it does as VB6
 
 Selecting (click, Shift or Ctrl and click, a frame drawn around them, Tab), the last one chosen being the one the others follow; moving and sizing by the mouse on a grid of 120 twips (Tools, Options: Align to Grid,
@@ -165,7 +200,7 @@ Behind the window:
   remembers the bytes it was read from; when nothing was changed the same bytes are written.
 - `RunDesk` stands between the window and the debugger's engine (`debugger/Debugger.cls`): design, compiling, running and break mode, and what each
   command does in them. The window's timer lets it look at the compiler's process and at the engine; nothing waits.
-- `Making` starts the IDE's own program a second time as the compiler (`-ube ...`) and reads what it says from a file. `Checker` checks on a thread.
+- `MakeJob` starts the IDE's own program a second time as the compiler (`-ube ...`) and reads what it says from a file; there can be several at once. `Checker` checks on a thread.
 - `Assist` helps while writing: the list after a dot, the parameters of a call, the ends of blocks, the object and event lists. It asks `CodeModel` and
   `NameBook`, which read the last good check.
 

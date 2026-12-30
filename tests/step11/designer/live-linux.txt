@@ -1,0 +1,69 @@
+== live
+click 1035 146 2
+wait 20000
+click 300 186
+wait 500
+== sized
+drag 484 186 420 226
+wait 1000
+== undone
+key C-z
+wait 700
+== refused
+click 960 393
+key END
+key UP
+key UP
+key UP
+wait 200
+type 900
+key ENTER
+wait 700
+== pages
+key ENTER
+wait 300
+key ESC
+key HOME
+wait 200
+key ENTER
+wait 1500
+== applied
+click 539 316 2
+key C-a
+type 90
+wait 200
+click 764 510
+wait 900
+== error
+click 601 510
+wait 500
+click 1035 218 2
+wait 500
+key F7
+wait 700
+click 700 450
+key C-END
+key UP
+key UP
+key UP
+key HOME
+type If mValue = 90 Then mValue = CInt("x")
+key ENTER
+wait 800
+click 210 96
+wait 25000
+== hang
+click 400 96
+wait 400
+key C-END
+key UP
+key UP
+key UP
+key UP
+key UP
+key HOME
+type Do: Loop While mValue = 90
+key ENTER
+wait 800
+click 210 96
+wait 35000

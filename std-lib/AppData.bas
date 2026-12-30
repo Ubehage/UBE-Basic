@@ -86,6 +86,7 @@ End Function
 Public Function AppFolder() As String
     Dim p As String, n As LongLong
     p = SysExePath()
+    If ProjectLive <> 0 Then p = LiveFolder
     n = NameStart(p) - 2                           ' without the mark
     If n = 0 Or Mid$(p, n, 1) = ":" Then n = n + 1        ' "/" and "C:\" keep it
     AppFolder = Left$(p, n)

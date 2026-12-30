@@ -159,7 +159,7 @@ You can write, run and debug programs in it, and draw their forms.
 
 **What is not there yet**
 
-- Your own UserControls and the controls of ActiveX libraries stand in the designer as a box with their name.
+- Controls of ActiveX libraries (`.ocx`) that VB6 or others made stand in the designer as a box with their name. Your own UserControls are live.
 - Changing code while the program is stopped: the IDE asks whether to restart the program.
 - Changing the standard library from inside a project. Its files open for reading.
 

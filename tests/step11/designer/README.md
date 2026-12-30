@@ -11,6 +11,8 @@ Console programs, for either system; run them in the repository's root.
     ube tests/step11/designer/Every.ube Every.com
     ube tests/step11/designer/Menus.ube Menus.com
     ube tests/step11/designer/Parts.ube Parts.com
+    ube tests/step11/designer/Own.ube Own.com
+    ube tests/step11/designer/Notes.ube Notes.com
 
 | Program | What it does | Expected |
 |-----|-----|-----|
@@ -19,6 +21,8 @@ Console programs, for either system; run them in the repository's root.
 | `Every <folder> <bitmap> <icon>` | writes forms with every property of every class, each with another value than its default: `Every.vbp`, `EveryOcx.vbp`, `EveryDll.vbp` | VB6 builds all three and leaves no `.log` file beside a form; UBE checks `Every` and `EveryOcx` without a message (they need a `Sub Main` first) |
 | `Menus [folder]` | the menu editor without its window: insert, delete, move, shift, names, what VB6 refuses, and the form that comes of it. With a folder it leaves `Menus.vbp` there | 48 good, 0 wrong; VB6 and UBE build `Menus.vbp` |
 | `Parts [folder]` | the designers of UserControls, property pages and user documents: what a new one has, its properties, `PropertyPages`, the toolbox bitmap, the size in the head, which controls may stand on it. With a folder it leaves `Parts.vbp` there, a control project | 39 good, 0 wrong; VB6 and UBE build `Parts.vbp` |
+| `Own` | the properties that only a control knows: which ones the code has, their lines in the form, what a live control is asked and answers (a class plays the control), fonts, undo; and the lines of `DataFormat` | 51 good, 0 wrong |
+| `Notes` | Procedure Attributes: reading, writing and removing the `Attribute` lines of members in a text, and undo | 17 good, 0 wrong |
 
 `../texts/check.sh` tests the compiler's `-texts` with a `.frx` that is not saved; `../texts/Letters.ube` tests the letters of a `.frx` ("6 good, 0 wrong"; it needs a screen).
 
@@ -67,3 +71,27 @@ UserControls (`Pair` has two of `Meter` on it), a property page, a user document
 | `make` | Project Properties, the page Make, with "Ube's Works" as the Company Name |
 | `run` | the program: Fuel 65 %, high 80 %, low 20 % |
 | `opened` | the user document in a window of its own: 60 % |
+
+`live-windows.txt` and `live-linux.txt` do it for the controls that live in the designer, with `meters/Meters.ube` freshly opened. The first picture needs a wait: the program with the controls is compiled.
+
+| Picture | What it must show |
+|-----|-----|
+| `live` | `FMeters` with the real controls: Fuel 65 %, high 80 %, low 20 %, each with the red spot that `Ambient.UserMode = False` gives |
+| `sized` | Meter1 smaller, its bar drawn for the new size |
+| `undone` | as `live` |
+| `refused` | "Invalid property value"; the value in Properties is 65 again |
+| `pages` | "Property Pages" of Meter1 in front of the IDE: General, Color, Font |
+| `applied` | the bar on the form at 90 %, the dialog still open |
+| `error` | the control stopped with error 13: Meter1 is a box, the other two are alive; the status line names Meter1 and "Type mismatch" |
+| `hang` | an endless loop in the control: Meter1 is a box, the others are alive, "The control Meter1 does not answer" |
+
+`extras-windows.txt` and `extras-linux.txt` do it for DataFormat and Procedure Attributes:
+
+| Picture | What it must show |
+|-----|-----|
+| `format` | "Property Pages" with DataFormat, General chosen |
+| `number` | Number, two decimal places, the sample 1234.50 |
+| `taken` | `DataFormat` in Properties is "(Custom)" |
+| `notes` | Procedure Attributes for `Value`, with the part that Advanced opens |
+| `written` | the longer description in the `Attribute` line of the code |
+| `undone` | the old one |
