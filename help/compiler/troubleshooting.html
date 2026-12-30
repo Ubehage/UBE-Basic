@@ -13,11 +13,11 @@
 <table>
 <tr><th>Message</th><th>See</th></tr>
 <tr><td>'ubec' is not recognized, or: command not found</td><td><a href="#ube">The ubec command is not found</a></td></tr>
-<tr><td>could not start: llvm-lib, clang, lld-link or ld.lld</td><td><a href="#llvm">LLVM is not found</a></td></tr>
+<tr><td>llvm-lib, clang, lld-link or ld.lld was not found, or: could not start</td><td><a href="#llvm">LLVM is not found</a></td></tr>
 <tr><td>std-lib was not found</td><td><a href="#stdlib">The standard library is not found</a></td></tr>
 <tr><td>cannot open output file</td><td><a href="#output">The program file cannot be written</a></td></tr>
 <tr><td>... was not found</td><td><a href="#files">A source file is not found</a></td></tr>
-<tr><td>clang failed on ...</td><td><a href="#asm">clang failed</a></td></tr>
+<tr><td>clang failed (1) on ...</td><td><a href="#asm">clang failed</a></td></tr>
 <tr><td>internal error</td><td><a href="#internal">Internal compiler errors</a></td></tr>
 </table>
 </section>
@@ -27,7 +27,7 @@
 </section>
 <section><h2 id="llvm">LLVM is not found</h2>
 <pre class="plain"><code>ubec: error: could not start: llvm-lib /nologo /machine:x64 ... (Windows error 2)
-ubec: error: llvm-lib failed (-1)</code></pre>
+ubec: error: llvm-lib was not found. UBE needs LLVM (llvm.org), ...</code></pre>
 <p>The source code contains no errors, but LLVM, which creates the program file, is not installed or cannot be found. On Windows, UBE searches <code>C:\Program Files\LLVM\bin</code> first and then the folders of the <code>PATH</code>. On Linux, it searches the <code>PATH</code>. The following tools are required:</p>
 <table>
 <tr><th>Target system</th><th>Required LLVM tools</th></tr>
@@ -43,7 +43,7 @@ ubec: error: llvm-lib failed (-1)</code></pre>
 <section><h2 id="output">The program file cannot be written</h2>
 <pre class="plain"><code>lld-link: error: cannot open output file Ready/Hello.exe:
     no such file or directory
-ubec: error: lld-link failed</code></pre>
+ubec: error: lld-link failed (1)</code></pre>
 <ul>
 <li>"no such file or directory": the output folder does not exist. Create it first.</li>
 <li>"permission denied": the program is still running, or you do not have permission to write to the folder. End the program and build again.</li>

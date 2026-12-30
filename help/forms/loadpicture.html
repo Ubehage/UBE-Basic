@@ -5,11 +5,10 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/loadpicture.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Pictures, fonts and resources</p>
-<header class="page-head"><h1>LoadPicture</h1><div class="metadata"><span class="badge library">Function</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>LoadPicture</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Loads a picture from a file.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout"><strong>Partly implemented</strong><p>All features on this page work, except <code>LoadPictureOld</code>, which the compiler rejects.</p></aside>
 <h3>Syntax</h3>
 <pre class="syntax"><code>LoadPicture([fileName[, [size][, [colorDepth][, [x][, y]]]]])</code></pre>
 <dl>
@@ -59,7 +58,7 @@ Set Image1.Picture = LoadPicture()   ' Clears the picture</code></pre>
 <tr><td>481</td><td>The file is not a picture, or it is damaged ("Invalid picture").</td></tr>
 </tbody>
 </table>
-<p><code>LoadPictureOld</code> is a legacy function that accepts only the file name. It is not implemented; use <code>LoadPicture</code>.</p>
+<p><code>LoadPictureOld</code> is a legacy function that accepts only the file name. Use <code>LoadPicture</code> in new code.</p>
 <p>Pictures can also be stored in the program itself instead of in separate files: the compiler includes the pictures that the <code>.frx</code> file of a <a href="../forms/form-files.html">form</a> contains. <a href="../forms/loadrespicture.html">LoadResPicture</a> reads pictures from a <a href="../forms/resources.html">resource file</a>.</p>
 <h3>Differences from VB6</h3>
 <p>VB6 does not load PNG files. If an icon file does not contain the size specified with <code>vbLPCustom</code>, UBE loads the nearest size.</p>

@@ -36,6 +36,12 @@ builds\ubec-seed.exe bootstrap\UBE64NoConsole.ube builds\ubec.exe</code></pre></
 </ol>
 <p>No step requires a script. Each compiler is an ordinary <a href="../compiler/project-files.html">project</a> that is built with one command.</p>
 </section>
+<section><h2 id="ide">Building the IDE</h2>
+<p>The <a href="../learn/install.html#ide">IDE</a> is also written in UBE. Any UBE compiler can build it for both systems:</p>
+<pre class="plain"><code>builds\ubec.com ide\IdeWindows.ube builds\UBE-IDE.exe
+builds\ubec.com ide\IdeLinux.ube builds\ube-ide -target linux</code></pre>
+<p>The IDE contains the compiler and the debugger, so it does not start <code>ubec</code>. Like the compiler, it requires LLVM, and the folder <code>std-lib</code> in its own folder or in the parent folder. After a change to the compiler, build the IDE again.</p>
+</section>
 <section><h2 id="check">Verifying the result</h2>
 <p>To verify the new compiler, use it to build itself and compare the two files. The same compiler and the same source code always produce the same program, byte for byte:</p>
 <pre class="plain"><code>builds\ubec.com bootstrap\UBE64.ube second.com
@@ -48,10 +54,12 @@ fc /b builds\ubec.com second.com</code></pre>
 <tr><td><code>bootstrap</code></td><td>The four project files</td></tr>
 <tr><td><code>compiler</code></td><td>The compiler, identical for all systems. Its design is described in <code>DESIGN.md</code>.</td></tr>
 <tr><td><code>host</code></td><td>The small part of the compiler that differs between Windows and Linux</td></tr>
+<tr><td><code>debugger</code></td><td>The <a href="../compiler/debugger.html">debugger</a>, and the program that controls it by a script</td></tr>
+<tr><td><code>ide</code></td><td>The IDE. Its design is described in <code>DESIGN.md</code>.</td></tr>
 <tr><td><code>std-lib</code></td><td>The <a href="../library/index.html">standard library</a>, with the subfolders <code>win-lib</code> and <code>lin-lib</code> for the system-specific parts</td></tr>
 <tr><td><code>vb6-lang</code></td><td>The behavior of each language element in VB6 and in UBE</td></tr>
 <tr><td><code>tests</code></td><td>The tests</td></tr>
-<tr><td><code>builds</code></td><td>The built compilers</td></tr>
+<tr><td><code>builds</code></td><td>The built compilers and the IDE</td></tr>
 </table>
 <p>After a change to <code>std-lib</code> you do not have to rebuild the compiler. The change takes effect in the next program that you build.</p>
 </section>

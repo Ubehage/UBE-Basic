@@ -32,6 +32,7 @@
 <li>If a procedure declares a name that is also declared at module or program level, the name refers to the local declaration within the procedure. The other declaration is hidden. This is called <strong>shadowing</strong>. It is allowed, but can make code difficult to understand.</li>
 <li>To access the hidden name, qualify it with the name of the module: <code>Prices.Total</code>. See <a href="../language/qualified-names.html">Qualified names</a>.</li>
 <li>Place the <code>Dim</code> at the start of the procedure. Statements above it still refer to the module variable and statements below it to the local variable, so one name has two meanings in the same procedure. If there is no such module variable, using the name above its <code>Dim</code> causes a compiler error.</li>
+<li id="procedures">A variable, constant or parameter can also hide a procedure: after <code>Dim Total As Long</code>, <code>Total</code> is the variable, even if the program contains a function <code>Total</code>. Where only a procedure is possible, the name still refers to the procedure, as in <code>Total(5)</code>, <code>Call Total(5)</code> or <code>AddressOf Total</code>. If the variable is an array or a Variant, <code>Total(5)</code> is an element of it; <code>Main.Total(5)</code> calls the function in the module <code>Main</code>. In VB6, the hidden procedure can only be called with the name of its module.</li>
 <li>A Private name in one module does not conflict with the same name in another module.</li>
 </ul>
 <h3>Default scope of declarations</h3>
@@ -78,6 +79,24 @@ End Sub</code></pre>
 In Main: 100
 In AddTen: 110
 After AddTen: 100</code></pre>
+<p>In this program, a local variable has the same name as a function:</p>
+<pre data-example="procedures"><code>Option Console
+Option Explicit
+
+Function Total(ByVal Price As Double, ByVal Count As Long) As Double
+    Total = Price * Count
+End Function
+
+Sub Main()
+    Dim Total As Double                  ' hides the function
+
+    Console.Show
+    Total = 10
+    Total = Total + Total(2.5, 4)        ' the variable, then the function
+    Console.WriteLine "Total: " &amp; Total
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="procedures"><code>Total: 20</code></pre>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/scope.html">Lesson: Scope and lifetime of variables</a><a href="../reference/dim.html">Dim</a><a href="../reference/static.html">Static</a><a href="../reference/public.html">Public</a><a href="../reference/private.html">Private</a><a href="../language/qualified-names.html">Qualified names</a></div></section>
 <!-- /body -->

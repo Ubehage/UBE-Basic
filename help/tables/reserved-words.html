@@ -41,7 +41,7 @@
 <tr><td><code>CDate</code></td><td><code>CStr</code></td><td><code>Input</code></td><td><code>Len</code></td><td><code>String</code></td><td></td></tr>
 </table>
 <p>The names of all other library functions are allowed, such as <code>Left</code>, <code>Year</code>, <code>Format</code> or <code>LastError</code>. The name then refers to the variable, except where only the function is possible, as in <code>Left(Text, 2)</code>. See <a href="../language/names.html#taken">Reserved names</a>.</p>
-<p>The names of the functions of your own program are reserved in the same way wherever these functions can be called.</p>
+<p>The names of the procedures of your own program are not reserved. A variable with such a name <a href="../language/scope.html#procedures">hides</a> the procedure.</p>
 <p>A procedure can have the name of a library function. It then takes precedence over the library function, which is still available through its qualified name, such as <code>VBA.Left</code>. See <a href="../language/qualified-names.html">Qualified names</a>.</p>
 </section>
 <section id="allowed"><h2>Exceptions</h2>
