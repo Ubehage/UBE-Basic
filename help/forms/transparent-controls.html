@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/transparent-controls.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Transparent and windowless controls - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/transparent-controls.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
+<header class="page-head"><h1>Transparent and windowless controls</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Create user controls that show their container, or have no window of their own.</p>
+<!-- body -->
+<section id="overview">
+<p>A <a href="../forms/usercontrol.html">user control</a> can be transparent, so that its container is visible around its shape, and it can do without a window of its own. These are two independent settings: <code>BackStyle</code> and <code>Windowless</code>.</p>
+</section>
+<section id="backstyle"><h2>Transparent background</h2>
+<p>With <code>BackStyle</code> 0, the container and the controls behind the user control are visible wherever the control shows nothing. These parts are visible:</p>
+<ul>
+<li>What the procedure <code>UserControl_Paint</code> draws. With <code>AutoRedraw</code>, the parts of the picture that differ from <code>BackColor</code>.</li>
+<li>The constituent controls.</li>
+<li>If <code>MaskPicture</code> is set: the area in which this picture does not have the color <code>MaskColor</code>. It is filled with <code>BackColor</code> and called the region of the control.</li>
+</ul>
+<p>With <code>ClipBehavior</code> 1 (default) and a <code>MaskPicture</code>, drawing is visible only within the region. With 0, it is visible everywhere.</p>
+</section>
+<section id="hit"><h2>Mouse</h2>
+<p>With <code>BackStyle</code> 0, <code>HitBehavior</code> determines which points of the control respond to the mouse. A click on any other point goes to the control or form behind it.</p>
+<table>
+<thead><tr><th><code>HitBehavior</code></th><th>Points that respond</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>None, except the points that the event <code>HitTest</code> accepts</td></tr>
+<tr><td>1 (default)</td><td>The region and the constituent controls</td></tr>
+<tr><td>2</td><td>Everything that <code>UserControl_Paint</code> has drawn, and the constituent controls</td></tr>
+</tbody>
+</table>
+<p>For the other points, the event <code>HitTest(X, Y, HitResult)</code> occurs. Set <code>HitResult</code> to one of these <a href="../forms/component-constants.html">constants</a>:</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbHitResultOutside</code></td><td>0</td><td>The point does not belong to the control (default).</td></tr>
+<tr><td><code>vbHitResultTransparent</code></td><td>1</td><td>The control responds only if nothing behind it responds with a higher value.</td></tr>
+<tr><td><code>vbHitResultClose</code></td><td>2</td><td>As above, but with precedence over 1.</td></tr>
+<tr><td><code>vbHitResultHit</code></td><td>3</td><td>The point belongs to the control.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="windowless"><h2>Windowless controls</h2>
+<p>With <code>Windowless = -1</code> in the <code>.ctl</code> file, the control has no window of its own, and its property <code>hWnd</code> returns 0. The container draws it and forwards the input of the mouse and the keyboard to it. It can still receive the focus. <code>BackStyle</code> 0 alone does not have this effect: such a control has a window and an <code>hWnd</code>. In a control from an OCX file, this window has the shape of the visible parts and the constituent controls. Everywhere else, the container is visible and responds to the mouse.</p>
+<h3>In an ActiveX control</h3>
+<p>In an <a href="../forms/component-projects.html#controls">ActiveX control project</a>, <code>Windowless</code> is a request. The control nevertheless receives a window, and <code>hWnd</code> returns its handle, in these cases:</p>
+<ul>
+<li>The program that uses the control does not support windowless controls. Forms of UBE and web pages support them; the Windows Forms of .NET do not.</li>
+<li><code>BorderStyle</code> is 1, or <code>ControlContainer</code> or <code>InvisibleAtRuntime</code> is True.</li>
+<li>A constituent control has a window, for example a TextBox or a CommandButton. Label, Image, Shape, Line and Timer have none.</li>
+</ul>
+<p>The compiler does not display a message in these cases. A user control that is compiled into the program itself can contain any constituent controls, and its <code>hWnd</code> is always 0 if <code>Windowless</code> is True.</p>
+<h3>Errors</h3>
+<p>These errors occur only while a control from an OCX file runs without a window:</p>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>391</td><td><code>BorderStyle</code> was changed.</td></tr>
+<tr><td>724</td><td>A constituent control that has a window, such as a TextBox, was created with <code>Controls.Add</code> or <code>Load</code>.</td></tr>
+</tbody>
+</table>
+<p>The method <a href="../forms/drawing.html"><code>Point</code></a> of the form does not return the pixels of a windowless control from an OCX file. Use <code>Point</code> in the code of the control.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The control <code>Badge</code> is a filled circle. <code>HitBehavior</code> 2 makes only the circle respond to the mouse. The form contains two badges that overlap, in front of a line.</p>
+<p class="file-name">Badge.ctl</p>
+<pre data-example="main" data-file="Badge.ctl" data-window><code>VERSION 5.00
+Begin VB.UserControl Badge
+   BackStyle       =   0  'Transparent
+   ClientHeight    =   1200
+   ClientWidth     =   1200
+   HitBehavior     =   2  'Use Paint
+   ScaleHeight     =   80
+   ScaleMode       =   3  'Pixel
+   ScaleWidth      =   80
+   Windowless      =   -1  'True
+End
+Attribute VB_Name = "Badge"
+Option Explicit
+Private Shade As Long
+
+Public Event Click()
+
+Public Property Get Color() As Long
+    Color = Shade
+End Property
+
+Public Property Let Color(ByVal NewColor As Long)
+    Shade = NewColor
+    PropertyChanged "Color"
+    Refresh
+End Property
+
+Private Sub UserControl_Paint()
+    FillStyle = vbFSSolid
+    FillColor = Shade
+    Circle (ScaleWidth / 2, ScaleHeight / 2), ScaleWidth / 2 - 2, vbBlack
+End Sub
+
+Private Sub UserControl_Click()
+    RaiseEvent Click
+End Sub
+
+Private Sub UserControl_ReadProperties(PropBag As PropertyBag)
+    Shade = PropBag.ReadProperty("Color", vbWhite)
+End Sub
+
+Private Sub UserControl_WriteProperties(PropBag As PropertyBag)
+    PropBag.WriteProperty "Color", Shade, vbWhite
+End Sub</code></pre>
+<p class="file-name">FBadges.frm</p>
+<pre data-example="main" data-file="FBadges.frm"><code>VERSION 5.00
+Begin VB.Form FBadges
+   Caption         =   "Badges"
+   ClientHeight    =   2100
+   ClientWidth     =   3600
+   StartUpPosition =   2  'CenterScreen
+   Begin Example.Badge bdgRed
+      Color           =   255
+      Height          =   1200
+      Left            =   360
+      TabIndex        =   0
+      Top             =   240
+      Width           =   1200
+   End
+   Begin Example.Badge bdgYellow
+      Color           =   65535
+      Height          =   1200
+      Left            =   1200
+      TabIndex        =   1
+      Top             =   240
+      Width           =   1200
+   End
+   Begin VB.Label lblState
+      Caption         =   "Click a badge"
+      Height          =   255
+      Left            =   360
+      TabIndex        =   2
+      Top             =   1620
+      Width           =   2880
+   End
+   Begin VB.Line linBack
+      X1              =   0
+      X2              =   3600
+      Y1              =   360
+      Y2              =   1320
+   End
+End
+Attribute VB_Name = "FBadges"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub bdgRed_Click()
+    lblState.Caption = "Red"
+End Sub
+
+Private Sub bdgYellow_Click()
+    lblState.Caption = "Yellow"
+End Sub
+
+Private Sub Form_Click()
+    lblState.Caption = "Form"
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FBadges.Show
+End Sub</code></pre>
+<p>The project name in this example is <code>Example</code>. The line of the form is visible beside the circles. A click on a circle displays its color, and a click beside it, even within the rectangle of a badge, displays "Form".</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/usercontrol.html">UserControl</a><a href="../forms/own-controls.html">User controls</a><a href="../forms/drawing.html">Drawing on forms</a><a href="../forms/component-constants.html">Component constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/usercontrol.html">&larr; UserControl</a><a class="next" href="../forms/ambientproperties.html">AmbientProperties &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>
