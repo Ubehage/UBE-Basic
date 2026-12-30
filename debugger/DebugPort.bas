@@ -32,7 +32,12 @@ Private Declare Sub Sleep Lib "kernel32" (ByVal nMilliseconds As Long)
 Private Declare Sub CopyMemory Lib "kernel32" Alias "RtlMoveMemory" (ByVal lpTo As LongPtr, ByVal lpFrom As LongPtr, ByVal nBytes As LongPtr)
 
 Private mCount As Long
+Private Declare Function ResumeThread Lib "kernel32" (ByVal hThread As LongPtr) As Long
+Private Declare Function CreateJobObjectW Lib "kernel32" (ByVal lpSecurity As LongPtr, ByVal lpName As LongPtr) As LongPtr
+Private Declare Function SetInformationJobObject Lib "kernel32" (ByVal hJob As LongPtr, ByVal nClass As Long, ByVal lpInfo As LongPtr, ByVal nBytes As Long) As Long
+Private Declare Function AssignProcessToJobObject Lib "kernel32" (ByVal hJob As LongPtr, ByVal hProcess As LongPtr) As Long
 Private mMaps As Collection            ' the handles of the memory, by its address
+Private mJob As LongPtr                ' the debugged programs end with this process, whatever ends it: see EndWithUs
 
 ' A name that no other debugger uses.
 Public Function PortName() As String
@@ -103,18 +108,39 @@ End Sub
 
 ' Starts the program with UBE_DEBUG = Name: its handle, and Id.
 Public Function PortStart(ByVal File As String, ByVal Arguments As String, ByVal Folder As String, ByVal Name As String, Id As Long) As LongPtr
-    Dim start(0 To 12) As LongLong, info(0 To 2) As LongLong, cmd As String
+    Dim start(0 To 12) As LongLong, info(0 To 2) As LongLong, cmd As String, ok As Long, layer As String, flags As Long
     start(0) = 104
     cmd = """" & File & """"
     If Arguments <> "" Then cmd = cmd & " " & Arguments
     SetEnvironmentVariableW StrPtr("UBE_DEBUG"), StrPtr(Name)
-    If CreateProcessW(0, StrPtr(cmd), 0, 0, 1, 0, 0, IIf(Folder = "", 0, StrPtr(Folder)), VarPtr(start(0)), VarPtr(info(0))) <> 0 Then
+    If Name <> "" Then flags = 4             ' CREATE_SUSPENDED
+    ok = CreateProcessW(0, StrPtr(cmd), 0, 0, 1, flags, 0, IIf(Folder = "", 0, StrPtr(Folder)), VarPtr(start(0)), VarPtr(info(0)))
+    If ok = 0 And Err.LastDllError = 740 Then
+        ' its manifest wants an administrator: here it has the rights of the debugger, as a program in VB6's IDE has those of the IDE
+        layer = "RunAsInvoker"
+        SetEnvironmentVariableW StrPtr("__COMPAT_LAYER"), StrPtr(layer)
+        ok = CreateProcessW(0, StrPtr(cmd), 0, 0, 1, flags, 0, IIf(Folder = "", 0, StrPtr(Folder)), VarPtr(start(0)), VarPtr(info(0)))
+        SetEnvironmentVariableW StrPtr("__COMPAT_LAYER"), 0
+    End If
+    If ok <> 0 Then
+        If Name <> "" Then EndWithUs info(0): ResumeThread info(1)
         CloseHandle info(1)
         PortStart = info(0)
         CopyMemory VarPtr(Id), VarPtr(info(2)), 4
     End If
     SetEnvironmentVariableW StrPtr("UBE_DEBUG"), 0
 End Function
+
+' A program that is debugged ends when the debugger is ended by force, as in VB6, where it runs in the IDE's own process. What it started itself does not.
+Private Sub EndWithUs(ByVal Process As LongPtr)
+    Dim limits(0 To 17) As LongLong          ' JOBOBJECT_EXTENDED_LIMIT_INFORMATION, LimitFlags at 16
+    If mJob = 0 Then
+        mJob = CreateJobObjectW(0, 0)
+        limits(2) = &H3000                   ' SILENT_BREAKAWAY_OK, KILL_ON_JOB_CLOSE
+        SetInformationJobObject mJob, 9, VarPtr(limits(0)), 144
+    End If
+    AssignProcessToJobObject mJob, Process
+End Sub
 
 Public Function PortEnded(ByVal Process As LongPtr, Code As Long) As Boolean
     If WaitForSingleObject(Process, 0) <> 0 Then Exit Function
@@ -152,6 +178,7 @@ Private Declare Function munmap Lib "libc.so.6" (ByVal Address As LongPtr, ByVal
 Private Declare Function unlink Lib "libc.so.6" (ByVal Path As LongPtr) As Long
 Private Declare Function rmdir Lib "libc.so.6" (ByVal Path As LongPtr) As Long
 Private Declare Function fork Lib "libc.so.6" () As Long
+Private Declare Function prctl Lib "libc.so.6" (ByVal Option1 As Long, ByVal Value As LongPtr) As Long
 Private Declare Function execv Lib "libc.so.6" (ByVal Path As LongPtr, ByVal Arguments As LongPtr) As Long
 Private Declare Function chdir Lib "libc.so.6" (ByVal Path As LongPtr) As Long
 Private Declare Function setenv Lib "libc.so.6" (ByVal Name As LongPtr, ByVal Value As LongPtr, ByVal Overwrite As Long) As Long
@@ -309,6 +336,7 @@ Public Function PortStart(ByVal File As String, ByVal Arguments As String, ByVal
     Next
     Id = fork()
     If Id = 0 Then
+        If Name <> "" Then k = prctl(1, 9)     ' PR_SET_PDEATHSIG: it ends when the debugger is ended by force, as in VB6
         If Folder <> "" Then k = chdir(VarPtr(where(0)))
         k = setenv(VarPtr(var(0)), VarPtr(value(0)), 1)
         k = execv(VarPtr(path(0)), VarPtr(at(0)))

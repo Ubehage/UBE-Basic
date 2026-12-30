@@ -30,6 +30,7 @@ Class=ComServer; ..\..\..\compiler\ComServer.cls
 Class=OldLibrary; ..\..\..\compiler\OldLibrary.cls
 Module=CodeText; ..\..\..\ide\CodeText.bas
 Module=IdeFiles; ..\..\..\ide\IdeFiles.bas
+Module=OwnCopies; ..\..\..\ide\OwnCopies.bas
 Class=CodeModel; ..\..\..\ide\CodeModel.cls
 Class=ModuleDoc; ..\..\..\ide\ModuleDoc.cls
 Module=ControlBook; ..\..\..\ide\ControlBook.bas

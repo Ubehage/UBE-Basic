@@ -142,6 +142,18 @@ Private Sub ReadModules(ByRef Missing As String)
                 If d.Name = "" Then d.Name = FilePart(d.Path)
             End If
             mDocs.Add d
+        Case "librarycopy"
+            p = InStr(value, ";")
+            If p > 1 Then
+                Set d = New ModuleDoc
+                d.CopyOf = Replace(Trim$(Left$(value, p - 1)), "\", "/")
+                d.Kind = IIf(Extension(d.CopyOf) = "cls", "class", "module")
+                d.Written = Trim$(Mid$(value, p + 1))
+                d.Path = FullPath(Folder, d.Written)
+                Set d.Project = Me
+                If FileExists(d.Path) Then d.Name = NameInFile(d.Path) Else Missing = Missing & d.Path & vbCrLf: d.Name = BaseName(FilePart(d.Path))
+                mDocs.Add d
+            End If
         End Select
     Next
 End Sub
@@ -159,6 +171,13 @@ Public Function Setting(ByVal Key As String, Optional ByVal Default As String) A
     Next
     If Not found Then Setting = Default
     If Len(Setting) >= 2 And Left$(Setting, 1) = """" And Right$(Setting, 1) = """" Then Setting = Replace(Mid$(Setting, 2, Len(Setting) - 2), """""", """")
+End Function
+
+' A line that is on or off (compiler/ProjectFile.cls TakeYes); Default when there is none.
+Public Function SettingOn(ByVal Key As String, ByVal Default As Boolean) As Boolean
+    Select Case LCase$(Setting(Key, IIf(Default, "1", "0")))
+    Case "1", "-1", "yes", "true": SettingOn = True
+    End Select
 End Function
 
 ' The values of all lines of Key, a line for each.
@@ -255,7 +274,13 @@ Public Property Get Name() As String
     If Name = "" Then If Path = "" Then Name = "Project1" Else Name = BaseName(Path)
 End Property
 
+' The key of the module's line.
+Private Function KeyOf(ByVal Doc As ModuleDoc) As String
+    If Doc.CopyOf <> "" Then KeyOf = "librarycopy" Else KeyOf = Doc.Kind
+End Function
+
 Private Function LineOf(ByVal Doc As ModuleDoc) As String
+    If Doc.CopyOf <> "" Then LineOf = "LibraryCopy=" & Doc.CopyOf & "; " & Doc.Written: Exit Function
     LineOf = Doc.KindShown & "="
     If Doc.Kind = "module" Or Doc.Kind = "class" Then LineOf = LineOf & Doc.Name & "; "
     LineOf = LineOf & Doc.Written
@@ -264,7 +289,7 @@ End Function
 Private Function FindLine(ByVal Doc As ModuleDoc) As Long
     Dim k As Long, value As String, p As Long
     For k = 0 To LastKey()
-        If KeyAt(k, value) = Doc.Kind Then
+        If KeyAt(k, value) = KeyOf(Doc) Then
             p = InStr(value, ";")
             If p > 0 And (Doc.Kind = "module" Or Doc.Kind = "class") Then value = Trim$(Mid$(value, p + 1))
             If value = Doc.Written Then FindLine = k: Exit Function
@@ -277,6 +302,7 @@ Public Sub AddDoc(ByVal Doc As ModuleDoc)
     Dim k As Long, at As Long, value As String, key As String
     Set Doc.Project = Me
     Doc.Written = WrittenPath(Folder, Doc.Path)
+    If Doc.CopyOf <> "" Then AddLine "LibraryCopy", LineOf(Doc): mDocs.Add Doc: Exit Sub
     at = -1
     For k = 0 To EndOfKeys() - 1
         key = KeyAt(k, value)

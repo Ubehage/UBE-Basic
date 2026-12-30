@@ -21,7 +21,7 @@ Private mAt As Long
 Private mM As Long                       ' its module in the Compilation, -1: not there yet
 Private mLocal() As String, mLocalType() As String, mLocalArray() As Boolean, mLocalLine() As Long, mLocals As Long
 Private mOwn As Long                     ' how many of them are the procedure's
-Private mFor As String, mForM As Long    ' the module that was looked for last
+Private mFor As String, mPath As String, mForM As Long    ' the module that was looked for last
 Private mNotLocal As Boolean             ' a name that a parameter and a function have means the function here
 Private mFunction As String             ' and this one (in lower case), a variable's and a function's, means the function
 Private mFunctionMark As String         ' whose name has this mark there (STD_MARK, PROC_MARK)
@@ -111,17 +111,20 @@ End Sub
 ' ---------------------------------------------------------------- where the cursor is
 
 Public Sub Stand(ByVal Doc As ModuleDoc, ByVal Line As Long)
-    Dim k As Long, a As Long, f As String
+    Dim k As Long, a As Long, f As String, own As String
     Set mText = Doc.Buffer
     mAt = Line
     mNotLocal = False
-    f = LCase$(FullPath("", Doc.PlaceForCompiler))
+    mPath = FullPath("", Doc.PlaceForCompiler)
+    f = LCase$(mPath)
+    ' (a copy of procedures of the library is compiled as a part of the library's module)
+    If Doc.CopyOf <> "" And Not Doc.Project Is Nothing Then own = LCase$(FullPath("", OriginalOf(Doc))) Else own = f
     If f <> mFor Then
         mFor = f
         mForM = -1
         If Not c Is Nothing Then
             For k = 0 To c.ModuleCount - 1
-                If c.Module(k).ComKind = 0 And InStr(c.Module(k).ModuleName, "@") = 0 Then If LCase$(FullPath("", c.Module(k).FileName)) = f Then mForM = k: Exit For
+                If c.Module(k).ComKind = 0 And InStr(c.Module(k).ModuleName, "@") = 0 Then If LCase$(FullPath("", c.Module(k).FileName)) = own Then mForM = k: Exit For
             Next
         End If
     End If
@@ -852,7 +855,7 @@ Public Function DefinitionOf(ByVal Chain As String, ByVal L As Long, ByVal C1 As
     single1 = (n = 1)
     before = WordBefore(L, C1)
     If single1 Then
-        Path = PathOf(mM)
+        Path = mPath
         Select Case before
         Case "goto", "gosub", "resume", ","
             If before <> "," Or InStr(1, mText.Item(L), "goto", vbTextCompare) > 0 Or InStr(1, mText.Item(L), "gosub", vbTextCompare) > 0 Then
@@ -908,12 +911,9 @@ Public Function DefinitionOf(ByVal Chain As String, ByVal L As Long, ByVal C1 As
     If FileLine <> 1 Then FileLine = m.FileLine(m.NodeLine(mNode))
     If FileLine < 1 Then FileLine = 1
     If FileLine > 1 Then If m.Kind(mNode) = ND_DIM Then If (m.Flags(mNode) And DF_CONTROL) <> 0 Then Note = m.Text(mNode) & " is a " & TypeShown(m.TypeId(mNode)) & " of " & m.ModuleName & ": it is placed in the designer.": FileLine = 1
-    Path = PathOf(mNodeM)
+    Path = FullPath("", m.FileName)
+    If m.CopyAt > 0 And FileLine >= m.CopyAt Then Path = FullPath("", m.CopyFile): FileLine = FileLine - m.CopyAt + 1
     DefinitionOf = (Path <> "")
-End Function
-
-Private Function PathOf(ByVal Cm As Long) As String
-    If Cm < 0 Then PathOf = mFor Else PathOf = FullPath("", c.Module(Cm).FileName)
 End Function
 
 ' A Type, a class or an Enum as a declaration.

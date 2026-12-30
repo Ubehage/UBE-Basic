@@ -1,0 +1,10 @@
+Type=Exe
+Module=PlainMain; Plain.bas
+Class=Men; Men.cls
+Class=Rows; ../Rows.cls
+Class=Cell; ../Cell.cls
+Class=Person; ../Person.cls
+Form=../Pair.frm
+Startup="Sub Main"
+Name="Boxes"
+CondComp="BOXES = 1"

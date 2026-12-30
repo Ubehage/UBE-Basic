@@ -45,5 +45,13 @@ one level 1 'ExecutionLevel takes asInvoker, highestAvailable, requireAdministra
 one page 1 'ActiveCodePage takes UTF-8, Legacy' '*' $S -set 'ActiveCodePage=a<b' &
 one file 1 'was not found' '*' $S -set Manifest=nowhere.manifest &
 one name 1 'there is no setting' '*' $S -set Nonsense=1 &
+one ShowsYes.exe 0 - 'longPathAware' $S -set LongPathAware=yes -set VisualStyles=True &
+one ShowsNo.exe 0 - "!$CC" $S -set VisualStyles=No &
+one yes 1 'VisualStyles takes Yes or No' '*' $S -set VisualStyles=maybe &
+wait
+sed 's/^ExeName32.*/&\r\nVisualStyles=Yes\r/' $t/ManLib.ube > "$out/ManYes.ube"; cp $t/Thing.cls "$out/"
+one ManYes.dll 0 - $CC "$out/ManYes.ube" &
+sed 's/Yes/perhaps/' "$out/ManYes.ube" > "$out/ManBad.ube"
+one ManBad.dll 1 'VisualStyles takes 0 or 1 (or No, Yes), not perhaps' '*' "$out/ManBad.ube" &
 one output 1 'the output is given as the second file name' '*' $S -set ExeName32=x.exe &
 wait

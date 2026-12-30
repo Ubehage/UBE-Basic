@@ -522,6 +522,7 @@ window.UBE_PAGES = [
 "tables/compiler-messages.html",
 "compiler/troubleshooting.html",
 "compiler/version-info.html",
+"compiler/manifest.html",
 "compiler/what-is-included.html",
 "compiler/linux-target.html",
 "compiler/bare-programs.html",

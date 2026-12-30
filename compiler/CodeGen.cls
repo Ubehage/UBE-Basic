@@ -344,14 +344,14 @@ Public Sub Work()
     Dim p As Long
     p = c.FirstPending(mIdx)
     Do While p >= 0
-        If Not c.CheckOnly Or Not m.IsLibrary Then
+        If Not c.CheckOnly Or Not m.IsLibrary Or c.CheckLibrary Then
             GenProc c.ProcNode(p), p
         ElseIf m.IsCopied(c.ProcNode(p)) And Not c.IsVersion(p) Then
             GenProc c.ProcNode(p), p
         End If
         p = c.NextPending(p)
     Loop
-    If c.CheckOnly And m.IsLibrary Then Exit Sub
+    If c.CheckOnly And m.IsLibrary And Not c.CheckLibrary Then Exit Sub
     If c.ClassPending(mIdx) Then
         Set mClassGen = New ClassGen
         mFuncs.Append mClassGen.Generate(Me, c, mIdx, d)

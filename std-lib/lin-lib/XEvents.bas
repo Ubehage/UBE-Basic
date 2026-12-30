@@ -20,6 +20,7 @@ Private Type Entry
     Y As Long
     Text As Long                  ' of a key: its characters, a number in mTexts
     Stroke As Long                ' of the mouse: it is a pen that is down (Fingers), 0 for none
+    Stamp As LongLong             ' of the mouse: X's own time, when the button was pressed; When is when the program came to read it
     Raw As Boolean                ' of the mouse: the window is not known yet; hWnd is the top window
 End Type
 Public PerThread TouchProc As LongLong   ' Fingers.Asked, 0 when the program has no events of fingers
@@ -57,7 +58,7 @@ Private PerThread mTime As Long             ' of the last message
 Private PerThread mSpot(0 To 1) As Long     ' and where the mouse was
 Private PerThread mClickWnd As LongLong     ' the last click, for a double one
 Private PerThread mClickMsg As Long
-Private PerThread mClickTime As Long
+Private PerThread mClickTime As LongLong
 Private PerThread mClickX As Long
 Private PerThread mClickY As Long
 Private PerThread mOver As LongLong         ' the window that the mouse was over last
@@ -922,6 +923,8 @@ Private Sub MouseInput(ByVal P As LongLong, ByVal w As WinData, ByVal Msg As Lon
     If Msg = 675 Then e.State = 0
     e.W = Param
     e.When = Clock()
+    e.Stamp = MemLongLong(P + 56)
+    If e.Stamp = 0 Then e.Stamp = e.When                                   ' (made by a program that gives no time)
     e.X = MemLong(P + 72) - OriginX: e.Y = MemLong(P + 76) - OriginY
     e.Raw = True
     If TouchProc <> 0 And Msg <> 675 Then e.Stroke = CallProc(TouchProc, 0, 2, MemLongLong(P + 56), 0)
@@ -1045,11 +1048,11 @@ Private Function MouseSeen(E As Entry, ByVal Removes As Boolean) As Boolean
         End If
     End If
     If isDown Then
-        If mClickWnd = E.hWnd And mClickMsg = raw And E.When - mClickTime <= 500 And Abs(E.X - mClickX) <= 2 And Abs(E.Y - mClickY) <= 2 Then
+        If mClickWnd = E.hWnd And mClickMsg = raw And Abs(E.Stamp - mClickTime) <= 500 And Abs(E.X - mClickX) <= 2 And Abs(E.Y - mClickY) <= 2 Then
             If (w.Kind.Style And 8) <> 0 Or E.Msg < 256 Then E.Msg = E.Msg + 2
             If Removes Then mClickWnd = 0
         ElseIf Removes Then
-            mClickWnd = E.hWnd: mClickMsg = raw: mClickTime = E.When: mClickX = E.X: mClickY = E.Y
+            mClickWnd = E.hWnd: mClickMsg = raw: mClickTime = E.Stamp: mClickX = E.X: mClickY = E.Y
         End If
     End If
     If raw = 522 Or raw = 526 Or raw = 523 Or raw = 524 Then

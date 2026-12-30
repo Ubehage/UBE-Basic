@@ -24,6 +24,7 @@ Public Const PART_INSIDE As Long = 3      ' the client area with the children
 ' ---------------------------------------------------------------- finding them
 
 Public Sub StartWindows()
+    If ProjectStyled <> 0 Then SysLin.ThemeEntry = AddressOf Styles.SetWindowTheme
     ReDim mSlots(0 To 255)
     mLast = 255
     Set Root = New WinData
