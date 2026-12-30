@@ -21,6 +21,7 @@ Public Enum Questions
     AskActivate                   ' the mouse was pressed in a guest of it
     TellLose                      ' (to all) the focus goes to A: whoever had it for a guest has it no more
     TellKeys                      ' (to all) the state of the keys at A, the text number B is the one at C
+    TellPrint                     ' (to all) the guests in the window A are drawn into the sheet that B describes (PrintGuests)
 End Enum
 
 Private PerThread mHosts() As LongLong       ' the windows here that have guests
@@ -56,6 +57,8 @@ Public Function Answer(ByVal P As LongLong) As Long
     Select Case MemLong(P)
     Case TellLose: Lose a: Exit Function
     Case TellKeys: KeysThere a, b, c: Exit Function
+    Case TellPrint: If ProjectComponent <> 0 Then PrintInto a, b
+        Exit Function
     End Select
     Set w = WinOf(h)
     If w Is Nothing Then Exit Function
@@ -115,6 +118,58 @@ Private Sub KeepHost(ByVal w As WinData)
     If mHostCount Mod 16 = 0 Then ReDim Preserve mHosts(0 To mHostCount + 15)
     mHosts(mHostCount) = w.Handle
     mHostCount = mHostCount + 1
+End Sub
+
+' PrintWindow for w, whose sheet has its picture: what the guests in it look like is asked for, as they have sheets of their own.
+Public Sub PrintGuests(ByVal w As WinData)
+    Dim i As Long, k As WinData, t As WinData, s(0 To 4) As LongLong, x As Long, y As Long, x0 As Long, y0 As Long
+    For i = 0 To mHostCount - 1
+        Set k = WinOf(mHosts(i))
+        Set t = k
+        Do Until t Is Nothing
+            If t Is w Then Exit Do
+            If (t.Style And &H10000000) = 0 Then Set t = Nothing Else Set t = WinOf(t.Parent)
+        Loop
+        If Not t Is Nothing Then
+            ClientPlace w, x0, y0
+            ClientPlace k, x, y
+            s(0) = w.Bits: s(1) = w.SheetW                                ' the bits, how many are in a row,
+            s(2) = w.W: s(3) = w.H                                        ' how much of it counts,
+            MemLong(VarPtr(s(4))) = x - x0 + w.InLeft - w.OutLeft         ' and where the client area of the guests' window starts
+            MemLong(VarPtr(s(4)) + 4) = y - y0 + w.InTop - w.OutTop
+            TellOthers TellPrint, k.Handle, VarPtr(s(0))
+        End If
+    Next
+End Sub
+
+' The windows here that are guests in Host, into the sheet that S describes.
+Private Sub PrintInto(ByVal Host As LongLong, ByVal S As LongLong)
+    Dim g As WinData, h(0 To 9) As Long, dc As LongLong, sheet As LongLong, bits As LongLong, old As LongLong, y As Long, x1 As Long, x2 As Long, ox As Long, oy As Long
+    Set g = Root.FirstKid
+    Do Until g Is Nothing
+        If g.Host = Host And (g.Style And &H10000000) <> 0 And g.W > 0 And g.H > 0 Then
+            h(0) = 40: h(1) = g.W: h(2) = -g.H: h(3) = &H200001
+            sheet = Win32.CreateDIBSection(0, VarPtr(h(0)), 0, VarPtr(bits), 0, 0)
+            If sheet = 0 Then Exit Sub
+            dc = Win32.CreateCompatibleDC(0)
+            old = Win32.SelectObject(dc, sheet)
+            If Win32.PrintWindow(g.Handle, dc, 0) <> 0 Then
+                Win32.GdiFlush
+                ox = MemLong(S + 32) + g.X: oy = MemLong(S + 36) + g.Y
+                x1 = IIf(ox < 0, -ox, 0): x2 = MemLongLong(S + 16) - ox
+                If x2 > g.W Then x2 = g.W
+                For y = 0 To g.H - 1
+                    If oy + y >= 0 And oy + y < MemLongLong(S + 24) And x2 > x1 Then
+                        MemCopy MemLongLong(S) + ((oy + y) * MemLongLong(S + 8) + ox + x1) * 4, bits + (CLngLng(y) * g.W + x1) * 4, (x2 - x1) * 4^
+                    End If
+                Next
+            End If
+            old = Win32.SelectObject(dc, old)
+            old = Win32.DeleteDC(dc)
+            old = Win32.DeleteObject(sheet)
+        End If
+        Set g = g.NextKid
+    Loop
 End Sub
 
 ' What the guests cover of the top window w: its own picture must not go there, as that would be drawn over them.

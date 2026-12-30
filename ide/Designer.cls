@@ -21,12 +21,16 @@ Public Event Fitted()                                               ' and once m
 Public Event Picked()                                               ' the selection is another one
 Public Event Asking(ByVal Name As String, ByRef Yes As Boolean)     ' "You already have a control named ...": make a control array?
 
+' A property that only its control knows gets a value: Taken when the live control has got it and WriteOwn has put its lines; Problem: what it says.
+Public Event OwnSet(ByVal It As FormItem, ByVal Name As String, ByVal Value As Variant, ByRef Taken As Boolean, ByRef Problem As String)
+
 Public Tree As FormTree
 Public Bin As FormBin
 Public BinName As String            ' the file of new pieces, as the head names it: Form1.frx
 Public GridX As Long                ' twips
 Public GridY As Long
 Public ToGrid As Boolean
+Public Newest As FormItem           ' while Changed is raised: a control that AddControl has just made
 Public MayFit As Boolean            ' while Changed is raised for a command: controls that choose a size themselves may say so
 
 Private mHead As String
@@ -115,6 +119,8 @@ Private Sub GiveUp()
     Dim s As String
     s = Tree.Take(mHead)
     PickNames mNames
+    ' (the controls are other objects now)
+    RaiseEvent Changed
 End Sub
 
 Private Function PickedNames() As String
@@ -777,7 +783,9 @@ Public Function AddControl(ByVal Class As String, ByVal Box As FormItem, ByVal X
     End If
     Set mPicked = New Collection
     mPicked.Add it
+    Set Newest = it
     Commit "New " & IIf(c = "", it.Class, c)
+    Set Newest = Nothing
     RaiseEvent Picked
     Set AddControl = it
 End Function
@@ -999,7 +1007,8 @@ Public Function Shown(ByVal It As FormItem, ByVal Name As String) As String
     Dim info As PropInfo, v As String
     If Name = "(Name)" Then Shown = It.Name: Exit Function
     v = It.Value(Name)
-    If Not FindProp(IIf(It.OwnClass1 = "", "*", It.OwnClass1), Name, info) Then Shown = Plain(v): Exit Function
+    If Not FindProp(BookName(It), Name, info) Then Shown = Plain(v): Exit Function
+    If info.IsOwn Then Shown = OwnShown(It, info, v): Exit Function
     If It Is Tree.Root Then v = RootValue(Name, v)
     If v = "" Then v = info.Default
     Select Case info.Kind
@@ -1098,7 +1107,8 @@ Private Function SetOne(ByVal It As FormItem, ByVal Name As String, ByVal Text A
     If Name = "(Name)" Then SetOne = PutName(It, Text): Exit Function
     own = LCase$(It.OwnClass1)
     key1 = LCase$(Name)
-    If Not FindProp(IIf(own = "", "*", own), Name, info) Then SetOne = SetForeign(It, Name, Text): Exit Function
+    If Not FindProp(BookName(It), Name, info) Then SetOne = SetForeign(It, Name, Text): Exit Function
+    If info.IsOwn Then SetOne = SetOwn(It, info, Text): Exit Function
     Select Case info.Kind
     Case PK_TEXT, PK_SOURCE
         If key1 = "passwordchar" And Len(Text) > 1 Then SetOne = BAD_VALUE: Exit Function
@@ -1296,6 +1306,197 @@ Public Sub PutMenus(ByVal List As Collection)
     Set mPicked = New Collection
     Commit "Menus"
     RaiseEvent Picked
+End Sub
+
+' ---------------------------------------------------------------- what only the control knows
+
+' The font that a live control has told; Nothing: it has not.
+Public Function OwnFont(ByVal It As FormItem, ByVal Name As String) As StdFont
+    If It.Live Is Nothing Then Exit Function
+    On Error Resume Next
+    Set OwnFont = It.Live.ReadProperty("p:" & Name)
+End Function
+
+' The value of a property that the live control told, else what the file has.
+Private Function OwnShown(ByVal It As FormItem, ByRef Info As PropInfo, ByVal Written As String) As String
+    Dim f As StdFont, p As StdPicture, v As Variant, isIt As Boolean
+    If Not It.Live Is Nothing Then
+        On Error Resume Next
+        Select Case Info.Kind
+        Case PK_FONT: Set f = It.Live.ReadProperty("p:" & Info.Name): isIt = Not f Is Nothing
+        Case PK_PICTURE: Set p = It.Live.ReadProperty("p:" & Info.Name): isIt = Not p Is Nothing
+        Case Else: v = It.Live.ReadProperty("p:" & Info.Name): isIt = Not IsEmpty(v)
+        End Select
+        On Error GoTo 0
+    End If
+    Select Case Info.Kind
+    Case PK_FONT: If isIt Then OwnShown = f.Name Else OwnShown = Plain(It.Part(Info.Name, "Name"))
+    Case PK_PICTURE
+        If isIt Then OwnShown = Choose(IIf(p.Type < 0 Or p.Type > 4, 0, p.Type) + 1, "(None)", "(Bitmap)", "(Metafile)", "(Icon)", "(Metafile)") Else OwnShown = PictureName(Written)
+    Case Else
+        If Not isIt Then
+            If Written = "" Then Exit Function
+            v = Plain(Written)
+            If Info.Kind = PK_COLOR Then v = Val(v)
+        End If
+        If IsNull(v) Then Exit Function
+        Select Case Info.Kind
+        Case PK_FLAG: OwnShown = IIf(Val(CDbl(v)) = 0, "False", "True")
+        Case PK_CHOICE: OwnShown = ValueName(Info.Values, CLng(v)): OwnShown = CLng(v) & IIf(OwnShown = "", "", " - " & OwnShown)
+        Case PK_COLOR: OwnShown = "&H" & Right$("0000000" & Hex$(CLng(v)), 8) & "&"
+        Case Else: OwnShown = CStr(v)
+        End Select
+    End Select
+End Function
+
+Private Function SetOwn(ByVal It As FormItem, ByRef Info As PropInfo, ByVal Text As String) As String
+    Dim d As Double, k As Long, s As String, v As Variant
+    SetOwn = BAD_VALUE
+    Select Case Info.Kind
+    Case PK_FLAG
+        If Not ReadFlag(Text, k) Then Exit Function
+        v = (k <> 0)
+    Case PK_CHOICE
+        If Not ReadChoice(Text, Info.Values, k) Then Exit Function
+        v = k
+    Case PK_COLOR
+        If Not ReadColor(Text, s) Then Exit Function
+        v = CLng(Val(s))
+    Case PK_NUMBER, PK_SIZE
+        If Not ReadNumber(Text, d) Then Exit Function
+        v = d
+    Case PK_TEXT, PK_LINES: v = Text
+    Case Else: Exit Function
+    End Select
+    SetOwn = PutOwnValue(It, Info.Name, v)
+End Function
+
+' "" or what the control says. A control that does not live gets only its line.
+Private Function PutOwnValue(ByVal It As FormItem, ByVal Name As String, ByVal Value As Variant) As String
+    Dim taken As Boolean, s As String
+    RaiseEvent OwnSet(It, Name, Value, taken, PutOwnValue)
+    If PutOwnValue <> "" Then Exit Function
+    If taken And Not HasBlocks(It) Then Exit Function
+    It.PutRaw Name, OwnLines(It, Name, Value)
+    If Not taken Then Set It.Live = Nothing
+End Function
+
+' The line, or the block, that says Name = Value as VB6 writes it for a PropertyBag; "": there is nothing to write.
+Private Function OwnLines(ByVal It As FormItem, ByVal Name As String, ByVal Value As Variant) As String
+    Dim s As String, b() As Byte, k As Long, note As String
+    If IsObject(Value) Then
+        If Value Is Nothing Then Exit Function
+        If TypeOf Value Is StdFont Then OwnLines = FontLines(It, Name, Value): Exit Function
+        If TypeOf Value Is StdPicture Then
+            s = BytesOfPicture(Value)
+            If s <> "" Then OwnLines = It.FileLine(Name, Bin.Keep(Bin.PackPicture(s), BinName), "") & Tree.LineEnd
+        End If
+        Exit Function
+    End If
+    Select Case VarType(Value)
+    Case vbEmpty, vbNull: Exit Function
+    Case vbBoolean: s = IIf(Value, "-1", "0"): note = IIf(Value, "True", "False")
+    Case vbString: s = TextValue(Value)
+    Case vbArray + vbByte
+        b = Value
+        s = String$(UBound(b) + 1, 32)
+        For k = 0 To UBound(b): Mid$(s, k + 1, 1) = ChrW$(b(k)): Next
+        s = Bin.Keep(Bin.PackBytes(s), BinName)
+    Case Else
+        s = Trim$(Str$(CDbl(Value)))
+        If Left$(s, 1) = "." Then s = "0" & s
+        If Left$(s, 2) = "-." Then s = "-0" & Mid$(s, 2)
+    End Select
+    OwnLines = It.FileLine(Name, s, note) & Tree.LineEnd
+End Function
+
+' What the live control wrote of itself (WriteProperties) takes the place of the lines that were its own.
+Public Sub WriteOwn(ByVal It As FormItem, ByVal Answer As PropertyBag)
+    Dim k As Long, n As Variant, s As String, lines As Collection, names As Collection
+    Set It.Live = Answer
+    If HasBlocks(It) Then Exit Sub
+    Set lines = New Collection: Set names = New Collection
+    For Each n In Split(Answer.ReadProperty("names", ""), "|")
+        s = OwnLines(It, n, LiveValue(Answer, "o:" & n)(0))
+        If s <> "" Then lines.Add s: names.Add n
+    Next
+    For k = It.Count - 1 To 0 Step -1
+        If It.IsOwnLine(k) Then It.PutRaw It.Key(k), ""
+    Next
+    For k = 1 To lines.Count: It.AddRaw names(k), lines(k): Next
+End Sub
+
+Private Function LiveValue(ByVal From As PropertyBag, ByVal Name As String) As Variant
+    LiveValue = Array(From.ReadProperty(Name, Empty))
+End Function
+
+' It has properties that are objects with lines of their own, other than fonts: these stay as they are in the file.
+Public Function HasBlocks(ByVal It As FormItem) As Boolean
+    Dim k As Long, s As String
+    For k = 0 To It.Count - 1
+        If It.IsOwnLine(k) Then
+            s = It.Raw(k)
+            If LCase$(Left$(s, 14)) = "beginproperty " Then If InStr(1, Left$(s, InStr(s, vbLf)), "{0BE35203-8F91-11CE-9DE3-00AA004BB851}", vbTextCompare) = 0 Then HasBlocks = True: Exit Function
+        End If
+    Next
+End Function
+
+' A control that was just put on the form has made itself: its lines, and the size that it chose (0: none). Part of the last step.
+Public Sub TakeBorn(ByVal It As FormItem, ByVal Answer As PropertyBag, ByVal W As Double, ByVal H As Double)
+    Dim x As Double, y As Double, cw As Double, ch As Double
+    WriteOwn It, Answer
+    If W > 0 Then GetPlace It, x, y, cw, ch: If Abs(cw - W) >= 1 Or Abs(ch - H) >= 1 Then PutPlace It, x, y, W, H
+    If Tree.Text() = mHead Then Exit Sub
+    mHead = Tree.Text()
+    RaiseEvent Fitted
+End Sub
+
+' The property pages of a control were used, and WriteOwn has put what it says: a step.
+Public Sub CommitPages()
+    Commit "Property Pages"
+End Sub
+
+' The values of the own lines of It, for the live control: "v:name" each, and "names".
+Public Sub ReadOwn(ByVal It As FormItem, ByVal Into As PropertyBag)
+    Dim k As Long, nm As String, v As String, names As String, f As StdFont, b() As Byte, i As Long, p As StdPicture, isBlock As Boolean
+    For k = 0 To It.Count - 1
+        If It.IsOwnLine(k) Then
+            nm = It.Key(k)
+            v = It.Value(nm)
+            isBlock = (LCase$(Left$(It.Raw(k), 14)) = "beginproperty ")
+            If isBlock Then
+                If It.Part(nm, "Name") <> "" And It.Part(nm, "Weight") <> "" Then
+                    Set f = New StdFont
+                    f.Name = Plain(It.Part(nm, "Name")): f.Size = Val(It.Part(nm, "Size")): f.Charset = Val(It.Part(nm, "Charset")): f.Weight = Val(It.Part(nm, "Weight"))
+                    f.Underline = Val(It.Part(nm, "Underline")) <> 0: f.Italic = Val(It.Part(nm, "Italic")) <> 0: f.Strikethrough = Val(It.Part(nm, "Strikethrough")) <> 0
+                    Into.WriteProperty "v:" & nm, f
+                    names = names & "|" & nm
+                End If
+            ElseIf v <> "" Then
+                names = names & "|" & nm
+                If Bin.PictureIn(v) <> "" Then
+                    Set p = PictureFrom(Bin.PictureIn(v))
+                    Into.WriteProperty "v:" & nm, p
+                ElseIf Left$(v, 1) = """" And InStr(v, """:") > 0 And Bin.Piece(v) <> "" Then
+                    v = Mid$(Bin.Piece(v), 5)
+                    ReDim b(0 To IIf(Len(v) = 0, 0, Len(v) - 1))
+                    For i = 1 To Len(v): b(i - 1) = AscW(Mid$(v, i, 1)): Next
+                    Into.WriteProperty "v:" & nm, b
+                ElseIf Left$(v, 1) = """" Or Left$(v, 1) = "$" Then
+                    Into.WriteProperty "v:" & nm, Plain(v)
+                ElseIf Left$(v, 2) = "&H" Then
+                    Into.WriteProperty "v:" & nm, CLng(v)
+                ElseIf Left$(v, 1) = "#" Then
+                    Into.WriteProperty "v:" & nm, CDate(Mid$(v, 2, Len(v) - 2))
+                ElseIf InStr(v, ".") = 0 And InStr(1, v, "E", vbTextCompare) = 0 And Abs(Val(v)) < 2147483648# Then
+                    Into.WriteProperty "v:" & nm, CLng(Val(v))
+                Else
+                    Into.WriteProperty "v:" & nm, Val(v)
+                End If
+            End If
+        End If
+    Next
+    Into.WriteProperty "names", Mid$(names, 2)
 End Sub
 
 ' ---------------------------------------------------------------- what only the file knows
@@ -1539,32 +1740,127 @@ Private Sub PutData(ByVal It As FormItem, ByVal Text As String)
     PutRow It, "ItemData", Bin.Keep(Bin.PackList(Join(w, vbLf)), BinName)
 End Sub
 
-Public Sub SetFont(ByVal Name As String, ByVal Size As Double, ByVal Charset As Long, ByVal Weight As Long, ByVal Underline As Boolean, ByVal Italic As Boolean, ByVal Strike As Boolean)
-    Dim it As FormItem, e As String, s As String
-    e = Tree.LineEnd
+' Prop: which property of the controls it is for.
+Public Sub SetFont(ByVal Name As String, ByVal Size As Double, ByVal Charset As Long, ByVal Weight As Long, ByVal Underline As Boolean, ByVal Italic As Boolean, ByVal Strike As Boolean, _
+    Optional ByVal Prop As String = "Font", Optional ByRef Problem As String)
+    Dim it As FormItem, s As String, f As StdFont, info As PropInfo
+    Set f = New StdFont
+    f.Name = Name: f.Size = Size: f.Charset = Charset: f.Weight = Weight: f.Underline = Underline: f.Italic = Italic: f.Strikethrough = Strike
     For Each it In Targets()
-        If it.OwnClass1 = "" Or HasFont(it) Then
-            s = "BeginProperty Font " & IIf(it.OwnClass1 = "", "{0BE35203-8F91-11CE-9DE3-00AA004BB851} ", "") & e & _
-                "   " & it.FileLine("Name", Quoted(Name), "") & e & "   " & it.FileLine("Size", SizeText(Size), "") & e & _
-                "   " & it.FileLine("Charset", CStr(Charset), "") & e & "   " & it.FileLine("Weight", CStr(Weight), "") & e & _
-                "   " & FlagLine(it, "Underline", Underline) & e & "   " & FlagLine(it, "Italic", Italic) & e & "   " & FlagLine(it, "Strikethrough", Strike) & e & "EndProperty" & e
+        s = ""
+        If it.OwnClass1 = "" Then If FindProp(BookName(it), Prop, info) Then If info.IsOwn Then s = info.Name
+        If s <> "" Then
+            Problem = PutOwnValue(it, s, f)
+            If Problem <> "" Then GiveUp: Exit Sub
+        ElseIf it.OwnClass1 = "" Or HasFont(it) Then
+            s = FontLines(it, "Font", f)
             If it.OwnClass1 <> "" And Name = "MS Sans Serif" And Abs(Size - 8.25) < 0.3 And Weight = 400 And Charset = 0 And Not Underline And Not Italic And Not Strike Then s = ""
             it.PutRaw "Font", s
         End If
     Next
-    Commit "Font"
+    Commit Prop
 End Sub
+
+Private Function FontLines(ByVal It As FormItem, ByVal Prop As String, ByVal F As StdFont) As String
+    Dim e As String
+    e = Tree.LineEnd
+    FontLines = "BeginProperty " & Prop & " " & IIf(It.OwnClass1 = "", "{0BE35203-8F91-11CE-9DE3-00AA004BB851} ", "") & e & _
+        "   " & It.FileLine("Name", Quoted(F.Name), "") & e & "   " & It.FileLine("Size", SizeText(F.Size), "") & e & _
+        "   " & It.FileLine("Charset", CStr(F.Charset), "") & e & "   " & It.FileLine("Weight", CStr(F.Weight), "") & e & _
+        "   " & FlagLine(It, "Underline", F.Underline) & e & "   " & FlagLine(It, "Italic", F.Italic) & e & "   " & FlagLine(It, "Strikethrough", F.Strikethrough) & e & "EndProperty" & e
+End Function
 
 Private Function FlagLine(ByVal It As FormItem, ByVal Name As String, ByVal Flag As Boolean) As String
     FlagLine = It.FileLine(Name, IIf(Flag, "-1", "0"), IIf(Flag, "True", "False"))
 End Function
 
+' The DataFormat of a control.
+Public Function FormatOf(ByVal It As FormItem) As StdDataFormat
+    Dim s As String
+    Set FormatOf = New StdDataFormat
+    With FormatOf
+        s = Plain(It.Part("DataFormat", "Format"))
+        If s <> "" Then .Format = s
+        If Val(It.Part("DataFormat", "Type")) >= 0 And Val(It.Part("DataFormat", "Type")) <= 6 Then .Type = Val(It.Part("DataFormat", "Type"))
+        If Val(It.Part("DataFormat", "HaveTrueFalseNull")) <> 0 Then
+            .TrueValue = TruthOf(Plain(It.Part("DataFormat", "TrueValue")), True)
+            .FalseValue = TruthOf(Plain(It.Part("DataFormat", "FalseValue")), False)
+            .NullValue = Plain(It.Part("DataFormat", "NullValue"))
+        End If
+        .FirstDayOfWeek = Val(It.Part("DataFormat", "FirstDayOfWeek"))
+        .FirstWeekOfYear = Val(It.Part("DataFormat", "FirstWeekOfYear"))
+    End With
+End Function
+
+Private Function TruthOf(ByVal Text As String, ByVal Truth As Boolean) As Variant
+    If StrComp(Text, IIf(Truth, "True", "False"), vbTextCompare) = 0 Then TruthOf = Truth Else TruthOf = Text
+End Function
+
+' A general format has no lines.
+Public Sub SetFormat(ByVal F As StdDataFormat)
+    Dim it As FormItem, info As PropInfo, s As String, e As String, sort As Long, has As Boolean, lcid As String, t As String
+    e = Tree.LineEnd
+    t = F.Format
+    has = VarType(F.TrueValue) <> vbBoolean Or VarType(F.FalseValue) <> vbBoolean
+    If Not IsNull(F.NullValue) Then If CStr(F.NullValue) <> "" Then has = True
+    ' (what VB6's dialog shows as its kind)
+    Select Case F.Type
+    Case fmtBoolean: sort = 7
+    Case fmtCheckbox: sort = 8
+    Case fmtPicture: sort = 9
+    Case fmtCustom
+        If InStr(t, "E+") > 0 Then
+            sort = 6
+        ElseIf Right$(t, 1) = "%" Then
+            sort = 5
+        ElseIf InStr(t, "0") > 0 Then
+            sort = IIf(InStr(t, """") > 0, 2, 1)
+        ElseIf InStr(1, t, "h", vbTextCompare) > 0 Or InStr(1, t, " Time", vbTextCompare) > 0 Then
+            sort = 4
+        ElseIf InStr(1, t, "y", vbTextCompare) > 0 Or InStr(1, t, "d", vbTextCompare) > 0 Then
+            sort = 3
+        End If
+    End Select
+    For Each it In Targets()
+        If FindProp(BookName(it), "DataFormat", info) Then
+            If info.Kind = PK_FORMAT Then
+                s = ""
+                If F.Type <> fmtGeneral Or t <> "" Then
+                    lcid = it.Part("DataFormat", "LCID"): If lcid = "" Then lcid = "1033"
+                    s = "BeginProperty DataFormat {6D835690-900B-11D0-9484-00A0C91110ED} " & e & _
+                        "   " & it.FileLine("Type", CStr(F.Type), "") & e & "   " & it.FileLine("Format", Quoted(t), "") & e & _
+                        "   " & it.FileLine("HaveTrueFalseNull", IIf(has, "1", "0"), "") & e
+                    If has Then s = s & "   " & it.FileLine("TrueValue", Quoted(TruthText(F.TrueValue)), "") & e & "   " & it.FileLine("FalseValue", Quoted(TruthText(F.FalseValue)), "") & e & _
+                        "   " & it.FileLine("NullValue", Quoted(TruthText(F.NullValue)), "") & e
+                    s = s & "   " & it.FileLine("FirstDayOfWeek", CStr(F.FirstDayOfWeek), "") & e & "   " & it.FileLine("FirstWeekOfYear", CStr(F.FirstWeekOfYear), "") & e & _
+                        "   " & it.FileLine("LCID", lcid, "") & e & "   " & it.FileLine("SubFormatType", CStr(sort), "") & e & "EndProperty" & e
+                End If
+                it.PutRaw "DataFormat", s
+            End If
+        End If
+    Next
+    Commit "DataFormat"
+End Sub
+
+Private Function TruthText(ByVal V As Variant) As String
+    If IsNull(V) Then Exit Function
+    If VarType(V) = vbBoolean Then TruthText = IIf(V, "True", "False") Else TruthText = CStr(V)
+End Function
+
 ' File: the bytes of a picture's file, a letter for each; "" takes the picture away.
-Public Sub SetPicture(ByVal Name As String, ByVal File As String)
-    Dim it As FormItem, info As PropInfo, v As String
+Public Sub SetPicture(ByVal Name As String, ByVal File As String, Optional ByRef Problem As String)
+    Dim it As FormItem, info As PropInfo, v As String, p As StdPicture
     If File <> "" Then v = Bin.Keep(Bin.PackPicture(File), BinName)
     For Each it In Targets()
-        If FindProp(it.OwnClass1, Name, info) Then PutRow it, info.Name, v
+        If FindProp(BookName(it), Name, info) Then
+            If info.IsOwn Then
+                If File = "" Then Set p = LoadPicture() Else Set p = PictureFrom(File)
+                Problem = PutOwnValue(it, info.Name, p)
+                If Problem <> "" Then GiveUp: Exit Sub
+            Else
+                PutRow it, info.Name, v
+            End If
+        End If
     Next
     Commit Name
 End Sub

@@ -132,7 +132,7 @@ movv eax, dword ptr [rbp - 8]
 ^~~~
 error: cannot compile inline asm
 1 error generated.
-ubec: error: clang failed on C:\Temp\ube-23996\m0-Example.ll</code></pre>
+ubec: error: clang failed (1) on C:\Temp\ube-23996\m0-Example.ll</code></pre>
 <p>The first number after the file name is the line number. The second line of the message shows the instruction with the memory location of the variable substituted. Logic errors in valid instructions are not detected: the program crashes or calculates wrong results. An error handler cannot catch such a crash.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/asm.html">Asm</a><a href="../system/memory.html">Memory layout</a><a href="../learn/speed.html">Lesson: Optimizing a program</a></div></section>

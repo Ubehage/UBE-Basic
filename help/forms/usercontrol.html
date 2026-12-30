@@ -20,11 +20,12 @@
 <tr><td><code>Resize()</code></td><td>The size of the control was set or changed.</td></tr>
 <tr><td><code>Show()</code></td><td>The control becomes visible.</td></tr>
 <tr><td><code>Hide()</code></td><td>The control is hidden, or its form is being closed.</td></tr>
-<tr><td><code>WriteProperties(PropBag As PropertyBag)</code></td><td>The property values must be saved. This event occurs in a form designer, and in a component that is hosted by another program, never for the controls of your own program.</td></tr>
-<tr><td><code>Terminate()</code></td><td>The control is destroyed.</td></tr>
+<tr><td><code>WriteProperties(PropBag As PropertyBag)</code></td><td>The property values must be saved. This event occurs in the <a href="../forms/own-controls.html#designer">form designer</a>, and in a component that is hosted by another program, never for the controls of your own program.</td></tr>
+<tr><td><code>Terminate()</code></td><td>The control is destroyed. Its constituent controls can still be used.</td></tr>
 </tbody>
 </table>
 <p>When a form is loaded, the events occur in the order <code>Initialize</code>, <code>Resize</code>, <code>ReadProperties</code>, <code>Resize</code>, then <code>Form_Load</code>. <code>Show</code> occurs when the form is displayed.</p>
+<p id="end">When the form is closed, <code>Hide</code> and <code>Terminate</code> occur for one user control after the other. If other user controls are placed on a user control, directly or in a <a href="../forms/frame.html">Frame</a>, they end before it. A user control that is a constituent control ends after the control to which it belongs.</p>
 <h3>Other events</h3>
 <table>
 <thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
@@ -111,6 +112,7 @@
 <section id="details"><h2>Details</h2>
 <ul>
 <li>Do not use <code>Ambient</code>, <code>Extender</code> or <code>Parent</code> in <code>Initialize</code>. This raises error 398, because the control has not yet been placed on its container.</li>
+<li>In <code>Terminate</code>, the constituent controls, their properties and the window of the control are still available, so a <a href="../forms/timer-control.html">Timer</a> can be stopped there, for example. <code>Ambient</code>, <code>Extender</code>, <code>Parent</code> and <code>ContainedControls</code> raise error 398, because the connection to the container has already ended.</li>
 <li>In a control created with <code>Controls.Add</code>, the event <code>InitProperties</code> occurs. The control is invisible until you set <code>Visible = True</code>.</li>
 <li>If the control has a property with the same name as a member that the form adds, such as <code>Tag</code>, the member of the form takes precedence. The property of the control is accessible through <code>Object</code>: <code>boxTown.Object.Tag</code>.</li>
 <li>The property <code>Enabled</code> is not added automatically. Declare it in the control, and read and set <code>UserControl.Enabled</code> in its procedures.</li>
@@ -121,7 +123,7 @@
 <thead><tr><th>Error</th><th>Cause</th></tr></thead>
 <tbody>
 <tr><td>380</td><td><code>BorderStyle</code> was set to a value other than 0 or 1.</td></tr>
-<tr><td>398</td><td><code>Ambient</code>, <code>Extender</code> or <code>Parent</code> was used in <code>Initialize</code>.</td></tr>
+<tr><td>398</td><td><code>Ambient</code>, <code>Extender</code> or <code>Parent</code> was used in <code>Initialize</code> or <code>Terminate</code>.</td></tr>
 </tbody>
 </table>
 </section>

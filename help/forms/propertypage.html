@@ -9,7 +9,7 @@
 <p class="lede">A page for editing the properties of a control.</p>
 <!-- body -->
 <section id="overview">
-<p>A property page is a form-like page for editing the properties of a <a href="../forms/usercontrol.html">user control</a>. A form designer displays it at design time, and a running program can display it with the method <code>ShowPropertyPages</code>. Use a property page for properties that are difficult to enter as a single value, such as a list of columns.</p>
+<p>A property page is a form-like page for editing the properties of a <a href="../forms/usercontrol.html">user control</a>. The form designer of the <a href="../learn/install.html#ide">IDE</a> displays it at design time when you open <code>(Custom)</code> in the Properties window, and a running program can display it with the method <code>ShowPropertyPages</code>. Use a property page for properties that are difficult to enter as a single value, such as a list of columns.</p>
 <p>A property page is stored in a file with the extension <code>.pag</code>. Add it to the project file:</p>
 <pre class="syntax"><code>PropertyPage=BadgePage.pag</code></pre>
 <p>The property <code>PropertyPages</code> of the control contains the names of its pages. This statement opens them in the running program:</p>
@@ -43,7 +43,7 @@
 <li>If a control has no property pages, <code>ShowPropertyPages</code> raises error 438.</li>
 </ul>
 <h3>Selecting the pages of a control</h3>
-<p>Form designers store the names of the pages in the <code>.ctx</code> file of the control. In code, assign them to <code>PropertyPages</code> in the event <code>Initialize</code>, as the example does. The following standard pages are available in addition to the pages of the project:</p>
+<p>The property <code>PropertyPages</code> of the UserControl contains the names of the pages. The form designer stores them in the <code>.ctx</code> file of the control. In code, assign them to <code>PropertyPages</code> in the event <code>Initialize</code>, as the example does. The following standard pages are available in addition to the pages of the project:</p>
 <table>
 <thead><tr><th>Name</th><th>Properties that the page displays</th></tr></thead>
 <tbody>

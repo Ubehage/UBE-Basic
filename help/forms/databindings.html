@@ -31,7 +31,7 @@
 </section>
 <section id="details"><h2>Details</h2>
 <h3>Bindable properties</h3>
-<p>Mark the property as bindable in the control file with the attribute <code>VB_MemberFlags</code> in the first line of the <code>Property Get</code> procedure. The value <code>"4"</code> makes the property bindable. The value <code>"34"</code> also selects it as the property to which <code>DataField</code> and <code>DataSource</code> of the control apply. Only one property can have this value.</p>
+<p>Mark the property as bindable in the control file with the attribute <code>VB_MemberFlags</code> in the first line of the <code>Property Get</code> procedure. The value <code>"4"</code> makes the property bindable. The value <code>"34"</code> also selects it as the property to which <code>DataField</code> and <code>DataSource</code> of the control apply. Only one property can have this value. In the IDE, the dialog box <a href="../reference/attribute.html#dialog">Procedure Attributes</a> writes the attribute.</p>
 <pre><code>Public Property Get Title() As String
 Attribute Title.VB_MemberFlags = "4"</code></pre>
 <p>When its value changes, call <code>PropertyChanged</code> so that the record is saved:</p>

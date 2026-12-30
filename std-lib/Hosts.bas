@@ -43,7 +43,7 @@ Public Sub HostsReady()
     FrameTable(11) = AddressOf HoFine1: FrameTable(12) = AddressOf HoFine1: FrameTable(13) = AddressOf HoFine1: FrameTable(14) = AddressOf HoFalse2
     AmbientTable(3) = AddressOf ComInfoCount: AmbientTable(4) = AddressOf ComInfo: AmbientTable(5) = AddressOf AmIds: AmbientTable(6) = AddressOf AmInvoke
     BagTable(0) = AddressOf BaQuery: BagTable(1) = AddressOf FaceAddRef: BagTable(2) = AddressOf FaceRelease
-    BagTable(3) = AddressOf BaRead: BagTable(4) = AddressOf HoNo2
+    BagTable(3) = AddressOf BaRead: BagTable(4) = AddressOf BaWrite
     TellTable(0) = AddressOf TeQuery: TellTable(1) = AddressOf EnumAddRef: TellTable(2) = AddressOf TeRelease
     TellTable(3) = AddressOf ComInfoCount: TellTable(4) = AddressOf ComInfo: TellTable(5) = AddressOf AmIds: TellTable(6) = AddressOf TeInvoke
     HostProc = AddressOf HostKey
@@ -467,6 +467,22 @@ Public Function BaRead(ByVal This As LongLong, ByVal Name As LongLong, ByVal Out
     ' (numbers of the same size)
     If wanted = 18 Or wanted = 19 Or wanted = 22 Or wanted = 23 Or wanted = 16 Or wanted = 21 Then MemInteger(Out) = wanted
     BaRead = 0
+    Exit Function
+Failed:
+    ErrClear
+End Function
+
+' The control saves itself: only a LiveBag (HostControl.WriteInto) takes that.
+Public Function BaWrite(ByVal This As LongLong, ByVal Name As LongLong, ByVal At As LongLong) As Long
+    Dim b As PropertyBag, v As Variant
+    If Name = 0 Or At = 0 Then BaWrite = E_POINTER: Exit Function
+    BaWrite = E_FAIL
+    On Error GoTo Failed
+    Set b = ObjectAt(MemLongLong(This + 16))
+    If Not TypeOf b Is LiveBag Then BaWrite = E_NOTIMPL: Exit Function
+    ValueIn VarPtr(v), At
+    b.WriteProperty ComWide(Name), v
+    BaWrite = 0
     Exit Function
 Failed:
     ErrClear

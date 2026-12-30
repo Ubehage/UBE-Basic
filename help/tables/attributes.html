@@ -9,16 +9,16 @@
 <p class="lede">All attributes and their effect in UBE.</p>
 <!-- body -->
 <section id="overview">
-<p>This page lists the names that can be used in <a href="../reference/attribute.html">Attribute</a> lines. "No effect" means that UBE accepts the line, so that files from VB6 and Office compile unchanged.</p>
+<p>This page lists the names that can be used in <a href="../reference/attribute.html">Attribute</a> lines. "No effect" means that UBE accepts the line, so that files from VB6 and Office compile unchanged. The type library is the part of a <a href="../forms/component-projects.html">component</a> that describes its classes to other programs.</p>
 <h2>Module attributes</h2>
 <table>
 <tr><th>Name</th><th>Meaning</th><th>In UBE </th></tr>
 <tr><td><code>VB_Name</code></td><td>The name of the module or class</td><td>The name in the <a href="../compiler/project-files.html">project file</a> takes precedence. Keep both names identical.</td></tr>
 <tr><td><code>VB_PredeclaredId</code></td><td><code>True</code>: the class has a <a href="../objects/predeclared.html">predeclared object</a> with the name of the class</td><td>Supported</td></tr>
 <tr><td><code>VB_Creatable</code></td><td><code>False</code>: instances of the class cannot be created by name from outside the project</td><td>Supported: <a href="../reference/createobject.html">CreateObject</a> raises error 429. <code>New</code> is allowed.</td></tr>
-<tr><td><code>VB_Exposed</code></td><td><code>True</code>: the class is available to other projects</td><td>No effect</td></tr>
-<tr><td><code>VB_GlobalNameSpace</code></td><td><code>True</code>: other projects can call the members without an instance</td><td>No effect</td></tr>
-<tr><td><code>VB_Description</code></td><td>A description of the module</td><td>No effect</td></tr>
+<tr><td><code>VB_Exposed</code></td><td><code>True</code>: the class is available to other projects</td><td>Supported in components: the class is part of the type library.</td></tr>
+<tr><td><code>VB_GlobalNameSpace</code></td><td><code>True</code>: other projects can call the members without an instance</td><td>Supported in components</td></tr>
+<tr><td><code>VB_Description</code></td><td>A description of the module</td><td>Written to the type library</td></tr>
 <tr><td><code>VB_HelpID</code></td><td>The ID of a topic in a help file</td><td>No effect </td></tr>
 <tr><td><code>VB_Ext_KEY</code></td><td>Data stored by add-ins, as a name and a value</td><td>No effect</td></tr>
 <tr><td><code>VB_Customizable</code>, <code>VB_TemplateDerived</code>, <code>VB_Base</code>, <code>VB_Control</code></td><td>Written by Office in document modules</td><td>No effect</td></tr>
@@ -28,19 +28,20 @@
 <p>These attributes are written directly after the first line of the procedure and start with its name: <code>Attribute Item.VB_UserMemId = 0</code>.</p>
 <table>
 <tr><th>Name</th><th>Meaning</th><th>In UBE </th></tr>
-<tr><td><code>VB_UserMemId</code></td><td>The member ID. 0: the <a href="../objects/default-members.html">default member</a>. -4: the member that <a href="../objects/enumeration.html">For Each</a> calls</td><td>0 and -4 are supported. Other values have no effect.</td></tr>
-<tr><td><code>VB_Description</code></td><td>A description of the member</td><td>No effect</td></tr>
-<tr><td><code>VB_HelpID</code></td><td>The ID of a topic in a help file</td><td>No effect </td></tr>
-<tr><td><code>VB_MemberFlags</code></td><td>Flags such as hidden and bindable, as a string that contains a hexadecimal number</td><td>No effect</td></tr>
-<tr><td><code>VB_ProcData</code></td><td>The category and property page. Used with one of the suffixes <code>VB_Invoke_Func</code>, <code>VB_Invoke_Property</code>, <code>VB_Invoke_PropertyPut</code>, <code>VB_Invoke_PropertyPutRef</code></td><td>No effect</td></tr>
+<tr><td><code>VB_UserMemId</code></td><td>The member ID. 0: the <a href="../objects/default-members.html">default member</a>. -4: the member that <a href="../objects/enumeration.html">For Each</a> calls</td><td>0 and -4 are supported. Other negative values, such as -501 for <code>BackColor</code>, are written to the type library.</td></tr>
+<tr><td><code>VB_Description</code></td><td>A description of the member</td><td>Written to the type library</td></tr>
+<tr><td><code>VB_HelpID</code></td><td>The ID of a topic in a help file</td><td>Written to the type library</td></tr>
+<tr><td><code>VB_MemberFlags</code></td><td>Flags such as hidden and bindable, as a string that contains a hexadecimal number. <code>"40"</code>: hidden</td><td>Written to the type library. The flags for data binding also determine the properties in <a href="../forms/databindings.html">DataBindings</a>.</td></tr>
+<tr><td><code>VB_ProcData</code></td><td>The category and property page. Used with one of the suffixes <code>VB_Invoke_Func</code>, <code>VB_Invoke_Property</code>, <code>VB_Invoke_PropertyPut</code>, <code>VB_Invoke_PropertyPutRef</code></td><td>For a user control: the category in the Properties window of the <a href="../learn/install.html#ide">IDE</a>, and the <a href="../forms/propertypage.html">property page</a> that edits the property</td></tr>
 <tr><td><code>UBE_ArgumentNeeded</code></td><td><code>True</code>: a call must specify at least one of the <a href="../reference/optional.html">Optional</a> arguments. Specific to UBE.</td><td>Supported</td></tr>
 </table>
+<p>The dialog box <a href="../reference/attribute.html#dialog">Procedure Attributes</a> of the IDE writes these lines, except <code>UBE_ArgumentNeeded</code>.</p>
 </section>
 <section id="variables"><h2>Attributes of public variables in a class</h2>
 <table>
 <tr><th>Name</th><th>Meaning</th><th>In UBE </th></tr>
-<tr><td><code>VB_VarUserMemId</code></td><td>As <code>VB_UserMemId</code></td><td>0 and -4 are supported. Other values have no effect.</td></tr>
-<tr><td><code>VB_VarDescription</code>, <code>VB_VarHelpID</code>, <code>VB_VarMemberFlags</code>, <code>VB_VarProcData</code></td><td>As the corresponding procedure attributes without <code>Var</code></td><td>No effect</td></tr>
+<tr><td><code>VB_VarUserMemId</code></td><td>As <code>VB_UserMemId</code></td><td>As <code>VB_UserMemId</code></td></tr>
+<tr><td><code>VB_VarDescription</code>, <code>VB_VarHelpID</code>, <code>VB_VarMemberFlags</code>, <code>VB_VarProcData</code></td><td>As the corresponding procedure attributes without <code>Var</code></td><td>As the corresponding procedure attributes</td></tr>
 </table>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/attribute.html">Attribute</a><a href="../objects/classes.html">Class modules</a><a href="../migrate/vb6-project.html">Moving a VB6 project</a></div></section>

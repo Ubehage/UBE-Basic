@@ -6,7 +6,7 @@
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / First steps</p>
 <header class="page-head"><h1>Install UBE</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
-<p class="lede">Requirements on Windows and Linux, and how to verify the installation.</p>
+<p class="lede">Requirements on Windows and Linux, how to verify the installation, and how to start the IDE.</p>
 <!-- body -->
 <section id="overview">
 <p>UBE has no installer: you copy one folder to your computer. It requires one other piece of software, which you install separately: <strong>LLVM</strong>, a free set of tools that the compiler uses to generate the finished program. The <strong>compiler</strong> is the program that translates the source code you write into a program that the computer can run.</p>
@@ -17,7 +17,7 @@
 <p>Copy the UBE folder to any location, for example <code>C:\UBE</code> on Windows or <code>UBE</code> in your home folder on Linux. These two subfolders are required to build programs:</p>
 <table>
 <tr><th>Folder</th><th>Contents</th></tr>
-<tr><td><code>builds</code></td><td>The compiler: <code>ubec.com</code> for Windows and <code>ubec</code> for Linux. <code>ubec.exe</code> is the same compiler for use by other programs; you do not need it for this course.</td></tr>
+<tr><td><code>builds</code></td><td>The compiler: <code>ubec.com</code> for Windows and <code>ubec</code> for Linux. <code>ubec.exe</code> is the same compiler for use by other programs; you do not need it for this course. The folder also contains the <a href="#ide">IDE</a>: <code>UBE-IDE.exe</code> for Windows and <code>ube-ide</code> for Linux.</td></tr>
 <tr><td><code>std-lib</code></td><td>The standard library: the source code of the built-in functions and objects, which the compiler adds to your programs.</td></tr>
 </table>
 <p>The compiler searches for <code>std-lib</code> in its own folder and then in the parent folder. If you move UBE, move the whole folder.</p>
@@ -34,8 +34,8 @@
 <p>Install the packages that contain <code>clang</code> and the <a href="../about/glossary.html#linker">linker</a> <code>lld</code>. On Ubuntu, Linux Mint and Debian, enter this command in a terminal:</p>
 <pre class="plain"><code>sudo apt install clang lld</code></pre>
 <p>Other distributions provide the same packages under the same or similar names. UBE requires the commands <code>clang</code> and <code>ld.lld</code>. The programs that it builds require version 2.34 or later of the GNU C library, which distributions from about 2021 or later include.</p>
-<p>If you copied the compiler from another computer, the file may lack the permission to be executed. Set it with this command:</p>
-<pre class="plain"><code>chmod +x ~/UBE/builds/ubec</code></pre>
+<p>If you copied the compiler from another computer, the files may lack the permission to be executed. Set it with this command:</p>
+<pre class="plain"><code>chmod +x ~/UBE/builds/ubec ~/UBE/builds/ube-ide</code></pre>
 </section>
 <section><h2 id="path">3. Add UBE to the PATH</h2>
 <p>The lessons start the compiler with the command <code>ubec</code>. The terminal finds a command by searching the folders that are listed in the <a href="../about/glossary.html#environment-variable">environment variable</a> <code>PATH</code>. Add the <code>builds</code> folder to this list.</p>
@@ -57,17 +57,29 @@
 <pre class="plain"><code>usage: ubec &lt;project.ube | project.vbp | module.bas&gt; [output] [-target ...</code></pre>
 <p>This shows that the terminal finds the compiler. The compiler uses LLVM only when it builds a program, so the <a href="../learn/first-program.html">next lesson</a> tests the installation of LLVM.</p>
 </section>
+<section><h2 id="ide">5. Start the IDE</h2>
+<p>The <strong>IDE</strong> (integrated development environment) is a program in which you write, build, run and debug programs, and design forms with the mouse. Its layout, menus and keys follow those of Visual Basic 6. Start it from the <code>builds</code> folder: <code>UBE-IDE.exe</code> on Windows, <code>ube-ide</code> on Linux. To open a project immediately, add its name in the terminal:</p>
+<pre class="plain"><code>UBE-IDE Hello.ube      on Windows
+ube-ide Hello.ube      on Linux</code></pre>
+<ul>
+<li><strong>New project:</strong> press Ctrl+N and choose the type of the program. Standard EXE is a program with a form, and Console Program is a program that writes text to the terminal.</li>
+<li><strong>Existing project:</strong> press Ctrl+O and select the <a href="../compiler/project-files.html">project file</a>, <code>.ube</code> or <code>.vbp</code>.</li>
+<li><strong>Run:</strong> press F5. The IDE builds the project and starts the program. Compiler errors are listed in the lower part of the window.</li>
+<li><strong>Design a form:</strong> double-click the form in the project list. <a href="../forms/own-controls.html#designer">User controls</a> and ActiveX controls run in the designer, so they look as they do in the program.</li>
+</ul>
+<p>The IDE is optional. The lessons of this course use a text editor and the command <code>ubec</code>, which shows each step separately. The source code is the same in both cases.</p>
+</section>
 <section><h2 id="wrong">Troubleshooting</h2>
 <table>
 <tr><th>Message</th><th>Cause and solution</th></tr>
 <tr><td>The terminal does not recognize the command <code>ubec</code></td><td>The <code>builds</code> folder is not in the <code>PATH</code>, or the terminal was opened before you changed it. Open a new terminal, or use the full path.</td></tr>
 <tr><td><code>std-lib was not found next to the compiler or one folder up</code></td><td>The compiler was copied without the standard library. Copy the whole UBE folder.</td></tr>
-<tr><td><code>could not start: clang ...</code>, or a message about <code>llvm-lib</code>, <code>lld-link</code> or <code>ld.lld</code></td><td>LLVM is not installed, or it is in a folder that UBE does not search. Repeat step 2.</td></tr>
+<tr><td><code>clang was not found. UBE needs LLVM ...</code>, or the same message about <code>llvm-lib</code>, <code>lld-link</code> or <code>ld.lld</code></td><td>LLVM is not installed, or it is in a folder that UBE does not search. Repeat step 2.</td></tr>
 </table>
 <p><a href="../compiler/troubleshooting.html">Troubleshooting builds</a> describes more problems.</p>
 </section>
 <section><h2 id="remove">Moving and removing UBE</h2>
-<p>UBE does not write to the registry or to system folders. To move it, move the folder and update the <code>PATH</code>. To remove it, delete the folder. Programs that you have built do not need UBE or LLVM to run, on your computer or any other. See <a href="../compiler/what-is-included.html">Contents of a program file</a>.</p>
+<p>UBE does not write to system folders. To move it, move the folder and update the <code>PATH</code>. To remove it, delete the folder. The IDE stores its options in the same place as <a href="../reference/savesetting.html">SaveSetting</a>, under the name <code>UBE</code>, and source code that is not yet saved in the folder <code>%LOCALAPPDATA%\UBE</code> on Windows and <code>~/.local/state/ube</code> on Linux. Programs that you have built do not need UBE or LLVM to run, on your computer or any other. See <a href="../compiler/what-is-included.html">Contents of a program file</a>.</p>
 <p>Next: <a href="../learn/first-program.html">Your first program</a>.</p>
 </section>
 <!-- /body -->

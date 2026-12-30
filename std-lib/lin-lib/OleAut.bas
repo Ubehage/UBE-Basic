@@ -236,6 +236,7 @@ Public Function OleOpen(ByVal File As String) As LongLong
     Case Else: If LCase$(Right$(File, 3)) <> ".so" Then Exit Function
     End Select
     folder = SysExePath()
+    If ProjectLive <> 0 Then folder = LiveFolder
     folder = Left$(folder, InStrRev(folder, "/"))
     If SysPathName(folder & File, nm, attr) Then
         found = File

@@ -32,6 +32,7 @@ Public ComLevel As Long                ' LookForCom: 0 the program has nothing t
                                        ' program; 2 other programs may call its objects too
 Public ComAtStart As Boolean           ' LookForCom: what the program declares may need COM, which is made ready before Main
 Public OutOfProcess As Boolean         ' (IsComponent too) it is a program of its own, not a library
+Public IsLive As Boolean               ' it shows its controls to the IDE's designer (Driver, -live)
 Public IsComponent As Boolean          ' a library is made, whose Public classes others use (ComServer)
 Public LooksAtStart As Boolean         ' LookForCom: a font or picture may go to an object of another program or come from one (FarLooks)
 Public CreatesByName As Boolean        ' LookForCom: the program calls CreateObject or GetObject
@@ -2249,7 +2250,7 @@ Public Sub LookForCom()
     Dim i As Long, n As Long, p As Long, level As Long, mm As SourceModule, lib As String, looks As Boolean
     For i = 0 To mModCount - 1
         If Not mMod(i).IsLibrary Then
-            If IsComponent And mMod(i).PageNames <> "" Then HasPages = True
+            If (IsComponent Or IsLive) And mMod(i).PageNames <> "" Then HasPages = True
             For n = 1 To mMod(i).NodeCount - 1
                 If Not HasPages Then HasPages = (LCase$(mMod(i).Text(n)) = "showpropertypages")
                 If Not looks Then
@@ -2308,6 +2309,7 @@ End Function
 
 Public Sub LookForLocks()
     Dim i As Long, n As Long
+    If IsLive Then HasLocks = True: HasThreads = True
     For i = 0 To mModCount - 1
         If Not mMod(i).IsLibrary Then
             For n = 1 To mMod(i).NodeCount - 1

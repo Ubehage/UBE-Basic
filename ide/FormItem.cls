@@ -21,6 +21,7 @@ Public Parent As FormItem           ' Nothing: the form itself
 Public Kids As Collection           ' in the order of the file: the one in front first, the ones without a window after those that have one, then the menus
 Public Tail As String               ' what stands after the name on its Begin line (VB6: a blank)
 Public Tag As Long                  ' for the one who looks at the tree
+Public Live As PropertyBag          ' of a control of the project or a library: what the live one said last (LiveDesk); Nothing: nothing yet
 
 Private mKey() As String            ' per line, or block of lines, the property in small letters
 Private mRaw() As String            ' and its text without the indentation of the item, with the line ends
@@ -149,6 +150,12 @@ Public Property Get Num(ByVal Name As String, ByVal Default As Double) As Double
     s = Value(Name)
     If s = "" Then Num = Default Else If UCase$(Left$(s, 2)) = "&H" Then Num = Val(Replace(s, "&H", "&H")) Else Num = Val(s)
 End Property
+
+' The lines that only its control knows, for the one that is made to be shown; without what a component writes of itself (_ExtentX).
+Public Function IsOwnLine(ByVal Index As Long) As Boolean
+    If OwnClass(Class) <> "" Or Left$(mKey(Index), 1) = "_" Then Exit Function
+    IsOwnLine = Not IsShared(mKey(Index))
+End Function
 
 ' A copy with all that is on it.
 Public Function Copy() As FormItem

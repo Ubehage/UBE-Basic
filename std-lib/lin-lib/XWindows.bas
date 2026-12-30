@@ -485,6 +485,18 @@ Public Sub SpoilRect(ByVal w As WinData, ByVal P As LongLong, ByVal Back As Bool
     End If
 End Sub
 
+' Nothing of it, or of what is in it, has to be painted any more.
+Public Sub Unspoil(ByVal w As WinData)
+    Dim k As WinData
+    If Not w.Dirty Is Nothing Then w.Dirty.Clear
+    w.DirtyBack = False: w.DirtyFrame = False
+    Set k = w.FirstKid
+    Do Until k Is Nothing
+        Unspoil k
+        Set k = k.NextKid
+    Loop
+End Sub
+
 ' What has to be painted of the client area and can be seen, on the sheet; Nothing for nothing.
 Public Function ToPaint(ByVal w As WinData) As RectList
     Dim a As RectList, x As Long, y As Long, d As RectList
