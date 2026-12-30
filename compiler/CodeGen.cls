@@ -308,13 +308,13 @@ Public Sub Start(ByVal Comp As Compilation, ByVal ModuleIndex As Long, ByVal Dia
             If (m.Flags(n) And DF_PUBLIC) <> 0 Or isOpen Then linkage = "" Else linkage = "internal "
             If c.Bare Then CheckBareVar n
             If IsBareArray(m, n) Then
-                mOut.AppendLine SymRef(m.SymbolName & "." & m.Text(n)) & " = " & linkage & "global " & BareStorage(m, n, False)
+                mOut.AppendLine SymRef(c.EditSymbol(m, m.SymbolName & "." & m.Text(n))) & " = " & linkage & "global " & BareStorage(m, n, False)
             ElseIf IsInline(m.TypeId(n)) Then
                 ' a user-defined type or String * n: the variable is its storage
-                mOut.AppendLine SymRef(m.SymbolName & "." & m.Text(n)) & " = " & linkage & "global " & _
+                mOut.AppendLine SymRef(c.EditSymbol(m, m.SymbolName & "." & m.Text(n))) & " = " & linkage & "global " & _
                     StorageType(m.TypeId(n)) & " zeroinitializer, align " & c.StoreAlign(m.TypeId(n))
             Else
-                mOut.AppendLine SymRef(m.SymbolName & "." & m.Text(n)) & " = " & linkage & "global " & _
+                mOut.AppendLine SymRef(c.EditSymbol(m, m.SymbolName & "." & m.Text(n))) & " = " & linkage & "global " & _
                     IrType(m.TypeId(n)) & " " & ZeroOf(m.TypeId(n)) & ", align " & VarAlign(m.TypeId(n))
             End If
             mDeclared = mDeclared & m.SymbolName & "." & LCase$(m.Text(n)) & "|"
@@ -2569,7 +2569,7 @@ Private Sub WriteDebugModule()
                     AddEntry vars, nv, DebugEntry(m.Text(n), m.TypeId(n), m, n, "null", c.FieldOffset(mIdx, k), f)
                 End If
             ElseIf c.Edits Then
-                AddEntry statics, ns, DebugEntry(c.FieldKey(mIdx, k), m.TypeId(n), m, n, "null", c.FieldOffset(mIdx, k), 32 + IIfL((m.Flags(n) And DF_NEW) <> 0, 16, 0))
+                AddEntry statics, ns, DebugEntry(c.FieldKey(mIdx, k, True), m.TypeId(n), m, n, "null", c.FieldOffset(mIdx, k), 32 + IIfL((m.Flags(n) And DF_NEW) <> 0, 16, 0))
             End If
         Next
         ' (nothing uses it: PatchMaker sees in it whether a Static local is another now)
@@ -9467,7 +9467,7 @@ End Function
 ' when nothing implements K: the object can only be of K itself, and its procedure is called directly.
 Private Sub FindMember(ByVal K As Long, ByVal j As Long, ByVal P As String, ByRef Fn As String, ByRef Mv As String)
     Dim vt As String, fp As String
-    If c.SlotProc(K, j) >= 0 And (Not c.ClassImplemented(K) Or c.IsComClass(K)) Then Fn = "": Mv = P: Exit Sub
+    If c.SlotProc(K, j) >= 0 And (Not c.ClassImplemented(K) Or c.IsComClass(K) Or c.SlotAdded(K, j)) Then Fn = "": Mv = P: Exit Sub
     If c.SlotAdded(K, j) Then
         ' (a Public variable that a patch brought: PatchMaker finds its Get, Let or Set, there is no declaration)
         Fn = SymRef(c.Module(K).SymbolName & Choose(c.SlotKind(K, j), ".get.", ".let.", ".set.") & c.FieldText(K, c.SlotField(K, j)))

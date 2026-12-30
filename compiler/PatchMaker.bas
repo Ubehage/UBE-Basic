@@ -563,12 +563,12 @@ End Sub
 
 ' The records of a table: what is in both must be the same. (What is new or gone in a class is Compilation's to judge: FitFields.)
 Private Sub LookList(ByVal Name As String, ByVal F As Long, ByVal Kind As String)
-    Dim o As Long, d As Long, oldAt() As Long, newAt() As Long, oldEnd() As Long, newEnd() As Long, oldKey() As String, newKey() As String, n As Long, m As Long, j As Long, k As Long, isConst As Boolean, same As Boolean, s As String
+    Dim o As Long, d As Long, oldAt() As Long, newAt() As Long, oldEnd() As Long, newEnd() As Long, oldKey() As String, newKey() As String, shown() As String, n As Long, m As Long, j As Long, k As Long, isConst As Boolean, same As Boolean, s As String
     If mWhy <> "" Then Exit Sub
     o = FindDef(Name, F, 0): d = FindDef(Name, F, 1)
     If o < 0 Or d < 0 Then mWhy = "a table of " & PlainName(Name) & " is missing": Exit Sub
-    n = Records(o, Kind, oldAt, oldEnd, oldKey)
-    m = Records(d, Kind, newAt, newEnd, newKey)
+    n = Records(o, Kind, oldAt, oldEnd, oldKey, shown)
+    m = Records(d, Kind, newAt, newEnd, newKey, shown)
     For k = 0 To m - 1
         isConst = HasText(2 * F + 1, newAt(k), newEnd(k), "@dbg.c.")
         For j = 0 To n - 1
@@ -582,7 +582,7 @@ Private Sub LookList(ByVal Name As String, ByVal F As Long, ByVal Kind As String
                     same = SameText(2 * F, oldAt(j), oldEnd(j), 2 * F + 1, newAt(k), newEnd(k), F, False)
                 End If
                 If Not same Then
-                    s = KeyName(newKey(k))
+                    s = shown(k)
                     If Right$(Name, 2) = ".w" Then s = Mid$(s, InStrRev(s, ".") + 1)          ' (Compilation.FieldKey)
                     mWhy = "the declaration of " & s & " has changed"
                     Exit Sub
@@ -592,12 +592,13 @@ Private Sub LookList(ByVal Name As String, ByVal F As Long, ByVal Kind As String
     Next
 End Sub
 
-' Where each record of table D begins and ends, and what is to be the same in both: the text that is its name, and of a procedure its kind.
-Private Function Records(ByVal D As Long, ByVal Kind As String, ByRef At() As Long, ByRef Past() As Long, ByRef Key() As String) As Long
+' Where each record of table D goes on after its name and ends, that name as it is written (Shown), and what is to be the same in both: the name in small letters,
+' and of a procedure its kind.
+Private Function Records(ByVal D As Long, ByVal Kind As String, ByRef At() As Long, ByRef Past() As Long, ByRef Key() As String, ByRef Shown() As String) As Long
     Dim t As Long, depth As Long, i As Long, e As Long, n As Long, p As Long, q As Boolean, s As String, k As Long
     t = 2 * mDefs(D).File + mDefs(D).Side
     e = mDefs(D).At + mDefs(D).Size
-    ReDim At(0 To 15): ReDim Past(0 To 15): ReDim Key(0 To 15)
+    ReDim At(0 To 15): ReDim Past(0 To 15): ReDim Key(0 To 15): ReDim Shown(0 To 15)
     i = mDefs(D).At
     Do While mTexts(t).B(i) <> 93 And i < e          ' (the type: [n x { ... }])
         i = i + 1
@@ -606,8 +607,7 @@ Private Function Records(ByVal D As Long, ByVal Kind As String, ByRef At() As Lo
         If mTexts(t).B(i) = 123 Then
             If mTexts(t).B(i - 1) = 91 Or mTexts(t).B(i - 2) = 44 Then
                 If Starts(mTexts(t).B, i, Kind & "{ ") Then
-                    If n > UBound(At) Then ReDim Preserve At(0 To 2 * n): ReDim Preserve Past(0 To 2 * n): ReDim Preserve Key(0 To 2 * n)
-                    At(n) = i
+                    If n > UBound(At) Then ReDim Preserve At(0 To 2 * n): ReDim Preserve Past(0 To 2 * n): ReDim Preserve Key(0 To 2 * n): ReDim Preserve Shown(0 To 2 * n)
                     p = i + Len(Kind)
                     depth = 0
                     Do
@@ -621,7 +621,9 @@ Private Function Records(ByVal D As Long, ByVal Kind As String, ByRef At() As Lo
                     Loop
                     k = FindDef(NameAt(mTexts(t).B, p, p, q), mDefs(D).File, mDefs(D).Side)
                     s = Piece(mTexts(t).B, mDefs(k).At, mDefs(k).Size)
-                    Key(n) = Mid$(s, InStr(s, " = "))
+                    At(n) = p
+                    Shown(n) = KeyName(s)
+                    Key(n) = LCase$(Shown(n))
                     If Kind = PROC_ENTRY Then
                         Do Until Starts(mTexts(t).B, p, "), i64 ")
                             p = p + 1
@@ -1218,10 +1220,10 @@ End Function
 ' For each variable in the new frame where it is: From, the number in the old one; else a new one: Holds, a variable outside the frame, or Size, how
 ' large it is. From below -1: the same as number -2 - From of the new one. Gives why it cannot be: one that was there is declared in another way.
 Private Function VariableMates(ByRef O As LlProc, ByRef N As LlProc, ByRef Mate() As Long, ByRef From() As Long, ByRef Holds() As String, ByRef Size() As String) As String
-    Dim f As Long, oldAt() As Long, newAt() As Long, oldEnd() As Long, newEnd() As Long, oldKey() As String, newKey() As String, a As Long, b As Long, k As Long, j As Long, r As Long, q As Long, same As Boolean, s As String
+    Dim f As Long, oldAt() As Long, newAt() As Long, oldEnd() As Long, newEnd() As Long, oldKey() As String, newKey() As String, shown() As String, a As Long, b As Long, k As Long, j As Long, r As Long, q As Long, same As Boolean, s As String
     f = mDefs(N.Def).File
-    a = Records(FindDef("dbg.p." & mDefs(O.Def).Name & ".l", f, 0), TABLE_ENTRY, oldAt, oldEnd, oldKey)
-    b = Records(FindDef("dbg.p." & mDefs(N.Def).Name & ".l", f, 1), TABLE_ENTRY, newAt, newEnd, newKey)
+    a = Records(FindDef("dbg.p." & mDefs(O.Def).Name & ".l", f, 0), TABLE_ENTRY, oldAt, oldEnd, oldKey, shown)
+    b = Records(FindDef("dbg.p." & mDefs(N.Def).Name & ".l", f, 1), TABLE_ENTRY, newAt, newEnd, newKey, shown)
     For k = 0 To N.Slots - 1
         From(k) = -1
     Next
@@ -1251,7 +1253,7 @@ Private Function VariableMates(ByRef O As LlProc, ByRef N As LlProc, ByRef Mate(
     For k = 0 To N.Slots - 1
         s = N.Slot(k)
         If k < b And s <> "" Then
-            If Left$(KeyName(newKey(k)), 1) = "." Then
+            If Left$(newKey(k), 1) = "." Then
                 ' a With block: its hidden variable is in the frame twice
                 For j = b To N.Slots - 1
                     If N.Slot(j) = s Then From(k) = -2 - j
@@ -1262,11 +1264,11 @@ Private Function VariableMates(ByRef O As LlProc, ByRef N As LlProc, ByRef Mate(
                 Next
                 If j < a Then
                     If Not SameText(2 * f, oldAt(j), oldEnd(j), 2 * f + 1, newAt(k), newEnd(k), f, False) Or (Left$(s, 1) = "@") <> (Left$(O.Slot(j), 1) = "@") Then
-                        VariableMates = "the declaration of " & KeyName(newKey(k)) & " has changed": Exit Function
+                        VariableMates = "the declaration of " & shown(k) & " has changed": Exit Function
                     End If
                     From(k) = j
                 ElseIf Left$(s, 2) = "%p" Or Left$(s, 5) = "%""st." Then
-                    VariableMates = "the declaration of " & KeyName(newKey(k)) & " has changed": Exit Function
+                    VariableMates = "the declaration of " & shown(k) & " has changed": Exit Function
                 End If
             End If
         End If

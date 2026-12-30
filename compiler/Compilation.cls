@@ -1871,14 +1871,22 @@ Public Function ProcSymbol(ByVal i As Long) As String
         If HasCopies Then
             If i <= UBound(mCopyMark) Then If mCopyMark(i) <> 0 Then ProcSymbol = ProcSymbol & IIf(mCopyMark(i) = 1, ".copy", ".version")
         End If
+        ProcSymbol = EditSymbol(mm, ProcSymbol)
     End If
+End Function
+
+' With -edit a name that is only spelled in another way now, total for Total, is still that of the same thing.
+Public Function EditSymbol(ByVal mm As SourceModule, ByVal Symbol As String) As String
+    EditSymbol = Symbol
+    If Edits And Not mm.IsLibrary Then EditSymbol = mm.SymbolName & LCase$(Mid$(Symbol, Len(mm.SymbolName) + 1))
 End Function
 
 Public Function VarSymbol(ByVal i As Long) As String
     Dim mm As SourceModule
     Set mm = mMod(mVarModule(i))
-    If mVarSym(i) <> "" Then VarSymbol = mVarSym(i): Exit Function
-    VarSymbol = mm.SymbolName & "." & mm.Text(mVarNode(i))
+    VarSymbol = mVarSym(i)
+    If VarSymbol = "" Then VarSymbol = mm.SymbolName & "." & mm.Text(mVarNode(i))
+    VarSymbol = EditSymbol(mm, VarSymbol)
 End Function
 
 ' ---------------------------------------------------------------- Static locals
@@ -2230,14 +2238,14 @@ Private Function HasShape(ByVal M As Long) As Boolean
     HasShape = Edits And Not mMod(M).IsLibrary And mMod(M).ComKind = 0
 End Function
 
-' The names of class M that a patch knows its fields by: a Static local has its procedure's too.
-Public Function FieldKey(ByVal M As Long, ByVal K As Long) As String
+' The names of class M that a patch knows its fields by: a Static local has its procedure's too. Spelled: its own name as it is written.
+Public Function FieldKey(ByVal M As Long, ByVal K As Long, Optional ByVal Spelled As Boolean = False) As String
     Dim w() As String, n As Long
     FieldKey = mFieldName(mClassFirstField(M) + K)
     If InStr(FieldKey, "|") = 0 Then Exit Function
     w = Split(FieldKey, "|")
     n = CLng(w(1))
-    FieldKey = LCase$(mMod(M).Text(n)) & "." & ProcKindOf(mMod(M), n) & "." & w(2)
+    FieldKey = LCase$(mMod(M).Text(n)) & "." & ProcKindOf(mMod(M), n) & "." & IIf(Spelled, mMod(M).Text(FieldNode(M, K)), w(2))
 End Function
 
 ' W: WithEvents, C: a control, else a dash.
@@ -2304,8 +2312,8 @@ Private Function FitFields(ByVal M As Long) As Boolean
     ' (what is left is gone from the text)
     x = Split(w(5), "|")
     For k = 0 To UBound(x)
-        If Right$(x(k), 2) = ">W" Then ShapeFault = Left$(x(k), InStr(x(k), ">") - 1) & " is WithEvents and is gone: the objects that exist still get its events"
-        If Right$(x(k), 2) = ">C" Then ShapeFault = "the design of " & mMod(M).ModuleName & " has changed"
+        If InStr(x(k), ">W>") > 0 Then ShapeFault = Mid$(x(k), InStrRev(x(k), ">") + 1) & " is WithEvents and is gone: the objects that exist still get its events"
+        If InStr(x(k), ">C>") > 0 Then ShapeFault = "the design of " & mMod(M).ModuleName & " has changed"
     Next
 End Function
 
@@ -2376,7 +2384,7 @@ Public Function ShapeText() As String
                 s = "": held = mHeld(i): slots = "": procs = Mid$(mOldProcs(i), 2)
                 For k = 0 To mClassFieldCount(i) - 1
                     v = FieldPart(i, k)
-                    s = s & FieldKey(i, k) & ">" & IIf(v = "", CStr(FieldOffset(i, k)), "p" & v) & ">" & FieldSort(i, k) & "|"
+                    s = s & FieldKey(i, k) & ">" & IIf(v = "", CStr(FieldOffset(i, k)), "p" & v) & ">" & FieldSort(i, k) & ">" & mMod(i).Text(FieldNode(i, k)) & "|"
                     If mHeld(i) = "" Then held = held & FieldOffset(i, k) & " " & HeldKind(mMod(i).TypeId(FieldNode(i, k))) & "|"
                 Next
                 p = 0
@@ -4067,7 +4075,11 @@ Private Sub AddIface(ByVal M As Long, ByVal IfaceModule As Long, ByVal Node As L
     mClassImplemented(IfaceModule) = True
     If Shapes <> "" Then
         For k = mClassFirstSlot(IfaceModule) To mClassFirstSlot(IfaceModule) + mClassSlotCount(IfaceModule) - 1
-            If mSlotGone(k) <> "" Or mSlotAdded(k) Then ShapeFault = "the Public members of " & mMod(IfaceModule).ModuleName & " have changed, and " & mMod(M).ModuleName & " implements it"
+            If mSlotGone(k) <> "" Or mSlotAdded(k) Then
+                ShapeFault = "the Public members of " & mMod(IfaceModule).ModuleName & " have changed, and " & mMod(M).ModuleName & " implements it"
+                ' (a class that others see: what stands between them is made of its members)
+                If mMod(M).ComKind <> 0 Or mMod(M).ComOwn Then ShapeFault = "the Public members of " & mMod(IfaceModule).ModuleName & " have changed, and other programs see it"
+            End If
         Next
     End If
     mIfaceNode(mIfaceCount) = Node

@@ -94,8 +94,8 @@ Public Function MadeFrom(ByVal Project As ProjectDoc) As String
         If InStr(w, ";") > 0 Then s = s & AgeOf(FullPath(Project.Folder, Trim$(Mid$(w, InStrRev(w, ";") + 1))))
     Next
     For Each d In Project.Docs
-        s = s & vbLf & d.PlaceForCompiler & AgeOf(d.Path) & d.PiecesNo & AgeOf(d.BinaryPath) & vbLf
-        If d.OpenText() = "" Then s = s & d.FileText()
+        s = s & vbLf & d.PlaceForCompiler & AgeOf(d.Path) & AgeOf(d.BinaryPath) & vbLf
+        If d.OpenText() = "" Then s = s & d.PiecesNo & vbLf & d.FileText()
     Next
     MadeFrom = s
 End Function
