@@ -84,6 +84,17 @@ looked at:
 | `after`, `rare2` | the other theme, the same choices; `UTF-8` |
 | `frames` | the designer with classic controls |
 
+`license.txt` works Project Properties on either system, with a copy of `../../step9/licensed/UbeLic.vbp` open, a project of ActiveX controls:
+
+| Picture | What it must show |
+|-----|-----|
+| `props` | "Require License Key" checked |
+| `other` | the type ActiveX DLL: it is gray and still checked |
+| `off`, `again` | not checked, also after OK; the project has a changed mark |
+| `dark`, `darkother` | the same in the other theme |
+| `saved` | checked again and saved: `RequireLicenseKey=-1` in the file |
+| `savedoff` | not checked, saved: `RequireLicenseKey=0`; the first theme again |
+
 When the IDE is ended by force, a program that it debugs ends too (`taskkill /f`, `kill -9`). Ended by SIGTERM while it asks for the texts that were not saved,
 it ends without a box, and asks again at the next start.
 

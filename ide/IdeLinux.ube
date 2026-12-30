@@ -28,6 +28,7 @@ Module=IconFile; ..\compiler\IconFile.bas
 Class=ResourceList; ..\compiler\ResourceList.cls
 Module=AsmNames; ..\compiler\AsmNames.bas
 Module=ObjectCache; ..\compiler\ObjectCache.bas
+Module=PatchMaker; ..\compiler\PatchMaker.bas
 Module=Driver; ..\compiler\Driver.bas
 Class=Diagnostics; ..\compiler\Diagnostics.cls
 Class=SourceParts; ..\compiler\SourceParts.cls

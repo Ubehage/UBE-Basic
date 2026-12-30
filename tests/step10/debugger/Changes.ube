@@ -1,0 +1,6 @@
+Type=Exe
+Module=Changes; Changes.bas
+Class=ChangeMe; ChangeMe.cls
+Startup="Sub Main"
+Name="Changes"
+Console=Yes

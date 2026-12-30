@@ -18,6 +18,14 @@ Private Declare Function WaitNamedPipeW Lib "kernel32" (ByVal lpName As LongPtr,
 Private Declare Function AllowSetForegroundWindow Lib "user32" (ByVal dwProcessId As Long) As Long
 Private Declare Sub Sleep Lib "kernel32" (ByVal dwMilliseconds As Long)
 
+#If EditBuild Then
+Private Declare Function LoadLibraryW Lib "kernel32" (ByVal lpFileName As LongPtr) As LongPtr
+Private Declare Function FreeLibrary Lib "kernel32" (ByVal hModule As LongPtr) As Long
+Private Declare Function GetProcAddress Lib "kernel32" (ByVal hModule As LongPtr, ByVal lpName As LongPtr) As LongPtr
+Private Declare Function VirtualProtect Lib "kernel32" (ByVal lpAddress As LongPtr, ByVal nBytes As LongPtr, ByVal flNew As Long, ByVal lpOld As LongPtr) As Long
+Private Declare Function FlushInstructionCache Lib "kernel32" (ByVal hProcess As LongPtr, ByVal lpAddress As LongPtr, ByVal nBytes As LongPtr) As Long
+#End If
+
 Private Const READ_AND_WRITE As Long = &HC0000000
 Private Const FILE_MAP_WRITE As Long = 2
 
@@ -75,6 +83,39 @@ Public Sub SysDebugYield()
     Dim rc As Long
     rc = AllowSetForegroundWindow(-1)                   ' ASFW_ANY
 End Sub
+
+#If EditBuild Then
+' Loads a library with changed procedures: its handle, and in Table the address of its UbePatch. 0: it cannot be loaded.
+Public Function SysDebugLoad(ByVal File As String, ByRef Table As LongLong) As LongLong
+    Dim h As LongLong, n(0 To 1) As LongLong
+    h = LoadLibraryW(StrPtr(File))
+    If h = 0 Then Exit Function
+    n(0) = &H6863746150656255^                          ' "UbePatch"
+    Table = GetProcAddress(h, VarPtr(n(0)))
+    If Table = 0 Then SysDebugUnload h Else SysDebugLoad = h
+End Function
+
+Public Sub SysDebugUnload(ByVal Handle As LongLong)
+    Dim rc As Long
+    rc = FreeLibrary(Handle)
+End Sub
+
+' Bytes of the program's code are written over with the Count bytes at From.
+Public Function SysDebugWrite(ByVal At As LongLong, ByVal From As LongLong, ByVal Count As LongLong) As Boolean
+    Dim was As Long, rc As Long
+    If VirtualProtect(At, Count, &H40, VarPtr(was)) = 0 Then Exit Function       ' PAGE_EXECUTE_READWRITE
+    If Count = 8 Then
+        MemLongLong(At) = MemLongLong(From)
+    ElseIf Count = 2 Then
+        MemInteger(At) = MemInteger(From)
+    Else
+        MemCopy At, From, Count
+    End If
+    rc = VirtualProtect(At, Count, was, VarPtr(was))
+    rc = FlushInstructionCache(-1, At, Count)
+    SysDebugWrite = True
+End Function
+#End If
 
 ' A short wait of a thread while another one is stopped.
 Public Sub SysDebugWait()

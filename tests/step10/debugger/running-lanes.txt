@@ -1,0 +1,11 @@
+# a procedure of a class is changed while four other threads are in the middle of a line of it; the program is made with -edit
+break Lanes 17
+start $prog
+change Worker.cls 23     Dim s As String, k As Long, more As String
+change Worker.cls 26         s = s & " +" & Wait(k): more = more & k
+insert Worker.cls 27         more = more & ","
+change Worker.cls 29     Work = s & " | " & more & " " & Name
+patch $make $hereLanes.ube $prog -library $lib -edit e
+clear Lanes 17
+go
+end

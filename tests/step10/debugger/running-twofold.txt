@@ -1,0 +1,26 @@
+# a program whose code is made twice (it needs COM, which shows only while it is made): a running procedure with members
+# that the compiler puts in is changed
+break TwoMain 21
+start $prog
+change Twofold.bas 21             s = s & v & o!b & mAll!c & ";"
+insert Twofold.bas 22             If Len(s) > 20 Then s = s & "long "
+# (the only line that needs COM goes, and comes back with the next change)
+change Twofold.bas 31     Dim L As New Collection
+patch $make $hereTwofold.ube $prog -library $lib -edit e
+locals
+clear TwoMain 21
+break TwoMain 24
+go
+locals
+change Twofold.bas 24             s = s & "<" & o(N) & mAll(4 - N) & ">"
+change Twofold.bas 31     Dim L As New BindingCollection
+change Twofold.bas 12         Debug.Print "main, changed"; k; Pick(o, k); " "; o!a
+patch $make $hereTwofold.ube $prog -library $lib -edit e
+clear TwoMain 24
+break TwoMain 32
+go
+change Twofold.bas 32     Binds = "changed" & L.Count & mAll(1)
+patch $make $hereTwofold.ube $prog -library $lib -edit e
+patch $make $hereTwofold.ube $prog -library $lib -edit e
+go
+end
