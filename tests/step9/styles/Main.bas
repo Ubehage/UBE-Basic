@@ -35,6 +35,8 @@ Private Sub GoDark()
     For Each c In Look.Controls
         c.BackColor = &H372E2A
         c.ForeColor = &HF0E6E0
+        s = "DarkMode_Explorer"
+        If TypeOf c Is ComboBox Or TypeOf c Is DriveListBox Then s = "DarkMode_CFD"      ' (on Windows; Linux takes either)
         SetWindowTheme c.hWnd, StrPtr(s), 0
     Next
 End Sub

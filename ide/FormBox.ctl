@@ -287,7 +287,7 @@ Private mFromX As Double, mFromY As Double, mFromW As Double, mFromH As Double
 Private mGripItem() As FormItem, mGripSide() As Long, mGrips As Long, mGripsMade As Long, mEdgesMade As Long
 Private mTool As String, mKeepTool As Boolean
 ' The tab order view: the numbers on the controls; a click gives the next one
-Private mTabs As Boolean, mTabNext As Long, mMarkOf() As FormItem, mMarks As Long, mMarksMade As Long
+Private mTabs As Boolean, mTabNext As Long, mGiven() As String, mMarkOf() As FormItem, mMarks As Long, mMarksMade As Long
 ' The menus that are open: one pad for each submenu
 Private mPadOf() As FormItem, mPadHot() As Long, mPads As Long, mPadsMade As Long
 
@@ -1497,6 +1497,10 @@ Private Sub ShowMarks()
     mMarks = 0
     If mTabs And Not mDesign Is Nothing Then
         Set list = mDesign.ControlsByTab(False)
+        For k = 1 To mTabNext                             ' (Undo takes the last ones back)
+            If k > list.Count Then mTabNext = k - 1: Exit For
+            If TabNameOf(list(k)) <> mGiven(k) Then mTabNext = k - 1: Exit For
+        Next
         If mMarksMade = 0 Then ReDim mMarkOf(0 To 0)
         If list.Count > UBound(mMarkOf) Then ReDim Preserve mMarkOf(0 To list.Count)
         For Each it In list
@@ -1527,6 +1531,10 @@ Private Sub ShowMarks()
 End Sub
 
 ' It gets the next number.
+Private Function TabNameOf(ByVal It As FormItem) As String
+    TabNameOf = It.Name & "(" & It.Num("Index", -1) & ")"
+End Function
+
 Private Sub GiveTab(ByVal It As FormItem)
     Dim list As Collection, k As Long, at As Long
     Set list = mDesign.ControlsByTab(False)
@@ -1537,10 +1545,13 @@ Private Sub GiveTab(ByVal It As FormItem)
     If at <= mTabNext Then mTabNext = 0                   ' (clicked before: the count begins again)
     If Not MayChange() Then Exit Sub
     list.Remove at
-    mTabNext = mTabNext + 1
-    If mTabNext > list.Count Then list.Add It Else list.Add It, , mTabNext
+    k = mTabNext + 1
+    mTabNext = 0
+    If k > list.Count Then list.Add It Else list.Add It, , k
     mDesign.PutTabOrder list
-    If mTabNext > list.Count - 1 Then mTabNext = 0
+    If k = 1 Then ReDim mGiven(1 To 1) Else ReDim Preserve mGiven(1 To k)
+    mGiven(k) = TabNameOf(It)
+    If k < list.Count Then mTabNext = k
     ShowGrips
 End Sub
 
