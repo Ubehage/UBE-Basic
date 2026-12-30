@@ -74,7 +74,7 @@ Private Sub MakeParts()
     Dim style As Long, ex As Long
     MeasureFont
     If mDraws > 0 Then mHigh = AskHeight()
-    ex = Win32.GetWindowLongPtrW(mWnd, -20) And &H3000
+    ex = Win32.GetWindowLongPtrW(mWnd, -20) And &H7000
     mRight = (ex And &H1000) <> 0
     If mKind <> 3 Then
         ' ES_NOHIDESEL, ES_AUTOHSCROLL, ES_OEMCONVERT, ES_UPPERCASE, ES_LOWERCASE; ES_RIGHT
@@ -90,6 +90,23 @@ Private Sub MakeParts()
     Else
         mList = Win32.CreateWindowExW(&H8000088 Or ex, StrPtr(ComboListClass), 0, style Or &H80800000, 0, 0, 0, 0, 0, 0, SysInstance(), mWnd)
     End If
+End Sub
+
+' The window's extended style changed: its parts turn too.
+Private Sub Turned()
+    Dim ex As Long
+    If mList = 0 Then Exit Sub
+    ex = Win32.GetWindowLongPtrW(mWnd, -20) And &H7000
+    mRight = (ex And &H1000) <> 0
+    If mEdit <> 0 Then TurnPart mEdit, ex
+    TurnPart mList, ex
+    Settle False
+End Sub
+
+Private Sub TurnPart(ByVal Part As LongLong, ByVal Ex As Long)
+    Win32.SetWindowLongPtrW Part, -20, (Win32.GetWindowLongPtrW(Part, -20) And Not &H7000^) Or Ex
+    Win32.SetWindowPos Part, 0, 0, 0, 0, 0, 55                                      ' SWP_FRAMECHANGED and nothing else
+    Win32.InvalidateRect Part, 0, 1
 End Sub
 
 ' WM_MEASUREITEM: how high the parent wants the text part.
@@ -188,7 +205,7 @@ Friend Function Message(ByVal Msg As Long, ByVal W As LongLong, ByVal L As LongL
     Case 5                                         ' WM_SIZE
         If Not mPlacing Then PlaceAgain True                 ' (CB_SETITEMHEIGHT does not last)
     Case 15, 792: PaintAll W                       ' WM_PAINT, WM_PRINTCLIENT
-    Case 20: Message = 1                           ' WM_ERASEBKGND
+    Case 20: Message = 1: If mRight And mKind <> 1 Then EraseEdge W                  ' WM_ERASEBKGND
     Case 7                                         ' WM_SETFOCUS
         If mEdit <> 0 Then Win32.SetFocus mEdit Else GotFocus
     Case 8                                         ' WM_KILLFOCUS
@@ -209,6 +226,7 @@ Friend Function Message(ByVal Msg As Long, ByVal W As LongLong, ByVal L As LongL
         If mEdit <> 0 Then Win32.SendMessageW mEdit, 48, W, 0
         Ask 48, W, 0
         PlaceAgain False
+    Case 125: If W = -20 Then Turned               ' WM_STYLECHANGED
     Case 49: Message = mFont                       ' WM_GETFONT
     Case 135: Message = 129                        ' WM_GETDLGCODE: the arrows and letters
     Case 256: Message = KeyDown(W, False)
@@ -645,6 +663,13 @@ Private Sub PaintAll(ByVal Given As LongLong)
     If Given = 0 Then Win32.EndPaint mWnd, VarPtr(ps(0))
 End Sub
 
+' A button at the left leaves a line free beside the edge, which PaintAll does not touch (Windows' own neither: it stays as a new window is, white).
+Private Sub EraseEdge(ByVal Dc As LongLong)
+    Dim r(0 To 3) As Long
+    r(0) = 2: r(1) = 2: r(2) = 3: r(3) = mHigh + 4
+    Win32.FillRect Dc, VarPtr(r(0)), Win32.GetSysColorBrush(5)                       ' COLOR_WINDOW
+End Sub
+
 ' The chosen item in a box without a text part of its own.
 Private Sub DrawText1(ByVal Dc As LongLong, R() As Long)
     Dim old As LongLong, s As LongLong, lit As Boolean, back As Long, saved As Long, brush As LongLong, size As LongLong
@@ -670,6 +695,7 @@ Private Sub DrawText1(ByVal Dc As LongLong, R() As Long)
     If s <> 0 Then
         saved = Win32.SaveDC(Dc)
         Win32.IntersectClipRect Dc, R(0), R(1), R(2), R(3)
+        If (Win32.GetWindowLongPtrW(mWnd, -20) And &H2000) <> 0 Then Win32.SetTextAlign Dc, 256      ' WS_EX_RTLREADING, TA_RTLREADING
         If mRight Then Win32.GetTextExtentPoint32W Dc, s, StrLenB(s) \ 2, VarPtr(size)
         Win32.TextOutW Dc, IIf(mRight, R(2) - 1 - MemLong(VarPtr(size)), R(0) + 1), R(1) + 1, s, StrLenB(s) \ 2
         Win32.RestoreDC Dc, saved

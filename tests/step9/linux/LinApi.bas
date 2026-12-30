@@ -103,6 +103,9 @@ End Function
 Public Function LnGetWindowRect(ByVal h As LongPtr, ByVal p As LongPtr) As Long
     LnGetWindowRect = Win32.GetWindowRect(h, p)
 End Function
+Public Function LnGetWindowLongPtr(ByVal h As LongPtr, ByVal n As Long) As LongPtr
+    LnGetWindowLongPtr = Win32.GetWindowLongPtrW(h, n)
+End Function
 Public Function LnGetWindowLong(ByVal h As LongPtr, ByVal n As Long) As Long
     Dim v As LongLong
     v = Win32.GetWindowLongPtrW(h, n)

@@ -33,6 +33,14 @@ Friend Sub CopyFrom(ByVal Other As Control)
     mCaption = o.Caption: mBorder = o.BorderStyle: mClip = o.ClipControls
 End Sub
 
+Friend Property Get SideStyles() As Long
+    SideStyles = &H2000
+End Property
+
+Friend Property Get SideKind() As Long
+    SideKind = &H200
+End Property
+
 Friend Sub Build()
     MakeNative Win32.ButtonClass(), 7& Or IIf(mClip, &H2000000, 0) Or IIf(OwnAppearance = 0, &H8000&, 0), 0, mCaption       ' WS_CLIPCHILDREN, BS_GROUPBOX, BS_FLAT
 End Sub

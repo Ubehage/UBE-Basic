@@ -1,0 +1,7 @@
+Type=Exe
+Form=M.frm
+Module=Inputs; ../../events/Inputs.bas
+Module=Go; Go.bas
+Startup="Sub Main"
+ExeName32="Menus.exe"
+Name="Menus"
