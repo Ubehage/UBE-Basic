@@ -1,7 +1,7 @@
 # Tests of Buttons, ScrollBars, Frames, ToolTips and Glyphs against Windows' own
 
 Put `Bench.bas` and `Probe.bas` in the library's `win-lib` (with their lines in `WinLib.ube`), next to the modules under test, and make a folder `out`.
-Then `ube BT.bas out/BT.exe` and run it from the folder that has `out`. All windows are on a hidden desktop. The report goes to `out/<name>.txt`;
+Then `ubec BT.bas out/BT.exe` and run it from the folder that has `out`. All windows are on a hidden desktop. The report goes to `out/<name>.txt`;
 its last line tells how many were compared and failed. Numbers after the name are the seeds, from and to.
 
 | Program | Compares | Run |

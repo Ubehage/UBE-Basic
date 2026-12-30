@@ -2309,13 +2309,13 @@ The compiler on many threads spent about 40% of its time in Windows' heap; with 
 
 Anyone with VB6 and LLVM builds the final compiler from the source with these steps alone:
 
-1. Open `bootstrap\UBE.vbp` in VB6 and make it. That gives `builds\ube-seed.exe`, the 32-bit seed. Its
+1. Open `bootstrap\UBE.vbp` in VB6 and make it. That gives `builds\ubec-seed.exe`, the 32-bit seed. Its
    project file makes it a console program (`[VBCompiler]` `LinkSwitches=/SUBSYSTEM:CONSOLE`), so it
    prints its messages where it is started.
-2. `builds\ube-seed.exe bootstrap\UBE64.ube builds\ube.com` makes the 64-bit Windows compiler for a terminal,
-   and `builds\ube-seed.exe bootstrap\UBE64NoConsole.ube builds\ube.exe` the same without a console window (for
+2. `builds\ubec-seed.exe bootstrap\UBE64.ube builds\ubec.com` makes the 64-bit Windows compiler for a terminal,
+   and `builds\ubec-seed.exe bootstrap\UBE64NoConsole.ube builds\ubec.exe` the same without a console window (for
    an IDE that reads its messages through pipes).
-3. `builds\ube.com bootstrap\UBELinux.ube builds\ube -target linux` makes the Linux compiler.
+3. `builds\ubec.com bootstrap\UBELinux.ube builds\ubec -target linux` makes the Linux compiler.
 
 `builds\` holds only the latest stable build of these four. They find `std-lib\` one folder up.
 
@@ -2325,10 +2325,10 @@ for VB6, others for the UBE builds). A `.ube` file has the form of a `.vbp`, plu
 
 Checked (2026-12-26): the 64-bit compiler made by the seed makes the same IR as the seed for every
 test (both targets) and the same program files byte for byte. Built by itself it gives the same file
-again: `ube.com` from the seed and `ube.com` from `ube.com` are identical (a fixed point), as is the
-one `ube.exe` (no console) makes. The Linux compiler on the Mint VM (LLVM 18) makes the same IR as
-`ube.com` for the tests and for the compiler itself, reaches its own fixed point, and makes Windows
-programs; a Windows compiler made on Linux builds `ube.com` byte for byte.
+again: `ubec.com` from the seed and `ubec.com` from `ubec.com` are identical (a fixed point), as is the
+one `ubec.exe` (no console) makes. The Linux compiler on the Mint VM (LLVM 18) makes the same IR as
+`ubec.com` for the tests and for the compiler itself, reaches its own fixed point, and makes Windows
+programs; a Windows compiler made on Linux builds `ubec.com` byte for byte.
 
 The UBE builds do each stage's jobs (parse, generate, clang) on up to 16 threads, fewer when the PC has
 fewer processors (`Host.ProcessorCount`); the seed does them in order. Each job writes only its own

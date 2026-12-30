@@ -1,6 +1,6 @@
 # What names mean inside a form (vb6-lang/measure/m134-form-names has the same cases compiled by VB6). Makes a project of each case and
 # compares what UBE says with expected.txt. Usage from the repository's root: bash tests/step9/forms/names/run.sh [compiler] [folder with a cases.txt]
-U=${1:-builds/ube.com}; D=${2:-tests/step9/forms/names}; T=temp/names; mkdir -p $T; : > $T/out.txt
+U=${1:-builds/ubec.com}; D=${2:-tests/step9/forms/names}; T=temp/names; mkdir -p $T; : > $T/out.txt
 while IFS='|' read -r n code; do
   [ -z "$n" ] && continue
   n=$(echo $n)

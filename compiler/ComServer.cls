@@ -152,7 +152,7 @@ End Function
 
 Public Function ToBytes(ByRef Bytes() As Byte) As Long
     ToBytes = mWriter.ToBytes(Bytes)
-    If mWriter.Problem <> "" Then Problems = Problems & "ube: internal error: the type library: " & mWriter.Problem & vbLf
+    If mWriter.Problem <> "" Then Problems = Problems & "ubec: internal error: the type library: " & mWriter.Problem & vbLf
 End Function
 
 ' What the marshaller goes by, when that is not the library itself; 0: it is.

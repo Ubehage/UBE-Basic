@@ -1,11 +1,11 @@
 # Builds the test programs of step 9 for Linux and packs them. Usage from the repository's root: bash tests/step9/linux/build.sh [compiler] [folder] [library]
 # The programs speak to Windows' own functions through Declares; port.pl leads those to LinApi.bas, which asks std-lib's Linux side instead.
 # For that they are built with a copy of std-lib that opens the inner modules LinApi.bas speaks to (their Internal= lines are left out).
-U=${1:-builds/ube.com}; O=${2:-temp/linux-tests}; L=${3:-std-lib}; H=tests/step9/linux; M=vb6-lang/measure
-mkdir -p "$O/lib" "$O/pack"; cp "$U" "$O/lib/ube.com"; cp -r "$L" "$O/lib/"
+U=${1:-builds/ubec.com}; O=${2:-temp/linux-tests}; L=${3:-std-lib}; H=tests/step9/linux; M=vb6-lang/measure
+mkdir -p "$O/lib" "$O/pack"; cp "$U" "$O/lib/ubec.com"; cp -r "$L" "$O/lib/"
 for p in $(find "$O/lib/std-lib" -name '*.ube'); do perl -ne 'BEGIN { binmode STDIN; binmode STDOUT } print unless /^Internal=(MenuBars|Win32|XScreens|XServer|WinData|XWindows|GdiFonts|GdiText|WinPos)\b/' "$p" > "$O/p.tmp"; cp "$O/p.tmp" "$p"; done
 one() { n=$(basename "$1"); n=${n%.*}; perl $H/port.pl "$1" "$O/src_$n"; mkdir -p "$O/pack/$n"
-  "$O/lib/ube.com" "$O/src_$n/$n.vbp" "$O/pack/$n/$n" -target linux 2>&1 | grep -v ': made'; [ -f "$O/pack/$n/$n" ] || echo "$n: not built"; }
+  "$O/lib/ubec.com" "$O/src_$n/$n.vbp" "$O/pack/$n/$n" -target linux 2>&1 | grep -v ': made'; [ -f "$O/pack/$n/$n" ] || echo "$n: not built"; }
 i=0
 for p in $M/m135-*/M135Life.vbp $M/m136-*/M136Draw.vbp $M/m138-*/M138Pict.vbp $M/m139-*/M139Boxes.vbp $M/m140-*/M140Frx.vbp $M/m141-*/M141Fonts.vbp $M/m142-*/M142Seen.vbp \
   $M/m144-*/M144ControlArrays.vbp $M/m145-*/M145FrxLists.vbp $M/m146-*/M146Lists.vbp $M/m147-*/M147Seen.vbp $M/m148-*/M148Keys.vbp $M/m149-*/M149Menus.vbp $M/m150-*/M150Mdi.vbp \

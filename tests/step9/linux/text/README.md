@@ -1,4 +1,4 @@
-Tests of the text part. Run them from temp/lx/text (ube.com and the scripts are there; Linux programs run in the VM under /tmp/text).
+Tests of the text part. Run them from temp/lx/text (ubec.com and the scripts are there; Linux programs run in the VM under /tmp/text).
 Layout.bas   bash run.sh first many offMask onMask     GdiText against Windows' own DrawText, TabbedTextOut and extents, random texts (Windows only)
 Samples.bas  bash cmp.sh n (0 to 3)                    the same texts on both systems: out/cN.png (Windows above), and the numbers that differ
 Numbers.bas  bash num.sh                               metrics, widths and kerning in many sizes: how many differ from Windows, for each font

@@ -2,8 +2,8 @@
 
 `UbeParts.vbp` is a component; the others use it. Everything that runs it belongs on a test machine: registering writes to the registry.
 
-    ube UbeParts.vbp UbeParts.dll       (the Reference= line of Client.ube wants it in this folder)
-    ube Client.ube Client.exe
+    ubec UbeParts.vbp UbeParts.dll       (the Reference= line of Client.ube wants it in this folder)
+    ubec Client.ube Client.exe
     csc -platform:x64 -r:System.Windows.Forms.dll -out:Use.exe Use.cs
     csc -platform:x64 -out:Loader.exe Loader.cs
 
