@@ -19,7 +19,7 @@ one text 1 'is not an icon that can be used' "#Set ICON=\"$root/$t/text.ico\"" -
 one empty 1 'names no file' '#Set ICON=""' -target windows &
 one number 1 'in quotation marks' '#Set ICON=5' &
 wait
-one color 1 'expected ICON after #Set' '#Set COLOR="x"' &
+one color 1 'there is no setting COLOR' '#Set COLOR="x"' &
 one more 1 "unexpected 'b'" '#Set ICON="a" b' &
 one linux 0 made '#Set ICON="nofile.ico"' -target linux &
 one off 0 made $'#If False Then\r\n#Set ICON="nofile.ico"\r\n#End If' -target windows &
