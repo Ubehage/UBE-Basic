@@ -1,0 +1,9 @@
+Type=Exe
+Module=PlainMain; Plain.bas
+Class=Men; Men.cls
+Class=Rows; ../Rows.cls
+Class=Cell; ../Cell.cls
+Class=Person; ../Person.cls
+Startup="Sub Main"
+Name="Plain"
+CondComp="BOXES = 0"
