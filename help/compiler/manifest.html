@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en" data-doc-path="compiler/manifest.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Application manifest - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#compiler/manifest.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
+<header class="page-head"><h1>Application manifest</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Set administrator rights, display scaling, long paths and the code page of a Windows program.</p>
+<!-- body -->
+<section id="overview">
+<p>A manifest is an XML text in a program file that tells Windows how to run the program, for example whether it needs administrator rights and how it handles display scaling. The compiler creates a manifest for every Windows program. The defaults suit most programs. To change them, write lines in the <a href="../compiler/project-files.html">project file</a>:</p>
+<pre class="plain"><code>ExecutionLevel=requireAdministrator
+LongPathAware=1</code></pre>
+<p>A program that consists of a single <code>.bas</code> file contains the same settings as <a href="../reference/set-directive.html">#Set</a> lines. Text values are enclosed in quotation marks:</p>
+<pre class="syntax"><code>#Set ExecutionLevel = "requireAdministrator"
+#Set LongPathAware = Yes</code></pre>
+<p>The option <a href="../compiler/command-line.html#set"><code>-set</code></a> of the compiler applies a setting to one build and takes precedence over both:</p>
+<pre class="plain"><code>ubec Shop.ube -set ExecutionLevel=asInvoker</code></pre>
+<p>In the IDE, the settings are in the dialog box <a href="../compiler/ide.html#manifest">Look and Manifest</a>.</p>
+</section>
+<section id="settings"><h2>Settings</h2>
+<p>The values are case-insensitive. Settings that are turned off or on take 0 or 1, <code>No</code> or <code>Yes</code>, or <code>False</code> or <code>True</code>. Any other value is an error.</p>
+<table>
+<thead><tr><th>Line</th><th>Values</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td><code>VisualStyles</code></td><td>0, 1 (default)</td><td>1: the controls have the look of current Windows programs. 0: the classic look. See <a href="../forms/visual-styles.html">Visual styles</a>.</td></tr>
+<tr><td><code>ExecutionLevel</code></td><td><code>asInvoker</code> (default), <code>highestAvailable</code>, <code>requireAdministrator</code></td><td>The rights with which the program runs. See <a href="#administrator">Administrator rights</a>.</td></tr>
+<tr><td><code>UIAccess</code></td><td>0 (default), 1</td><td>1: the program can send input to windows of programs with higher rights. Intended for assistive technology such as screen readers.</td></tr>
+<tr><td><code>DpiAwareness</code></td><td><code>unaware</code>, <code>system</code>, <code>perMonitor</code>, <code>perMonitorV2</code></td><td>How the program handles display scaling. See <a href="#dpi">Display scaling</a>.</td></tr>
+<tr><td><code>GdiScaling</code></td><td>0 (default), 1</td><td>1: Windows scales the text and lines of a program that does not handle display scaling. See <a href="#dpi">Display scaling</a>.</td></tr>
+<tr><td><code>LongPathAware</code></td><td>0 (default), 1</td><td>1: Windows functions accept paths of more than 259 characters. See <a href="#paths">Long paths</a>.</td></tr>
+<tr><td><code>ActiveCodePage</code></td><td><code>UTF-8</code>, <code>Legacy</code>, or the name of a language such as <code>da-DK</code></td><td>The code page for Windows functions whose names end in A. See <a href="#codepage">Code page</a>.</td></tr>
+<tr><td><code>HeapType</code></td><td><code>SegmentHeap</code></td><td>Uses a newer memory manager of Windows, which generally reduces memory usage. Requires Windows 10, version 2004.</td></tr>
+<tr><td><code>HighResolutionScrolling</code></td><td>0 (default), 1</td><td>1: tells Windows that the program supports high-resolution scrolling, where a mouse wheel or touchpad reports steps smaller than one notch.</td></tr>
+<tr><td><code>PrinterDriverIsolation</code></td><td>0 (default), 1</td><td>1: the printer driver runs in a separate process. An error in the driver then does not terminate the program.</td></tr>
+<tr><td><code>DisableWindowFiltering</code></td><td>0 (default), 1</td><td>1: when the program enumerates windows, for example with <code>EnumWindows</code>, Windows also returns the windows of Store apps.</td></tr>
+<tr><td><code>Manifest</code></td><td>A file name, or <code>none</code></td><td>Uses a manifest of your own. See <a href="#own">Using your own manifest</a>.</td></tr>
+</tbody>
+</table>
+<p>If a line is missing, the default behavior of Windows applies. A setting that requires a newer version of Windows is ignored on older versions. Every manifest that the compiler creates also states that the program supports Windows 7 to 11, so Windows reports its actual version to the program.</p>
+</section>
+<section id="administrator"><h2>Administrator rights</h2>
+<p>On Windows, programs run without administrator rights, even if the user is an administrator. They cannot write to <code>C:\Program Files</code>, <code>C:\Windows</code> or the part <code>HKEY_LOCAL_MACHINE</code> of the registry. <code>ExecutionLevel</code> determines whether Windows asks the user for these rights when the program starts:</p>
+<table>
+<thead><tr><th>Value</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td><code>asInvoker</code></td><td>The program has the rights of the program that started it. Windows does not ask.</td></tr>
+<tr><td><code>highestAvailable</code></td><td>Windows asks administrators for permission. For all other users, the program starts with their normal rights.</td></tr>
+<tr><td><code>requireAdministrator</code></td><td>The program always runs with administrator rights. Windows asks for permission, or for the password of an administrator. If the user refuses, the program does not start.</td></tr>
+</tbody>
+</table>
+<ul>
+<li>Request administrator rights only if the program cannot work without them, for example an installation program. The user has to confirm every start.</li>
+<li>Store the program's own data in the folder <code>Environ$("LOCALAPPDATA")</code> or with <a href="../reference/savesetting.html">SaveSetting</a>. Neither requires administrator rights.</li>
+<li>Without a manifest, Windows assumes from a name such as <code>Setup.exe</code> that a program needs administrator rights. The default <code>asInvoker</code> prevents this, so an installation program must request the rights itself.</li>
+<li><a href="../reference/shell.html">Shell</a> cannot start a program that requires administrator rights from a program without them, and raises error 5. Use the Windows function <code>ShellExecute</code>, which asks the user.</li>
+<li>When the program is started from the <a href="../compiler/ide.html#debugging">IDE</a>, it has the rights of the IDE, and Windows does not ask.</li>
+<li>Windows starts a program with <code>UIAccess=1</code> only if it is digitally signed and installed in a protected folder such as <code>C:\Program Files</code>.</li>
+</ul>
+</section>
+<section id="dpi"><h2>Display scaling</h2>
+<p>On a screen with a <a href="../forms/coordinates.html#pixels">display scale</a> above 100 %, either the program or Windows enlarges the windows. <code>DpiAwareness</code> determines which:</p>
+<table>
+<thead><tr><th>Value</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td>No line</td><td>A program with forms uses the scale of the main screen, as with <code>system</code>.</td></tr>
+<tr><td><code>unaware</code></td><td>The program always uses 96 DPI, and Windows enlarges its windows like a picture. The sizes are correct, but the text is less sharp. Useful for programs that calculate with fixed pixel sizes.</td></tr>
+<tr><td><code>system</code></td><td>The program uses the scale of the main screen and is sharp there. On a screen with a different scale, Windows enlarges or reduces its windows.</td></tr>
+<tr><td><code>perMonitor</code></td><td>Windows does not scale the windows on any screen. When a window has a different scale, its form receives the event <a href="../forms/system-events.html"><code>DpiChanged</code></a>.</td></tr>
+<tr><td><code>perMonitorV2</code></td><td>As <code>perMonitor</code>, but Windows scales the title bar, the menus and the scroll bars of the window. Requires Windows 10, version 1703; older versions use <code>perMonitor</code>.</td></tr>
+</tbody>
+</table>
+<p>With <code>perMonitor</code> and <code>perMonitorV2</code>, UBE continues to convert twips with the scale of the main screen and does not resize the controls. The program must do this itself in <code>DpiChanged</code>. For most programs, the default is therefore the best choice.</p>
+<p>With <code>GdiScaling=1</code>, a program remains unaware of the display scale, but Windows draws text and lines at the scale of each screen instead of enlarging them as a picture. According to Microsoft, bitmaps, icons and text within bitmaps are not improved. This setting requires Windows 10, version 1703. Do not combine it with a <code>DpiAwareness</code> other than <code>unaware</code>.</p>
+</section>
+<section id="paths"><h2>Long paths</h2>
+<p>The file statements and functions of UBE, for example <code>Open</code>, <code>MkDir</code>, <code>FileCopy</code> and <code>Dir</code>, accept paths of any length without this setting. <code>LongPathAware=1</code> removes the Windows limit of 259 characters in two other cases: <a href="../reference/chdir.html">ChDir</a>, and Windows functions that you call with <a href="../reference/declare.html">Declare</a>, such as <code>CreateFileW</code>.</p>
+<p>Long paths must also be enabled on the computer. This requires Windows 10, version 1607, and the value <code>LongPathsEnabled</code> = 1 in this registry key:</p>
+<pre class="plain"><code>HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\FileSystem</code></pre>
+<p>Only an administrator can change this value. If it is 0, <code>LongPathAware</code> has no effect.</p>
+</section>
+<section id="codepage"><h2>Code page</h2>
+<p>A <a href="../reference/declare.html">Declare</a> without <code>Unicode</code> passes strings in the <a href="../about/glossary.html#code-page">code page</a> of the process. By default, this is the code page of the computer, which contains only the characters of a few languages. With <code>ActiveCodePage=UTF-8</code>, the strings are passed as UTF-8, and functions such as <code>MessageBoxA</code> accept the characters of all languages.</p>
+<ul>
+<li>Files, <code>StrConv</code> and strings in records do not change: they still use the code page of the user's language. Text files that were written by VB6 remain readable, and records keep their length. The strings of a program are always Unicode.</li>
+<li><code>UTF-8</code> requires Windows 10, version 1903.</li>
+<li><code>Legacy</code> and the name of a language require Windows 11. <code>Legacy</code> selects the code page of the computer's language if the computer is set to UTF-8; <code>da-DK</code> selects the code page of Danish.</li>
+</ul>
+</section>
+<section id="own"><h2>Using your own manifest</h2>
+<p>For elements that have no line in the project file, write a complete manifest and name the file:</p>
+<pre class="plain"><code>Manifest="Shop.manifest"</code></pre>
+<p>The program contains exactly one manifest. The compiler uses the first of these that exists:</p>
+<ol>
+<li>A manifest in the <a href="../forms/resources.html">resource file</a> of the project, as in VB6.</li>
+<li>The file in the line <code>Manifest=</code>. Its contents are not changed or checked.</li>
+<li>The manifest that the compiler creates from the other lines.</li>
+</ol>
+<p>In the first two cases the other lines have no effect, and the compiler issues a warning if there are any. The manifest then also determines the look of the controls. This example requests visual styles, administrator rights and support for Windows 10 and 11:</p>
+<p class="file-name">Shop.manifest</p>
+<pre class="plain"><code>&lt;?xml version="1.0" encoding="UTF-8" standalone="yes"?&gt;
+&lt;assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0"&gt;
+  &lt;dependency&gt;
+    &lt;dependentAssembly&gt;
+      &lt;assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls"
+        version="6.0.0.0" processorArchitecture="*"
+        publicKeyToken="6595b64144ccf1df" language="*"/&gt;
+    &lt;/dependentAssembly&gt;
+  &lt;/dependency&gt;
+  &lt;trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"&gt;
+    &lt;security&gt;
+      &lt;requestedPrivileges&gt;
+        &lt;requestedExecutionLevel level="requireAdministrator"
+          uiAccess="false"/&gt;
+      &lt;/requestedPrivileges&gt;
+    &lt;/security&gt;
+  &lt;/trustInfo&gt;
+  &lt;compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1"&gt;
+    &lt;application&gt;
+      &lt;supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/&gt;
+    &lt;/application&gt;
+  &lt;/compatibility&gt;
+&lt;/assembly&gt;</code></pre>
+<p>In an <code>.rc</code> file, a manifest is a resource of the type 24 with the number 1, or 2 for a DLL or OCX: <code>1 24 "Shop.manifest"</code>.</p>
+<p>With <code>Manifest=none</code>, the program has no manifest. The controls have the classic look, and Windows applies its behavior for old programs: it reports the version 6.2, which is Windows 8.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><strong>Components.</strong> A DLL or OCX runs with the settings of the program that uses it. It contains a manifest only if its project has the line <code>VisualStyles=1</code> or <code>Manifest=</code>; other lines cause a warning. An ActiveX EXE is a program and has a manifest of its own.</li>
+<li><strong>Linux and programs without an operating system.</strong> A manifest exists only in Windows programs. For Linux, only <code>VisualStyles</code> has an effect; without an operating system, none of the lines has. No error is reported, so the same project file can be used for both systems.</li>
+<li><strong>VB6.</strong> VB6 does not create manifests and does not recognize these lines. In a <code>.vbp</code> file that is also used with VB6, write them in the section <a href="../tables/project-lines.html#ube"><code>[UBE]</code></a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays the code page that Windows uses for it, and the number of bytes in which three letters are passed to a Windows function.</p>
+<pre data-example="main" data-target="windows"><code>Option Console
+Option Explicit
+
+#Set ActiveCodePage = "UTF-8"
+
+Private Declare Function GetACP Lib "kernel32" () As Long
+Private Declare Function lstrlenA Lib "kernel32" _
+    (ByVal lpString As String) As Long
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "Code page: " &amp; GetACP()
+    Console.WriteLine "Bytes: " &amp; lstrlenA("æøå")
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Code page: 65001
+Bytes: 6</code></pre>
+<p>65001 is the number of UTF-8. Without the <code>#Set</code> line, a computer with Western European settings displays 1252 and 3.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/visual-styles.html">Visual styles</a><a href="../tables/project-lines.html">Project file lines</a><a href="../compiler/command-line.html">Command line</a><a href="../forms/resources.html">Resource files</a><a href="../platforms/windows.html">Windows</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/version-info.html">&larr; Version information</a><a class="next" href="../compiler/what-is-included.html">Contents of a program file &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

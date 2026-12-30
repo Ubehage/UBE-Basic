@@ -24,7 +24,7 @@
 <li>If a setting appears several times, the last line applies.</li>
 <li>A line in a block that is excluded by <a href="../reference/conditional-if.html">#If</a> has no effect. The settings can therefore differ between Windows and Linux.</li>
 <li>File and folder names are relative to the folder of the source file. Both <code>\</code> and <code>/</code> are accepted as separators on both systems.</li>
-<li>Options on the <a href="../compiler/command-line.html">command line</a> take precedence over <code>#Set</code>: the output file, <code>-d</code>, <code>-library</code> and <code>-address</code>.</li>
+<li>Options on the <a href="../compiler/command-line.html">command line</a> take precedence over <code>#Set</code>: the output file, <code>-d</code>, <code>-library</code>, <code>-address</code> and <a href="../compiler/command-line.html#set"><code>-set</code></a>.</li>
 <li>In a program with a project file, <code>#Set</code> lines are ignored, and the compiler issues a warning for each. Write the settings in the project file instead.</li>
 </ul>
 </section>
@@ -40,8 +40,19 @@
 <tr><td><code>RESFILE32</code></td><td>A <a href="../forms/resources.html">resource file</a> that is added to the program.</td></tr>
 <tr><td><code>REFERENCE</code>, <code>OBJECT</code></td><td>A <a href="../objects/type-libraries.html">type library</a> or an OCX file, in the notation of the project file.</td></tr>
 <tr><td><code>LIBRARY</code>, <code>LIBRARYCOPY</code></td><td>Another <a href="../compiler/changing-library.html">standard library</a>, or changed copies of library procedures.</td></tr>
-<tr><td><code>VISUALSTYLES</code></td><td><code>Yes</code> gives message boxes and controls the look of the current version of Windows. See <a href="../forms/visual-styles.html">Visual styles</a>.</td></tr>
 <tr><td><code>BARE</code>, <code>ADDRESS</code></td><td><code>Yes</code> builds a <a href="../compiler/bare-programs.html">program without an operating system</a>, which is loaded at the specified address.</td></tr>
+</table>
+<h3>Manifest</h3>
+<p>These settings determine how Windows runs the program. For their effects, see <a href="../compiler/manifest.html">Application manifest</a>.</p>
+<table>
+<tr><th>Name</th><th>Value</th></tr>
+<tr><td><code>VISUALSTYLES</code></td><td><code>No</code> gives the controls the classic look; the default is <code>Yes</code>. See <a href="../forms/visual-styles.html">Visual styles</a>.</td></tr>
+<tr><td><code>EXECUTIONLEVEL</code></td><td><code>"asInvoker"</code>, <code>"highestAvailable"</code> or <code>"requireAdministrator"</code></td></tr>
+<tr><td><code>DPIAWARENESS</code></td><td><code>"unaware"</code>, <code>"system"</code>, <code>"perMonitor"</code> or <code>"perMonitorV2"</code></td></tr>
+<tr><td><code>ACTIVECODEPAGE</code></td><td><code>"UTF-8"</code>, <code>"Legacy"</code> or the name of a language, for example <code>"da-DK"</code></td></tr>
+<tr><td><code>HEAPTYPE</code></td><td><code>"SegmentHeap"</code></td></tr>
+<tr><td><code>UIACCESS</code>, <code>GDISCALING</code>, <code>LONGPATHAWARE</code>, <code>HIGHRESOLUTIONSCROLLING</code>, <code>PRINTERDRIVERISOLATION</code>, <code>DISABLEWINDOWFILTERING</code></td><td><code>Yes</code> or <code>No</code>; the default is <code>No</code></td></tr>
+<tr><td><code>MANIFEST</code></td><td>A manifest file that replaces the settings above, or <code>"none"</code></td></tr>
 </table>
 <h3>Description and version</h3>
 <table>

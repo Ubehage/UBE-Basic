@@ -137,7 +137,7 @@ End Sub</code></pre>
 End Sub</code></pre>
 <ul>
 <li>On Linux, the window manager resizes the window. Changes to the arguments of <code>Sizing</code> take effect when the user releases the mouse button.</li>
-<li>On Windows, <code>DpiChanged</code> occurs only in a program that has declared itself aware of the display scale of each monitor.</li>
+<li>On Windows, <code>DpiChanged</code> occurs only in a program whose project contains the line <a href="../compiler/manifest.html#dpi"><code>DpiAwareness=perMonitor</code> or <code>perMonitorV2</code></a>.</li>
 </ul>
 </section>
 <section id="message"><h2>Window messages</h2>

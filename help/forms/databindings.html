@@ -44,15 +44,16 @@ End Property</code></pre>
 <p>In a Recordset, the value is written when the program moves to another record, not immediately.</p>
 </section>
 <section id="source"><h2>Data source classes</h2>
-<p>To make a class or user control a data source, set <code>DataSourceBehavior = 1</code> at the top of its file. It then has these members:</p>
+<p>A data source provides records for controls and other consumers. To make a class or user control a data source, set <code>DataSourceBehavior = 1</code> at the top of its file. It then has these members:</p>
 <table>
 <thead><tr><th>Member</th><th>Description</th></tr></thead>
 <tbody>
 <tr><td><code>DataMembers</code></td><td>The names of the sets of records that the source provides. Fill the collection with <code>DataMembers.Add</code> in <code>Initialize</code>.</td></tr>
 <tr><td><code>GetDataMember(DataMember As String, Data As Object)</code></td><td>Event: a consumer requests the records. Set <code>Data</code> to the object that contains them.</td></tr>
-<tr><td><code>DataMemberChanged name</code></td><td>Reports that new records are available.</td></tr>
+<tr><td><code>DataMemberChanged name</code></td><td>Reports that new records are available, or that another record is current.</td></tr>
 </tbody>
 </table>
+<p><code>GetDataMember</code> occurs once for each name and is not repeated for further consumers. It occurs again after <code>DataMemberChanged</code> with the same name.</p>
 <h3>The records</h3>
 <p>The object that <code>GetDataMember</code> returns can be an ADO Recordset or an object of a class of your own. Such a class requires the following public members:</p>
 <table>
@@ -65,7 +66,44 @@ End Property</code></pre>
 <p>After you have changed the current record, call <code>DataMemberChanged</code> with the name of the set of records, or with <code>""</code> if the bound controls do not specify a <code>DataMember</code>. The controls then display the new record.</p>
 </section>
 <section id="bound"><h2>Data-bound classes</h2>
-<p>If <code>DataBindingBehavior</code> is 1 or 2, the class has the methods <code>PropertyChanged</code> and <code>CanPropertyChange</code>.</p>
+<p>A data-bound class, or data consumer, has properties that display fields. If <code>DataBindingBehavior</code> is 1 or 2 at the top of the file, the class has these methods:</p>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>CanPropertyChange(name)</code></td><td>Boolean: asks whether the property may be changed. Call it before the change, and leave the property unchanged if the result is False.</td></tr>
+<tr><td><code>PropertyChanged name</code></td><td>Reports that the property has a new value, which is then saved in the record.</td></tr>
+</tbody>
+</table>
+<p>A user control on a form is connected through <code>DataBindings</code>. An object of a class is connected with a <a href="../forms/bindingcollection.html">BindingCollection</a>.</p>
+</section>
+<section id="programs"><h2>Data sources and consumers in components</h2>
+<p>The classes and user controls of a <a href="../forms/component-projects.html">component</a> can be data sources and data consumers for the programs that use it:</p>
+<table>
+<thead><tr><th>Component</th><th>Windows</th><th>Linux</th></tr></thead>
+<tbody>
+<tr><td>DLL, OCX</td><td>For all programs that support the data binding of ActiveX, including ADO</td><td>For UBE programs, as a shared library (<code>.so</code>)</td></tr>
+<tr><td>ActiveX EXE</td><td>As above, in a process of its own</td><td>Not available</td></tr>
+</tbody>
+</table>
+<p>On Windows, ADO also accepts such an object as its source, even an object of the program itself:</p>
+<pre><code>Dim Orders As Object
+Set Orders = CreateObject("ADODB.Recordset")
+Orders.DataMember = "Orders"
+Set Orders.DataSource = Source         ' an object of a data source class</code></pre>
+<p>If the source returns an ADO Recordset in <code>GetDataMember</code>, all consumers share its current record.</p>
+<p>Classes that are OLE DB providers (<code>DataSourceBehavior = 2</code>) are not supported.</p>
+</section>
+<section id="vb6"><h2>Differences from VB6</h2>
+<table>
+<thead><tr><th>Subject</th><th>VB6</th><th>UBE</th></tr></thead>
+<tbody>
+<tr><td><code>CanPropertyChange</code> in a class that nothing is connected to</td><td>False</td><td>True, as in a user control</td></tr>
+<tr><td>A program that is asked by <code>CanPropertyChange</code> whether a property may change</td><td>Receives -1, which means any property</td><td>Receives the number of the property</td></tr>
+<tr><td>A property refuses a value while the source moves to another record</td><td><a href="../forms/bindingcollection.html">BindingCollection</a> does not report this</td><td>The event <code>Error</code> of the BindingCollection occurs</td></tr>
+<tr><td>A value has the wrong type for a property in a BindingCollection</td><td>Error 42002</td><td>Error 13</td></tr>
+<tr><td><code>BindingCollection</code></td><td>In the 32-bit component <code>MSBIND.DLL</code></td><td>Built in, on Windows and Linux</td></tr>
+</tbody>
+</table>
 </section>
 <section id="example"><h2>Example</h2>
 <p>The control <code>BarBox</code> has two bindable properties. The form binds <code>Title</code> to the field <code>Name</code> and <code>Value</code> to the field <code>Residents</code>. The data source is the one from the example in <a href="../forms/data-binding.html#example">Data binding</a>.</p>
@@ -230,6 +268,6 @@ Public Value As Variant</code></pre>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/data-binding.html">Data binding</a><a href="../forms/data-members.html">Data binding members</a><a href="../forms/data.html">Data</a><a href="../forms/usercontrol.html">UserControl</a></div></section>
 <!-- /body -->
-<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/dataobject.html">&larr; DataObject</a><a class="next" href="../forms/vbcontrolextender.html">VBControlExtender &rarr;</a></nav>
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/dataobject.html">&larr; DataObject</a><a class="next" href="../forms/bindingcollection.html">BindingCollection &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>
 </main></body></html>

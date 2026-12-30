@@ -1659,7 +1659,12 @@ manifest is not made by the compiler has the look that this manifest asks for ("
   the Data control look like the others; sunken edges are a thin line (`FormData.WindowProc`, WM_NCPAINT); on a dark BackColor lines and disabled texts are made from the control's
   own colours.
 - **Property pages and dialogs of the library** take Segoe UI 9 then (`FormData.StyleFonts`). The fonts of the program's own forms stay as the project says.
-- **Linux:** the setting has no effect yet.
+- **Linux:** `lin-lib/Styles.bas` draws it itself, as there is no theme to ask: white faces with a gray line and round corners, thin edges, scroll bars without
+  raised parts, blue marks with soft edges. The controls' files (Buttons, ScrollBars, Frames, ComboState, MenuBars) ask `WindowLook`: `LOOK_CLASSIC`, `LOOK_LIGHT` or `LOOK_DARK`.
+  With `VisualStyles=0` nothing of it is in the program, and every pixel is that of the classic look.
+- **`SetWindowTheme` on Linux:** a program's `Declare ... Lib "uxtheme"` is answered by the library unless the project has `VisualStyles=0` (`SysLin.SysLoadLibrary`). Names that begin with `DarkMode` give a window the
+  dark look, `""` and `" "` the classic one, 0 the project's. A top window gets a dark title bar too (`_GTK_THEME_VARIANT`). As on Windows it changes only that window, and the program sets BackColor and
+  ForeColor itself. Message boxes have one look.
 
 ### The manifest
 
@@ -1766,7 +1771,8 @@ parameters and meaning of Windows' functions. Behind it stand these parts, each 
 - **Monitors:** libXrandr is loaded when it is there. The main monitor's corner is 0,0 as on Windows, so X's root coordinates are moved
   by `OriginX` and `OriginY` on the way in and out.
 - **Activation** uses the X server's own time (`ServerTime`), else window managers refuse the focus to a window opened by a program.
-- **Signals:** SIGTERM and SIGHUP ask the forms to close (`QueryUnload` with vbAppWindows).
+- **Signals:** SIGTERM and SIGHUP ask the forms to close (`QueryUnload` with vbAppWindows). When they agree, they are unloaded and the program's code goes on, but not after an open
+  MsgBox or InputBox: that has no answer then, and the program ends there as with End (`Runtime.BoxOver`; the same on Windows, which ends the program a moment later anyway).
 - **Only what is used:** a program carries a control's code only when it has the control: the shared code asks `Win32.EditClass()` and so on for the
   name of the class, which on Linux makes the class known on the way.
 - **Tests:** what is compared on Windows runs there with the control's or drawing's own test program (`tests/step9/linux/`); the forms' tests run on Linux in
@@ -2245,7 +2251,8 @@ one part where it ends in another. What is asked about a frame is answered by th
 ### The conversation
 
 The debugger starts the program with `UBE_DEBUG=<name>` in its environment. Every part (the program, each DLL or control made with `-debug`)
-connects by itself at its first statement: a named pipe on Windows, a socket in a private folder on Linux. The debugger refuses other processes than
+connects by itself at its first statement: a named pipe on Windows, a socket in a private folder on Linux. When the debugger is ended by force, the
+program ends too, as in VB6, where it runs inside the IDE (a job object on Windows, the parent-death signal on Linux; `DebugPort.PortStart`). The debugger refuses other processes than
 the one it started and the ActiveX EXEs that one starts. Messages are a length (4 bytes) and UTF-16 text: lines, their fields separated by tabs (`\t`, `\n`, `\\` inside a field).
 
 | From the program | |

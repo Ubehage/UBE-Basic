@@ -74,6 +74,7 @@
 <table>
 <tr><th>VB6</th><th>UBE</th><th>More information</th></tr>
 <tr><td><code>hWnd</code> and <code>hDC</code> are of type <code>Long</code></td><td>They are of type <code>LongPtr</code></td><td><a href="../migrate/declares.html">Declare statements in 64-bit programs</a></td></tr>
+<tr><td>Controls have the classic look, unless you add a manifest to the program</td><td>Controls have the look of current Windows programs. The project line <code>VisualStyles=0</code> selects the classic look.</td><td><a href="../forms/visual-styles.html">Visual styles</a></td></tr>
 <tr><td>Controls and the Clipboard use the code page of the computer</td><td>They use Unicode, so text can contain every language</td><td><a href="../language/unicode.html">Unicode</a></td></tr>
 <tr><td><code>LoadPicture</code> does not support PNG files</td><td>PNG files are supported</td><td><a href="../forms/loadpicture.html">LoadPicture</a></td></tr>
 <tr><td>No events for the mouse wheel</td><td><code>MouseWheel</code>, <code>MouseTilt</code>, and events for touch input, input methods and windows</td><td><a href="../forms/system-events.html">Events beyond VB6</a></td></tr>

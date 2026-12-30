@@ -30,9 +30,6 @@ box
   MsgBox
   QueryUnload 2
   Unload event
-  MsgBox is over
-  DoEvents came back from the menu
-  at the end: 0 forms
   ended with 124
 modal
   its popup menu
@@ -44,6 +41,16 @@ modal
   the popup menu is over
   Show is over
   at the end: 0 forms
+  ended with 124
+ask
+  MsgBox of Main
+  QueryUnload 2
+  Unload event
+  ended with 124
+input
+  InputBox of Main
+  QueryUnload 2
+  Unload event
   ended with 124
 unload
   mnuFile

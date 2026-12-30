@@ -332,9 +332,28 @@ Private Sub AskParent(ByVal hWnd As LongPtr, ByVal D As ButtonData, ByVal Dc As 
 End Sub
 
 Private Sub DrawPush(ByVal hWnd As LongPtr, ByVal D As ButtonData, ByVal Dc As LongLong, ByVal Style As Long, R() As Long, ByVal Text As String)
-    Dim down As Long, look As Long, t(0 To 3) As Long, flags As Long
-    GroundBrush hWnd, Dc, &H135
+    Dim down As Long, look As Long, t(0 To 3) As Long, flags As Long, brush As LongLong, theme As Long
+    brush = GroundBrush(hWnd, Dc, &H135)
     down = (D.State And PUSHED) \ 4
+    If ProjectStyled <> 0 Then theme = WindowLook(hWnd)
+    If theme <> LOOK_CLASSIC Then
+        Win32.FillRect Dc, VarPtr(R(0)), brush
+        look = 1
+        If (Style And 15) = 1 Then look = 5
+        If down = 1 Or (D.State And 3) <> 0 Then look = 3
+        If Style And WS_DISABLED Then look = 4
+        DrawStyled hWnd, Dc, "Button", 1, look, VarPtr(R(0))
+        GlyphShrink R, 3
+        Win32.IntersectClipRect Dc, R(0), R(1), R(2), R(3)
+        Win32.SetTextColor Dc, LookColor(theme, IIf(look = 4, LC_OFFTEXT, LC_TEXT))
+        Win32.SetBkMode Dc, 1
+        flags = PlaceText(Dc, Style, R, Text, 1, t)
+        WriteText Dc, Style And Not WS_DISABLED, Text, t, flags, 0, False
+        If Text = "" Or Not ShowsFocus(hWnd, D) Then Exit Sub
+        Win32.SetTextColor Dc, 0: Win32.SetBkColor Dc, vbWhite
+        Win32.DrawFocusRect Dc, VarPtr(R(0))
+        Exit Sub
+    End If
     If down Then look = GLYPH_PUSHED
     If Style And BS_FLAT Then look = look Or GLYPH_FLAT
     If D.State And 3 Then look = look Or GLYPH_CHECKED
@@ -372,8 +391,9 @@ End Function
 ' A check box or radio button with its text beside it.
 Private Sub DrawBox(ByVal hWnd As LongPtr, ByVal D As ButtonData, ByVal Dc As LongLong, ByVal Style As Long, R() As Long, ByVal Text As String)
     Dim side As Long, look As Long, b(0 To 3) As Long, t(0 To 3) As Long, m(0 To 14) As Long, high As Long, gap As Long, wide As Long
-    Dim brush As LongLong, flags As Long
+    Dim brush As LongLong, flags As Long, theme As Long
     wide = R(2)
+    If ProjectStyled <> 0 Then theme = WindowLook(hWnd)
     brush = GroundBrush(hWnd, Dc, &H138)
     Win32.FillRect Dc, VarPtr(R(0)), brush
     side = GlyphSide(Dc)
@@ -400,13 +420,26 @@ Private Sub DrawBox(ByVal hWnd As LongPtr, ByVal D As ButtonData, ByVal Dc As Lo
         R(0) = side + gap: R(2) = R(2) - 1
     End If
     flags = PlaceText(Dc, Style, R, Text, 0, t)
-    WriteText Dc, Style, Text, t, flags, 0, False
+    If theme <> LOOK_CLASSIC Then
+        If Style And WS_DISABLED Then Win32.SetTextColor Dc, DimText(Win32.SetTextColor(Dc, 0), GroundOf(hWnd))
+        WriteText Dc, Style And Not WS_DISABLED, Text, t, flags, 0, False
+    Else
+        WriteText Dc, Style, Text, t, flags, 0, False
+    End If
     If t(0) < 0 Then t(0) = 0: t(2) = wide                                           ' (as Windows has it)
     If t(1) < 0 Then t(1) = 0
     If t(2) > wide Then t(2) = wide
     If t(3) > R(3) Then t(3) = R(3)
     If ShowsFocus(hWnd, D) Then If Text <> "" Then Win32.DrawFocusRect Dc, VarPtr(t(0))
     Win32.FillRect Dc, VarPtr(b(0)), brush
+    If theme <> LOOK_CLASSIC Then
+        theme = 1
+        If D.State And PUSHED Then theme = 3
+        If Style And WS_DISABLED Then theme = 4
+        If D.State And 2 Then theme = theme + 8 Else If D.State And 1 Then theme = theme + 4
+        DrawStyled hWnd, Dc, "Button", IIf((Style And 15) = KIND_RADIO Or (Style And 15) = KIND_AUTORADIO, 2, 3), theme, VarPtr(b(0))
+        Exit Sub
+    End If
     If (Style And 15) = KIND_RADIO Or (Style And 15) = KIND_AUTORADIO Then GlyphRadio Dc, b, look Else GlyphCheck Dc, b, look
 End Sub
 

@@ -107,11 +107,15 @@ Public Function DocAt(ByVal Path As String) As ModuleDoc
     Next
 End Function
 
-Public Function DocNamed(ByVal Project As ProjectDoc, ByVal Name As String) As ModuleDoc
+' The module of that name; WithCopies: or else the project's copy file of the library's module of that name.
+Public Function DocNamed(ByVal Project As ProjectDoc, ByVal Name As String, Optional ByVal WithCopies As Boolean) As ModuleDoc
     Dim d As ModuleDoc
     If Project Is Nothing Then Exit Function
     For Each d In Project.Docs
-        If LCase$(d.Name) = LCase$(Name) Then Set DocNamed = d: Exit Function
+        If LCase$(d.Name) = LCase$(Name) Then
+            If d.CopyOf = "" Then Set DocNamed = d: Exit Function
+            If WithCopies Then Set DocNamed = d
+        End If
     Next
 End Function
 

@@ -799,6 +799,11 @@ Private Function PadColor(ByVal Index As Long) As Long
     PadColor = CLng("&H00" & Mid$(ALL48, Index * 6 + 1, 6))
 End Function
 
+' The user's own colours, below VB6's: 16 boxes, white until one is made (a right click). They are kept for all projects.
+Private Function OwnColor(ByVal Index As Long) As Long
+    OwnColor = Val("&H" & GetSetting("UBE", "Colors", CStr(Index), "FFFFFF") & "&") And &HFFFFFF
+End Function
+
 Private Function CellHigh() As Long
     CellHigh = Dp(17)
 End Function
@@ -806,7 +811,7 @@ End Function
 Private Sub ShowColors()
     Dim w() As String, k As Long, t As Long, h As Long, s As String
     Rows.RowPlace mOpenRow, t, h
-    PlaceDrop ColorPad, 8 * Dp(20) + Dp(6), (TitleHigh() + 6 * CellHigh() + Dp(8)) \ h + 1
+    PlaceDrop ColorPad, 8 * Dp(20) + Dp(6), (TitleHigh() + 8 * CellHigh() + Dp(14)) \ h + 1
     DrawPad
     If Not mSystem Then Drop.Visible = False: ColorPad.SetFocus: Exit Sub
     w = Split(SystemColors(), "|")
@@ -826,7 +831,7 @@ Private Sub ShowColors()
 End Sub
 
 Private Sub DrawPad()
-    Dim k As Long, x As Long, y As Long, a As Long, now1 As Long, isIt As Boolean
+    Dim k As Long, x As Long, y As Long, a As Long, now1 As Long, isIt As Boolean, c As Long
     ColorPad.Font.Name = UiFace: ColorPad.Font.Size = UiPoints
     ColorPad.BackColor = cPaper
     ColorPad.Line (0, 0)-(ColorPad.ScaleWidth, TitleHigh()), cFace, BF
@@ -842,16 +847,17 @@ Private Sub DrawPad()
     If mSystem Then Exit Sub
     isIt = Rows.RowText(mOpenRow, 1) <> "": now1 = ColorNumber(Rows.RowText(mOpenRow, 1))
     a = (ColorPad.ScaleWidth - Dp(4)) \ 8
-    For k = 0 To 47
-        x = Dp(2) + (k Mod 8) * a: y = TitleHigh() + Dp(3) + (k \ 8) * CellHigh()
-        If isIt And PadColor(k) = now1 Then ColorPad.Line (x, y)-(x + a - 1, y + CellHigh() - 1), cInk, B
-        ColorPad.Line (x + Dp(2), y + Dp(2))-(x + a - Dp(3), y + CellHigh() - Dp(3)), PadColor(k), BF
+    For k = 0 To 63
+        If k < 48 Then c = PadColor(k) Else c = OwnColor(k - 48)
+        x = Dp(2) + (k Mod 8) * a: y = TitleHigh() + Dp(3) + (k \ 8) * CellHigh() + IIf(k > 47, Dp(6), 0)
+        If isIt And c = now1 Then ColorPad.Line (x, y)-(x + a - 1, y + CellHigh() - 1), cInk, B: isIt = False
+        ColorPad.Line (x + Dp(2), y + Dp(2))-(x + a - Dp(3), y + CellHigh() - Dp(3)), c, BF
         ColorPad.Line (x + Dp(2), y + Dp(2))-(x + a - Dp(3), y + CellHigh() - Dp(3)), cSoft, B
     Next
 End Sub
 
 Private Sub ColorPad_MouseDown(Button As Integer, Shift As Integer, X As Single, Y As Single)
-    Dim c As Long, r As Long
+    Dim c As Long, r As Long, row As Long, own As Long
     On Error GoTo Fault
     If mOpen <> DROP_COLORS Then Exit Sub
     If Y < TitleHigh() Then
@@ -860,11 +866,23 @@ Private Sub ColorPad_MouseDown(Button As Integer, Shift As Integer, X As Single,
         Exit Sub
     End If
     If mSystem Then Exit Sub
-    c = (X - Dp(2)) \ ((ColorPad.ScaleWidth - Dp(4)) \ 8): r = (Y - TitleHigh() - Dp(3)) \ CellHigh()
-    If c < 0 Or c > 7 Or r < 0 Or r > 5 Then Exit Sub
+    c = (X - Dp(2)) \ ((ColorPad.ScaleWidth - Dp(4)) \ 8): r = Y - TitleHigh() - Dp(3)
+    If r >= 6 * CellHigh() Then r = r - Dp(6): If r < 6 * CellHigh() Then Exit Sub
+    If r < 0 Then Exit Sub
+    r = r \ CellHigh()
+    If c < 0 Or c > 7 Or r > 7 Then Exit Sub
+    row = mOpenRow
+    own = r * 8 + c - 48
+    If own < 0 Then c = PadColor(own + 48) Else c = OwnColor(own)
+    If Button = 2 And own < 0 Then Exit Sub
     CloseDrop False
     Rows.SetFocus
-    Take1 mOpenRow, "&H" & Right$("0000000" & Hex$(PadColor(r * 8 + c)), 8) & "&"
+    If Button = 2 Then
+        If Not ColorBox.Ask(c) Then Unload ColorBox: Exit Sub
+        Unload ColorBox
+        SaveSetting "UBE", "Colors", CStr(own), Right$("00000" & Hex$(c), 6)
+    End If
+    Take1 row, "&H" & Right$("0000000" & Hex$(c), 8) & "&"
     Exit Sub
 Fault:
     mBusy = False

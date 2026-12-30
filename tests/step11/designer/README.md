@@ -13,6 +13,7 @@ Console programs, for either system; run them in the repository's root.
     ubec tests/step11/designer/Parts.ube Parts.com
     ubec tests/step11/designer/Own.ube Own.com
     ubec tests/step11/designer/Notes.ube Notes.com
+    ubec tests/step11/designer/Hues.ube Hues.com
 
 | Program | What it does | Expected |
 |-----|-----|-----|
@@ -23,6 +24,8 @@ Console programs, for either system; run them in the repository's root.
 | `Parts [folder]` | the designers of UserControls, property pages and user documents: what a new one has, its properties, `PropertyPages`, the toolbox bitmap, the size in the head, which controls may stand on it. With a folder it leaves `Parts.vbp` there, a control project | 39 good, 0 wrong; VB6 and UBE build `Parts.vbp` |
 | `Own` | the properties that only a control knows: which ones the code has, their lines in the form, what a live control is asked and answers (a class plays the control), fonts, undo; and the lines of `DataFormat` | 51 good, 0 wrong |
 | `Notes` | Procedure Attributes: reading, writing and removing the `Attribute` lines of members in a text, and undo | 17 good, 0 wrong |
+
+`Hues` (Windows) compares the colours of "Define Color" with Windows' own functions: `367589 good, 0 wrong`.
 
 `../texts/check.sh` tests the compiler's `-texts` with a `.frx` that is not saved; `../texts/Letters.ube` tests the letters of a `.frx` ("6 good, 0 wrong"; it needs a screen).
 

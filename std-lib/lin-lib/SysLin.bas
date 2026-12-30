@@ -27,6 +27,8 @@ Private Declare Function pthread_join Lib "libc.so.6" (ByVal Thread As LongPtr, 
 Private Declare Function pthread_detach Lib "libc.so.6" (ByVal Thread As LongPtr) As Long
 Private Declare Function pthread_tryjoin_np Lib "libc.so.6" (ByVal Thread As LongPtr, ByVal ResultOut As LongPtr) As Long
 Private Declare Function sched_yield Lib "libc.so.6" () As Long
+Private Const THEMES As Long = 1                   ' the handle of "uxtheme" (no address)
+Public ThemeEntry As LongLong                       ' Styles.SetWindowTheme, from the first window on: a program without windows has nothing of the looks
 Private Declare Function dlopen Lib "libc.so.6" (ByVal File As LongPtr, ByVal Mode As Long) As LongPtr
 Private Declare Function dlsym Lib "libc.so.6" (ByVal Handle As LongPtr, ByVal Symbol As LongPtr) As LongPtr
 Private Declare Function dladdr Lib "libc.so.6" (ByVal Address As LongPtr, ByVal Info As LongPtr) As Long
@@ -302,6 +304,11 @@ End Function
 ' that is there but does not load is 48.
 Public Function SysLoadLibrary(ByVal Name As String, ByRef Handle As LongLong) As Long
     Dim slash As LongLong, folder As String, base As String
+    If ProjectStyled <> 0 Then
+        ' (the look of a window is the library's own work here: Styles.SetWindowTheme)
+        base = LCase$(Name)
+        If base = "uxtheme" Or base = "uxtheme.dll" Then Handle = THEMES: Exit Function
+    End If
     Handle = OpenLib(Name)
     If Handle <> 0 Then Exit Function
     slash = InStrRev(Name, "/")
@@ -334,6 +341,12 @@ End Function
 Public Function SysProcAddress(ByVal Handle As LongLong, ByVal Name As String, ByVal Ordinal As LongLong) As LongLong
     Dim b As LongLong, n As LongLong
     If Ordinal <> 0 Then Exit Function
+    If ProjectStyled <> 0 Then
+        If Handle = THEMES Then
+            If Name = "SetWindowTheme" Then SysProcAddress = ThemeEntry
+            Exit Function
+        End If
+    End If
     b = Utf8Of(Name, n)
     SysProcAddress = dlsym(Handle, b)
     MemFree b

@@ -91,7 +91,7 @@ End Sub</code></pre>
 <p>For more information, see <a href="../migrate/index.html">Coming from another BASIC</a>.</p>
 </section>
 <section><h2 id="ube">Lines that only UBE uses</h2>
-<p>VB6 refuses a <code>.vbp</code> file that contains a line it does not know, such as <code>Console=Yes</code>. If you want to open the project in both, write these lines at the end of the file, in a section named <code>[UBE]</code>. VB6 ignores the section, and UBE reads its lines like all others:</p>
+<p>VB6 refuses a <code>.vbp</code> file that contains a line it does not know, such as <code>Console=Yes</code>. If you want to open the project in both, write these lines at the end of the file, in a section named <code>[UBE]</code>. This applies, for example, to <code>Console=</code>, <code>Library=</code> and the lines for the <a href="../compiler/manifest.html">manifest</a>. VB6 ignores the section, and UBE reads its lines like all others:</p>
 <pre class="plain"><code>Type=Exe
 Module=Main; Main.bas
 Startup="Sub Main"
@@ -100,7 +100,7 @@ Startup="Sub Main"
 Console=Yes</code></pre>
 <p>If a line with a single value appears in both places, the value in the section applies. All other sections are ignored. A misspelled line in this section causes a warning.</p>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../tables/project-lines.html">Project file lines</a><a href="../learn/several-files.html">Lesson: Programs with several files</a><a href="../language/source-files.html">Source files</a><a href="../compiler/version-info.html">Version information</a></div></section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/ide.html">IDE</a><a href="../tables/project-lines.html">Project file lines</a><a href="../learn/several-files.html">Lesson: Programs with several files</a><a href="../language/source-files.html">Source files</a><a href="../compiler/version-info.html">Version information</a></div></section>
 <!-- /body -->
 <nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/command-line.html">&larr; Command line</a><a class="next" href="../tables/project-lines.html">Project file lines &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>

@@ -11,7 +11,7 @@
 <section id="overview">
 <h2>Syntax</h2>
 <pre class="syntax"><code>ubec source [output] [-target windows | linux] [-d name=number[:name=number]...]
-    [-library folder] [-debug] [-keep]
+    [-library folder] [-set name=value]... [-debug] [-keep]
 ubec source output -bare [-address number] [-d name=number[:name=number]...]
     [-keep]</code></pre>
 <dl>
@@ -20,6 +20,7 @@ ubec source output -bare [-address number] [-d name=number[:name=number]...]
 <dt><code>-target</code></dt><dd>The operating system for which the program is built. The default is the current system.</dd>
 <dt><code>-d</code></dt><dd>Defines <a href="../reference/conditional-const.html">compiler constants</a> for <code>#If</code> directives.</dd>
 <dt><code>-library</code></dt><dd>Uses the <a href="../compiler/changing-library.html">standard library</a> in another folder, relative to the current folder. This option overrides the <code>Library=</code> line of the project.</dd>
+<dt><code>-set</code></dt><dd>Applies a <a href="#set">setting of the project</a> to this build, for example <code>-set VisualStyles=0</code>. The option can be repeated.</dd>
 <dt><code>-debug</code></dt><dd>Creates a <a href="../compiler/debug-builds.html">debug build</a>.</dd>
 <dt><code>-keep</code></dt><dd>Keeps the intermediate files and displays their location.</dd>
 <dt><code>-bare</code></dt><dd>Builds a <a href="../compiler/bare-programs.html">program without an operating system</a>: a raw file, or a UEFI program if the name of the output ends in <code>.efi</code>.</dd>
@@ -42,6 +43,15 @@ ubec source output -bare [-address number] [-d name=number[:name=number]...]
 <li>The constants can be used only in <a href="../reference/conditional-if.html">#If</a> directives, not in ordinary code.</li>
 <li>A constant defined with <code>-d</code> overrides the constant with the same name in the <code>CondComp=</code> line of the project.</li>
 </ul>
+<h3 id="set">Project settings (-set)</h3>
+<ul>
+<li>The names are those of <a href="../reference/set-directive.html#settings">#Set</a> and of the <a href="../tables/project-lines.html">lines in a project file</a>. They are case-insensitive.</li>
+<li>The value replaces the value in the project file or the <code>#Set</code> line. The files are not changed.</li>
+<li>Write one <code>-set</code> for each setting. Enclose the whole argument in quotation marks if the value contains spaces: <code>-set "Title=My shop"</code>.</li>
+<li>File names are relative to the current folder.</li>
+<li>The program file cannot be set in this way, because it is an argument of its own. Source files cannot be added.</li>
+</ul>
+<pre class="plain"><code>ubec Shop.ube Setup.exe -set ExecutionLevel=requireAdministrator -set Version=2.6</code></pre>
 <h3>Exit codes</h3>
 <table>
 <tr><th>Exit code</th><th>Meaning</th></tr>
@@ -76,14 +86,29 @@ End Sub</code></pre>
 <p>If it is built with <code>ubec Shop.bas Demo.exe -d DEMO=1</code>, the program writes:</p>
 <pre class="output" data-output="main"><code>Demo edition: three invoices a day</code></pre>
 <p>If <code>-d</code> is omitted, <code>DEMO</code> is 0 and the program writes "Full edition".</p>
+<p>With <code>-set</code>, a build can differ in its title or any other setting:</p>
+<pre data-example="set" data-flags="-set Title=Trial"><code>Option Console
+Option Explicit
+
+#Set TITLE = "Shop"
+
+Sub Main()
+    Console.Show
+    Console.WriteLine App.Title
+End Sub</code></pre>
+<p>If it is built with <code>ubec Shop.bas Shop.exe -set Title=Trial</code>, the program writes:</p>
+<pre class="output" data-output="set"><code>Trial</code></pre>
 <p>These are examples of the messages for an invalid command line:</p>
 <pre class="plain"><code>ubec: error: give a .ube, .vbp or .bas file
 ubec: error: Nope.bas was not found
 ubec: error: unknown option -quiet
 ubec: error: unknown target mac
 ubec: error: -d: the compiler constant DEMO has no "= value"
+ubec: error: -set takes Name=Value, not VisualStyles
+-set(1): error: LongPathAware takes Yes or No
 ubec: error: name the program to make, or give the project an ExeName32= line
 ubec: error: name the program to make, or write #Set EXENAME="name" in the file</code></pre>
+<p>The number after <code>-set</code> in a message is the position of the option among all <code>-set</code> options.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/project-files.html">Project files</a><a href="../reference/set-directive.html">#Set</a><a href="../compiler/linux-target.html">Building for Linux</a><a href="../tables/compiler-constants.html">Compiler constants</a></div></section>
 <!-- /body -->

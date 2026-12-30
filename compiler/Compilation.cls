@@ -48,6 +48,7 @@ Private mHasCom As Boolean              ' it has classes and constants of type l
 Private mMod() As SourceModule
 Private mModInternal() As Boolean
 Public CheckOnly As Boolean             ' nothing is made: of the library only the project's copies are looked at
+Public CheckLibrary As Boolean          ' with CheckOnly: it is the library that is checked, all of it
 Public HasCopies As Boolean             ' the project has copies of procedures of the library (compiler/DESIGN.md "Library copies"):
 Private mCopyMark() As Long             ' of each procedure: 1 a changed copy, 2 another version of one of the library's that calls changed helpers
 Private mCopyFrom() As Long             ' and which of the library's it stands for;
@@ -2247,12 +2248,14 @@ End Property
 ' The program may lock an object: it has a SyncLock, or names Mutex.
 ' What the program has to do with COM (compiler/DESIGN.md "COM"); on Linux nothing.
 Public Sub LookForCom()
-    Dim i As Long, n As Long, p As Long, level As Long, mm As SourceModule, lib As String, looks As Boolean
+    Dim i As Long, n As Long, p As Long, level As Long, mm As SourceModule, lib As String, looks As Boolean, binds As Boolean
     For i = 0 To mModCount - 1
         If Not mMod(i).IsLibrary Then
             If (IsComponent Or IsLive) And mMod(i).PageNames <> "" Then HasPages = True
             For n = 1 To mMod(i).NodeCount - 1
                 If Not HasPages Then HasPages = (LCase$(mMod(i).Text(n)) = "showpropertypages")
+                ' (a BindingCollection asks its objects for connection points and the numbers of their members)
+                If Not binds Then binds = IsBinder(mMod(i).TypeId(n))
                 If Not looks Then
                     Select Case LCase$(mMod(i).Text(n))
                     Case "font", "stdfont", "picture", "stdpicture", "ifontdisp", "ipicturedisp", "loadpicture", "image", "icon": looks = True
@@ -2290,6 +2293,7 @@ Public Sub LookForCom()
     Next
     ' (on Linux a Declare gets no objects of others: only UBE's components have them)
     If TargetLinux And Not (mHasCom Or IsComponent Or CreatesByName) Then level = 0
+    If binds Then level = 2
     ComLevel = level
     LooksAtStart = looks And (mHasCom Or CreatesByName) And level = 2
 End Sub
@@ -2300,6 +2304,11 @@ Private Function OwnsOthers(ByVal Ty As Long) As Boolean
     If Not IsClassType(Ty) Then Exit Function
     Set s = mMod(Ty - TY_CLASS)
     If s.IsLibrary Then OwnsOthers = (s.ModuleName = "OLE" Or s.ModuleName = "Data")
+End Function
+
+Private Function IsBinder(ByVal Ty As Long) As Boolean
+    If IsArrayType(Ty) Then Ty = ElemType(Ty)
+    If IsClassType(Ty) Then IsBinder = mMod(Ty - TY_CLASS).IsLibrary And mMod(Ty - TY_CLASS).ModuleName = "BindingCollection"
 End Function
 
 Private Function MayGiveObject(ByVal Ty As Long) As Boolean

@@ -1,0 +1,6 @@
+Type=Exe
+Form=Clicks.frm
+Module=StartClicks; StartClicks.bas
+Startup="Sub Main"
+ExeName32="Clicks"
+Name="ClicksL"

@@ -29,6 +29,7 @@
 <li>To omit an argument in the middle, keep its comma or use <a href="../reference/named-arguments.html">Named arguments</a>: <code>InputBox("Age?", Default:="30")</code>.</li>
 <li>Specifying <code>helpFile</code> without <code>context</code>, or <code>context</code> without <code>helpFile</code>, raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument). If <code>prompt</code> is Null, <a href="../tables/error-numbers.html">error 94</a> (Invalid use of Null) is raised.</li>
 <li>If the <a href="../compiler/project-files.html">project file</a> contains the line <code>Unattended=1</code>, no dialog box is shown. The prompt is written to the log, and the return value is <code>default</code>.</li>
+<li>If the user signs out or the computer is shut down while the dialog box is open, the forms receive their <a href="../forms/form-events.html"><code>QueryUnload</code> and <code>Unload</code></a> events, and the program then terminates. The statements after <code>InputBox</code> are not executed, because there is no answer.</li>
 <li>To request several values in one dialog box, create <a href="../forms/dialogs.html">your own dialog box</a>.</li>
 </ul>
 <h3>Differences from VB6</h3>
