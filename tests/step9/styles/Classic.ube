@@ -1,0 +1,7 @@
+Type=Exe
+Form=Look.frm
+Module=Main1; Main.bas
+Startup="Sub Main"
+ExeName32="Classic.exe"
+Name="Classic"
+Title="Classic"

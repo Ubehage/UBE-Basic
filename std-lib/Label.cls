@@ -124,7 +124,7 @@ Friend Sub Draw(ByVal Dc As LongLong)
     If mCaption = "" Then Exit Sub
     old = Win32.SelectObject(Dc, OwnFont.Handle())
     Win32.SetBkMode Dc, 1                                            ' TRANSPARENT
-    If IsOn Then Win32.SetTextColor Dc, RealColor(OwnFore) Else Win32.SetTextColor Dc, Win32.GetSysColor(17)     ' COLOR_GRAYTEXT
+    If IsOn Then Win32.SetTextColor Dc, RealColor(OwnFore) Else Win32.SetTextColor Dc, DimText(RealColor(OwnFore), RealColor(OwnBack))
     Win32.DrawTextW Dc, StrPtr(mCaption), Len(mCaption), VarPtr(r(0)), TextFlags()
     old = Win32.SelectObject(Dc, old)
 End Sub

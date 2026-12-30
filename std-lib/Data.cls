@@ -368,10 +368,13 @@ Private Function ButtonAt(ByVal L As LongLong) As Long
 End Function
 
 Private Sub DrawButton(ByVal Dc As LongLong, ByVal K As Long)
-    Dim r(0 To 3) As Long, brush As LongLong, x As Long, y As Long, i As Long, l As Long, held As Boolean
+    Dim r(0 To 3) As Long, brush As LongLong, x As Long, y As Long, i As Long, l As Long, held As Boolean, styled As Boolean
     ButtonPlace K, r
     held = (mDown = K And mIn)
-    If held Then
+    styled = StylesOn(Handle)
+    If styled Then
+        DrawStyled Handle, Dc, "Button", 1, IIf(held, 3, 1), VarPtr(r(0))
+    ElseIf held Then
         brush = Win32.CreateSolidBrush(Win32.GetSysColor(16))                ' COLOR_BTNSHADOW
         Win32.FrameRect Dc, VarPtr(r(0)), brush
         Win32.DeleteObject brush
@@ -381,7 +384,7 @@ Private Sub DrawButton(ByVal Dc As LongLong, ByVal K As Long)
         Win32.DrawEdge Dc, VarPtr(r(0)), 5, 15 Or &H2000                      ' EDGE_RAISED, BF_RECT, BF_ADJUST
     End If
     brush = Win32.CreateSolidBrush(Win32.GetSysColor(15))                    ' COLOR_BTNFACE
-    Win32.FillRect Dc, VarPtr(r(0)), brush
+    If Not styled Then Win32.FillRect Dc, VarPtr(r(0)), brush
     Win32.DeleteObject brush
     ButtonPlace K, r
     ' the triangle is 6 wide and 11 high; the outer ones have a bar of 2 beside it
@@ -418,7 +421,9 @@ Private Sub PaintAll(ByVal Dc As LongLong)
         DrawButton Dc, k
     Next
     r(0) = 0: r(1) = 0: r(2) = mWide: r(3) = mHigh
-    If OwnAppearance = 1 Then
+    If OwnAppearance = 1 And StylesOn(Handle) Then
+        StyledLines Dc, r, RealColor(OwnBack), False
+    ElseIf OwnAppearance = 1 Then
         Win32.DrawEdge Dc, VarPtr(r(0)), 10, 15                              ' EDGE_SUNKEN
     Else
         brush = Win32.CreateSolidBrush(Win32.GetSysColor(6))

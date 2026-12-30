@@ -230,10 +230,17 @@ Public Function Message(ByVal Msg As Long, ByVal W As LongLong, ByVal L As LongL
     Case 517                                       ' WM_RBUTTONUP: Windows makes WM_CONTEXTMENU of it
         Mouse Msg, W, PlaceIn(L, 0), PlaceIn(L, 16), L
         Message = (VisualAt(mOwner).Handle = 0)
+    Case 78                                        ' WM_NOTIFY: Windows draws a button (NM_CUSTOMDRAW)
+        If ProjectStyled = 0 Then Exit Function
+        If MemLong(L + 16) <> -12 Or Not StylesOn(MemLongLong(L)) Then Exit Function
+        Set c = ControlOf(MemLongLong(L))
+        If c Is Nothing Then Exit Function
+        If MemLong(L + 24) = 1 Then If c.DrawInstead(MemLongLong(L + 32), MemLong(L + 64)) Then Result = 4: Message = True      ' CDDS_PREPAINT, CDRF_SKIPDEFAULT
     Case 307, 308, 312                             ' WM_CTLCOLOREDIT, WM_CTLCOLORLISTBOX, WM_CTLCOLORSTATIC
         Set c = ControlOf(L)
         If Not c Is Nothing Then Result = c.Colors(W): Message = True
     Case 311                                       ' WM_CTLCOLORSCROLLBAR
+        If StylesOn(L) Then Exit Function
         Result = Win32.GetSysColorBrush(20)        ' COLOR_BTNHIGHLIGHT: Windows draws an edge around the track then
         Message = True
     Case 512 To 521

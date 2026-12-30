@@ -56,6 +56,10 @@ Friend Sub Build()
     ShowValue
 End Sub
 
+Friend Function DrawInstead(ByVal Dc As LongLong, ByVal State As Long) As Boolean
+    DrawInstead = DrawMarked(Dc, State, 3, mValue, mSide)
+End Function
+
 Friend Property Get IsSet() As Boolean
     IsSet = (mValue = 1)
 End Property
@@ -71,6 +75,7 @@ Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As Long
     Dim dc As LongLong
     OnMessage = ButtonMessage(Msg, W, L, Result)
     If Handle = 0 Or mValue <> 2 Or OwnAppearance <> 0 Or OwnStyle = 1 Then Exit Function         ' (nothing here may load the form again: it can be ending)
+    If StylesOn(Handle) Then Exit Function
     Select Case Msg
     Case 7, 8, 10, 12, 15, 241, 243, 513, 514, 533, 792       ' WM_SETFOCUS, KILLFOCUS, ENABLE, SETTEXT, PAINT, BM_SETCHECK, SETSTATE, the button, PRINTCLIENT
         If Not OnMessage Then Result = Win32.CallWindowProcW(NativeProc, Handle, Msg, W, L): OnMessage = True
