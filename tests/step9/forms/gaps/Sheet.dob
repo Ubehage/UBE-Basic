@@ -17,6 +17,7 @@ Attribute VB_Creatable = True
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 Option Explicit
+Private mWide As Single
 
 Public Sub Look()
     Check "UserDocument: Palette of the file", UserDocument.Palette.Type, 1
@@ -25,4 +26,14 @@ Public Sub Look()
     Check "UserDocument: no Palette", UserDocument.Palette.Type, 0
     UserDocument.PaletteMode = 1
     Check "UserDocument: PaletteMode", UserDocument.PaletteMode, 1
+    UserDocument.ViewportTop = 300
+    Check "ViewportTop", UserDocument.ViewportLeft & " " & UserDocument.ViewportTop, "0 300"
+    UserDocument.ViewportLeft = 150
+    Check "ViewportLeft", UserDocument.ViewportLeft & " " & UserDocument.ViewportTop, "150 300"
+    mWide = UserDocument.ViewportWidth
+    UserDocument.ScrollBars = 1
+    Check "ScrollBars", UserDocument.ScrollBars & " " & (UserDocument.ViewportWidth > mWide), "1 True"
+    On Error Resume Next
+    UserDocument.ScrollBars = 4
+    Check "ScrollBars = 4", Err.Number, 380
 End Sub
