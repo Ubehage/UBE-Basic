@@ -442,6 +442,9 @@ like a jump. For an event that std-lib left out there is no caller. Choice for s
 
 - A normal build: nothing. No attribute, no table, no byte.
 - A debug build: about 18 bytes and one more way out in each procedure, 8 bytes in each object, the map file and the fingerprints. No further test at a statement.
+- `-edit` (the build of F5) against `-debug`, measured 2026-12-30 on Windows: a console program that needs no COM 886272 to 956416 bytes (+8 %; 24576 of them, 2.6 %, let
+  a change use COM later), a console program with Declares +5 %, programs with forms +4.6 and +4.7 %. The time was the same within the noise of the PC
+  (3.0 to 4.4 s against 3.8 to 4.5 s for the smallest one). The folder kept while the program runs is about 16 MB; it goes when the program ends.
 - A change: clang and the linker took 170 to 260 ms for one procedure. Before that the compiler reads the program and makes its text; how long that takes alone was not
   measured (a whole debug build of a small program with its std-lib already compiled takes 3 to 4 s, in which all of this is contained). Stage 6 is about hiding it.
 
@@ -460,6 +463,15 @@ Each is finished, tested on both systems and committed before the next. The test
 
 After stage 3 it is known whether the hard part holds: it does, on both systems (`tests/step10/debugger/running.txt`, `running-lanes.txt`). For stage 4 the editor
 must keep, from one patch to the next, how the lines of each file moved, and give it with `-moved` (`compiler/DESIGN.md`); without it a running procedure asks.
+
+**Where the work stands (2026-12-30).** Stages 1 to 4 are done; 5 and 6 are not begun. Left from stage 4: the part `restart` of `tests/step11/ide/windows.txt` and `linux.txt`
+was changed (the program is ended with Run > End) and has not been run since. Known limits:
+
+- A caller, or another thread, that stands at the end of a Then part may miss lines newly added there.
+- A loop with no counterpart in the new text goes on, and its Next gives error 92.
+- A line in the Immediate window makes the patch only when it names a procedure of the project; otherwise it runs the code as it was.
+- On Windows a form first shown after going on from break mode can open behind the IDE.
+- The Run menu says "Start" in break mode, where VB6 says "Continue".
 
 ### Recommendation
 
