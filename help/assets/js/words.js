@@ -374,6 +374,7 @@ window.UBE_WORDS = {
 "PrinterObjectConstants":[["forms/printer-constants.html","F"]],
 "Printers":[["forms/printers.html","F"]],
 "Private":[["reference/private.html","S"]],
+"Procedure Attributes":[["reference/attribute.html","S"]],
 "Property":[["reference/property.html","S"]],
 "Property Get":[["reference/property.html","S"]],
 "Property Let":[["reference/property.html","S"]],

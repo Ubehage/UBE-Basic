@@ -30,7 +30,7 @@ End Function</code></pre>
 <li>A function can return an array: <code>As Long()</code>. An element of the returned array can be accessed directly: <code>Primes()(3)</code>.</li>
 <li>Inside the function, the name alone refers to the variable, and the name followed by parentheses is a <a href="../learn/recursion.html">recursive</a> call: <code>Fact = n * Fact(n - 1)</code>.</li>
 <li>A function can be called like a Sub if the return value is not needed: <code>Bump 5</code>.</li>
-<li>A variable or constant cannot have the same name as a function of the program that is accessible in the same place. For the names of built-in functions, see <a href="../language/names.html#taken">Reserved names</a>.</li>
+<li>The function cannot declare a variable, constant or parameter with its own name. In other procedures, a variable with the name of the function <a href="../language/scope.html#procedures">hides</a> it. For the names of built-in functions, see <a href="../language/names.html#taken">Reserved names</a>.</li>
 <li><code>Function Main() As Long</code> can be used as the entry point of a program, and returns its <a href="../language/program-start.html">exit code</a>.</li>
 </ul>
 </section>
