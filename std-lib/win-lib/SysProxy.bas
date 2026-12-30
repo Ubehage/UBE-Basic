@@ -17,6 +17,11 @@ Private Declare Function CreateStubFromTypeInfo Lib "rpcrt4" (ByVal pTypeInfo As
 Private Declare Function LoadRegTypeLib Lib "oleaut32" (ByVal rguid As LongPtr, ByVal wVerMajor As Integer, ByVal wVerMinor As Integer, ByVal lcid As Long, ByVal pptlib As LongPtr) As Long
 Private Declare Function FindResourceW Lib "kernel32" (ByVal hModule As LongPtr, ByVal lpName As LongPtr, ByVal lpType As LongPtr) As LongPtr
 
+Private Declare Function QueryPathOfRegTypeLib Lib "oleaut32" (ByVal rguid As LongPtr, ByVal wVerMajor As Integer, ByVal wVerMinor As Integer, ByVal lcid As Long, ByVal lpbstrPathName As LongPtr) As Long
+
+' An EXE with arrays of its classes has a second description under this number, for the marshaller alone: with arrays of IDispatch. By
+' "array of a class" Windows' marshaller clears only half of the place for the array's address, and the server fails now and then.
+Private Const WIRE_LIB As Long = 1000
 Private Const E_NOINTERFACE As Long = &H80004002
 Private Const IID_TAIL As LongLong = &H46000000000000C0^
 Private Const ALIAS_AT As Long = 64        ' TYPEATTR.tdescAlias: what an alias means (a pointer or a reference, and at + 8 its kind)
@@ -45,6 +50,7 @@ Public Sub ProxiesReady(ByVal Own As Boolean)
     hr = CoRegisterClassObject(VarPtr(MakerId(0)), VarPtr(This1(0)), 1, 1, VarPtr(cookie))       ' CLSCTX_INPROC_SERVER, REGCLS_MULTIPLEUSE
     path = SysExePath()
     k = IIf(Own, 1, 2)
+    If Own And FindResourceW(SysInstance(), WIRE_LIB, StrPtr("TYPELIB")) <> 0 Then k = WIRE_LIB
     Do While FindResourceW(SysInstance(), k, StrPtr("TYPELIB")) <> 0
         If LoadTypeLibEx(StrPtr(path & "\" & k), 2, VarPtr(lib)) >= 0 Then
             Learn lib, VarPtr(MakerId(0))
@@ -64,7 +70,7 @@ Public Sub ProxiesFrom(ByVal Path As String)
     If Not known_ Then Files = Files & "|" & LCase$(Path) & "|"
     SysLockLeaveAt VarPtr(KnownLock)
     If known_ Or MakerId(1) = 0 Then Exit Sub
-    If LoadTypeLibEx(StrPtr(Path), 2, VarPtr(lib)) < 0 Then Exit Sub
+    If LoadTypeLibEx(StrPtr(Path & "\" & WIRE_LIB), 2, VarPtr(lib)) < 0 Then If LoadTypeLibEx(StrPtr(Path), 2, VarPtr(lib)) < 0 Then Exit Sub
     Learn lib, VarPtr(MakerId(0))
     LearnRegistered lib                                                   ' (Windows starts a registered one rather than this)
     ObjRelease lib
@@ -72,9 +78,14 @@ End Sub
 
 ' The library that the registry names for the GUID of Lib1, of the same major version: the newest there is.
 Private Sub LearnRegistered(ByVal Lib1 As LongLong)
-    Dim attr As LongLong, other As LongLong, hr As Long, done As Long
+    Dim attr As LongLong, other As LongLong, hr As Long, done As Long, path As LongLong
     If ComCall(Lib1, 7, VarPtr(attr)) < 0 Then Exit Sub                   ' ITypeLib.GetLibAttr
-    hr = LoadRegTypeLib(attr, MemInteger(attr + 24), MemInteger(attr + 26), 0, VarPtr(other))
+    hr = -1
+    If QueryPathOfRegTypeLib(attr, MemInteger(attr + 24), MemInteger(attr + 26), 0, VarPtr(path)) >= 0 And path <> 0 Then
+        hr = LoadTypeLibEx(StrPtr(ComText(path) & "\" & WIRE_LIB), 2, VarPtr(other))
+        SysFreeString path
+    End If
+    If hr < 0 Then other = 0: hr = LoadRegTypeLib(attr, MemInteger(attr + 24), MemInteger(attr + 26), 0, VarPtr(other))
     done = ComCall(Lib1, 12, attr)                                          ' ReleaseTLibAttr
     If hr < 0 Or other = 0 Then Exit Sub
     Learn other, VarPtr(MakerId(0))

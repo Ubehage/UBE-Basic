@@ -95,9 +95,9 @@ End Property
 
 ' Objects of the caller's own classes that implement Figure.
 Public Function Areas(ByRef List() As Figure) As Double
-    Dim s As Variant
-    For Each s In List
-        Areas = Areas + s.Area
+    Dim i As Long
+    For i = LBound(List) To UBound(List)
+        Areas = Areas + List(i).Area
     Next
 End Function
 

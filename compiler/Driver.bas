@@ -477,6 +477,10 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         Dim lib() As Byte, libSize As Long
         libSize = server.ToBytes(lib)
         If Not Linux Then res.AddNamed "TYPELIB", 1, 1033, lib, libSize
+        If Not Linux And proj.OutOfProcess Then
+            libSize = server.ToWireBytes(lib)
+            If libSize > 0 Then res.AddNamed "TYPELIB", 1000, 1033, lib, libSize       ' (SysProxy.WIRE_LIB)
+        End If
         If proj.OutOfProcess Then
             mainProc = FindMain(comp, diag)
             For i = 0 To comp.ModuleCount - 1

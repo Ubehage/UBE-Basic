@@ -61,6 +61,9 @@ Private Const VT_RECORD As Long = 36
 Private Const VT_ARRAY As Long = 8192
 Private Const VT_BYREF As Long = 16384
 Private Const MISSING As Long = &H80020004
+' in the second half of a Variant's type word: its array of objects came from another program and has no other owner, so it becomes one of the class
+' that a parameter wants (SysCom.ArgIn, LateRef)
+Public Const LOOSE_ARRAY As Long = 1
 
 Private Const MAX_DEPTH As Long = 200        ' default members that give objects with default members
 Private Const ROOM As Long = 62
@@ -548,6 +551,11 @@ Public Function LateRef(ByVal A As LongLong, ByVal Vt As Long, ByVal Info As Lon
         ElseIf MemLongLong(A + 16) = Info Or Not HasInfo(Vt) Then
             LateRef = MemLongLong(A + 8)
             Exit Function
+        ElseIf MemLong(A + 4) = LOOSE_ARRAY Then
+            LateRef = MemLongLong(A + 8)
+            OfClass LateRef, Info
+            MemLongLong(A + 16) = Info
+            Exit Function
         ElseIf Vt = VT_OBJECT Then
             v = VarView(A, VarPtr(b))
         Else
@@ -568,7 +576,11 @@ Public Function LateRef(ByVal A As LongLong, ByVal Vt As Long, ByVal Info As Lon
             MemLongLong(T + 8) = LateObject(A, Info)
             MemLongLong(T) = VT_OBJECT
         ElseIf VtOf(A) = Vt Then
-            If HasInfo(Vt) And MemLongLong(A + 16) <> Info Then RaiseNumber 13
+            If HasInfo(Vt) And MemLongLong(A + 16) <> Info Then
+                If MemLong(A + 4) <> LOOSE_ARRAY Then RaiseNumber 13
+                OfClass A + 8, Info
+                MemLongLong(A + 16) = Info
+            End If
             Take T, A
         ElseIf Vt >= VT_RECORD And Vt <> 128 Then
             RaiseNumber 13
@@ -586,6 +598,15 @@ Public Function LateRef(ByVal A As LongLong, ByVal Vt As Long, ByVal Info As Lon
     ' a Decimal's own 16 bytes have 0 where a Variant has its type
     If Vt = VT_DECIMAL Then MemInteger(T) = 0: LateRef = T
 End Function
+
+' The array of objects whose descriptor is at At gets elements of the class Info; error 13 when one is of another.
+Private Sub OfClass(ByVal At As LongLong, ByVal Info As LongLong)
+    Dim d As LongLong
+    d = MemLongLong(At)
+    If d = 0 Then Exit Sub
+    MemLongLong(At) = CastObjects(d, Info)
+    ArrFree d
+End Sub
 
 ' Values of the type Vt have a type info: objects, Types and arrays of them.
 Private Function HasInfo(ByVal Vt As Long) As Boolean

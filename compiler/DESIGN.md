@@ -1116,7 +1116,7 @@ only small additions.
   with it those that hand over its objects: a new GUID, a warning that says why, version 2.0. Clients of a broken class get error 430, those of the
   other classes go on. In mode 1 a missing file is no warning: VB6 writes that mode into every new project.
 - **Across processes** both sides must go by one description: a client takes that of the EXE itself (`SysProxy.ProxiesFrom`), not the one it was compiled with.
-- **What COM has no form for** (fixed-length strings, Long128, arrays of classes, Types with members of the component's own classes) is a
+- **What COM has no form for** (fixed-length strings, Long128, classes that others do not see) is a
   warning, and that member is left out.
 - **Types** with texts, Variants, objects or dynamic arrays (`RK_RICH`): the members have the same places on both sides, only what they hold
   differs. `ComTypes.WriteTurners` writes two procedures for each, `^lib^@in_T` and `^lib^@out_T`, which take the members over one by one; a call
@@ -1155,8 +1155,14 @@ only small additions.
   what came. On Windows the thread's message queue does all that. A message box takes its keys (`XEvents.BoxKeys`) whoever takes the messages while it is
   open.
 - **Modal:** a modal form and a box hold the windows of all modules of the thread (`OthersAtModal`; on Windows by asking for the thread's windows).
-- **Not yet:** arrays of classes.
-- **Tested** in `tests/step8/compatible` (four generations of one component, and clients made for the first) and `tests/step8/component`: a DLL with clients in UBE, VBScript, JScript, PowerShell and C#, `Loader.cs`, which loads and
+- **Arrays of classes** are SAFEARRAYs of interfaces, which know the interface's GUID (`SafeArrayCreateEx`). `ComServer.ArrayTurners` writes two procedures
+  for each class, `[@atake_Foo]` and `[@agive_Foo]`: every element goes the way of a single object, with a stand-in for one that is not the
+  component's own. A Type with such a member, or with an object, goes through its turners. A program that hands an array of objects to a late-bound member
+  has no class to name: `ArgIn` marks the Variant with `LOOSE_ARRAY`, and `Late` makes it an array of the parameter's class, or gives error 13.
+  An ActiveX EXE with such arrays holds a second description of itself, TYPELIB resource 1000 (`ComServer.ToWireBytes`), by which both sides carry the
+  calls: there they are arrays of IDispatch. By the public one Windows' marshaller clears only half of the place for a ByRef array's address in the server,
+  and 1 to 80 calls of 200 failed in each run (arrays of Long, String, Object and Variant never did). The elements still say what they are.
+- **Tested** in `tests/step8/classarrays` (arrays of classes), `tests/step8/compatible` (four generations of one component, and clients made for the first) and `tests/step8/component`: a DLL with clients in UBE, VBScript, JScript, PowerShell and C#, `Loader.cs`, which loads and
   unloads it many times and uses it on eight threads, `Loader.c`, which does the latter on Linux, `more`, a second component that uses the first, and
   `host`, a program whose forms and boxes are open together with the component's.
 

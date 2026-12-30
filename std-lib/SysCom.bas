@@ -1394,7 +1394,11 @@ End Function
 Private Sub ArgIn(ByVal V As LongLong, ByVal A As LongLong, ByVal Side As LongLong)
     Dim t As Long, at As LongLong
     t = MemInteger(V) And &HFFFF&
-    If (t And VT_BYREF) = 0 Then Homeward A, V: Exit Sub
+    If (t And VT_BYREF) = 0 Then
+        Homeward A, V
+        If t = VT_ARRAY + VT_OBJECT Or t = VT_ARRAY + VT_UNKNOWN Then MemLong(A + 4) = LOOSE_ARRAY
+        Exit Sub
+    End If
     t = t - VT_BYREF
     at = MemLongLong(V + 8)
     Select Case t
@@ -1422,6 +1426,7 @@ Private Sub ArgIn(ByVal V As LongLong, ByVal A As LongLong, ByVal Side As LongLo
         Exit Sub
     End Select
     MemLongLong(A) = VT_BYREF + t
+    If t = VT_ARRAY + VT_OBJECT Then MemLong(A + 4) = LOOSE_ARRAY
 End Sub
 
 ' After the call: what the method left beside the argument goes back to the caller.

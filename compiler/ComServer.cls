@@ -155,6 +155,14 @@ Public Function ToBytes(ByRef Bytes() As Byte) As Long
     If mWriter.Problem <> "" Then Problems = Problems & "ube: internal error: the type library: " & mWriter.Problem & vbLf
 End Function
 
+' What the marshaller goes by, when that is not the library itself; 0: it is.
+Public Function ToWireBytes(ByRef Bytes() As Byte) As Long
+    If Not mWriter.HasLists Then Exit Function
+    mWriter.ForWire = True
+    ToWireBytes = mWriter.ToBytes(Bytes)
+    mWriter.ForWire = False
+End Function
+
 Public Property Get Count() As Long
     Count = mCount
 End Property
