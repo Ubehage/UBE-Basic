@@ -1,0 +1,5 @@
+Type=Exe
+Module=Again; Again.bas
+Form=AForm.frm
+Startup="Sub Main"
+Name="Again"

@@ -23,6 +23,7 @@ Public Sub Main()
     Buffers
     Speed
     Tidying
+    Projects
     Walk Command$
     Check "files the same after reading and writing: " & mSame & " of " & mFiles, mSame = mFiles And mFiles > 0
     Console.WriteLine mFiles & " files, " & mLines & " lines, tidying would change " & mFormatted & ", LineCheck objects to " & mTold
@@ -85,6 +86,42 @@ Private Sub Speed()
     t = Timer
     s = b.Whole()
     Console.WriteLine "the whole text: " & Format$((Timer - t) * 1000, "0") & " ms"
+End Sub
+
+' The lines of a project file: where new ones go, the section [UBE], and taking lines out.
+Private Sub Projects()
+    Dim p As ProjectDoc, s As String, f As String, k As Long, top As String
+    f = JoinPath(Environ$(IIf(PathSeparator() = "/", "HOME", "TEMP")), "ube-core-test.vbp")
+    top = "Type=Exe" & vbCrLf & "Startup=""Sub Main""" & vbCrLf & "Name=""One""" & vbCrLf & "MajorVer=1" & vbCrLf & "MinorVer=0" & vbCrLf & "RevisionVer=0" & vbCrLf & "ServerSupportFiles=0" & vbCrLf
+    s = top & "CompilationType=0" & vbCrLf & vbCrLf & "[MS Transaction Server]" & vbCrLf & "AutoRefresh=1" & vbCrLf
+    Check "a project is written", SaveText(f, s, k) = ""
+    Set p = New ProjectDoc
+    Check "and read", p.Load(f, s) = ""
+    s = p.FileText()
+    p.PutSetting "VersionProductName", "A ""good"" one", True
+    p.PutSetting "VersionComments", "mine", True
+    Check "version lines stand where VB6 has them", p.FileText() = Replace(s, "CompilationType", "VersionComments=""mine""" & vbCrLf & "VersionProductName=""A """"good"""" one""" & vbCrLf & "CompilationType")
+    Check "and are read", p.Setting("VersionProductName") = "A ""good"" one" And p.Setting("versioncomments") = "mine"
+    p.RemoveSetting "VersionProductName": p.RemoveSetting "VersionComments"
+    Check "taken out again", p.FileText() = s
+    p.PutSetting "Console", "Yes", False
+    p.PutSetting "Library", "mylib", True
+    Check "UBE's keys are in their section", p.FileText() = s & "[UBE]" & vbCrLf & "Console=Yes" & vbCrLf & "Library=""mylib""" & vbCrLf
+    p.PutSetting "HelpFile", "a.chm", True
+    Check "VB6's are not", InStr(p.FileText(), "Startup=""Sub Main""" & vbCrLf & "HelpFile=""a.chm""" & vbCrLf) > 0
+    Check "they count", p.Setting("Console") = "Yes" And p.Setting("Library") = "mylib" And p.Setting("AutoRefresh") = ""
+    p.PutSetting "Console", "No", False
+    Check "one line for each", p.Setting("Console") = "No" And InStr(p.FileText(), "Yes") = 0
+    ' a .ube has them above; saved as a .vbp they go down
+    Set p = New ProjectDoc
+    p.Make "Exe", "Two", FolderPart(f), True
+    p.PutSetting "Library", "mylib", True
+    p.PutSetting "VersionComments", "mine", True
+    Check "a .ube has no section", InStr(p.FileText(), "[") = 0 And p.Setting("Library") = "mylib"
+    p.Move f
+    s = p.FileText()
+    Check "a .vbp has one", Right$(s, 37) = "[UBE]" & vbCrLf & "Console=Yes" & vbCrLf & "Library=""mylib""" & vbCrLf And InStr(s, "Console") > InStr(s, "[UBE]")
+    Kill f
 End Sub
 
 Private Sub T(ByVal Before As String, ByVal After As String)

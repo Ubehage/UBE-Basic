@@ -376,11 +376,23 @@ Public Function NewModuleText(ByVal Kind As String, ByVal Name As String) As Str
         End Select
         NewModuleText = "VERSION 5.00" & vbCrLf & "Begin VB." & cls & " " & Name & " " & vbCrLf
         If cls = "Form" Then NewModuleText = NewModuleText & "   Caption         =   """ & Name & """" & vbCrLf
+        If cls <> "Form" Then
+            ' (what stands in something else has no frame)
+            If cls = "PropertyPage" Then NewModuleText = NewModuleText & "   Caption         =   """ & Name & """" & vbCrLf
+            NewModuleText = NewModuleText & "   ClientHeight    =   3600" & vbCrLf & "   ClientLeft      =   0" & vbCrLf & "   ClientTop       =   0" & vbCrLf & "   ClientWidth     =   4800" & vbCrLf
+            If cls = "UserDocument" Then NewModuleText = NewModuleText & "   HScrollSmallChange=   225" & vbCrLf
+            If cls = "PropertyPage" Then NewModuleText = NewModuleText & "   PaletteMode     =   0  'Halftone" & vbCrLf
+            NewModuleText = NewModuleText & "   ScaleHeight     =   3600" & vbCrLf & "   ScaleWidth      =   4800" & vbCrLf
+            If cls = "UserDocument" Then NewModuleText = NewModuleText & "   VScrollSmallChange=   225" & vbCrLf
+            NewModuleText = NewModuleText & "End" & vbCrLf & HeadTail(Name, True, False) & "Option Explicit" & vbCrLf & vbCrLf
+            If cls = "UserDocument" Then NewModuleText = Replace(NewModuleText, "VB_Exposed = False", "VB_Exposed = True")
+            Exit Function
+        End If
         NewModuleText = NewModuleText & "   ClientHeight    =   3195" & vbCrLf & "   ClientLeft      =   60" & vbCrLf & "   ClientTop       =   345" & vbCrLf & "   ClientWidth     =   4680" & vbCrLf
-        If cls = "Form" Then NewModuleText = NewModuleText & "   LinkTopic       =   """ & Name & """" & vbCrLf
+        NewModuleText = NewModuleText & "   LinkTopic       =   """ & Name & """" & vbCrLf
         NewModuleText = NewModuleText & "   ScaleHeight     =   3195" & vbCrLf & "   ScaleWidth      =   4680" & vbCrLf
-        If cls = "Form" Then NewModuleText = NewModuleText & "   StartUpPosition =   3  'Windows Default" & vbCrLf
-        NewModuleText = NewModuleText & "End" & vbCrLf & HeadTail(Name, cls <> "Form", cls = "Form") & "Option Explicit" & vbCrLf & vbCrLf
+        NewModuleText = NewModuleText & "   StartUpPosition =   3  'Windows Default" & vbCrLf
+        NewModuleText = NewModuleText & "End" & vbCrLf & HeadTail(Name, False, True) & "Option Explicit" & vbCrLf & vbCrLf
     End Select
 End Function
 

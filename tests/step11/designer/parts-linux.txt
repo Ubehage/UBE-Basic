@@ -1,0 +1,68 @@
+== meter
+click 750 300
+wait 300
+== form
+click 1035 146 2
+wait 1500
+== page
+key A-p
+wait 300
+key y
+wait 1200
+click 98 152
+drag 200 190 360 220
+wait 700
+== document
+key A-p
+wait 300
+key d
+wait 1200
+== pages
+key A-p
+wait 300
+key u
+wait 1200
+click 960 480
+wait 200
+key END
+key UP
+key UP
+key UP
+key UP
+key UP
+key UP
+key UP
+key UP
+key UP
+key UP
+wait 300
+click 1144 319
+wait 800
+key SPACE
+key DOWN
+key DOWN
+key SPACE
+key A-UP
+wait 400
+== taken
+key ENTER
+wait 600
+== make
+key A-p
+key e
+wait 900
+key C-TAB
+wait 300
+key A-y
+key DOWN
+key A-v
+type Ube's Works
+wait 400
+== run
+key ENTER
+wait 500
+key F5
+wait 25000
+== opened
+click 756 504
+wait 1200

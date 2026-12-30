@@ -1,0 +1,10 @@
+Type=Exe
+UserControl=Meter.ctl
+UserControl=Pair.ctl
+PropertyPage=MeterPage.pag
+UserDocument=MeterDoc.dob
+Form=FMeters.frm
+Module=Start; Start.bas
+Startup="Sub Main"
+ExeName32="Meters.exe"
+Name="Meters"

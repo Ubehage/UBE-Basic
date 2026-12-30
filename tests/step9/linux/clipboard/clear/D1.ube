@@ -1,0 +1,5 @@
+Type=Exe
+Module=D1; D1.bas
+Form=DF.frm
+Startup="Sub Main"
+Name="D1"

@@ -86,10 +86,17 @@ End Function
 
 ' ---------------------------------------------------------------- pictures
 
-' A bitmap in memory (BITMAPINFO and pixels) becomes a file of one.
+' A bitmap in memory (BITMAPINFO and pixels).
 Public Function DibOf(ByVal P As LongLong, ByVal N As LongLong) As StdPicture
-    Dim b() As Byte, at As LongLong, bits As Long, colors As Long
-    If N < 40 Then FormError 481
+    Dim b() As Byte
+    If Not DibFile(P, N, b) Then FormError 481
+    Set DibOf = PictureOf(VarPtr(b(0)), N + 14, 0, 0, 0)
+End Function
+
+' It becomes a file of one. False when it is not a good one.
+Public Function DibFile(ByVal P As LongLong, ByVal N As LongLong, Bytes() As Byte) As Boolean
+    Dim at As LongLong, bits As Long, colors As Long, f As LongLong
+    If N < 40 Then Exit Function
     at = MemLong(P)
     If at = 12 Then
         bits = MemInteger(P + 10)
@@ -101,13 +108,14 @@ Public Function DibOf(ByVal P As LongLong, ByVal N As LongLong) As StdPicture
         If at = 40 And MemLong(P + 16) = 3 Then at = at + 12                 ' BI_BITFIELDS: three masks
         at = at + colors * 4^
     End If
-    If at < 12 Or at > N Then FormError 481
-    ReDim b(0 To N + 13)
-    MemInteger(VarPtr(b(0))) = &H4D42
-    MemLong(VarPtr(b(0)) + 2) = N + 14
-    MemLong(VarPtr(b(0)) + 10) = at + 14
-    MemCopy VarPtr(b(0)) + 14, P, N
-    Set DibOf = PictureOf(VarPtr(b(0)), N + 14, 0, 0, 0)
+    If at < 12 Or at > N Then Exit Function
+    ReDim Bytes(0 To N + 13)
+    f = VarPtr(Bytes(0))
+    MemInteger(f) = &H4D42
+    MemLong(f + 2) = N + 14
+    MemLong(f + 10) = at + 14
+    MemCopy f + 14, P, N
+    DibFile = True
 End Function
 
 ' The N bytes of a metafile without a size get the header with one: W and H, in hundredths of a millimeter (0: not known).

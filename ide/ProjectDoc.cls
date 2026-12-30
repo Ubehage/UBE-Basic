@@ -16,6 +16,15 @@ Public Dirty As Boolean
 
 Private mLines As TextBuffer
 Private mDocs As Collection         ' ModuleDoc
+Private mCounts() As Boolean        ' LastKey: the lines that count,
+Private mTop As Long                ' where the sections begin (or the end),
+Private mOwn As Long                ' and where a new line of the section [UBE] goes; -1: there is no such section
+
+' UBE's own keys, that VB6 does not know; and VB6's in the order in which it writes them, as far as the IDE changes them.
+Private Const OWN_KEYS As String = "|console|bare|address|library|librarycopy|"
+Private Const VB_ORDER As String = "|type|reference|object|form|module|class|usercontrol|propertypage|userdocument|resfile32|iconform|startup|helpfile|title|exename32|path32|command32|name|helpcontextid|" & _
+    "description|compatiblemode|majorver|minorver|revisionver|autoincrementver|serversupportfiles|versioncomments|versioncompanyname|versionfiledescription|versionlegalcopyright|" & _
+    "versionlegaltrademarks|versionproductname|condcomp|compilationtype|optimizationtype|startmode|unattended|"
 
 Private Sub Class_Initialize()
     Set mLines = New TextBuffer
@@ -64,17 +73,46 @@ Public Sub Make(ByVal Kind As String, ByVal Name As String, ByVal InFolder As St
     Dirty = True
 End Sub
 
-Private Function EndOfKeys() As Long
-    Dim k As Long
+' Which lines count: those above the first section, and those of the section [UBE] (a .vbp has UBE's own keys there, for VB6 refuses them above).
+' The last line that counts is returned.
+Private Function LastKey() As Long
+    Dim k As Long, s As String, isOn As Boolean
+    ReDim mCounts(0 To mLines.Count)
+    isOn = True
+    mTop = -1: mOwn = -1
+    LastKey = -1
     For k = 0 To mLines.Count - 1
-        If Left$(Trim$(mLines.Item(k)), 1) = "[" Then Exit For
+        s = Trim$(mLines.Item(k))
+        If Left$(s, 1) = "[" Then
+            If mTop < 0 Then mTop = k
+            isOn = (LCase$(s) = "[ube]")
+            If isOn Then mOwn = k + 1
+        ElseIf isOn Then
+            mCounts(k) = True
+            LastKey = k
+            If mTop >= 0 And s <> "" Then mOwn = k + 1
+        End If
     Next
-    If k = mLines.Count Then If mLines.Item(k - 1) = "" Then k = k - 1
-    EndOfKeys = k
+    If mTop < 0 Then
+        mTop = mLines.Count
+        If mLines.Item(mTop - 1) = "" Then mTop = mTop - 1
+    End If
+End Function
+
+' The first line above the sections that has no keys any more: new lines go in front of it.
+Private Function EndOfKeys() As Long
+    LastKey
+    EndOfKeys = mTop
+    Do While EndOfKeys > 0
+        If Trim$(mLines.Item(EndOfKeys - 1)) <> "" Then Exit Do
+        EndOfKeys = EndOfKeys - 1
+    Loop
 End Function
 
 Private Function KeyAt(ByVal K As Long, ByRef Value As String) As String
     Dim p As Long, s As String
+    Value = ""
+    If Not mCounts(K) Then Exit Function
     s = mLines.Item(K)
     p = InStr(s, "=")
     If p < 2 Then Exit Function
@@ -85,7 +123,7 @@ End Function
 Private Sub ReadModules(ByRef Missing As String)
     Dim k As Long, key As String, value As String, p As Long, d As ModuleDoc
     Set mDocs = New Collection
-    For k = 0 To EndOfKeys() - 1
+    For k = 0 To LastKey()
         key = KeyAt(k, value)
         Select Case key
         Case "module", "class", "form", "usercontrol", "propertypage", "userdocument"
@@ -115,7 +153,7 @@ End Property
 ' The value of a line, without its quotes; the default when there is none.
 Public Function Setting(ByVal Key As String, Optional ByVal Default As String) As String
     Dim k As Long, value As String, found As Boolean
-    For k = 0 To EndOfKeys() - 1
+    For k = 0 To LastKey()
         If KeyAt(k, value) = LCase$(Key) Then Setting = value: found = True
     Next
     If Not found Then Setting = Default
@@ -125,24 +163,81 @@ End Function
 ' The values of all lines of Key, a line for each.
 Public Function Values(ByVal Key As String) As String
     Dim k As Long, value As String
-    For k = 0 To EndOfKeys() - 1
+    For k = 0 To LastKey()
         If KeyAt(k, value) = LCase$(Key) Then Values = Values & value & vbLf
     Next
 End Function
 
-' Changes the line of Key, or adds one. A line stays as it is when its value does not change.
+' Changes the line of Key, or adds one where VB6 has it; a key of UBE's own goes into the section [UBE] of a .vbp. A line stays as it is when its value
+' does not change. RemoveSetting takes it out.
 Public Sub PutSetting(ByVal Key As String, ByVal Value As String, ByVal Quoted As Boolean)
     Dim k As Long, was As String, line As String
     If Setting(Key) = Value Then Exit Sub
     line = Key & "=" & IIf(Quoted, """" & Replace(Value, """", """""") & """", Value)
-    For k = EndOfKeys() - 1 To 0 Step -1
+    For k = LastKey() To 0 Step -1
         If KeyAt(k, was) = LCase$(Key) Then
             mLines.Change k, 0, k, Len(mLines.Item(k)), line
             Dirty = True
             Exit Sub
         End If
     Next
-    InsertLine EndOfKeys(), line
+    AddLine Key, line
+End Sub
+
+Private Sub AddLine(ByVal Key As String, ByVal Text As String)
+    Dim k As Long, at As Long, value As String, p As Long
+    If LCase$(Extension(Path)) = "vbp" And InStr(OWN_KEYS, "|" & LCase$(Key) & "|") > 0 Then
+        LastKey
+        If mOwn < 0 Then
+            k = mLines.Count
+            If mLines.Item(k - 1) = "" Then k = k - 1
+            InsertLine k, "[UBE]"
+            LastKey
+        End If
+        InsertLine mOwn, Text
+        Exit Sub
+    End If
+    at = EndOfKeys()
+    p = InStr(VB_ORDER, "|" & LCase$(Key) & "|")
+    If p > 0 Then
+        For k = at - 1 To 0 Step -1
+            If KeyAt(k, value) <> "" Then If InStr(Left$(VB_ORDER, p), "|" & KeyAt(k, value) & "|") > 0 Then at = k + 1: Exit For
+        Next
+    End If
+    InsertLine at, Text
+End Sub
+
+Public Sub RemoveSetting(ByVal Key As String)
+    Dim k As Long, value As String
+    For k = LastKey() To 0 Step -1
+        If KeyAt(k, value) = LCase$(Key) Then DropLine k
+    Next
+End Sub
+
+Private Sub DropLine(ByVal K As Long)
+    If K < mLines.Count - 1 Then
+        mLines.Change K, 0, K + 1, 0, ""
+    ElseIf K > 0 Then
+        mLines.Change K - 1, Len(mLines.Item(K - 1)), K, Len(mLines.Item(K)), ""
+    End If
+    Dirty = True
+End Sub
+
+' Saved as a .vbp: UBE's own keys go into the section [UBE].
+Private Sub OwnKeysDown()
+    Dim k As Long, value As String, list As Collection, v As Variant
+    Set list = New Collection
+    LastKey
+    For k = mTop - 1 To 0 Step -1
+        If InStr(OWN_KEYS, "|" & KeyAt(k, value) & "|") > 0 And KeyAt(k, value) <> "" Then
+            If list.Count = 0 Then list.Add mLines.Item(k) Else list.Add mLines.Item(k), , 1
+            DropLine k
+            LastKey
+        End If
+    Next
+    For Each v In list
+        AddLine Left$(v, InStr(v, "=") - 1), CStr(v)
+    Next
 End Sub
 
 Private Sub InsertLine(ByVal At As Long, ByVal Text As String)
@@ -167,7 +262,7 @@ End Function
 
 Private Function FindLine(ByVal Doc As ModuleDoc) As Long
     Dim k As Long, value As String, p As Long
-    For k = 0 To EndOfKeys() - 1
+    For k = 0 To LastKey()
         If KeyAt(k, value) = Doc.Kind Then
             p = InStr(value, ";")
             If p > 0 And (Doc.Kind = "module" Or Doc.Kind = "class") Then value = Trim$(Mid$(value, p + 1))
@@ -195,10 +290,7 @@ End Sub
 Public Sub RemoveDoc(ByVal Doc As ModuleDoc)
     Dim k As Long
     k = FindLine(Doc)
-    If k >= 0 Then
-        If k < mLines.Count - 1 Then mLines.Change k, 0, k + 1, 0, "" Else mLines.Change k - 1, Len(mLines.Item(k - 1)), k, Len(mLines.Item(k)), ""
-        Dirty = True
-    End If
+    If k >= 0 Then DropLine k
     For k = 1 To mDocs.Count
         If mDocs(k) Is Doc Then mDocs.Remove k: Exit For
     Next
@@ -236,6 +328,7 @@ Public Sub Move(ByVal NewPath As String)
         Next
     End If
     Path = NewPath
+    If LCase$(Extension(Path)) = "vbp" Then OwnKeysDown
     Dirty = True
 End Sub
 

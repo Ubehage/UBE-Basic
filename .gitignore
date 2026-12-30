@@ -6,7 +6,7 @@
 /tools/*
 !/tools/help/
 /temp/
-/api/generator/
+/api/
 /help/*.md
 /help/*.txt
 /*.md
