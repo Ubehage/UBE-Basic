@@ -54,6 +54,7 @@ Public Sub ClipSet(ByVal Value As Variant, ByVal Code As Long)
             Select Case k
             Case Code, 17 - Code                      ' (the two kinds of metafile, 3 and 14, stand for one another)
             Case 13: v(i) = Array(k, TextOf(GetClipboardData(k)))
+            Case 8: v(i) = Array(k, BitmapThere())
             Case Else: v(i) = Array(k, ValueOf(GetClipboardData(k), k))
             End Select
         Next
@@ -71,6 +72,11 @@ End Sub
 
 Private Sub Give(ByVal Value As Variant, ByVal Code As Long)
     Dim h As LongLong
+    If Code = 8 Then
+        ' first of all with its opacity, when it has any: some programs take the first format that they know
+        h = HandleOf(Value, PngCode())
+        If h <> 0 Then If SetClipboardData(PngCode(), h) = 0 Then GlobalFree h
+    End If
     h = HandleOf(Value, Code)
     If h = 0 Then RaiseNumber 7
     If SetClipboardData(Code, h) <> 0 Then Exit Sub
@@ -80,6 +86,7 @@ End Sub
 
 Public Function ClipHas(ByVal Code As Long) As Boolean
     ClipHas = IsClipboardFormatAvailable(Code) <> 0
+    If Not ClipHas And (Code = 2 Or Code = 8) Then ClipHas = IsClipboardFormatAvailable(PngCode()) <> 0
 End Function
 
 Public Function ClipText(ByVal Code As Long) As String
@@ -98,6 +105,21 @@ Done:
     If Err.Number <> 0 Then Err.Raise Err.Number, , Err.Description
 End Function
 
+' The bitmap, while the clipboard is open: with its opacity when that is there. Nothing when there is none.
+Private Function BitmapThere() As StdPicture
+    Dim h As LongLong
+    h = GetClipboardData(PngCode())
+    If h <> 0 Then
+        On Error Resume Next                           ' (a PNG file that is no good: the plain one)
+        Set BitmapThere = ValueOf(h, PngCode())
+        ErrClear
+        On Error GoTo 0
+        If Not BitmapThere Is Nothing Then Exit Function
+    End If
+    h = GetClipboardData(8)                            ' Windows makes CF_BITMAP and CF_DIB from one another
+    If h <> 0 Then Set BitmapThere = ValueOf(h, 8)
+End Function
+
 ' A picture; Code 0 is the first format there is one in. Nothing when there is none.
 Public Function ClipPicture(ByVal Code As Long) As StdPicture
     Dim h As LongLong, k As Long
@@ -109,9 +131,12 @@ Public Function ClipPicture(ByVal Code As Long) As StdPicture
             k = EnumClipboardFormats(k)
         Loop Until k = 0 Or IsPictureFormat(k)
     End If
-    If k = 2 Then k = 8                                ' Windows makes the one from the other
-    If k <> 0 Then h = GetClipboardData(k)
-    If h <> 0 Then Set ClipPicture = ValueOf(h, k)
+    If k = 0 Or k = 2 Or k = 8 Then
+        Set ClipPicture = BitmapThere()
+    Else
+        h = GetClipboardData(k)
+        If h <> 0 Then Set ClipPicture = ValueOf(h, k)
+    End If
 Done:
     CloseClipboard
     If Err.Number <> 0 Then Err.Raise Err.Number, , Err.Description

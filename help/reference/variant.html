@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/variant.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Data types</p>
-<header class="page-head"><h1>Variant</h1><div class="metadata"><span class="badge language">Data type</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Variant</h1><div class="metadata"><span class="badge language">Data type</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">A variable that can hold a value of any type.</p>
 <!-- body -->
 <section id="overview"><h2>Syntax</h2>
@@ -35,7 +35,6 @@
 <li>Assign an object with <a href="../reference/set.html">Set</a>: <code>Set v = New Dog</code>.</li>
 <li>Assigning an array copies it into the Variant. <code>v(0)</code> then refers to an element, and <a href="../reference/lbound-ubound.html">LBound and UBound</a> can be used. A Variant can contain an array of Variants that themselves contain arrays: <code>v(1)(2)</code>.</li>
 </ul>
-<aside class="callout"><strong>Not yet implemented</strong><p>A Variant can contain a value of a Type, and so can an item of a Collection, but its fields cannot be accessed there: <code>v.Name</code> raises error 424 (Object required). Assign the value to a variable of the Type first: <code>p = v</code>. <code>LenB(v)</code> and <code>TypeOf v Is</code> do not support a Type in a Variant either.</p></aside>
 <h3>Differences from VB6</h3>
 <p>A value of any Type can be stored in a Variant. VB6 allows this only for Types of a public class.</p>
 </section>

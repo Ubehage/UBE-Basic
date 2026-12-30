@@ -602,7 +602,12 @@ Private Sub Name(R As Reader, P As Place)
         Next
         m = MemLongLong(t + DP_MODULE)
         If Not calls Then e = VarOfModule(m, low) Else e = 0
-        If e <> 0 Then Variable P, e, o: Exit Sub
+        If e <> 0 Then
+            If Not Beside(R, e) Then Variable P, e, o: Exit Sub
+            calls = True
+            near = e
+            nearAt = o
+        End If
         If ProcOf(m, low, 0) <> 0 Then P.Kind = PL_PROCEDURE: P.Table = m: P.Obj = o: Exit Sub
         If o <> 0 Then
             If Not ObjForeign(o) Then If LateId(o, low) > 0 Then P.Kind = PL_MEMBER: P.Obj = o: Exit Sub
@@ -616,8 +621,12 @@ Private Sub Name(R As Reader, P As Place)
             If m = 0 Then Exit Do
             If (MemLongLong(m + DM_FLAGS) And 1) = 0 Then
                 If Not calls Then e = VarOfModule(m, low) Else e = 0
+                If e <> 0 Then If pass = 1 And (MemLongLong(e + DV_FLAGS) And DV_PRIVATE) <> 0 Then e = 0
                 If e <> 0 Then
-                    If pass = 2 Or (MemLongLong(e + DV_FLAGS) And DV_PRIVATE) = 0 Then Variable P, e, 0: Exit Sub
+                    If Not Beside(R, e) Then Variable P, e, 0: Exit Sub
+                    calls = True
+                    near = e
+                    nearAt = 0
                 End If
                 If ProcOf(m, low, 0) <> 0 Then P.Kind = PL_PROCEDURE: P.Table = m: P.Obj = 0: Exit Sub
             End If
@@ -638,8 +647,8 @@ Private Sub Name(R As Reader, P As Place)
     If near <> 0 Then Variable P, near, nearAt
 End Sub
 
-' The variable E of the frame cannot be meant by the word at hand: a single value with ( after it, or a value of another type than String with $.
-' Then it is the function that has the name of the parameter (Compilation.PartNames).
+' The variable E cannot be meant by the word at hand: a single value with ( after it, or a value of another type than String with $.
+' Then it is the function that has its name (Compilation.PartNames, AddedNames).
 Private Function Beside(R As Reader, ByVal E As LongLong) As Boolean
     Dim word As Long
     word = MemLongLong(E + DV_WORD)

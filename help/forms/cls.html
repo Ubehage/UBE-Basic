@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/cls.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
-<header class="page-head"><h1>Cls</h1><div class="metadata"><span class="badge library">Method</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Cls</h1><div class="metadata"><span class="badge library">Method</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Clears the drawing area.</p>
 <!-- body -->
 <section id="overview">
 <p>Clears everything that was drawn or printed on an object at run time.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 <h3>Syntax</h3>
 <pre class="syntax"><code>[object.]Cls</code></pre>
 <dl>
@@ -31,7 +30,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program displays the path of a ball that is thrown at 30 meters per second. The scroll bar sets the angle. The grid is drawn once, as the background; <code>Cls</code> removes only the previous path.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="throw" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="throw" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FThrow.Show

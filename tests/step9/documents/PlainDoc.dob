@@ -1,0 +1,41 @@
+VERSION 5.00
+Begin VB.UserDocument PlainDoc 
+   ClientHeight    =   2400
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   3600
+   ScaleHeight     =   2400
+   ScaleWidth      =   3600
+   Begin VB.TextBox txtName 
+      Height          =   300
+      Left            =   240
+      Text            =   "from the file"
+      Top             =   240
+      Width           =   2400
+   End
+End
+Attribute VB_Name = "PlainDoc"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = True
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = True
+Option Explicit
+
+' The only thing in OnlyDocs.dll that others see.
+Public Event Closed(ByVal What As String)
+Public Times As Long
+
+Public Sub Display(ByVal Text As String)
+    Times = Times + 1
+    txtName.Text = Text
+    UserDocument.Show
+End Sub
+
+Public Property Get Words() As String
+    Words = txtName.Text
+End Property
+
+Public Sub Done()
+    RaiseEvent Closed(txtName.Text)
+    Unload UserDocument.Parent
+End Sub

@@ -1,0 +1,11 @@
+soft.png: 80 x 64, Format32bppArgb, WPF Bgra32, clear 331, half clear 4457, other than the file 0, plain one not on white 0
+  PNG, DeviceIndependentBitmap, Bitmap, Format17
+rgba-laced.png: 60 x 60, Format32bppArgb, WPF Bgra32, clear 1474, half clear 1970, other than the file 0, plain one not on white 0
+palette4.png: 60 x 60, Format32bppArgb, WPF Indexed4, clear 1574, half clear 0, other than the file 0, plain one not on white 0
+cross.gif: 40 x 30, Format32bppArgb, WPF Bgra32, clear 487, half clear 0, other than the file 0, plain one not on white 0
+soft32.ico: 32 x 32, Format32bppArgb, WPF Bgra32, clear 63, half clear 571, other than the file 0, plain one not on white 0
+disc4.ico: 32 x 32, Format32bppArgb, WPF Bgra32, clear 400, half clear 0, other than the file 0, plain one not on white 0
+turns.cur: 32 x 32, Format32bppArgb, WPF Bgra32, clear 372, half clear 0, other than the file 0, plain one not on white 0
+rgb24.bmp: no PNG; DeviceIndependentBitmap, Bitmap, Format17
+alone as PNG: soft.png: type 1, the same size, other dots on red 0, on blue 0, ground seen 331 333
+a PNG that is no good, with a bitmap: rgb24.bmp: type 1, the same size, other dots on red 0, on blue 0, ground seen 40 35

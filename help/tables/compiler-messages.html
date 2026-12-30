@@ -17,7 +17,7 @@
 <tr><td>unknown procedure <em>X</em></td><td>There is no Sub or Function <em>X</em>, or it is <a href="../reference/private.html">Private</a> in another module.</td><td>Check the spelling. Declare the procedure as <a href="../reference/public.html">Public</a>. Check that its module is part of the project.</td></tr>
 <tr><td>unknown type <em>X</em></td><td>There is no type or class <em>X</em>.</td><td>Check the spelling. Add the <code>Class=</code> line to the project file.</td></tr>
 <tr><td>the name <em>X</em> is declared twice</td><td>A procedure declares two variables with the same name.</td><td>Delete or rename one of them. A <code>Dim</code> inside a loop or an <code>If</code> block applies to the whole procedure.</td></tr>
-<tr><td><em>X</em> is a function; a variable cannot have the same name</td><td>A variable has the name of a library function, such as <code>Left</code> or <code>Year</code>.</td><td>Rename the variable, for example to <code>LeftSide</code>.</td></tr>
+<tr><td><em>X</em> is a function; a variable cannot have the same name</td><td>A variable has the name of a function of the VB6 library, such as <code>Left</code> or <code>Year</code>.</td><td>Rename the variable, for example to <code>LeftSide</code>.</td></tr>
 <tr><td>a variable, constant or parameter cannot be called <em>X</em>, a word of the language</td><td>The name is a keyword, such as <code>Next</code> or <code>Loop</code>.</td><td>Choose another name.</td></tr>
 <tr><td><em>X</em> has no member <em>Y</em></td><td>The class has no method or property with this name.</td><td>Look up the members of the object in this help.</td></tr>
 <tr><td>the Type <em>X</em> has no member <em>Y</em></td><td>The <a href="../reference/type.html">Type</a> has no field with this name.</td><td>Compare the name with the declaration of the Type.</td></tr>
@@ -27,7 +27,7 @@
 <h2 id="blocks">Blocks</h2>
 <table>
 <tr><th>Message</th><th>Cause</th><th>Solution</th></tr>
-<tr><td>expected Next<br>expected Loop<br>expected End If<br>expected Case or End Select</td><td>A block above this line is not closed.</td><td>Add the missing statement at the end of the block.</td></tr>
+<tr><td>For without Next<br>Do without Loop<br>If without End If<br>Select Case without End Select<br>With without End With</td><td>A block above this line is not closed.</td><td>Add the missing statement at the end of the block.</td></tr>
 <tr><td>expected End sub, found the end of the line</td><td>The file ends before the procedure does. Often a block above is not closed.</td><td>Correct the preceding message first.</td></tr>
 <tr><td>End If without its start<br>Else without its start</td><td>The <a href="../reference/if.html">If</a> statement above is a single-line <code>If</code>, because a statement follows <code>Then</code> on the same line.</td><td>Move the statement after <code>Then</code> to the next line.</td></tr>
 <tr><td>Next without its start<br>Loop without its start</td><td>No loop is open at this point.</td><td>Delete the statement, or add the missing <code>For</code> or <code>Do</code>.</td></tr>
@@ -81,7 +81,7 @@
 <table>
 <tr><th>Message</th><th>Cause</th><th>Solution</th></tr>
 <tr><td>this Begin has no End</td><td>The <code>End</code> line of the form, a control or a menu is missing.</td><td>Add the line. See <a href="../forms/form-files.html">Form files and form classes</a>.</td></tr>
-<tr><td>unknown type Data<br>unknown type MSComctlLib.ListView</td><td>The form contains a control that is not yet implemented, or an OCX control.</td><td>Use one of the <a href="../forms/controls.html">standard controls</a>.</td></tr>
+<tr><td>unknown type Data<br>unknown type MSComctlLib.ListView</td><td>The control belongs to an OCX file that is not named in the project, was not found or is 32-bit.</td><td>Use one of the <a href="../forms/controls.html">standard controls</a>.</td></tr>
 <tr><td><em>X</em> has no Property Let <em>Y</em></td><td>The form or control <em>X</em> has no property <em>Y</em>, or the property is read-only.</td><td>Check the spelling, or delete the line.</td></tr>
 <tr><td>two controls are named <em>X</em>, and not each has an Index</td><td>Two controls have the same name but do not form a <a href="../forms/control-arrays.html">control array</a>.</td><td>Rename one of them, or give each an <code>Index</code>.</td></tr>
 <tr><td>the file <em>X</em>.frx is missing (<em>Y</em> is in it)</td><td>The property <em>Y</em> refers to a <code>.frx</code> file that does not exist.</td><td>Copy the <code>.frx</code> file to the folder of the form file, or delete the line.</td></tr>

@@ -8,6 +8,7 @@ Public Declare Sub SysFreeString Lib "oleaut32" (ByVal bstrString As LongPtr)
 Public Declare Function SysStringByteLen Lib "oleaut32" (ByVal bstr As LongPtr) As Long
 Public Declare Function VariantClear Lib "oleaut32" (ByVal pvarg As LongPtr) As Long
 Public Declare Function VariantCopyInd Lib "oleaut32" (ByVal pvarDest As LongPtr, ByVal pvargSrc As LongPtr) As Long
+Public Declare Function SafeArrayCreateEx Lib "oleaut32" (ByVal vt As Integer, ByVal cDims As Long, ByVal rgsabound As LongPtr, ByVal pvExtra As LongPtr) As LongPtr
 Public Declare Function SafeArrayCreate Lib "oleaut32" (ByVal vt As Integer, ByVal cDims As Long, ByVal rgsabound As LongPtr) As LongPtr
 Public Declare Function SafeArrayDestroy Lib "oleaut32" (ByVal psa As LongPtr) As Long
 
@@ -259,6 +260,7 @@ Public Function OleServer(ByVal File As String, ByVal Class As String, ByVal Cls
         If Not ClassIn(path, Class, VarPtr(id)) Then Exit Function
         Clsid = VarPtr(id)
     End If
+    ProxiesFrom path
     g.Lo = 1: g.Hi = IID_TAIL
 #If DebugBuild Then
     ' (a debugger can only follow what this program has started itself: Windows would start it without the debugger's name)
@@ -575,14 +577,19 @@ End Function
 
 ' The same for the library, whose GUID is at Id.
 Public Function OleRegisterLibrary(ByVal Id As LongLong, ByVal Wanted As Long, ByVal OneUser As Long) As Long
-    Dim path As String, lib As LongLong, hr As Long
-    If Wanted = 0 Then
-        If OneUser <> 0 Then hr = UnRegisterTypeLibForUser(Id, 1, 0, 0, 3) Else hr = UnRegisterTypeLib(Id, 1, 0, 0, 3)
-        Exit Function
-    End If
+    Dim path As String, lib As LongLong, hr As Long, attr As LongLong, major As Long, minor As Long
     path = SysExePath()
     OleRegisterLibrary = LoadTypeLibEx(StrPtr(path), 2, VarPtr(lib))
     If OleRegisterLibrary < 0 Then Exit Function
+    If Wanted = 0 Then
+        If ComCall(lib, 7, VarPtr(attr)) >= 0 Then                 ' ITypeLib.GetLibAttr
+            major = MemInteger(attr + 24): minor = MemInteger(attr + 26)
+            hr = ComCall(lib, 12, attr)                            ' ReleaseTLibAttr
+            If OneUser <> 0 Then hr = UnRegisterTypeLibForUser(Id, major, minor, 0, 3) Else hr = UnRegisterTypeLib(Id, major, minor, 0, 3)
+        End If
+        ObjRelease lib
+        Exit Function
+    End If
     If OneUser <> 0 Then OleRegisterLibrary = RegisterTypeLibForUser(lib, StrPtr(path), 0) Else OleRegisterLibrary = RegisterTypeLib(lib, StrPtr(path), 0)
     ObjRelease lib
 End Function

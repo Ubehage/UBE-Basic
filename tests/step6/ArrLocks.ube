@@ -1,0 +1,5 @@
+Type=Exe
+Module=ArrLocks; ArrLocks.bas
+Class=LockBox; LockBox.cls
+Startup="Sub Main"
+Name="ArrLocks"

@@ -1,7 +1,7 @@
-tests/step7/NameErr.bas(5): error: Hex is a function; a constant cannot have the same name
-tests/step7/NameErr.bas(6): error: Second is a function; a variable cannot have the same name
-tests/step7/NameErr.bas(9): error: Minute is a function; a member of an Enum cannot have the same name
-tests/step7/NameErr.bas(24): error: Left is a function; a variable cannot have the same name
-tests/step7/NameErr.bas(27): error: Now is a function; a constant cannot have the same name
-tests/step7/NameErr.bas(30): error: Year is a function; a variable cannot have the same name
+tests/step7/NameErr.bas(5): error: Abs is a function; a constant cannot have the same name
+tests/step7/NameErr.bas(6): error: Seek is a function; a variable cannot have the same name
+tests/step7/NameErr.bas(9): error: Tab is a function; a member of an Enum cannot have the same name
+tests/step7/NameErr.bas(24): error: Len is a function; a variable cannot have the same name
+tests/step7/NameErr.bas(27): error: CLng is a function; a constant cannot have the same name
+tests/step7/NameErr.bas(30): error: LBound is a function; a variable cannot have the same name
 tests/step7/NameErr.bas(35): error: own is a function; a variable cannot have the same name

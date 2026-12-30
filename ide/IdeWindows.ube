@@ -41,6 +41,7 @@ Class=TypeLibrary; ..\compiler\TypeLibrary.cls
 Class=ComTypes; ..\compiler\ComTypes.cls
 Class=TypeLibWriter; ..\compiler\TypeLibWriter.cls
 Class=ComServer; ..\compiler\ComServer.cls
+Class=OldLibrary; ..\compiler\OldLibrary.cls
 Module=DebugPort; ..\debugger\DebugPort.bas
 Class=Debugger; ..\debugger\Debugger.cls
 Module=Checker; Checker.bas

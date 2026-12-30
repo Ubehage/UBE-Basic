@@ -5,11 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/form-files.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Forms</p>
-<header class="page-head"><h1>Form files and form classes</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Form files and form classes</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">How a form is stored, and its predeclared instance.</p>
 <!-- body -->
 <section id="overview">
-<p>A form is stored in a text file with the extension <code>.frm</code>. The first part describes the window and its controls. The rest is code, as in a <a href="../objects/classes.html">class module</a>. A visual designer is not yet implemented, so write the first part in a text editor, or use a form file that was created with Visual Basic 6.</p>
+<p>A form is stored in a text file with the extension <code>.frm</code>. The first part describes the window and its controls. The rest is code, as in a <a href="../objects/classes.html">class module</a>. Write the first part in a text editor, or use a form file that was created with Visual Basic 6.</p>
 </section>
 <section id="structure"><h2>Structure of a form file</h2>
 <pre class="syntax"><code>VERSION 5.00
@@ -29,7 +29,6 @@ Attribute VB_PredeclaredId = True
 <dt><code>controlName</code></dt><dd>The name of the control. Each control on a form must have a different name, except the elements of a <a href="../forms/control-arrays.html">control array</a>, which have the same name and different <code>Index</code> values.</dd>
 <dt><code>code</code></dt><dd>The code after the <code>Attribute</code> lines: <code>Option Explicit</code>, variables, event procedures and other procedures.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. The controls <a href="../forms/data.html">Data</a> and <a href="../forms/ole.html">OLE</a>, user controls and ActiveX controls cause a compiler error. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="nesting"><h2>Containers, menus and MDI forms</h2>
 <ul>
@@ -109,7 +108,7 @@ Second.Show</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program creates two instances of one form. Each instance counts its own clicks.</p>
 <p class="file-name">FCounter.frm</p>
-<pre data-example="main" data-file="FCounter.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FCounter.frm" data-window><code>VERSION 5.00
 Begin VB.Form FCounter
    ClientHeight    =   1800
    ClientLeft      =   1500
@@ -172,7 +171,7 @@ End Sub</code></pre>
 <tr><td><code>this BeginProperty has no EndProperty</code></td><td>An <code>EndProperty</code> is missing.</td></tr>
 <tr><td><code>a form file holds a VB.Form or a VB.MDIForm, not ...</code></td><td>The file describes a user control or another component.</td></tr>
 <tr><td><code>expected Property = value</code></td><td>A line in the first part has no <code>=</code>.</td></tr>
-<tr><td><code>FMain has no Property Let ...</code></td><td>The form or the control does not have this property, or the property is not yet implemented.</td></tr>
+<tr><td><code>FMain has no Property Let ...</code></td><td>The form or the control does not have this property, or UBE does not implement the property.</td></tr>
 <tr><td><code>unknown type ...</code></td><td>The form contains a Data or OLE control, a user control or an ActiveX control, or the type of a control is misspelled.</td></tr>
 <tr><td><code>two controls are named ..., and not each has an Index</code></td><td>Two controls have the same name, but are not elements of a control array.</td></tr>
 <tr><td><code>the controls of the array ... are of different kinds</code></td><td>All elements of a control array must have the same type.</td></tr>
@@ -182,7 +181,7 @@ End Sub</code></pre>
 </tbody></table>
 </section>
 <section id="vb6"><h2>Differences from VB6</h2>
-<p>Form files from Visual Basic 6 can be used unchanged if they contain only standard controls other than Data and OLE. The properties <code>Palette</code> and those for <a href="../forms/dde.html">DDE</a> and <a href="../forms/data-binding.html">data binding</a> of controls are not yet implemented; remove these lines. A form cannot be the <code>Startup</code> object, because every program starts in <code>Sub Main</code>. See <a href="../forms/startup.html">Showing the first form</a>.</p>
+<p>Form files from Visual Basic 6 can be used unchanged. Lines for <a href="../forms/dde.html">DDE</a> are ignored. OCX controls require a 64-bit version of the OCX file; see <a href="../forms/component-projects.html">Components</a>. A form cannot be the <code>Startup</code> object, because every program starts in <code>Sub Main</code>. See <a href="../forms/startup.html">Showing the first form</a>.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/first-form.html">Lesson: Your first window</a> <a href="../compiler/project-files.html">Project files</a> <a href="../forms/form.html">Form</a> <a href="../migrate/index.html">Coming from another BASIC</a></div></section>
 <!-- /body -->

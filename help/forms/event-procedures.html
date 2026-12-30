@@ -18,7 +18,7 @@ End Sub</code></pre>
 <dt><code>event</code></dt><dd>The name of the event.</dd>
 <dt><code>parameters</code></dt><dd>The parameters of the event. They must be declared exactly as shown on the page of the control.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all events in the table below work. The events of the controls <a href="../forms/data.html">Data</a> and <a href="../forms/ole.html">OLE</a> and those for <a href="../forms/dde.html">DDE</a> are not yet implemented. Forms are not yet implemented on Linux.</p></aside>
+<aside class="callout"><strong>Partly implemented</strong><p>All events in the table below work. The events for <a href="../forms/dde.html">DDE</a> never occur.</p></aside>
 </section>
 <section id="which"><h2>Events by control</h2>
 <p>In this table, "all with the focus" means the controls that can have the <a href="../forms/focus.html">focus</a>: CheckBox, ComboBox, CommandButton, DirListBox, DriveListBox, FileListBox, HScrollBar, ListBox, OptionButton, PictureBox, TextBox and VScrollBar.</p>
@@ -72,7 +72,7 @@ End Sub</code></pre>
 <section id="example"><h2>Example</h2>
 <p>In this program, the background of a text box is yellow while it has the focus. The class <code>Field</code> handles the events, so the form needs no event procedures for its three text boxes.</p>
 <p class="file-name">Field.cls</p>
-<pre data-example="main" data-file="Field.cls" data-window data-target="windows"><code>Option Explicit
+<pre data-example="main" data-file="Field.cls" data-window><code>Option Explicit
 
 Private WithEvents Box As TextBox
 

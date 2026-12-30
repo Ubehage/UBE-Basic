@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/list-members.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
-<header class="page-head"><h1>List members</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>List members</h1><div class="metadata"><span class="badge library">Property</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">AddItem, RemoveItem, List, ListIndex, ItemData and related members.</p>
 <!-- body -->
 <section id="overview">
 <p>These members fill the list of a <a href="../forms/listbox.html">ListBox</a> or <a href="../forms/combobox.html">ComboBox</a>, read its items and set or return the selection. The file controls (<a href="../forms/drivelistbox.html">DriveListBox</a>, <a href="../forms/dirlistbox.html">DirListBox</a> and <a href="../forms/filelistbox.html">FileListBox</a>) have the members for reading, but fill their lists themselves.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all members on this page work. Forms are not yet implemented on Linux.</p></aside>
 <pre class="syntax"><code>list.AddItem text [, index]
 list.RemoveItem index
 list.Clear
@@ -72,7 +71,7 @@ End If</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program manages a telephone list. The list box is sorted, and the extension of each person is stored in <code>ItemData</code>.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="main" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="main" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FPhones.Show

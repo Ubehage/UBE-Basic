@@ -2,19 +2,18 @@
 <html lang="en" data-doc-path="forms/data-binding.html" data-doc-root="../">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Data binding - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
 <body><a class="skip-link" href="#content">Skip to content</a>
-<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/data-binding.html" target="_top" class="search-link">Search</a></nav>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/data-binding.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Using controls</p>
-<header class="page-head"><h1>Data binding</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge planned">Not yet implemented</span></div></header>
+<header class="page-head"><h1>Data binding</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Connect controls to the fields of a database record.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>Controls cannot yet be bound to a database. The compiler rejects <code>DataSource</code>, <code>DataField</code> and the related members. To read a database, use the COM objects of Windows and assign the fields to the controls in your own code. <a href="../examples/com-dictionary.html">Using a COM object</a> shows the technique with a different object.</p></aside>
 <p>Data binding connects a control to a field of a database record. The control displays the field, and changes made by the user are saved when the program moves to another record.</p>
 <pre class="syntax"><code>Set control.DataSource = source
 control.DataField = fieldName</code></pre>
 <dl>
-<dt><code>source</code></dt><dd>The data source: a <a href="../forms/data.html">Data</a> control on the form, an ADO Recordset, or an object of a class that is a data source.</dd>
+<dt><code>source</code></dt><dd>The data source: a <a href="../forms/data.html">Data</a> control on the form, an ADO Recordset, a user control or an object of a class that is a <a href="../forms/databindings.html#source">data source</a>.</dd>
 <dt><code>fieldName</code></dt><dd>The name of the field that the control displays, as a string.</dd>
 </dl>
 </section>
@@ -24,7 +23,7 @@ control.DataField = fieldName</code></pre>
 <li>If the user changes the text in a bound text box, its <code>DataChanged</code> property becomes <code>True</code>. The record is not changed yet.</li>
 <li>When the program moves to another record, the changed values are written to the previous record. The controls then display the new record, and <code>DataChanged</code> is reset to <code>False</code>.</li>
 </ol>
-<p>Moving the focus out of the text box does not save the value; only moving to another record does. To discard a change, set <code>DataChanged</code> to <code>False</code> before the move.</p>
+<p>Moving the focus out of the text box does not save the value; only moving to another record does. To discard a change, set <code>DataChanged</code> to <code>False</code> before the move. These rules apply to a <code>Data</code> control and an ADO Recordset. In a data source that is written in UBE, the field changes immediately.</p>
 <table>
 <thead><tr><th>Control</th><th>Bound property</th></tr></thead>
 <tbody><tr><td><a href="../forms/textbox.html">TextBox</a>, <a href="../forms/combobox.html">ComboBox</a>, <a href="../forms/listbox.html">ListBox</a></td><td><code>Text</code></td></tr>
@@ -39,10 +38,155 @@ txtName.DataField = "Name"
 Set txtCity.DataSource = People
 txtCity.DataField = "City"
 People.MoveNext                         ' both boxes show the next person</code></pre>
-<p>ADO is a component of Windows and is not available on Linux. Only data sources written in UBE will work there.</p>
+</section>
+<section id="systems"><h2>Data sources on each system</h2>
+<table>
+<thead><tr><th>Data source</th><th>Windows</th><th>Linux</th></tr></thead>
+<tbody>
+<tr><td>Classes and user controls written in UBE</td><td>Supported</td><td>Supported</td></tr>
+<tr><td>ADO Recordset</td><td>Supported: ADO is a component of Windows</td><td>Not available</td></tr>
+<tr><td><a href="../forms/data.html">Data</a> control</td><td>Requires the 64-bit Access Database Engine</td><td>Not available: error 429</td></tr>
+</tbody>
+</table>
+<p>OLE DB providers cannot be used directly as a data source. Open a Recordset with ADO instead.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays three towns without a database, on Windows and Linux. The class <code>Towns</code> is the data source. It provides the records in an object of the class <code>TownRecords</code>, whose <code>Fields</code> property returns the fields of the current record. See <a href="../forms/databindings.html#source">Data source classes</a> for the rules.</p>
+<p class="file-name">FTowns.frm</p>
+<pre data-example="main" data-file="FTowns.frm" data-window><code>VERSION 5.00
+Begin VB.Form FTowns
+   Caption         =   "Towns"
+   ClientHeight    =   1800
+   ClientWidth     =   4200
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.TextBox txtName
+      DataField       =   "Name"
+      Height          =   315
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   3720
+   End
+   Begin VB.TextBox txtResidents
+      DataField       =   "Residents"
+      BeginProperty DataFormat
+         Type            =   1
+         Format          =   "#,##0"
+      EndProperty
+      Height          =   315
+      Left            =   240
+      TabIndex        =   1
+      Top             =   660
+      Width           =   3720
+   End
+   Begin VB.CommandButton cmdPrevious
+      Caption         =   "&amp;Previous"
+      Height          =   375
+      Left            =   240
+      TabIndex        =   2
+      Top             =   1200
+      Width           =   1200
+   End
+   Begin VB.CommandButton cmdNext
+      Caption         =   "&amp;Next"
+      Height          =   375
+      Left            =   1560
+      TabIndex        =   3
+      Top             =   1200
+      Width           =   1200
+   End
+End
+Attribute VB_Name = "FTowns"
+Attribute VB_PredeclaredId = True
+Option Explicit
+Private Source As New Towns
+
+Private Sub Form_Load()
+    Set txtName.DataSource = Source
+    Set txtResidents.DataSource = Source
+End Sub
+
+Private Sub cmdPrevious_Click()
+    Source.MoveTo Source.Current - 1
+End Sub
+
+Private Sub cmdNext_Click()
+    Source.MoveTo Source.Current + 1
+End Sub</code></pre>
+<p class="file-name">Towns.cls</p>
+<pre data-example="main" data-file="Towns.cls"><code>VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+  DataSourceBehavior  = 1  'vbDataSource
+END
+Attribute VB_Name = "Towns"
+Option Explicit
+Private Records As New TownRecords
+
+Private Sub Class_Initialize()
+    Records.Add "Aarhus", 290598
+    Records.Add "Odense", 183763
+    Records.Add "Aalborg", 121878
+    Records.Current = 1
+End Sub
+
+Private Sub Class_GetDataMember(DataMember As String, Data As Object)
+    Set Data = Records
+End Sub
+
+Public Sub MoveTo(ByVal Number As Long)
+    If Number &lt; 1 Or Number &gt; Records.Count Then Exit Sub
+    Records.Current = Number
+    DataMemberChanged ""            ' the bound controls read the new record
+End Sub
+
+Public Property Get Current() As Long
+    Current = Records.Current
+End Property</code></pre>
+<p class="file-name">TownRecords.cls</p>
+<pre data-example="main" data-file="TownRecords.cls"><code>Option Explicit
+Private Names As New Collection, Counts As New Collection
+Public Current As Long
+
+Public Sub Add(ByVal TownName As String, ByVal Residents As Long)
+    Dim A As New TownField, B As New TownField
+
+    A.Value = TownName: Names.Add A
+    B.Value = Residents: Counts.Add B
+End Sub
+
+Public Property Get Count() As Long
+    Count = Names.Count
+End Property
+
+Public Property Get Fields(ByVal FieldName As String) As TownField
+    If FieldName = "Name" Then
+        Set Fields = Names(Current)
+    Else
+        Set Fields = Counts(Current)
+    End If
+End Property
+
+Public Property Get BOF() As Boolean
+    BOF = Current &lt; 1
+End Property
+
+Public Property Get EOF() As Boolean
+    EOF = Current &gt; Count
+End Property</code></pre>
+<p class="file-name">TownField.cls</p>
+<pre data-example="main" data-file="TownField.cls"><code>Option Explicit
+Public Value As Variant</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FTowns.Show
+End Sub</code></pre>
+<p>The first text box displays the name of a town and the second one the number of residents with a thousands separator, because the form file specifies a <a href="../forms/data-format.html">data format</a>. Next and Previous move to another record. If you change a value, the new value is displayed when you return to the record.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/data-members.html">Data binding members</a> <a href="../forms/data.html">Data</a> <a href="../forms/databindings.html">DataBindings</a></div></section>
 <!-- /body -->
-<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/drag-and-drop.html">&larr; Drag and drop</a><a class="next" href="../forms/controls.html">Overview of controls &rarr;</a></nav>
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/drag-and-drop.html">&larr; Drag and drop</a><a class="next" href="../forms/data-format.html">DataFormat &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>
 </main></body></html>

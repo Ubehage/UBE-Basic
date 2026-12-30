@@ -1,3 +1,3 @@
-b() { rm -f a.txt b.txt; timeout 100 ./D1 a.txt 50 60 text x x busy > a.err 2>&1 & A=$!; timeout 100 ./D1 b.txt 500 60 x x move busy > b.err 2>&1 & B=$!; sleep 2; }
-e() { echo "downs $(grep -c "^down" a.txt) ups $(grep -c "^up" a.txt)"; sleep 0.5; grep complete a.txt | sort | uniq -c;  grep " text " b.txt | grep -v over | sort | uniq -c; cat a.err b.err; kill $A $B; wait $A $B 2>/dev/null; }
+b() { rm -f a.txt b.txt; timeout 250 ./D1 a.txt 50 60 text x x busy > a.err 2>&1 & A=$!; timeout 250 ./D1 b.txt 500 60 x x move busy > b.err 2>&1 & B=$!; sleep 2; }
+e() { echo "downs $(grep -c "^down" a.txt) ups $(grep -c "^up" a.txt)"; sleep 0.5; grep complete a.txt | sort | uniq -c;  grep " text " b.txt | grep -v over | sort | uniq -c; cat a.err b.err; pkill -9 -x D1; kill $A $B; wait $A $B 2>/dev/null; }
 echo "== other places, $1 ms between, 100 times"; b; for i in $(seq 1 20); do ./xt "$(for k in 1 2 3 4 5; do echo -n "m $((75+k*8)) $((125+(k%2)*20)); d 1; m 100 121; m 420 300; m 640 125; m 645 126; u 1; w $1;"; done)"; done; e

@@ -2,15 +2,14 @@
 <html lang="en" data-doc-path="objects/type-libraries.html" data-doc-root="../">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Type libraries - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
 <body><a class="skip-link" href="#content">Skip to content</a>
-<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/type-libraries.html" target="_top" class="search-link">Search</a></nav>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/type-libraries.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Late binding and COM</p>
-<header class="page-head"><h1>Type libraries</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge planned">Not yet implemented</span></div></header>
+<header class="page-head"><h1>Type libraries</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Use the classes, constants and events of a COM library through Reference=.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>UBE does not yet read type libraries. A <code>Reference=</code> line in a project file is ignored. Use <code>CreateObject</code> and variables declared <code>As Object</code> instead; see <a href="../objects/com.html">Using COM objects</a>.</p></aside>
-<p>A type library is a file that describes the classes of a COM component: their members, parameters, constants and events. With this information, the compiler can treat them like the classes of your own program.</p>
+<p>A type library is a file that describes the classes of a COM component: their members, parameters, constants and events. With this information, the compiler treats them like the classes of your own program: it reports misspelled names, uses <a href="../objects/binding.html">early binding</a>, and supports the events of the component.</p>
 <h2>Syntax in the project file</h2>
 <pre class="syntax"><code>Reference=*\G{guid}#version#0#file#description</code></pre>
 <dl>
@@ -19,21 +18,58 @@
 <dt><code>file</code></dt><dd>The path of the library on the computer on which the project was created.</dd>
 <dt><code>description</code></dt><dd>A descriptive name. It is informational only.</dd>
 </dl>
-<p>Project files created by VB6 already contain such lines.</p>
+<p>Project files created by VB6 already contain such lines. The compiler looks for the library in the registry, then at the given path, and finally in the folder of the project. If it does not find the library, it displays a warning.</p>
 </section>
 <section id="details"><h2>Details</h2>
-<p>The following table lists the planned features and the current alternatives:</p>
+<p>The following table compares the use of a component with and without a type library:</p>
 <table>
-<tr><th>With a type library</th><th>Current alternative</th></tr>
+<tr><th>With <code>Reference=</code></th><th>Without</th></tr>
 <tr><td><code>Dim d As New Dictionary</code></td><td><code>Dim d As Object</code> and <code>Set d = CreateObject("Scripting.Dictionary")</code></td></tr>
 <tr><td>The compiler reports misspelled member names</td><td>They raise error 438 at run time</td></tr>
-<tr><td>Calls use <a href="../objects/binding.html">early binding</a></td><td>Calls use late binding</td></tr>
+<tr><td>Calls use early binding</td><td>Calls use late binding</td></tr>
 <tr><td>The constants of the component are available by name</td><td>Declare a <code>Const</code> with the value</td></tr>
-<tr><td><code>WithEvents</code> for the events of the component</td><td>Not supported</td></tr>
-<tr><td><code>Implements</code> for the interfaces of the component</td><td>Not supported</td></tr>
-<tr><td>Other programs can read a description of your classes</td><td>Other programs can call the members through late binding; see <a href="../objects/com-out.html">Passing objects to COM</a></td></tr>
+<tr><td><code>WithEvents</code> receives the events of the component</td><td>Not possible</td></tr>
+<tr><td><code>Implements</code> implements an interface of the component</td><td>Not possible</td></tr>
 </table>
-<p>Type libraries exist only on Windows. A program that uses them cannot run on Linux.</p>
+<ul>
+<li>A name that also exists in the program or in the UBE library refers to the latter. Qualify the name with the library name to select the one of the component: <code>Scripting.Dictionary</code>.</li>
+<li>If several libraries contain the same name, the first <code>Reference=</code> line has priority.</li>
+<li>Unsigned numbers of the library are signed numbers of the same size in UBE. Members with types that UBE cannot represent, such as unions, are not available.</li>
+<li>Events are supported if the component raises them through <code>IDispatch</code>, as nearly all components do.</li>
+</ul>
+<h3>Components that were created with UBE</h3>
+<p>A <a href="../forms/component-projects.html">component</a> contains its own type library. The GUID of the library is derived from the project name and does not change when the component is built again. After the component has been registered, the GUID is listed in the registry under <code>HKEY_CLASSES_ROOT\TypeLib</code>. The <code>Reference=</code> line can name either the <code>.dll</code> file or the <code>.so</code> file; the compiler finds the other one.</p>
+<h3>Linux</h3>
+<p>Components that were created with UBE are used on Linux as on Windows. A program that uses other type libraries can be built for Linux if the compiler finds the library, but creating an object raises error 429.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program uses the class <code>Dictionary</code> and the constant <code>TextCompare</code> of the library Microsoft Scripting Runtime, which is part of Windows.</p>
+<p class="file-name">Stock.ube</p>
+<pre data-example="main" data-file="Stock.ube" data-target="windows"><code>Type=Exe
+Reference=*\G{420B2830-E718-11CF-893D-00A0C9054228}#1.0#0#scrrun.dll#Microsoft Scripting Runtime
+Module=Main; Main.bas
+Startup="Sub Main"
+Name="Stock"
+Console=Yes</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Stock As New Dictionary, Item As Variant
+
+    Stock.CompareMode = TextCompare     ' a constant of the library
+    Stock.Add "Tea", 12
+    Stock("coffee") = 30
+    Stock("TEA") = Stock("TEA") - 1     ' the same key as "Tea"
+    Console.Show
+    For Each Item In Stock.Keys
+        Console.WriteLine Item &amp; ": " &amp; Stock(Item)
+    Next
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Tea: 11
+coffee: 30</code></pre>
+<p>Because of <code>TextCompare</code>, the keys "Tea" and "TEA" are the same.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../objects/com.html">Using COM objects</a><a href="../objects/com-out.html">Passing objects to COM</a><a href="../reference/createobject.html">CreateObject</a><a href="../compiler/project-files.html">Project files</a></div></section>
 <!-- /body -->

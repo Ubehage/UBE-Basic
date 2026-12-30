@@ -26,7 +26,7 @@
 <li>Error 6 (Overflow) occurs if the result is too large for a Double, as in <code>10 ^ 400</code>.</li>
 <li><code>-2 ^ 2</code> is -4, because <code>^</code> has higher precedence than negation. <code>(-2) ^ 2</code> is 4.</li>
 </ul>
-<aside class="callout"><strong>Write spaces around ^</strong><p>Directly after a number or name, <code>^</code> can also be the <a href="../tables/type-characters.html">type character</a> of <a href="../reference/longlong.html">LongLong</a>. <code>n^2</code> without spaces causes a compiler error, and <code>2^-1</code> is the LongLong 2 minus 1. With spaces, as in <code>2 ^ -1</code>, it is always the exponentiation operator.</p></aside>
+<aside class="callout"><strong>Write spaces around ^</strong><p>Directly after a number, <code>^</code> can also be the <a href="../tables/type-characters.html">type character</a> of <a href="../reference/longlong.html">LongLong</a>. <code>n^2</code> and <code>2^3</code> are read as exponentiation, but <code>2^-1</code> is the LongLong 2 minus 1. With spaces, as in <code>2 ^ -1</code>, it is always the exponentiation operator.</p></aside>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program calculates the growth of 1000 at five percent interest, and the side length of a cube with a volume of 500 litres.</p>

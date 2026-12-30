@@ -5,18 +5,17 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/drawing.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Windows and controls</p>
-<header class="page-head"><h1>Drawing on a form</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Drawing on a form</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Draw shapes, a bar chart and lines that follow the mouse.</p>
 <!-- body -->
 <section id="overview">
 <p>In addition to controls, a form can display graphics that the program draws: lines, rectangles, circles, points and text. You can use them for charts, games and calculated images. In this lesson, you write three programs: the first draws a few shapes, the second a bar chart, and the third lets the user draw with the mouse.</p>
 <p>This lesson requires <a href="../learn/first-form.html">Your first window</a>, which explains the project file and how to build a program with a form. All three programs use the same <code>Main.bas</code>; only the name of the form differs.</p>
-<aside class="callout"><strong>Windows only</strong><p>Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="shapes"><h2>Lines, rectangles and circles</h2>
 <p>This form displays a house:</p>
 <p class="file-name">FHouse.frm</p>
-<pre data-example="house" data-file="FHouse.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="house" data-file="FHouse.frm" data-window><code>VERSION 5.00
 Begin VB.Form FHouse
    BackColor       =   &amp;H00FFFFFF&amp;
    Caption         =   "A house"
@@ -95,7 +94,7 @@ End Sub</code></pre>
 <section id="chart"><h2>A bar chart</h2>
 <p>The second program displays the number of steps that a person walked on each day of a week. The chart adapts to the size of the window.</p>
 <p class="file-name">FSteps.frm</p>
-<pre data-example="chart" data-file="FSteps.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="chart" data-file="FSteps.frm" data-window><code>VERSION 5.00
 Begin VB.Form FSteps
    BackColor       =   &amp;H00FFFFFF&amp;
    Caption         =   "Steps in one week"
@@ -169,7 +168,7 @@ End Sub</code></pre>
 <section id="mouse"><h2>Drawing with the mouse</h2>
 <p>In the third program, the user draws. The program cannot repeat this drawing in a <code>Paint</code> event, because it does not store the movements of the mouse. The form therefore uses <code>AutoRedraw</code>.</p>
 <p class="file-name">FSketch.frm</p>
-<pre data-example="sketch" data-file="FSketch.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="sketch" data-file="FSketch.frm" data-window><code>VERSION 5.00
 Begin VB.Form FSketch
    AutoRedraw      =   -1  'True
    BackColor       =   &amp;H00FFFFFF&amp;

@@ -5,12 +5,15 @@ Attribute VB_Name = "Transfers"
 ' A value goes in two steps. Packed makes the program's own bytes of it, for which its thread is needed: a text as UTF-16, text formats
 ' with a name in the program's code page, a bitmap as a file with 24 bits a pixel, a metafile as its file. Converted makes of those what a
 ' target wants; it works with bytes only, so any thread may call it. Blocks of bytes come from MemAlloc.
+'
+' A picture that something shows through is two files, one behind the other: the bitmap file, where that is white, and a PNG file with alpha.
+' The first one says itself how long it is.
 Option Explicit
 
 Private mNames() As String                ' the formats with a name: number 49152 is the first
 Private mCount As Long
 Private mLock As LongLong
-Private mCrc(0 To 255) As Long
+Private mPngMaker As LongLong             ' once the program has given a picture: PngFile, so that others need no code for it
 
 ' ---------------------------------------------------------------- formats with a name
 
@@ -73,7 +76,7 @@ Public Function Packed(ByVal Value As Variant, ByVal Code As Long, ByRef N As Lo
     Dim b() As Byte, p As StdPicture, t As String
     If IsObject(Value) Then
         Set p = Value
-        If Code = 2 Or Code = 8 Then p.SolidDib b: Packed = BitmapFile(VarPtr(b(0)), N): Exit Function
+        If Code = 2 Or Code = 8 Then Packed = PackedPicture(p, N): Exit Function
         p.FileBytes b
     ElseIf VarType(Value) = vbString Then
         t = Value
@@ -115,13 +118,25 @@ Public Function PackedFiles(Names() As String, ByVal Count As Long, ByRef N As L
     PackedFiles = Utf8Of(all, N)
 End Function
 
-' SolidDib's picture (32 bits a pixel) as a bitmap file with 24.
-Private Function BitmapFile(ByVal P As LongLong, ByRef N As LongLong) As LongLong
+Private Function PackedPicture(ByVal Picture As StdPicture, ByRef N As LongLong) As LongLong
+    Dim b() As Byte, png As LongLong, k As LongLong
+    mPngMaker = AddressOf PngFile
+    Picture.SolidDib b
+    png = Picture.ClearPng(k)
+    PackedPicture = BitmapFile(VarPtr(b(0)), k, N)
+    If png = 0 Then Exit Function
+    MemCopy PackedPicture + N, png, k
+    MemFree png
+    N = N + k
+End Function
+
+' SolidDib's picture (32 bits a pixel) as a bitmap file with 24. More: room for that many bytes behind it.
+Private Function BitmapFile(ByVal P As LongLong, ByVal More As LongLong, ByRef N As LongLong) As LongLong
     Dim w As Long, h As Long, stride As LongLong, x As Long, y As Long, s As LongLong, d As LongLong
     w = MemLong(P + 4): h = MemLong(P + 8)
     stride = ((w * 24^ + 31) \ 32) * 4
     N = 54 + stride * h
-    BitmapFile = MemAlloc(N)
+    BitmapFile = MemAlloc(N + More)
     MemInteger(BitmapFile) = &H4D42
     MemLong(BitmapFile + 2) = N: MemLong(BitmapFile + 10) = 54
     MemLong(BitmapFile + 14) = 40: MemLong(BitmapFile + 18) = w: MemLong(BitmapFile + 22) = h
@@ -137,12 +152,31 @@ Private Function BitmapFile(ByVal P As LongLong, ByRef N As LongLong) As LongLon
     Next
 End Function
 
+' The PNG file of the bitmap file that BitmapFile made, for ObjDefault: at At come its address and its size.
+Public Function PngFile(ByVal Unused As LongLong, ByVal Bmp As LongLong, ByVal At As LongLong) As Long
+    Dim w As LongLong, h As LongLong, stride As LongLong, size As LongLong
+    w = MemLong(Bmp + 18): h = MemLong(Bmp + 22)
+    stride = ((w * 24 + 31) \ 32) * 4
+    MemLongLong(At) = EncodePng(Bmp + 54 + (h - 1) * stride, w, h, 3, -stride, size)
+    MemLongLong(At + 8) = size
+End Function
+
 ' What the target Name of a format gets, made of the program's own bytes at P: a new block, Size bytes.
 Public Function Converted(ByVal P As LongLong, ByVal N As LongLong, ByVal Code As Long, ByVal Name As String, ByRef Size As LongLong) As LongLong
+    Dim made(0 To 1) As LongLong
     If Code = 1 Or Code = 13 Then
         Converted = TextFor(P, N \ 2, Name = "STRING", Size)
-    ElseIf Name = "image/png" Then
-        Converted = PngFile(P, Size)
+    ElseIf Code = 2 Or Code = 8 Then
+        Size = MemLong(P + 2)                                                ' (the bitmap file)
+        If Name <> "image/png" Then
+            Converted = BlockOf(P, Size)
+        ElseIf Size < N Then
+            Converted = BlockOf(P + Size, N - Size)
+            Size = N - Size
+        Else
+            ObjDefault mPngMaker, P, VarPtr(made(0))
+            Converted = made(0): Size = made(1)
+        End If
     Else
         Size = N
         Converted = BlockOf(P, N)
@@ -173,87 +207,15 @@ Private Function TextFor(ByVal P As LongLong, ByVal Units As LongLong, ByVal Lat
     End If
 End Function
 
-' ---------------------------------------------------------------- a PNG file, whose data is not compressed
-
-Private Sub PutBig(ByVal At As LongLong, ByVal Value As LongLong)
-    MemByte(At) = Value \ 16777216
-    MemByte(At + 1) = (Value \ 65536) And 255
-    MemByte(At + 2) = (Value \ 256) And 255
-    MemByte(At + 3) = Value And 255
-End Sub
-
-' A part of the file: its length, its kind (4 letters), N bytes that stand at At + 8 already, their check sum. Gives where the next begins.
-Private Function Part(ByVal At As LongLong, ByVal Kind As Long, ByVal N As LongLong) As LongLong
-    Dim c As LongLong, i As LongLong, k As Long
-    If mCrc(255) = 0 Then
-        For i = 0 To 255
-            c = i
-            For k = 1 To 8: c = (c \ 2) Xor (&HEDB88320^ * (c And 1)): Next
-            MemLong(VarPtr(mCrc(i))) = MemLong(VarPtr(c))
-        Next
-    End If
-    PutBig At, N
-    MemLong(At + 4) = Kind
-    c = &HFFFFFFFF^
-    For i = At + 4 To At + 7 + N
-        c = (c \ 256) Xor (mCrc((c Xor MemByte(i)) And 255) And &HFFFFFFFF^)
-    Next
-    PutBig At + 8 + N, c Xor &HFFFFFFFF^
-    Part = At + 12 + N
-End Function
-
-' Of the bitmap file that BitmapFile made. The rows (a zero and the pixels, from the top one on) are cut into pieces of at most 65535 bytes.
-Private Function PngFile(ByVal Bmp As LongLong, ByRef Size As LongLong) As LongLong
-    Dim w As LongLong, h As LongLong, stride As LongLong, row As LongLong, raw As LongLong, rows As LongLong, x As LongLong, y As LongLong, s As LongLong, d As LongLong
-    Dim at As LongLong, k As LongLong, n As LongLong, a As LongLong, b As LongLong, i As LongLong
-    w = MemLong(Bmp + 18): h = MemLong(Bmp + 22)
-    stride = ((w * 24 + 31) \ 32) * 4
-    row = w * 3 + 1
-    rows = MemAlloc(row * h)
-    For y = 0 To h - 1
-        s = Bmp + 54 + (h - 1 - y) * stride
-        d = rows + y * row + 1
-        For x = 1 To w
-            MemByte(d) = MemByte(s + 2): MemByte(d + 1) = MemByte(s + 1): MemByte(d + 2) = MemByte(s)
-            d = d + 3: s = s + 3
-        Next
-    Next
-    raw = row * h
-    PngFile = MemAlloc(100 + raw + (raw \ 65535 + 1) * 5)
-    MemLongLong(PngFile) = &HA1A0A0D474E5089^                                ' what every PNG file begins with
-    PutBig PngFile + 16, w: PutBig PngFile + 20, h
-    MemByte(PngFile + 24) = 8: MemByte(PngFile + 25) = 2                     ' 8 bits a color, red, green and blue
-    at = Part(PngFile + 8, &H52444849, 13)                                   ' IHDR
-    d = at + 8
-    MemInteger(d) = &H178: d = d + 2
-    a = 1
-    Do While k < raw
-        n = IIf(raw - k > 65535, 65535, raw - k)
-        MemByte(d) = IIf(k + n = raw, 1, 0)
-        MemByte(d + 1) = n And 255: MemByte(d + 2) = n \ 256
-        MemByte(d + 3) = 255 - (n And 255): MemByte(d + 4) = 255 - n \ 256
-        MemCopy d + 5, rows + k, n
-        For i = rows + k To rows + k + n - 1                                 ' Adler's check sum
-            a = a + MemByte(i): b = b + a
-            If (i And 4095) = 0 Then a = a Mod 65521: b = b Mod 65521
-        Next
-        a = a Mod 65521: b = b Mod 65521
-        d = d + 5 + n
-        k = k + n
-    Loop
-    MemFree rows
-    PutBig d, b * 65536 + a
-    at = Part(at, &H54414449, d + 4 - at - 8)                                ' IDAT
-    Size = Part(at, &H444E4549, 0) - PngFile                                 ' IEND
-End Function
-
 ' ---------------------------------------------------------------- in
 
 ' The value that the N bytes at P are, as the program gets it. Name: the target they came as, or "" for the program's own bytes.
 Public Function Unpacked(ByVal P As LongLong, ByVal N As LongLong, ByVal Code As Long, ByVal Name As String) As Variant
+    Dim k As LongLong
     Select Case Code
     Case 2, 8, 3, 14
-        Set Unpacked = PictureFrom(P, N, Code)
+        If Name = "" And (Code = 2 Or Code = 8) Then If MemLong(P + 2) < N Then k = MemLong(P + 2)     ' (the PNG file of the two)
+        Set Unpacked = PictureFrom(P + k, N - k, Code)
     Case Else
         Unpacked = UnpackedData(P, N, Code, Name)
     End Select

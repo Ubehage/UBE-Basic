@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/forms-collection.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Forms</p>
-<header class="page-head"><h1>Forms collection</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Forms collection</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">All loaded forms of the program.</p>
 <!-- body -->
 <section id="overview">
@@ -20,7 +20,6 @@ Next [form]</code></pre>
 <dt><code>index</code></dt><dd>The index of the form, from 0 to <code>Count - 1</code>, in the order in which the forms were loaded.</dd>
 <dt><code>form</code></dt><dd>A variable declared <code>As Form</code>, <code>As Object</code> or <code>As Variant</code>.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="details"><h2>Details</h2>
 <ul>
@@ -37,7 +36,7 @@ Next [form]</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program can open any number of note windows. One button closes them all.</p>
 <p class="file-name">FNotes.frm</p>
-<pre data-example="main" data-file="FNotes.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FNotes.frm" data-window><code>VERSION 5.00
 Begin VB.Form FNotes
    Caption         =   "My notes"
    ClientHeight    =   1800

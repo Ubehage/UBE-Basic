@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/line-method.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
-<header class="page-head"><h1>Line method</h1><div class="metadata"><span class="badge library">Method</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Line method</h1><div class="metadata"><span class="badge library">Method</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Draws lines and rectangles.</p>
 <!-- body -->
 <section id="overview">
 <p>Draws a line between two points, or a rectangle that has the two points as opposite corners.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 <h3>Syntax</h3>
 <pre class="syntax"><code>[object.]Line [[Step](x1, y1)]-[Step](x2, y2)[, [color][, B[F]]]</code></pre>
 <dl>
@@ -49,7 +48,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program draws a chart of the temperatures of seven days. It uses all forms of the method: separate lines for the grid, a rectangle for the frame, connected lines for the curve, and filled rectangles for the points.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="week" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="week" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FWeek.Show

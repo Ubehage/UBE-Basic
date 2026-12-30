@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/callnew.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../threads/index.html">Threads</a></p>
-<header class="page-head"><h1>CallNew</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>CallNew</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Calls a procedure on a new thread.</p>
 <!-- body -->
 <section id="overview">
@@ -27,10 +27,8 @@ Set thread = CallNew procedure[(arguments)]</code></pre>
 <li>If the procedure is a method, its object is kept in memory until the thread has ended.</li>
 <li>If <code>CallNew</code> is used as a statement, there is no Thread object. An error that the procedure does not handle is then reported as an <a href="../about/glossary.html#unhandled-error">unhandled error</a> and terminates the program.</li>
 <li>The program does not terminate until all its threads have ended. Only <a href="../reference/end.html">End</a> stops running threads.</li>
-<li><code>CallNew</code> is a keyword. It cannot be used as the name of a variable or procedure.</li>
+<li><code>CallNew</code> can still be used as the name of a variable or procedure, because it is a keyword only before the name of a procedure.</li>
 </ul>
-<h3>Not yet implemented</h3>
-<p>A method call through a variable declared <code>As Object</code> or <code>As Variant</code> causes the compiler error "CallNew needs an object whose class is known". Assign the object to a variable of its class first, or start a small Sub that calls the method.</p>
 <h3>Differences from VB6</h3>
 <p>VB6 has no statement that starts a thread. The syntax of <code>CallNew</code> is that of <a href="../reference/call.html">Call</a>.</p>
 </section>

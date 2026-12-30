@@ -1,0 +1,9 @@
+soft.png: (80, 64, True) RGBA, clear 331, half clear 4457, other than the file 0, plain one not on white 0
+rgba-laced.png: (60, 60, True) RGBA, clear 1474, half clear 1970, other than the file 0, plain one not on white 0
+palette4.png: (60, 60, True) RGBA, clear 1574, half clear 0, other than the file 0, plain one not on white 0
+cross.gif: (40, 30, True) RGBA, clear 487, half clear 0, other than the file 0, plain one not on white 0
+soft32.ico: (32, 32, True) RGBA, clear 63, half clear 571, other than the file 0, plain one not on white 0
+disc4.ico: (32, 32, True) RGBA, clear 400, half clear 0, other than the file 0, plain one not on white 0
+turns.cur: (32, 32, True) RGBA, clear 372, half clear 0, other than the file 0, plain one not on white 0
+rgb24.bmp: (37, 23, False) RGB, clear 0, half clear 0, other than the file 0, plain one not on white 0
+from GTK: soft.png: type 1, the same size, other dots on red 0, on blue 0, ground seen 331 333

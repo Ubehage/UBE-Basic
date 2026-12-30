@@ -1,0 +1,8 @@
+Type=Exe
+Reference=*\G{51E48995-973B-3A1E-9E71-9745BC108B20}#1.0#0#UbeRows.dll#Arrays
+Module=ClientMain; ClientMain.bas
+Class=Disc; Disc.cls
+Class=Hearer; Hearer.cls
+Startup="Sub Main"
+Name="Client"
+Console=Yes

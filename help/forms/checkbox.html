@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/checkbox.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
-<header class="page-head"><h1>CheckBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>CheckBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">An option that is on, off or undefined.</p>
 <!-- body -->
 <section id="overview">
 <p>A CheckBox represents an option that is on or off. The user changes it with the mouse or the Space key. Check boxes are independent of each other. If only one of several options can be selected, use an <a href="../forms/optionbutton.html">OptionButton</a> for each.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="#missing">Not yet implemented</a>. Forms are not yet implemented on Linux.</p></aside>
 <h3>Properties</h3>
 <table>
 <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
@@ -37,14 +36,14 @@
 <tr><td><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code>, <code>Move</code></td><td>Set the position and size of the control. See <a href="../forms/position.html">Position and size</a>.</td></tr>
 <tr><td><code>Visible</code>, <code>Enabled</code></td><td>Show or hide the control, and enable or disable it. See <a href="../forms/visible-enabled.html">Visible and Enabled</a>.</td></tr>
 <tr><td><code>TabIndex</code>, <code>TabStop</code>, <code>SetFocus</code>, <code>CausesValidation</code>, <code>GotFocus</code>, <code>LostFocus</code>, <code>Validate</code></td><td>Control the <a href="../about/glossary.html#focus">focus</a> and the validation of input. See <a href="../forms/focus-members.html">Focus members</a>.</td></tr>
-<tr><td><code>BackColor</code>, <code>ForeColor</code>, <code>Appearance</code>, <code>RightToLeft</code></td><td>Set the colors and a flat or 3D border. <code>RightToLeft</code> is stored, but has no effect yet. See <a href="../forms/appearance.html">Colors and borders</a>.</td></tr>
+<tr><td><code>BackColor</code>, <code>ForeColor</code>, <code>Appearance</code>, <code>RightToLeft</code></td><td>Set the colors and a flat or 3D border. <code>RightToLeft</code> is stored, but has no effect. See <a href="../forms/appearance.html">Colors and borders</a>.</td></tr>
 <tr><td><code>Font</code>, <code>FontName</code>, <code>FontSize</code>, <code>FontBold</code>, <code>FontItalic</code>, <code>FontStrikethru</code>, <code>FontUnderline</code></td><td>Set the font of the text. See <a href="../forms/font-properties.html">Font properties</a>.</td></tr>
 <tr><td><code>MouseDown</code>, <code>MouseMove</code>, <code>MouseUp</code>, <code>MouseWheel</code>, <code>MouseTilt</code>, <code>MouseEnter</code>, <code>MouseLeave</code>, <code>MousePointer</code>, <code>MouseIcon</code></td><td>Report mouse actions and set the shape of the pointer. See <a href="../forms/mouse-events.html">Mouse events and pointer</a>.</td></tr>
 <tr><td><code>KeyDown</code>, <code>KeyPress</code>, <code>KeyUp</code></td><td>Occur when the user presses keys while the control has the focus. See <a href="../forms/keyboard-events.html">Keyboard events</a>.</td></tr>
 <tr><td><code>Drag</code>, <code>DragMode</code>, <code>DragIcon</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>Drag the control within the program. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
 <tr><td><code>OLEDrag</code>, <code>OLEDropMode</code> and the OLE drag events</td><td>Drag data to and from other programs. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
 <tr><td><code>Refresh</code>, <code>ZOrder</code></td><td>Redraw the control immediately, or change its position in the <a href="../about/glossary.html#z-order">z-order</a>. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
-<tr><td><code>ToolTipText</code>, <code>HelpContextID</code>, <code>WhatsThisHelpID</code></td><td><code>ToolTipText</code> is displayed when the pointer rests on the control. The other two are the numbers of help topics; they are stored, but have no effect yet. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
+<tr><td><code>ToolTipText</code>, <code>HelpContextID</code>, <code>WhatsThisHelpID</code></td><td><code>ToolTipText</code> is displayed when the pointer rests on the control. The other two are the numbers of help topics that F1 and What's This help open. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
 </tbody>
 </table>
 </section>
@@ -57,18 +56,18 @@
 <li><code>Click</code> also occurs when the program changes <code>Value</code>. It does not occur if the assigned value is the same as before.</li>
 <li>The initial <code>Value</code> from the form file does not raise <code>Click</code>.</li>
 <li>With <code>Style</code> 1, only the value 1 is displayed as pressed. The value 2 looks the same as 0.</li>
-<li>If <code>Appearance</code> is 0 and <code>Value</code> is 2, the box is currently not displayed. Use <code>Appearance</code> 1 for a check box that can be grayed.</li>
+<li>On Windows, the box is currently not displayed if <code>Appearance</code> is 0 and <code>Value</code> is 2. Use <code>Appearance</code> 1 for a check box that can be grayed.</li>
 <li>If <code>Alignment</code> is set to a value other than 0 or 1, error 380 is raised.</li>
 <li>There is no <code>DblClick</code> event: a double-click changes the value twice.</li>
 <li>A click raises <code>MouseDown</code>, <code>Click</code> and <code>MouseUp</code>, in this order.</li>
 </ul>
-<h3 id="missing">Not yet implemented</h3>
-<p><code>ShowWhatsThis</code> and the <a href="../forms/data-members.html">data binding</a> members (<code>DataField</code>, <code>DataSource</code>, <code>DataMember</code>, <code>DataFormat</code> and <code>DataChanged</code>). <code>Value</code> will be the property that is <a href="../forms/data-binding.html">bound</a> to a field of a database record.</p>
+<h3>Data binding</h3>
+<p>The members <code>DataField</code>, <code>DataSource</code>, <code>DataMember</code>, <code>DataFormat</code> and <code>DataChanged</code> connect the control to a field of a database record; see <a href="../forms/data-binding.html">Data binding</a>. <code>Value</code> is the property that is bound.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program selects the folders for a backup. The check box "All folders" selects or clears the other three. It is grayed if only some of them are selected.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="main" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="main" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FBackup.Show

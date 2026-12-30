@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/attributes.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Module options</p>
-<header class="page-head"><h1>Attribute names</h1><div class="metadata"><span class="badge ">Table</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Attribute names</h1><div class="metadata"><span class="badge ">Table</span></div></header>
 <p class="lede">All attributes and their effect in UBE.</p>
 <!-- body -->
 <section id="overview">
@@ -39,7 +39,7 @@
 <section id="variables"><h2>Attributes of public variables in a class</h2>
 <table>
 <tr><th>Name</th><th>Meaning</th><th>In UBE </th></tr>
-<tr><td><code>VB_VarUserMemId</code></td><td>As <code>VB_UserMemId</code></td><td><strong>Not yet implemented.</strong> Use <code>VB_UserMemId = 0</code> after the variable instead.</td></tr>
+<tr><td><code>VB_VarUserMemId</code></td><td>As <code>VB_UserMemId</code></td><td>0 and -4 are supported. Other values have no effect.</td></tr>
 <tr><td><code>VB_VarDescription</code>, <code>VB_VarHelpID</code>, <code>VB_VarMemberFlags</code>, <code>VB_VarProcData</code></td><td>As the corresponding procedure attributes without <code>Var</code></td><td>No effect</td></tr>
 </table>
 </section>

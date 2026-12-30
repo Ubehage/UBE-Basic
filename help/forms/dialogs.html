@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/dialogs.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Forms</p>
-<header class="page-head"><h1>Dialog boxes</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Dialog boxes</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Create a dialog box and return the user's input.</p>
 <!-- body -->
 <section id="overview">
@@ -15,7 +15,6 @@
 <dt><code>form</code></dt><dd>The form that is used as the dialog box.</dd>
 <dt><code>owner</code></dt><dd>The form that opens the dialog box, usually <code>Me</code>. The dialog box always stays above it.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="steps"><h2>Showing a dialog box and reading the result</h2>
 <ol>
@@ -55,7 +54,7 @@ StartUpPosition =   1  'CenterOwner</code></pre>
 <section id="example"><h2>Example</h2>
 <p>The main window of this program displays a name, and a dialog box changes it. The function <code>Ask</code> of the dialog box can be used to request any other string as well.</p>
 <p class="file-name">FAsk.frm</p>
-<pre data-example="main" data-file="FAsk.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FAsk.frm" data-window><code>VERSION 5.00
 Begin VB.Form FAsk
    BorderStyle     =   3  'Fixed Dialog
    Caption         =   "Question"

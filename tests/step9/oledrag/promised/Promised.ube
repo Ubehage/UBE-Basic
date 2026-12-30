@@ -1,0 +1,5 @@
+Type=Exe
+Module=Promised; Promised.bas
+Form=Giver.frm
+Startup="Sub Main"
+Name="Promised"

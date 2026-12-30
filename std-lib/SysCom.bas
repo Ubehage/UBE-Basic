@@ -268,8 +268,10 @@ End Sub
 ' A new SAFEARRAY with the elements (of the type T) of the array with the descriptor D; 0 for none.
 Private Function NewArray(ByVal D As LongLong, ByVal T As Long) As LongLong
     Dim dims As LongLong, k As LongLong, b As LongLong, cnt As LongLong, lo As LongLong, sa As LongLong, n As LongLong, size As LongLong
-    Dim src As LongLong, dst As LongLong, hr As Long, p As LongLong
+    Dim src As LongLong, dst As LongLong, hr As Long, p As LongLong, typed As LongLong
     If D = 0 Then Exit Function
+    ' (interfaces of a class of a type library)
+    If T = VT_OBJECT Then If MemLongLong(D + 40) <> 0 Then If MemLongLong(MemLongLong(D + 40) + 8) = -2 Then typed = MemLongLong(D + 40) + 64
     dims = MemLongLong(D)
     b = MemAlloc(8 * dims)
     For k = 0 To dims - 1
@@ -279,7 +281,7 @@ Private Function NewArray(ByVal D As LongLong, ByVal T As Long) As LongLong
         MemLong(b + 8 * k) = cnt
         MemLong(b + 8 * k + 4) = lo
     Next
-    sa = SafeArrayCreate(T, dims, b)
+    If typed = 0 Then sa = SafeArrayCreate(T, dims, b) Else sa = SafeArrayCreateEx(T, dims, b, typed)
     MemFree b
     If sa = 0 Then RaiseNumber 7
     On Error GoTo Failed
@@ -292,7 +294,13 @@ Private Function NewArray(ByVal D As LongLong, ByVal T As Long) As LongLong
         For k = 0 To n - 1: MemLongLong(dst + 8 * k) = NewText(MemLongLong(src + 8 * k)): Next
     Case VT_OBJECT
         For k = 0 To n - 1
-            MemLongLong(dst + 8 * k) = HandOut(MemLongLong(src + 8 * k))
+            p = MemLongLong(src + 8 * k)
+            If typed = 0 Then
+                MemLongLong(dst + 8 * k) = HandOut(p)
+            ElseIf p <> 0 Then
+                ObjAddRef p
+                MemLongLong(dst + 8 * k) = p
+            End If
         Next
     Case VT_VARIANT
         For k = 0 To n - 1: Outward dst + 24 * k, src + 24 * k: Next
@@ -463,6 +471,7 @@ Private Sub ArgBack(ByVal A As LongLong, ByVal V As LongLong, ByVal Side As Long
         w = t - VT_ARRAY
         d = OwnArray(MemLongLong(Side), w)
         If w <> t - VT_ARRAY Then ArrFree d: RaiseNumber 13
+        If w = VT_OBJECT Then d = OfClass(d, MemLongLong(A + 16))
         ArrayInto at, d
     End Select
 End Sub
@@ -470,6 +479,19 @@ End Sub
 Private Sub ObjReleaseSome(ByVal P As LongLong)
     If P <> 0 Then ObjRelease P
 End Sub
+
+' The new array D of objects as one for the elements that Info tells of (error 13 when an object is of another class).
+Private Function OfClass(ByVal D As LongLong, ByVal Info As LongLong) As LongLong
+    OfClass = D
+    If D = 0 Or Info = 0 Or Info = ObjectInfo() Then Exit Function
+    On Error GoTo Failed
+    OfClass = CastObjects(D, Info)
+    ArrFree D
+    Exit Function
+Failed:
+    ArrFree D
+    RaisePending
+End Function
 
 ' The array variable at At gets the elements of D (a new array); with the same bounds it stays where it is.
 Private Sub ArrayInto(ByVal At As LongLong, ByVal D As LongLong)
@@ -1372,7 +1394,11 @@ End Function
 Private Sub ArgIn(ByVal V As LongLong, ByVal A As LongLong, ByVal Side As LongLong)
     Dim t As Long, at As LongLong
     t = MemInteger(V) And &HFFFF&
-    If (t And VT_BYREF) = 0 Then Homeward A, V: Exit Sub
+    If (t And VT_BYREF) = 0 Then
+        Homeward A, V
+        If t = VT_ARRAY + VT_OBJECT Or t = VT_ARRAY + VT_UNKNOWN Then MemLong(A + 4) = LOOSE_ARRAY
+        Exit Sub
+    End If
     t = t - VT_BYREF
     at = MemLongLong(V + 8)
     Select Case t
@@ -1400,6 +1426,7 @@ Private Sub ArgIn(ByVal V As LongLong, ByVal A As LongLong, ByVal Side As LongLo
         Exit Sub
     End Select
     MemLongLong(A) = VT_BYREF + t
+    If t = VT_ARRAY + VT_OBJECT Then MemLong(A + 4) = LOOSE_ARRAY
 End Sub
 
 ' After the call: what the method left beside the argument goes back to the caller.
@@ -1744,7 +1771,10 @@ End Function
 
 ' The array variable A (without elements) gets those of the SAFEARRAY Sa, of the type T.
 Public Sub ComArrayIn(ByRef A As Variant, ByVal Sa As LongLong, ByVal T As Long)
-    MemLongLong(MemLongLong(VarPtr(A) + 8)) = OwnArray(Sa, T)
+    Dim d As LongLong
+    d = OwnArray(Sa, T)
+    If T = VT_OBJECT Then d = OfClass(d, MemLongLong(VarPtr(A) + 16))
+    MemLongLong(MemLongLong(VarPtr(A) + 8)) = d
 End Sub
 
 Public Sub ComArrayBack(ByVal P As LongLong, ByRef A As Variant, ByVal T As Long, ByVal Fresh As Long)
@@ -1752,6 +1782,93 @@ Public Sub ComArrayBack(ByVal P As LongLong, ByRef A As Variant, ByVal T As Long
     If Fresh <> 2 Then sa = NewArray(MemLongLong(MemLongLong(VarPtr(A) + 8)), T)
     If Fresh <> 1 Then If MemLongLong(P) <> 0 Then hr = SafeArrayDestroy(MemLongLong(P))
     MemLongLong(P) = sa
+End Sub
+
+' Arrays of a component's own classes, element by element (ComServer.ArrayTurners). S is a SAFEARRAY, D a descriptor.
+
+' A new array with the bounds of S, for the array variable A; its elements are Nothing.
+Public Function ComListNew(ByRef A As Variant, ByVal S As LongLong) As LongLong
+    Dim b As LongLong, k As Long, dims As Long, p As LongLong
+    If S = 0 Then Exit Function
+    dims = MemInteger(S)
+    b = MemAlloc(16 * dims)
+    For k = 0 To dims - 1
+        p = S + 24 + 8 * (dims - 1 - k)
+        MemLongLong(b + 16 * k) = MemLong(p + 4)
+        MemLongLong(b + 16 * k + 8) = MemLong(p + 4) + (MemLong(p) And &HFFFFFFFF^) - 1
+    Next
+    On Error GoTo Failed
+    ComListNew = ArrNew(dims, 8, 2, MemLongLong(VarPtr(A) + 16), 0, b)
+    MemFree b
+    Exit Function
+Failed:
+    MemFree b
+    RaisePending
+End Function
+
+' A new SAFEARRAY with the bounds of the array variable A, for interfaces with this IID; 0 for none.
+Public Function ComListOut(ByRef A As Variant, ByVal IidLo As LongLong, ByVal IidHi As LongLong) As LongLong
+    Dim d As LongLong, b As LongLong, k As Long, g As Guid
+    d = ArrayOf(VarPtr(A))
+    If d = 0 Then Exit Function
+    g.Lo = IidLo: g.Hi = IidHi
+    b = MemAlloc(8 * MemLongLong(d))
+    For k = 0 To MemLongLong(d) - 1
+        If MemLongLong(d + 56 + 16 * k) > 2147483647 Or MemLongLong(d + 64 + 16 * k) < -2147483648^ Or MemLongLong(d + 64 + 16 * k) > 2147483647 Then MemFree b: RaiseNumber 6
+        MemLong(b + 8 * k) = MemLongLong(d + 56 + 16 * k)
+        MemLong(b + 8 * k + 4) = MemLongLong(d + 64 + 16 * k)
+    Next
+    ComListOut = SafeArrayCreateEx(VT_OBJECT, MemLongLong(d), b, VarPtr(g))
+    MemFree b
+    If ComListOut = 0 Then RaiseNumber 7
+End Function
+
+Public Function ComListCount(ByVal S As LongLong) As LongLong
+    Dim k As Long
+    If S = 0 Then Exit Function
+    ComListCount = 1
+    For k = 0 To MemInteger(S) - 1
+        ComListCount = ComListCount * (MemLong(S + 24 + 8 * k) And &HFFFFFFFF^)
+    Next
+End Function
+
+Public Function ComListItem(ByVal S As LongLong, ByVal K As LongLong) As LongLong
+    ComListItem = MemLongLong(MemLongLong(S + 16) + 8 * K)
+End Function
+
+' Element K gets the object of the variable at V, which has none then.
+Public Sub ComListPut(ByVal D As LongLong, ByVal K As LongLong, ByVal V As LongLong)
+    MemLongLong(MemLongLong(D + 48) + 8 * K) = MemLongLong(V)
+    MemLongLong(V) = 0
+End Sub
+
+Public Sub ComListSet(ByVal S As LongLong, ByVal K As LongLong, ByVal V As LongLong)
+    MemLongLong(MemLongLong(S + 16) + 8 * K) = MemLongLong(V)
+    MemLongLong(V) = 0
+End Sub
+
+' The variable at V, which is Nothing, gets element K of the array variable A.
+Public Sub ComListGet(ByRef A As Variant, ByVal K As LongLong, ByVal V As LongLong)
+    Dim p As LongLong
+    p = MemLongLong(MemLongLong(ArrayOf(VarPtr(A)) + 48) + 8 * K)
+    If p <> 0 Then ObjAddRef p
+    MemLongLong(V) = p
+End Sub
+
+Public Sub ComListInto(ByRef A As Variant, ByVal D As LongLong)
+    ArrayInto MemLongLong(VarPtr(A) + 8), D
+End Sub
+
+' After an error: D goes, the error stays.
+Public Sub ComListDrop(ByVal D As LongLong)
+    If D <> 0 Then ArrFree D
+    RaisePending
+End Sub
+
+Public Sub ComListBack(ByVal P As LongLong, ByVal S As LongLong, ByVal Fresh As Long)
+    Dim hr As Long
+    If Fresh <> 1 Then If MemLongLong(P) <> 0 Then hr = SafeArrayDestroy(MemLongLong(P))
+    MemLongLong(P) = S
 End Sub
 
 ' The thread's error becomes what a caller finds out with OleErrorOf; gives the HRESULT.

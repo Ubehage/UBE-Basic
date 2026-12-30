@@ -15,7 +15,7 @@
 <tr><td>Does the program use the standard library instead of system functions?</td><td>The <a href="../library/index.html">library</a> works in the same way on both systems. A <a href="../reference/declare.html">Declare</a> refers to a function of one system.</td></tr>
 <tr><td>Are paths built from <code>App.Path</code>?</td><td>Folders such as <code>C:\Users</code> do not exist on Linux. See <a href="../platforms/paths.html">Paths and files</a>.</td></tr>
 <tr><td>Are numbers and dates stored without <code>Format</code>?</td><td>They can then be read on every computer. See <a href="../platforms/locale.html">Regional settings</a>.</td></tr>
-<tr><td>Does the program use the console for input and output?</td><td><a href="../forms/index.html">Forms and message boxes</a> are not yet implemented on Linux.</td></tr>
+<tr><td>Does the program use the console for input and output?</td><td>Fonts and the frame of a window differ. Leave space around text, and use <code>ScaleWidth</code> and <code>ScaleHeight</code> instead of the outer size of a form. See <a href="../platforms/linux.html#desktop">Forms on Linux</a>.</td></tr>
 </table>
 </section>
 <section><h2 id="if">Conditional compilation</h2>
@@ -74,7 +74,7 @@ Module=System; SystemLinux.bas          in Shop-Linux.ube</code></pre></li>
 <p>The constant <code>UBE</code> is True in UBE. In VB6 it is not defined and therefore counts as 0. If VB6 must also be able to compile the source code, enclose language elements that only UBE supports, such as <a href="../reference/callnew.html">CallNew</a>, in <code>#If UBE Then</code> and <code>#End If</code>. Use <code>#If Win64 Then</code> for Declare statements with <a href="../reference/longptr.html">LongPtr</a>.</p>
 </section>
 <section><h2 id="test">Testing on both systems</h2>
-<p>You can <a href="../compiler/linux-target.html">build for Linux</a> on Windows, and for Windows on Linux. The build detects functions that are not available, such as <code>MsgBox</code> on Linux. It does not detect, for example, a path that exists only on your computer. Run the program on each system before you distribute it.</p>
+<p>You can <a href="../compiler/linux-target.html">build for Linux</a> on Windows, and for Windows on Linux. The build does not detect, for example, a path that exists only on your computer. Run the program on each system before you distribute it.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/portable.html">Lesson: Portable programs</a><a href="../tables/compiler-constants.html">Compiler constants</a><a href="../platforms/index.html">Windows and Linux</a></div></section>
 <!-- /body -->

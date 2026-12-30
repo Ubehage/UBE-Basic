@@ -1,0 +1,6 @@
+Type=Exe
+Form=Ground.frm
+Module=ClearClip; ClearClip.bas
+Startup="Sub Main"
+Name="ClearClip"
+ExeName32="ClearClip.exe"

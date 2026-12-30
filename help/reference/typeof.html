@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/typeof.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
-<header class="page-head"><h1>TypeOf</h1><div class="metadata"><span class="badge language">Operator</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>TypeOf</h1><div class="metadata"><span class="badge language">Operator</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Tests whether an object is of a class or implements an interface.</p>
 <!-- body -->
 <section id="overview">
@@ -25,8 +25,6 @@
 <li><a href="../reference/typename.html">TypeName</a> returns the name of the class as a string. <code>TypeOf</code> is more reliable, because the compiler checks the class name, and it also recognizes interfaces.</li>
 <li>After the test, use <a href="../reference/set.html">Set</a> to assign the object to a variable of its class. The compiler can then check the members that you use.</li>
 </ul>
-<h3>Not yet implemented</h3>
-<p>A Type in a Variant cannot be tested: <code>TypeOf v Is Address</code>, where <code>Address</code> is a <a href="../reference/type.html">Type</a>, causes a compiler error.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>The Collection in this program contains objects of two classes. The program tests the class of each object and prints the corresponding properties.</p>

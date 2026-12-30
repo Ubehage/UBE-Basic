@@ -61,9 +61,9 @@ Err: 0, LastError: 6</code></pre>
 <ul>
 <li>The lifetime of an object is the same as in VB6: when the last reference is released, <a href="../reference/class-terminate.html">Class_Terminate</a> runs and the object is destroyed. Two objects that refer to each other are still never released automatically. See <a href="../objects/lifetime.html">The lifetime of an object</a>.</li>
 <li><a href="../reference/callbyname.html">CallByName</a>, <a href="../reference/object-type.html">As Object</a> and default members work as in VB6, for your own classes and for <a href="../objects/com.html">COM objects</a>.</li>
-<li>Every <a href="../reference/type.html">Type</a> can be stored in a Variant and in a <a href="../reference/collection.html">Collection</a>. In VB6 this was possible only for types of ActiveX projects. Accessing the fields through the Variant is not yet implemented: <code>v.Title</code> raises error 424. Assign the value to a variable of the Type first.</li>
+<li>Every <a href="../reference/type.html">Type</a> can be stored in a Variant and in a <a href="../reference/collection.html">Collection</a>. In VB6 this was possible only for types of ActiveX projects. The fields can be read and changed through the Variant: <code>v.Title</code>.</li>
 <li>A 64-bit program can load only 64-bit DLLs. Creating an object of a class in a 32-bit DLL raises error 429 (ActiveX component can't create object).</li>
-<li>References to type libraries are not yet supported, so <code>Dim x As New Dictionary</code> does not compile. Use <code>Dim x As Object</code> and <code>Set x = CreateObject("Scripting.Dictionary")</code> instead. Declare the constants of the library that you use with <a href="../reference/const.html">Const</a>. Handling events of such objects is not yet implemented.</li>
+<li><a href="../objects/type-libraries.html">References to type libraries</a> work as in VB6, including the constants and events. The library must exist as a 64-bit version, because a 64-bit program cannot load a 32-bit DLL.</li>
 </ul>
 </section>
 <section id="try"><h2>Try it yourself</h2>

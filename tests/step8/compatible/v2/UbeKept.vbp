@@ -1,0 +1,12 @@
+Type=OleExe
+Class=Item; Item.cls
+Class=Crate; Crate.cls
+Class=Plain; Plain.cls
+Startup="(None)"
+Name="UbeKept"
+ExeName32="UbeKept.exe"
+CompatibleMode="2"
+CompatibleEXE32="..\v1\UbeKept.exe"
+MajorVer=1
+MinorVer=0
+RevisionVer=0

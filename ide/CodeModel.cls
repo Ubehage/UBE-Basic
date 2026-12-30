@@ -23,6 +23,7 @@ Private mLocal() As String, mLocalType() As String, mLocalArray() As Boolean, mL
 Private mOwn As Long                     ' how many of them are the procedure's
 Private mFor As String, mForM As Long    ' the module that was looked for last
 Private mNotLocal As Boolean             ' a name that a parameter and a function have means the function here
+Private mFunction As String             ' and this one (in lower case), a variable's and a function's, means the library's function
 
 ' what Look found
 Private mKind As Long                    ' of the found: 0 nothing, 1 a value of type mTy, 2 module mWhich, 3 Enum mWhich, 4 a class as a type
@@ -382,6 +383,7 @@ End Sub
 Private Sub FirstName(ByVal Name As String)
     Dim k As Long, low As String, amb As Boolean
     low = LCase$(Name)
+    If low = mFunction And low <> "" Then Name = STD_MARK & Name: low = LCase$(Name)
     If low = "me" Then
         If mM >= 0 Then mKind = 1: mTy = TY_CLASS + mM
         Exit Sub
@@ -860,7 +862,7 @@ Public Function DefinitionOf(ByVal Chain As String, ByVal L As Long, ByVal C1 As
         If Mid$(mText.Item(L), C1 + Len(name) + 1, 1) = ":" And Trim$(Left$(mText.Item(L), C1)) = "" Then FileLine = L + mText.HeadLines + 1: DefinitionOf = True: Exit Function
         mNotLocal = IsFunctionHere(low, L, C1)
         For k = IIf(mNotLocal, mOwn, 0) To mLocals - 1
-            If before <> "as" And before <> "new" And before <> "raiseevent" Then
+            If before <> "as" And before <> "new" And before <> "raiseevent" And mFunction = "" Then
                 If LCase$(mLocal(k)) = low Then FileLine = PlaceOf(name, mLocalLine(k)) + mText.HeadLines + 1: DefinitionOf = True: Exit Function
             End If
         Next
@@ -883,6 +885,7 @@ Public Function DefinitionOf(ByVal Chain As String, ByVal L As Long, ByVal C1 As
         End If
     End If
     mNotLocal = False
+    mFunction = ""
     If mKind = 0 Then
         If InStr(1, LanguageWords() & "Boolean Byte Integer Long LongLong LongPtr Long128 Single Double Currency Decimal Date String Variant Object LBound UBound VarPtr StrPtr ObjPtr AtomicAdd AtomicExchange AtomicCompareExchange ", " " & name & " ", vbTextCompare) > 0 Then
             Note = "'" & name & "' is built into the compiler: there is no source to show."
@@ -963,12 +966,14 @@ Private Function PlaceOf(ByVal Name As String, ByVal L As Long) As Long
     Loop
 End Function
 
-' A parameter has the name of a function, and in this place the compiler took it for the function (Compilation.PartNames).
+' A parameter or variable has the name of a function, and in this place the compiler took it for the function (Compilation.PartNames, AddedNames).
 Private Function IsFunctionHere(ByVal Low As String, ByVal L As Long, ByVal C1 As Long) As Boolean
     Dim m As SourceModule, k As Long, top As Long, line As Long, nth As Long, n As Long, p() As Piece, beside As Boolean, t As String
+    mFunction = ""
     If mM < 0 Or c Is Nothing Then Exit Function
     top = ProcTop(mText, L)
     If top < 0 Then Exit Function
+    If C1 > 0 Then If Mid$(mText.Item(L), C1, 1) = "." Then Exit Function
     Set m = c.Module(mM)
     line = L + mText.HeadLines + 1
     top = top + mText.HeadLines + 1
@@ -992,7 +997,11 @@ Private Function IsFunctionHere(ByVal Low As String, ByVal L As Long, ByVal C1 A
         ElseIf m.Kind(k) = ND_NAME Then
             If m.FileLine(m.NodeLine(k)) = line Then
                 If LCase$(m.Text(k)) = Low Or LCase$(m.Text(k)) = Low & STD_MARK Or LCase$(m.Text(k)) = STD_MARK & Low Then
-                    If nth = 0 Then IsFunctionHere = beside And Right$(m.Text(k), 1) <> STD_MARK: Exit Function
+                    If nth = 0 Then
+                        If Left$(m.Text(k), 1) = STD_MARK Then mFunction = Low
+                        IsFunctionHere = (mFunction <> "") Or (beside And Right$(m.Text(k), 1) <> STD_MARK)
+                        Exit Function
+                    End If
                     nth = nth - 1
                 End If
             End If

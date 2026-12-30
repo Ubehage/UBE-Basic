@@ -288,7 +288,7 @@ Public Function VarToArray(ByVal V As LongLong, ByVal Vt As Long, ByVal Info As 
 End Function
 
 ' A copy of the array D of objects for elements of the class Info.
-Private Function CastObjects(ByVal D As LongLong, ByVal Info As LongLong) As LongLong
+Public Function CastObjects(ByVal D As LongLong, ByVal Info As LongLong) As LongLong
     Dim r As LongLong, k As LongLong, n As LongLong, p As LongLong, o As LongLong
     n = ArrTotal(D)
     p = MemLongLong(D + AD_DATA)

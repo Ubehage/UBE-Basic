@@ -118,6 +118,7 @@ Private Const SK_GOSUB As Long = 5     ' the call's GoSub return points (Runtime
 Private Const SK_VARIANT As Long = 6   ' the 24 bytes of a Variant (not a pointer)
 Private Const SK_DECL As Long = 8      ' what a call of a Declare has converted (std-lib's Declares)
 Private Const SK_SYNC As Long = 9      ' an object whose lock is held (SyncLock)
+Private Const SK_UNLOCKED As Long = 10 ' a lock that the statement has given back already; only its error block still looks (ReleaseLocks)
 Private Const SK_UDT As Long = 16      ' + the index of a user-defined type: storage of that type (not a pointer)
 
 Private mHere As Boolean           ' the call being made is of a Declare that this program answers itself (IsVbRuntime)
@@ -2587,7 +2588,8 @@ End Function
 Private Function GenLate(ByVal Obj As String, ByVal Name As String, ByVal Args As Long, ByVal ValueNode As Long, ByVal Kind As Long, _
     ByRef ResTy As Long, ByRef ResTemp As String, Optional ByVal InVariant As Boolean) As String
     Dim list As String, n As Long, names As String, nn As Long, v As String, vty As Long, ts As String, p As String, site As String
-    Dim fixSaved As String, written As String, mark As String
+    Dim fixSaved As String, written As String, mark As String, lockMark As Long
+    lockMark = mTempCount
     fixSaved = mFixBack: mFixBack = ""
     written = Name
     Name = LCase$(Name)
@@ -2611,6 +2613,7 @@ Private Function GenLate(ByVal Obj As String, ByVal Name As String, ByVal Args A
     CheckStatus RuntimeCallRaw(IIfS(InVariant, "LateVar", "LateCall"), "i64 " & PtrToInt(Obj) & ", i64 " & PtrToInt(site) & ", i32 " & Kind & ", i64 " & PtrToInt(list) & _
         ", i32 " & n & ", i64 " & names & ", i32 " & nn & ", i64 " & PtrToInt(ResTemp), "")
     FixBack
+    ReleaseLocks lockMark
     mFixBack = fixSaved
 End Function
 
@@ -2682,6 +2685,8 @@ Private Sub WriteLateTable(ByVal K As Long, ByVal Names As String)
         If others Then If Not c.SlotOfLibrary(K, j) Or m.ModuleName = "Collection" Then want = True
         If c.SlotFriend(K, j) Then want = False
         If Not c.SlotSeen(K, j, -1) Then want = False
+        ' (the controls on a component's document are its own, as its type library says)
+        If c.IsComponent And c.IsDocClass(K) And c.SlotField(K, j) >= 0 Then If (m.Flags(c.FieldNode(K, c.SlotField(K, j))) And DF_CONTROL) <> 0 Then want = False
         If want Then
             t = LateUseOnce(K, j)
             PutLate nm, hash, uses, n, w, c.SlotKind(K, j), t
@@ -3005,9 +3010,10 @@ End Function
 ' ================================================================
 
 ' The storage on the heap (see HEAP_LOCAL), made in the entry block: when one cannot be made, the ones
-' made before it are freed and the procedure returns the error (out of memory, error 7) before it starts.
+' made before it are freed and the procedure returns the error (out of memory, error 7) before it starts. Each failure goes in at its own step of one
+' row of frees: rows of their own would be half a million frees for 1100 records.
 Private Function HeapStart() As String
-    Dim t As TextBuilder, k As Long, j As Long, ma As String, mf As String
+    Dim t As TextBuilder, k As Long, ma As String, mf As String
     Set t = New TextBuilder
     NeedDeclare c.NeedRuntime("Runtime", "MemAlloc")
     NeedDeclare c.NeedRuntime("Runtime", "MemFree")
@@ -3016,16 +3022,29 @@ Private Function HeapStart() As String
     For k = 0 To mHeapCount - 1
         t.AppendLine "  %heap." & k & " = alloca i64, align 8"
     Next
+    If mHeapCount > 1 Then t.AppendLine "  %heapstatus = alloca i32, align 4"
     For k = 0 To mHeapCount - 1
         t.AppendLine "  %heaps." & k & " = call i32 " & ma & "(ptr %tb, i64 " & mHeapSize(k) & ", ptr %heap." & k & ")"
         t.AppendLine "  %heapb." & k & " = icmp ne i32 %heaps." & k & ", 0"
         t.AppendLine "  br i1 %heapb." & k & ", label %heapfail." & k & ", label %heapok." & k
         t.AppendLine "heapfail." & k & ":"
-        For j = 0 To k - 1
-            t.AppendLine "  %heapf." & k & "." & j & " = load i64, ptr %heap." & j & ", align 8"
-            t.AppendLine "  %heapfs." & k & "." & j & " = call i32 " & mf & "(ptr %tb, i64 %heapf." & k & "." & j & ")"
-        Next
-        t.AppendLine "  ret i32 %heaps." & k
+        If k = 0 Then
+            t.AppendLine "  ret i32 %heaps.0"
+        Else
+            t.AppendLine "  store i32 %heaps." & k & ", ptr %heapstatus, align 4"
+            t.AppendLine "  br label %heapfree." & k - 1
+        End If
+        If k < mHeapCount - 1 Then
+            t.AppendLine "heapfree." & k & ":"
+            t.AppendLine "  %heapf." & k & " = load i64, ptr %heap." & k & ", align 8"
+            t.AppendLine "  %heapfs." & k & " = call i32 " & mf & "(ptr %tb, i64 %heapf." & k & ")"
+            If k = 0 Then
+                t.AppendLine "  %heapr = load i32, ptr %heapstatus, align 4"
+                t.AppendLine "  ret i32 %heapr"
+            Else
+                t.AppendLine "  br label %heapfree." & k - 1
+            End If
+        End If
         t.AppendLine "heapok." & k & ":"
         t.AppendLine "  %heapi." & k & " = load i64, ptr %heap." & k & ", align 8"
         t.AppendLine "  " & mHeapName(k) & " = inttoptr i64 %heapi." & k & " to ptr"
@@ -3084,7 +3103,7 @@ Private Sub FreeSlot(ByVal Slot As String, ByVal Kind As Long)
         RuntimeCallNoCheck "DeclFree", "i64 " & PtrToInt(v)
     Case SK_GOSUB
         RuntimeCallNoCheck "GoSubFree", "i64 " & PtrToInt(v)
-    Case SK_LOCK
+    Case SK_LOCK, SK_UNLOCKED
         ' an array locked for an element passed ByRef: unlock it
         Dim z As String, un As String, done As String, lp As String
         z = NewTmp(): Emit z & " = icmp eq ptr " & v & ", null"
@@ -4530,7 +4549,16 @@ Private Sub FreeTemps()
         If mTempKind(i) = SK_LOCK Then FreeSlot mTemps(i), SK_LOCK
     Next
     For i = 0 To mTempCount - 1
-        If mTempKind(i) <> SK_LOCK Then FreeSlot mTemps(i), mTempKind(i)
+        If mTempKind(i) <> SK_LOCK And mTempKind(i) <> SK_UNLOCKED Then FreeSlot mTemps(i), mTempKind(i)
+    Next
+End Sub
+
+' After a call: the arrays whose elements it was given are free again, as in VB6, not only at the end of the statement: what the call gives may be an
+' argument of another one that changes such an array. Mark: the number of temporaries before its arguments.
+Private Sub ReleaseLocks(ByVal Mark As Long)
+    Dim i As Long
+    For i = Mark To mTempCount - 1
+        If mTempKind(i) = SK_LOCK Then FreeSlot mTemps(i), SK_LOCK: mTempKind(i) = SK_UNLOCKED
     Next
 End Sub
 
@@ -4554,6 +4582,9 @@ Private Sub EndStatement()
         EmitTerm "br i1 " & isEnd & ", label %endnow, label %" & go
         StartBlock go
     End If
+    For i = 0 To mTempCount - 1
+        If mTempKind(i) = SK_UNLOCKED Then FreeSlot mTemps(i), SK_LOCK
+    Next
     FreeTemps
     If mHasHandler And mHasLines Then SetErl mStmtLine
     If mDbg Then
@@ -5822,6 +5853,7 @@ Private Sub GenAssign(ByVal Node As Long)
     ' object.Property(args) = value, Property(args) = value inside its class
     If m.Kind(target) = ND_INDEX Then
         If ChangesCopy(target) Then Exit Sub
+        If IsMidStatement(target) Then GenMidStatement Node: Exit Sub
         If IsVariantIndex(target) Then GenVariantStore target, m.B(Node), False: Exit Sub
         If m.Kind(m.A(target)) = ND_MEMBER Then
             If ModuleOfRef(m.A(m.A(target))) < 0 And Not IsUdtMember(m.A(target)) Then
@@ -5838,9 +5870,8 @@ Private Sub GenAssign(ByVal Node As Long)
         End If
         If IsElementRef(target, True) Then GenPlaceAssign Node: Exit Sub
         If m.Kind(m.A(target)) = ND_NAME Then
-            Select Case LCase$(m.Text(m.A(target)))
-            Case "mid": GenMidStatement Node: Exit Sub
-            Case "midb": GenMidStatement Node: Exit Sub
+            Select Case Unmarked(LCase$(m.Text(m.A(target))))
+            Case "mid", "midb": GenMidStatement Node: Exit Sub
             End Select
         End If
         If Not GenMemStore(target, m.B(Node)) Then Err1 Node, "this cannot be assigned to (it is not an array, nor a property with arguments)"
@@ -6470,7 +6501,8 @@ Private Function GenCall(ByVal Pi As Long, ByVal Args As Long, ByVal Node As Lon
     Next
     If mProcFailed Then Exit Function
     ReDim vals(0 To n): ReDim tys(0 To n): ReDim temps(0 To n)
-    Dim fixSaved As String
+    Dim fixSaved As String, lockMark As Long
+    lockMark = mTempCount
     fixSaved = mFixBack: mFixBack = ""
     ' 1: work out every argument in the order written (left to right, names too), then the defaults and
     ' the value of a Property Let or Set, keeping temporaries in their slots
@@ -6537,6 +6569,7 @@ Private Function GenCall(ByVal Pi As Long, ByVal Args As Long, ByVal Node As Lon
     Emit s & " = call i32 " & CalleeRef & "(" & argList & ")"
     CheckStatus s
     FixBack
+    ReleaseLocks lockMark
     mFixBack = fixSaved
     If isFn Then
         If c.IsUdtType(ResTy) Or ResTy = TY_VARIANT Then
@@ -6586,11 +6619,11 @@ NextOne:
     Next
 End Sub
 
-' An object variable of one class is given ByRef to a parameter of another, and one of them is Object (as VB6).
+' An object variable of one class is given ByRef to a parameter of another. Every pair will do, as in VB6: whether the object fits is seen when it runs
+' (error 13), in the call and again when the variable gets back what the procedure has left.
 Private Function ObjectPair(ByVal A As Long, ByVal B As Long) As Boolean
     If A = B Or Not c.IsClassType(A) Or Not c.IsClassType(B) Then Exit Function
-    ObjectPair = (A = ObjectType() Or B = ObjectType())
-    If Not ObjectPair And c.IsComClass(A - TY_CLASS) Then ObjectPair = c.SameInterface(A - TY_CLASS, B - TY_CLASS)
+    ObjectPair = True
 End Function
 
 ' The object variable at Addr (of type Ty) for a ByRef parameter of type ToTy: a slot with its object as one of that
@@ -7183,7 +7216,7 @@ End Sub
 Private Sub GenMidStatement(ByVal Node As Long)
     Dim target As Long, a As Long, cnt As Long, x As Long, ok As Boolean, rty As Long, rts As String, v As String, fn As String
     target = m.A(Node)
-    fn = IIf(LCase$(m.Text(m.A(target))) = "midb", "MidBAssign", "MidAssign")
+    fn = IIf(Unmarked(LCase$(m.Text(m.A(target)))) = "midb", "MidBAssign", "MidAssign")
     If HasNamedArg(m.B(target)) Then Err1 Node, "the Mid statement takes no named arguments (as VB6)": Exit Sub
     a = m.B(target)
     Do While a <> 0
@@ -7208,6 +7241,25 @@ Private Sub GenMidStatement(ByVal Node As Long)
     If Not ok Then Err1 Node, "the Mid statement needs a String or Variant variable": Exit Sub
     v = GenCall(c.NeedRuntime("Runtime", "Str" & fn), m.B(target), Node, rty, rts, False, "", "", m.B(Node))
 End Sub
+
+' Mid(...) = is the statement also where a variable is named Mid, as in VB6. (VB6 has no elements of an array Mid at all; here they are meant where
+' the statement cannot be: with one index, or a first one that is no text variable.)
+Private Function IsMidStatement(ByVal Target As Long) As Boolean
+    Dim a As Long, x As Long, ty As Long
+    If m.Kind(m.A(Target)) <> ND_NAME Then Exit Function
+    Select Case Unmarked(LCase$(m.Text(m.A(Target))))
+    Case "mid", "midb"
+    Case Else: Exit Function
+    End Select
+    a = m.B(Target)
+    If a = 0 Then Exit Function
+    If m.NextNode(a) = 0 Then Exit Function
+    x = m.A(a)
+    If m.Kind(x) <> ND_NAME And m.Kind(x) <> ND_MEMBER And m.Kind(x) <> ND_INDEX Then Exit Function
+    If OwnProperty(m.A(Target), PK_LET) >= 0 Then Exit Function
+    ty = TypeOfNode(x)
+    IsMidStatement = (ty = TY_STRING Or ty = TY_VARIANT Or c.IsFixStr(ty))
+End Function
 
 Private Function IsPlainVariable(ByVal Expr As Long) As Boolean
     Dim i As Long, amb As Boolean, mi As Long
@@ -7421,7 +7473,8 @@ End Function
 ' CallNew Obj.Name(Args) where only the running program knows the class of Obj (the address of a Variant when InVariant): std-lib's
 ' LateStart copies the arguments, and the new thread finds the member (LateRun).
 Private Function GenCallNewLate(ByVal Obj As String, ByVal InVariant As Boolean, ByVal Name As String, ByVal Args As Long, ByRef ResTemp As String) As String
-    Dim list As String, n As Long, names As String, nn As Long, fixSaved As String, t As TextBuilder, sym As String
+    Dim list As String, n As Long, names As String, nn As Long, fixSaved As String, t As TextBuilder, sym As String, lockMark As Long
+    lockMark = mTempCount
     fixSaved = mFixBack: mFixBack = ""
     NoteLate LCase$(Name)
     list = LateArgs(Args, n, names, nn)
@@ -7451,6 +7504,7 @@ Private Function GenCallNewLate(ByVal Obj As String, ByVal InVariant As Boolean,
         ", i32 " & n & ", i64 " & names & ", i32 " & nn, ResTemp)
     GenCallNewLate = LoadPtr(ResTemp)
     FixBack
+    ReleaseLocks lockMark
     mFixBack = fixSaved
 End Function
 
@@ -7578,8 +7632,9 @@ Private Function GenDeclCall(ByVal Pi As Long, ByVal pm As SourceModule, ByVal p
     ByRef Seq() As Long, ByRef PNode() As Long, ByVal N As Long, ByVal Node As Long, ByRef ResTy As Long, ByRef ResTemp As String) As String
     Dim ars() As DeclArg, byv() As Boolean, k As Long, i As Long, total As Long, va As Boolean, isFn As Boolean
     Dim fixSaved As String, frame As String, args As String, types As String, nInt As Long, nFloat As Long, r As String, it As String
-    Dim here As Boolean, outer As Boolean
+    Dim here As Boolean, outer As Boolean, lockMark As Long
     isFn = (pm.Flags(pn) And PF_FUNCTION) <> 0
+    lockMark = mTempCount
     fixSaved = mFixBack: mFixBack = ""
     va = SpreadArgs(pm, Ex, Seq, PNode, byv, N, total)
     outer = mHere: here = IsVbRuntime(pm.Text2(pn)): mHere = here
@@ -7603,6 +7658,7 @@ Private Function GenDeclCall(ByVal Pi As Long, ByVal pm As SourceModule, ByVal p
         GenDeclCall = GenVbRuntime(pm, pn, ars, total, Node, ResTy)
         If GenDeclCall <> "" Or mProcFailed Then
             FixBack
+            ReleaseLocks lockMark
             mFixBack = fixSaved
             Exit Function
         End If
@@ -7652,6 +7708,7 @@ Private Function GenDeclCall(ByVal Pi As Long, ByVal pm As SourceModule, ByVal p
     End If
     If frame <> "" Then CheckStatus RuntimeCallRaw("DeclBack", "ptr " & frame, "")
     FixBack
+    ReleaseLocks lockMark
     mFixBack = fixSaved
 End Function
 
@@ -9323,7 +9380,7 @@ Private Sub GenRaise(ByVal Node As Long)
     Dim fixSaved As String, lslot As String, islot As String, oslot As String, fslot As String
     Dim lst As String, z As String, lp As String, cl As String, dn As String
     Dim f As String, o As String, op As String, fp As String, argList As String, s As String, bad As String
-    Dim cs As String, sc As String, cok As String, cbad As String, cv As String, efail As String, cp As String, em As SourceModule, outer As Long
+    Dim cs As String, sc As String, cok As String, cbad As String, cv As String, efail As String, cp As String, em As SourceModule, outer As Long, lockMark As Long
     ei = c.FindEvent(mIdx, m.Text(Node))
     If ei >= 0 Then If c.IsControlClass(mIdx) Then If Not c.EventIsOwn(mIdx, ei) Then ei = -1
     If ei < 0 Then Err1 Node, m.ModuleName & " has no event named " & m.Text(Node): Exit Sub
@@ -9331,6 +9388,7 @@ Private Sub GenRaise(ByVal Node As Long)
     Set em = c.Module(c.EventModule(mIdx, ei))
     If Not MatchArgs(em, en, m.B(Node), 0, Node, ex, seq, pnode, n) Then Exit Sub
     ReDim vals(0 To n): ReDim tys(0 To n): ReDim temps(0 To n)
+    lockMark = mTempCount
     fixSaved = mFixBack: mFixBack = ""
     For k = 1 To n
         i = seq(k)
@@ -9438,6 +9496,7 @@ Private Sub GenRaise(ByVal Node As Long)
     StartBlock dn
     If c.IsControlClass(mIdx) Then If c.EventHandled("VBControlExtender", "ObjectEvent") Then GenObjectEvent em, en, vals
     FixBack
+    ReleaseLocks lockMark
     mFixBack = fixSaved
 End Sub
 

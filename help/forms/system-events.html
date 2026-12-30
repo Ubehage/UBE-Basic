@@ -5,25 +5,65 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/system-events.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
-<header class="page-head"><h1>Events beyond VB6</h1><div class="metadata"><span class="badge library">Event</span><span class="badge partial">Partly implemented</span></div></header>
-<p class="lede">Events for the mouse wheel and for the pointer entering or leaving an object.</p>
+<header class="page-head"><h1>Events beyond VB6</h1><div class="metadata"><span class="badge library">Event</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Events for the mouse wheel, touch, input methods, menus and windows that Visual Basic 6 does not have.</p>
 <!-- body -->
 <section id="overview">
-<p>Windows and Linux report events that VB6 does not make available to a program. UBE provides events for them, with the same names and parameters on all systems.</p>
+<p>Forms and controls have events that do not exist in Visual Basic 6. They have the same names and parameters on Windows and Linux. An event that only one of the systems can report is defined on the other one as well and never occurs there, so the same program can be built for both. Events that concern the entire program or computer, such as sleep mode, belong to the <a href="../forms/sysinfo.html">SysInfo</a> object.</p>
+<h3>Mouse</h3>
+<p>All objects with <a href="../forms/mouse-events.html">mouse events</a> have these events.</p>
 <pre class="syntax"><code>Private Sub object_MouseWheel(Button As Integer, Shift As Integer, _
     X As Single, Y As Single, Delta As Single)
 Private Sub object_MouseTilt(Button As Integer, Shift As Integer, _
     X As Single, Y As Single, Delta As Single)
 Private Sub object_MouseEnter()
-Private Sub object_MouseLeave()</code></pre>
+Private Sub object_MouseLeave()
+Private Sub object_MouseHover(Button As Integer, Shift As Integer, _
+    X As Single, Y As Single)
+Private Sub object_MouseCancel()</code></pre>
 <dl>
-<dt><code>object</code></dt><dd><code>Form</code> or the name of a control. All objects with <a href="../forms/mouse-events.html">mouse events</a> have these events.</dd>
-<dt><code>Button</code></dt><dd>The mouse buttons that are held down: the sum of <code>vbLeftButton</code> (1), <code>vbRightButton</code> (2) and <code>vbMiddleButton</code> (4), or 0.</dd>
+<dt><code>object</code></dt><dd><code>Form</code> or the name of a control.</dd>
+<dt><code>Button</code></dt><dd>The mouse buttons that are held down: the sum of <code>vbLeftButton</code> (1), <code>vbRightButton</code> (2), <code>vbMiddleButton</code> (4), <code>vbXButton1</code> (8) and <code>vbXButton2</code> (16), or 0. The last two are the side buttons of a mouse.</dd>
 <dt><code>Shift</code></dt><dd>The modifier keys that are held down: the sum of <code>vbShiftMask</code> (1), <code>vbCtrlMask</code> (2) and <code>vbAltMask</code> (4).</dd>
 <dt><code>X</code>, <code>Y</code></dt><dd>The position of the pointer in the object, as in <code>MouseMove</code>.</dd>
 <dt><code>Delta</code></dt><dd>The number of notches by which the wheel was turned. For <code>MouseWheel</code>, a positive value means away from the user (up), a negative value towards the user (down). For <code>MouseTilt</code>, a positive value means right, a negative value left.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>These four events work on Windows. The events listed under <a href="#which">Not yet implemented</a> do not exist yet. Forms are not yet implemented on Linux.</p></aside>
+<h3>Fingers and pens</h3>
+<p>All objects with mouse events also have these events.</p>
+<pre class="syntax"><code>Private Sub object_TouchDown(ID As Long, X As Single, Y As Single, _
+    Pressure As Single, Pen As Boolean, Handled As Boolean)
+Private Sub object_TouchMove(ID As Long, X As Single, Y As Single, _
+    Pressure As Single, Pen As Boolean)
+Private Sub object_TouchUp(ID As Long, X As Single, Y As Single)
+Private Sub object_TouchCancel(ID As Long)
+Private Sub object_Zoom(Factor As Single, X As Single, Y As Single)
+Private Sub object_Rotate(Degrees As Single, X As Single, Y As Single)</code></pre>
+<h3>Keyboard, menus and commands</h3>
+<table>
+<thead><tr><th>Event</th><th>Objects</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>ContextMenu(X As Single, Y As Single, Cancel As Boolean)</code></td><td>Form and controls with a window</td><td>The user requests a pop-up menu with the right mouse button, the menu key or Shift+F10. <code>X</code> and <code>Y</code> are -1 if a key was used.</td></tr>
+<tr><td><code>Help(Cancel As Boolean)</code></td><td>Form and controls with a window</td><td>The user pressed F1. The event occurs before the <a href="../forms/help-members.html">help file</a> is opened. <code>Cancel = True</code> prevents this.</td></tr>
+<tr><td><code>Cut(Cancel As Boolean)</code>, <code>Copy(Cancel As Boolean)</code>, <code>Paste(Cancel As Boolean)</code>, <code>Undo(Cancel As Boolean)</code></td><td>TextBox, ComboBox</td><td>The user requests the operation with a key or the pop-up menu. <code>Cancel = True</code> prevents it.</td></tr>
+<tr><td><code>Scroll()</code></td><td>TextBox</td><td>The text was scrolled.</td></tr>
+<tr><td><code>CompositionBegin(Handled As Boolean)</code>, <code>CompositionChange(Text As String, Cursor As Long)</code>, <code>CompositionEnd(Text As String)</code></td><td>All objects with <code>KeyPress</code></td><td>The user enters text with an <a href="#composition">input method</a>.</td></tr>
+<tr><td><code>AppCommand(Command As Integer, Handled As Boolean)</code></td><td>Form</td><td>The user pressed a special key or button, for example Play or Back.</td></tr>
+<tr><td><code>MenuOpen()</code>, <code>MenuClose()</code></td><td>Form</td><td>The user opens and leaves the menus of the form.</td></tr>
+<tr><td><code>Highlight()</code></td><td>Menu</td><td>The pointer or the keyboard selected this menu item. Use the event to display a description in a status bar.</td></tr>
+</tbody>
+</table>
+<h3>Window</h3>
+<table>
+<thead><tr><th>Event of a form</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>Move()</code></td><td>The window was moved.</td></tr>
+<tr><td><code>SizeMoveBegin()</code>, <code>SizeMoveEnd()</code></td><td>The user starts and finishes dragging the window or its border.</td></tr>
+<tr><td><code>Sizing(X As Single, Y As Single, Width As Single, Height As Single)</code></td><td>The user drags the window or its border. The arguments, in twips, can be changed to limit the position or the size.</td></tr>
+<tr><td><code>DpiChanged(Dpi As Integer)</code></td><td>The window has a different display scale, for example because it was moved to another monitor.</td></tr>
+<tr><td><code>DataReceived(ID As LongPtr, Data() As Byte)</code></td><td>Another program sent data with <a href="../forms/sysinfo.html#data">SysInfo.SendData</a>.</td></tr>
+<tr><td><code>WindowMessage(Msg As Long, W As LongPtr, L As LongPtr, Result As LongPtr, Handled As Boolean)</code></td><td>The window receives any message. Controls with a window also have this event. See <a href="#message">Window messages</a>.</td></tr>
+</tbody>
+</table>
 </section>
 <section id="wheel"><h2>Mouse wheel</h2>
 <ul>
@@ -34,38 +74,83 @@ Private Sub object_MouseLeave()</code></pre>
 <li>Some mice and touchpads report parts of a notch, so <code>Delta</code> can have a fractional part.</li>
 </ul>
 </section>
-<section id="enter"><h2>MouseEnter and MouseLeave</h2>
+<section id="enter"><h2>MouseEnter, MouseLeave, MouseHover and MouseCancel</h2>
 <ul>
 <li><code>MouseEnter</code> occurs when the pointer moves onto the object, and <code>MouseLeave</code> when it moves off. For a form, <code>MouseLeave</code> also occurs when the pointer moves onto one of its controls.</li>
 <li>When the pointer moves from one object directly to another, <code>MouseEnter</code> of the new object can occur before <code>MouseLeave</code> of the previous one. Do not rely on the order.</li>
 <li>While a mouse button is held down, the object that was pressed receives all mouse events. <code>MouseLeave</code> then occurs after the button is released.</li>
-<li>A disabled control does not have these events.</li>
+<li><code>MouseHover</code> occurs when the pointer has not moved for the time that is set in the system.</li>
+<li><code>MouseCancel</code> occurs instead of <code>MouseUp</code> if another window receives the mouse input while a button is held down.</li>
+<li>These events do not occur for a disabled control.</li>
+<li>The side buttons raise <code>MouseDown</code>, <code>MouseMove</code> and <code>MouseUp</code> with <code>vbXButton1</code> and <code>vbXButton2</code>. They do not raise <code>Click</code> and do not move the focus.</li>
 </ul>
 </section>
-<section id="existing"><h2>Existing programs</h2>
-<p>VB6 programs remain valid. If a form already contains a procedure that has the name of one of these events but different parameters, it remains an ordinary procedure.</p>
+<section id="touch"><h2>Touch and gestures</h2>
+<ul>
+<li><code>ID</code> identifies the finger. All events of a finger occur for the control that it touched first, even if it leaves the control.</li>
+<li><code>Pressure</code> is a value from 0 to 1, or 0 if the device does not report it. <code>Pen</code> is True for a pen.</li>
+<li>The first finger also raises the mouse events. To prevent this, set <code>Handled</code> to True in <code>TouchDown</code>.</li>
+<li><code>TouchCancel</code> occurs instead of <code>TouchUp</code> if the system interrupts the touch.</li>
+<li><code>Zoom</code> and <code>Rotate</code> report the movement of two fingers since the previous event. A factor greater than 1 means larger, and a positive angle means clockwise. The events do not occur for fingers for which <code>TouchDown</code> set <code>Handled</code> to True.</li>
+<li><code>Zoom</code> and <code>Rotate</code> occur first for the control under the fingers, and then for its container and the form. To prevent this, set <code>Factor</code> to 1 or <code>Degrees</code> to 0.</li>
+</ul>
+<pre><code>Private Sub picMap_Zoom(Factor As Single, X As Single, Y As Single)
+    MapScale = MapScale * Factor
+    DrawMap
+End Sub</code></pre>
 </section>
-<section id="which"><h2>Not yet implemented</h2>
-<p>The names and parameters of the following events have not been decided yet:</p>
+<section id="context"><h2>ContextMenu and Help</h2>
+<p>Both events occur first for the control, and then for its container and the form, unless <code>Cancel</code> is set to True. Use <a href="../forms/menus.html">PopupMenu</a> in <code>ContextMenu</code> instead of <code>MouseUp</code>, so that the menu can also be opened with the keyboard. In a text box, <code>Cancel = True</code> replaces the standard pop-up menu:</p>
+<pre><code>Private Sub txtNote_ContextMenu(X As Single, Y As Single, Cancel As Boolean)
+    PopupMenu mnuNote
+    Cancel = True
+End Sub</code></pre>
+</section>
+<section id="composition"><h2>Input methods</h2>
+<p>Chinese, Japanese and Korean are entered with an input method, in which several keystrokes form a text that changes until the user accepts it.</p>
+<ul>
+<li><code>CompositionBegin</code> occurs first. If you set <code>Handled</code> to True, the program must display the text itself.</li>
+<li><code>CompositionChange</code> occurs with each change. <code>Cursor</code> is the number of characters before the insertion point.</li>
+<li><code>CompositionEnd</code> passes the accepted text, or an empty string if the user canceled the input. <code>KeyPress</code> then occurs for each character.</li>
+<li>On Linux, an input method that supports XIM is required, such as IBus or Fcitx.</li>
+</ul>
+</section>
+<section id="command"><h2>AppCommand</h2>
+<p><code>Command</code> is one of the following constants. If you set <code>Handled</code> to True, the system does not process the command.</p>
 <table>
-<thead><tr><th>Object</th><th>Events</th></tr></thead>
+<thead><tr><th>Group</th><th>Constants</th></tr></thead>
 <tbody>
-<tr><td>Form or control</td><td>The window is moved; the screen is touched</td></tr>
-<tr><td>Program</td><td>The computer enters or leaves sleep mode; the screen, the colors or the settings change; the user locks the computer or logs off; a device is connected or removed; the content of the clipboard changes</td></tr>
+<tr><td>Browser</td><td><code>vbCommandBrowserBack</code> (1), <code>vbCommandBrowserForward</code> (2), <code>vbCommandBrowserRefresh</code> (3), <code>vbCommandBrowserStop</code> (4), <code>vbCommandBrowserSearch</code> (5), <code>vbCommandBrowserFavorites</code> (6), <code>vbCommandBrowserHome</code> (7)</td></tr>
+<tr><td>Sound</td><td><code>vbCommandVolumeMute</code> (8), <code>vbCommandVolumeDown</code> (9), <code>vbCommandVolumeUp</code> (10), <code>vbCommandBassDown</code> (19), <code>vbCommandBassBoost</code> (20), <code>vbCommandBassUp</code> (21), <code>vbCommandTrebleDown</code> (22), <code>vbCommandTrebleUp</code> (23), <code>vbCommandMicMute</code> (24), <code>vbCommandMicDown</code> (25), <code>vbCommandMicUp</code> (26), <code>vbCommandMicOnOff</code> (44)</td></tr>
+<tr><td>Media</td><td><code>vbCommandMediaNext</code> (11), <code>vbCommandMediaPrevious</code> (12), <code>vbCommandMediaStop</code> (13), <code>vbCommandMediaPlayPause</code> (14), <code>vbCommandMediaPlay</code> (46), <code>vbCommandMediaPause</code> (47), <code>vbCommandMediaRecord</code> (48), <code>vbCommandMediaFastForward</code> (49), <code>vbCommandMediaRewind</code> (50), <code>vbCommandChannelUp</code> (51), <code>vbCommandChannelDown</code> (52)</td></tr>
+<tr><td>Programs</td><td><code>vbCommandLaunchMail</code> (15), <code>vbCommandLaunchMedia</code> (16), <code>vbCommandLaunchApp1</code> (17), <code>vbCommandLaunchApp2</code> (18)</td></tr>
+<tr><td>Documents</td><td><code>vbCommandHelp</code> (27), <code>vbCommandFind</code> (28), <code>vbCommandNew</code> (29), <code>vbCommandOpen</code> (30), <code>vbCommandClose</code> (31), <code>vbCommandSave</code> (32), <code>vbCommandPrint</code> (33), <code>vbCommandUndo</code> (34), <code>vbCommandRedo</code> (35), <code>vbCommandCopy</code> (36), <code>vbCommandCut</code> (37), <code>vbCommandPaste</code> (38), <code>vbCommandSpellCheck</code> (42), <code>vbCommandDictate</code> (43), <code>vbCommandCorrectionList</code> (45)</td></tr>
+<tr><td>Mail</td><td><code>vbCommandMailReply</code> (39), <code>vbCommandMailForward</code> (40), <code>vbCommandMailSend</code> (41)</td></tr>
 </tbody>
 </table>
-<p>An event that only one of the systems can report will be defined on all systems and never occur on the others. The same program can therefore be built for all of them.</p>
-<p>Alternatives that can be used now:</p>
+</section>
+<section id="window"><h2>Moving and resizing the window</h2>
+<p>This event procedure keeps the height of the window at half of its width while the user drags the border:</p>
+<pre><code>Private Sub Form_Sizing(X As Single, Y As Single, _
+        Width As Single, Height As Single)
+    Height = Width / 2
+End Sub</code></pre>
 <ul>
-<li>When files are dropped on a form, <a href="../forms/ole-drag-members.html">OLEDragDrop</a> occurs.</li>
-<li>When Windows shuts down or the user logs off, <code>Form_QueryUnload</code> occurs with <code>UnloadMode = vbAppWindows</code>. See <a href="../forms/form-events.html#closing">Form events</a>.</li>
-<li>Information such as the size of the screen requires no event. Read it when you need it, through <a href="../forms/screen.html">Screen</a> or a <a href="../learn/system-calls.html">call to the Windows API</a>.</li>
+<li>On Linux, the window manager resizes the window. Changes to the arguments of <code>Sizing</code> take effect when the user releases the mouse button.</li>
+<li>On Windows, <code>DpiChanged</code> occurs only in a program that has declared itself aware of the display scale of each monitor.</li>
 </ul>
+</section>
+<section id="message"><h2>Window messages</h2>
+<p><code>WindowMessage</code> occurs for every message before it is processed. It replaces subclassing with <a href="../reference/addressof.html">AddressOf</a> and the Windows API. If you set <code>Handled</code> to True, the message is not processed further, and <code>Result</code> is returned to the sender. On Linux, the library uses the same message numbers for the events of its windows, but many Windows messages do not occur there.</p>
+<p>Keep the procedure short, because it runs for each mouse movement and keystroke.</p>
+</section>
+<section id="existing"><h2>Existing programs</h2>
+<p>VB6 programs remain valid. If a form already contains a procedure that has the name of one of these events but different parameters, it remains an ordinary procedure. An event for which the program contains no procedure requires no processing time.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>In this program, the mouse wheel changes the font size of a label. The frame of the label turns blue while the pointer is over it, to show that the wheel has an effect there.</p>
 <p class="file-name">FZoom.frm</p>
-<pre data-example="main" data-file="FZoom.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FZoom.frm" data-window><code>VERSION 5.00
 Begin VB.Form FZoom
    Caption         =   "Zoom"
    ClientHeight    =   2700
@@ -134,8 +219,8 @@ End Sub</code></pre>
 <p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
 <p>Move the pointer over the white area: the gray frame turns blue. Turn the wheel away from you: the text "Good morning" becomes larger with each notch. When the pointer leaves the area, the frame is gray again.</p>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/mouse-events.html">Mouse events and pointer</a> <a href="../forms/form-events.html">Form events</a></div></section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/mouse-events.html">Mouse events and pointer</a> <a href="../forms/form-events.html">Form events</a> <a href="../forms/sysinfo.html">SysInfo</a> <a href="../forms/keyboard-events.html">Keyboard events</a></div></section>
 <!-- /body -->
-<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/dde.html">&larr; DDE members</a><a class="next" href="../forms/drawing.html">Drawing on forms &rarr;</a></nav>
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/dde.html">&larr; DDE members</a><a class="next" href="../forms/sysinfo.html">SysInfo &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>
 </main></body></html>

@@ -3275,7 +3275,8 @@ Public Function SuffixCheck(ByVal Digs As LongLong, ByVal Cnt As LongLong, ByVal
 End Function
 
 ' The &H / &O / & + digit forms (From is the unit after "&"): the bits of the number, taken as the
-' pattern of a Bits-bit integer ("&HFFFF" is -1 as an Integer); more bits than that: error 6.
+' pattern of a Bits-bit integer ("&HFFFF" is -1 as an Integer); more bits than that: error 6. An Integer also takes the pattern of a Long
+' whose value fits, as VB6: "&HFFFFFFFE" is -2 (m170).
 Public Function HexOctToInteger(ByVal S As LongLong, ByVal N As LongLong, ByVal From As LongLong, ByVal Bits As Long) As LongLong
     Dim i As LongLong, used As Long, v As LongLong
     i = From
@@ -3285,6 +3286,11 @@ Public Function HexOctToInteger(ByVal S As LongLong, ByVal N As LongLong, ByVal 
         If Not IsNumBlank(NumUnit(S, i)) Then RaiseNumber 13
         i = i + 1
     Loop
+    If Bits = 16 And used > 16 And used <= 32 Then
+        If v >= 2147483648^ Then v = v - 4294967296^
+        If v < -32768 Or v > 32767 Then RaiseNumber 6
+        used = 16
+    End If
     If used > Bits Then RaiseNumber 6
     If Bits = 16 And v >= 32768 Then v = v - 65536
     If Bits = 32 And v >= 2147483648^ Then v = v - 4294967296^
