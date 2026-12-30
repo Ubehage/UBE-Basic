@@ -50,7 +50,7 @@ Option Explicit
 Private mAnswer As Long
 
 Public Function Ask(ByVal Number As Long, ByVal Text As String) As Long
-    Dress Me
+    Dress Me, True
     TextShown.Caption = "Run-time error '" & Number & "':" & vbCrLf & vbCrLf & Text
     mAnswer = 2
     Show vbModal, MainWindow

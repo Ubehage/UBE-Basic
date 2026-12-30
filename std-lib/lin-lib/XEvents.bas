@@ -240,6 +240,13 @@ Public Function WakeFd() As Long
     WakeFd = mWakeFd
 End Function
 
+' This thread's next wait ends at once.
+Public Sub WakeUp()
+    Dim one As LongLong
+    one = 1
+    CWrite mWakeFd, VarPtr(one), 8
+End Sub
+
 ' ---------------------------------------------------------------- posted messages
 
 Private Sub Append(Q() As Entry, ByRef First As Long, ByRef Last As Long, E As Entry)
@@ -257,13 +264,12 @@ Private Sub Append(Q() As Entry, ByRef First As Long, ByRef Last As Long, E As E
 End Sub
 
 Public Function Post(ByVal hWnd As LongLong, ByVal Msg As Long, ByVal W As LongLong, ByVal L As LongLong) As Boolean
-    Dim e As Entry, one As LongLong
+    Dim e As Entry
     e.hWnd = hWnd: e.Msg = Msg: e.W = W: e.L = L
     e.When = Clock()
     If hWnd <> 0 Then If Not IsKnown(hWnd) Then Post = PostAway(e): Exit Function
     Append mPosted, mPostFirst, mPostEnd, e
-    one = 1
-    CWrite mWakeFd, VarPtr(one), 8
+    WakeUp
     Post = True
 End Function
 
@@ -779,6 +785,7 @@ End Function
 
 ' The focus has left, and no window of the program got it.
 Private Sub FocusGone()
+    If BarProc <> 0 Then CallProc BarProc, 0, BAR_CANCEL, 0, 0
     NobodyActive
     Dim i As Long
     For i = 0 To 255: mKeys(i) = mKeys(i) And 1: Next

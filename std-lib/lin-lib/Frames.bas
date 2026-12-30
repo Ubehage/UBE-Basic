@@ -298,12 +298,11 @@ End Function
 Private Sub Follow(ByVal hWnd As LongPtr, ByVal B As ScrollData)
     Dim m(0 To 5) As LongLong, n As Long
     Do While B.Part <> 0 And Win32.GetCapture() = hWnd
-        Do While Win32.PeekMessageW(VarPtr(m(0)), 0, 0, 0, 1) = 0
-            Win32.WaitMessage
-        Loop
-        n = MemLong(VarPtr(m(1)))
+        n = 0
+        If Win32.PeekMessageW(VarPtr(m(0)), 0, 0, 0, 1) <> 0 Then n = MemLong(VarPtr(m(1)))
         If n = 18 Then Win32.PostMessageW hWnd, 18, m(2), 0: Exit Do                 ' WM_QUIT stays for the program's own loop
         Select Case n
+        Case 0: Win32.WaitMessage                  ' (none; it does not wait when the mouse was just taken away)
         Case 512, 514: FrameMouse hWnd, n, m(2), m(3)
         Case 513 To 521
         Case 256: If m(2) = 27 Then Exit Do        ' Esc

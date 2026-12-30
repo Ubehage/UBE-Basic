@@ -124,7 +124,7 @@ Public Property Let Value(ByVal NewValue As Boolean)
     Ready
     If NewValue = mValue Then Exit Property
     If IsRaw Then
-        mValue = NewValue
+        If NewValue Then TurnOn Else mValue = False        ' (of several in the .frm the last one stays on; no Click)
     ElseIf NewValue Then
         Press
     Else

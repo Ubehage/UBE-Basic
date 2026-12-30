@@ -1,0 +1,13 @@
+before any form: error 5(none)
+right after Show: error 0
+keys: [one]
+the first of two: error 0, active First form
+the second, by its first letters: error 0, active Second form
+the second, by its last letters: error 0, active Second form
+right after a new Caption: error 0, active Other name
+by the old one: error 5, active Other name
+keys: [one] [two]
+a form that is loaded only: error 5, active Other name
+a form that is unloaded: error 5, active Third form
+the third: error 0, active Third form
+keys: [one] [three]

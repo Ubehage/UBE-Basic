@@ -40,6 +40,9 @@ Private Declare Function SetPreferredAppMode Lib "uxtheme" Alias "#135" (ByVal M
 Private Declare Function AllowDarkModeForWindow Lib "uxtheme" Alias "#133" (ByVal hWnd As LongPtr, ByVal Allow As Long) As Long
 Private Declare Sub FlushMenuThemes Lib "uxtheme" Alias "#136" ()
 Private Declare Sub RefreshImmersiveColorPolicyState Lib "uxtheme" Alias "#104" ()
+Private Declare Function SendMessageW Lib "user32" (ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As LongPtr, ByVal L As LongPtr) As LongPtr
+Private Declare Function GetActiveWindow Lib "user32" () As LongPtr
+Private Declare Function IsWindowVisible Lib "user32" (ByVal hWnd As LongPtr) As Long
 Private Declare Sub RtlGetNtVersionNumbers Lib "ntdll" (ByRef Major As Long, ByRef Minor As Long, ByRef Build As Long)
 Private Declare Function SetWindowPos Lib "user32" (ByVal hWnd As LongPtr, ByVal After As LongPtr, ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Long, ByVal Flags As Long) As Long
 Private Declare Function DrawMenuBar Lib "user32" (ByVal hWnd As LongPtr) As Long
@@ -100,6 +103,11 @@ Public Sub DressFrame(ByVal hWnd As LongPtr)
     AllowDarkModeForWindow hWnd, yes
     If DwmSetWindowAttribute(hWnd, 20, yes, 4) <> 0 Then DwmSetWindowAttribute hWnd, 19, yes, 4        ' DWMWA_USE_IMMERSIVE_DARK_MODE
     SetWindowPos hWnd, 0, 0, 0, 0, 0, &H37                                                             ' FRAMECHANGED, and nothing else
+    If BuildNumber() < 22000 And IsWindowVisible(hWnd) <> 0 Then     ' Windows 10 leaves the title bar half in the old colours until it changes to active or back
+        yes = Abs(GetActiveWindow() = hWnd)
+        SendMessageW hWnd, 134, 1 - yes, 0  ' WM_NCACTIVATE
+        SendMessageW hWnd, 134, yes, 0
+    End If
     If mBar Then DrawMenuBar hWnd
 End Sub
 
@@ -200,13 +208,14 @@ End Sub
 #End If
 
 ' A dialog before it is filled and shown: the system's font (and all sizes with it, when the user has made that larger), and the dark theme.
-Public Sub Dress(ByVal Box As Form)
-    Dim c As Control, f As Double
+Public Sub Dress(ByVal Box As Form, Optional ByVal AsMessage As Boolean)
+    Dim c As Control, f As Double, dark As Boolean
     On Error Resume Next                    ' (controls without one of the properties)
+    dark = IsDark And Not AsMessage
     f = UiPoints / UI_POINTS
     If f > 1.05 Then Box.Move Box.Left, Box.Top, Box.Width - Box.ScaleWidth + Box.ScaleWidth * f, Box.Height - Box.ScaleHeight + Box.ScaleHeight * f
-    If IsDark Then Box.BackColor = cFace: Box.ForeColor = cInk
-    DressFrame Box.hWnd
+    If dark Then Box.BackColor = cFace: Box.ForeColor = cInk
+    If Not AsMessage Then DressFrame Box.hWnd
     For Each c In Box.Controls
         If TypeOf c Is TabRow Then
             If f > 1.05 Then c.Move c.Left * f, c.Top * f, c.Width * f, c.Height * f
@@ -215,7 +224,7 @@ Public Sub Dress(ByVal Box As Form)
             c.Font.Name = UiFace
             c.Font.Size = UiPoints
             If f > 1.05 Then c.Move c.Left * f, c.Top * f, c.Width * f: c.Height = c.Height * f
-            If IsDark Then DressDark c
+            If dark Then DressDark c
         End If
     Next
 End Sub
@@ -237,23 +246,14 @@ Private Sub DressDark(ByVal C As Control)
     End If
 End Sub
 
-' As the language's own, that has no dark theme.
-Public Function MsgBox(ByVal Prompt As String, Optional ByVal Buttons As VbMsgBoxStyle, Optional ByVal Title As String = IDE_NAME) As VbMsgBoxResult
-    Dim b As SayBox
-    If Not IsDark Then MsgBox = VBA.MsgBox(Prompt, Buttons, Title): Exit Function
-    Set b = New SayBox
-    MsgBox = b.Say(Prompt, Buttons, Title)
-    Unload b
-End Function
-
 Public Function InputBox(ByVal Prompt As String, ByVal Title As String, ByVal Default As String) As String
-    Dim b As SayBox
-    Set b = New SayBox
+    Dim b As AskBox
+    Set b = New AskBox
     InputBox = b.AskText(Prompt, Title, Default)
     Unload b
 End Function
 
-' The window that a message belongs to: the dialog that is open, else the main window.
+' The window that a question belongs to: the dialog that is open, else the main window.
 Public Function Asker() As Form
     On Error Resume Next
     Set Asker = Screen.ActiveForm

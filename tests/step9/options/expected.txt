@@ -1,0 +1,29 @@
+-- Load
+Initialize
+Load
+in Load: A A4 | P P2 | Q Q2 | R R0 | S S1 | U U2
+loaded: A A4 | P P2 | Q Q2 | R R0 | S S1 | U U2
+-- Show
+Activate
+shown: A A4 | P P2 | Q Q2 | R R0 | S S1 | U U2
+-- Load R(3), like R(0)
+R(3): A A4 | P P2 | Q Q2 | R R3 | S S1 | U U2
+R0_Click, on: R0
+R(0) = True: A A4 | P P2 | Q Q2 | R R0 | S S1 | U U2
+R(4): A A4 | P P2 | Q Q2 | R R4 | S S1 | U U2
+-- A1 = True, A1 = True, A1 = False
+A1_Click, on: A1
+A1: A A1 | P P2 | Q Q2 | R R4 | S S1 | U U2
+A1 off: A none | P P2 | Q Q2 | R R4 | S S1 | U U2
+-- P2 moves to F3
+P2 there: A none | P P2 | Q Q2 | R R4 | S S1 | U U2
+S2_Click, on: S2
+P2 False S1 False S2 True
+Unload
+-- again
+Load
+in Load: A A4 | P P2 | Q Q2 | R R0 | S S1 | U U2
+Activate
+shown: A A4 | P P2 | Q Q2 | R R0 | S S1 | U U2
+Unload
+end

@@ -248,8 +248,10 @@ The IDE is built with `VisualStyles=1`: Windows, and on Linux the library (`lin-
 - **Spacing.** 180 twips around and between groups, 90 between buttons; the buttons of a dialog stand in one row at the bottom, the last one at the right.
 - **Dark theme.** Windows has dark controls (themes `DarkMode_Explorer` and `DarkMode_CFD`), menus and title bars from version 1809, but gives them only to the
   windows that ask; `Dress` asks and sets the colours of `Theme`. The menu bar has no dark drawing: the IDE draws it, in the two messages (145 and 146) that Windows
-  sends for it. The system's message box has no dark form, so `MsgBox` in `Looks` shows `SayBox` in the dark theme and the system's otherwise. An older Windows shows the
+  sends for it. An older Windows shows the
   dark colours with light title bars and menus.
+- **Message boxes** are the system's own (`MsgBox`) and the same in both themes; so is the box of a run-time error (`ErrorBox`, that has buttons of its own). The owner,
+  2026-12-30: "If the system doesn't have a dark MessageBox of its own, then that is the system's fault and default."
 - **The form that is designed** has the look that its program will have, not that of the IDE: without `VisualStyles=1` in its project the designer takes the theme
   away from each of its controls (`MakeClassic`). Project Properties has a check box for that line.
 

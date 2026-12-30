@@ -318,7 +318,7 @@ Private Function HoldButton(ByVal hWnd As LongLong, ByVal Which As Long) As Bool
     PaintAgain hWnd
     Win32.SetCapture hWnd
     over = True
-    Do While NextMessage(hWnd, m, n)
+    Do While NextMessage(hWnd, m, n, True)
         If n >= 512 And n <= 521 Then
             Win32.GetWindowRect hWnd, VarPtr(r(0))
             over = (CaptionHit(hWnd, mX - r(0), mY - r(1)) = Which)
@@ -335,10 +335,12 @@ Private Function HoldButton(ByVal hWnd As LongLong, ByVal Which As Long) As Bool
     If Win32.IsWindowVisible(hWnd) <> 0 Then PaintAgain hWnd Else HoldButton = False
 End Function
 
-' The next message into M, its number into N; mX, mY becomes the place of one of the mouse. False: the program ends.
-Private Function NextMessage(ByVal hWnd As LongLong, M() As LongLong, ByRef N As Long) As Boolean
+' The next message into M, its number into N; mX, mY becomes the place of one of the mouse. False: the program ends, or the window
+' is gone or (Holds) has not got the mouse any more.
+Private Function NextMessage(ByVal hWnd As LongLong, M() As LongLong, ByRef N As Long, ByVal Holds As Boolean) As Boolean
     Dim p(0 To 1) As Long, r As Long
     Do While Win32.PeekMessageW(VarPtr(M(0)), 0, 0, 0, 1) = 0
+        If Holds And Win32.GetCapture() <> hWnd Or Win32.IsWindow(hWnd) = 0 Then Exit Function
         Win32.WaitMessage
     Loop
     N = M(1) And &HFFFFFFFF^
@@ -387,7 +389,7 @@ Private Sub Drag(ByVal hWnd As LongLong, ByVal Side As Long, ByVal Moves As Bool
     Win32.GetWindowRect Win32.GetAncestor(hWnd, 1), VarPtr(c(0))
     Win32.SetCapture hWnd
     Win32.SendMessageW hWnd, 561, 0, 0                                ' WM_ENTERSIZEMOVE
-    Do While NextMessage(hWnd, m, n)
+    Do While NextMessage(hWnd, m, n, True)
         Select Case n
         Case 512
             If Not byKeys Then
@@ -561,7 +563,7 @@ End Sub
 Private Function KeyAfter(ByVal hWnd As LongLong) As Long
     Dim m(0 To 5) As LongLong, n As Long, active As LongLong
     active = Win32.GetActiveWindow()
-    Do While NextMessage(hWnd, m, n)
+    Do While NextMessage(hWnd, m, n, False)
         Select Case n
         Case 256, 260
             Select Case m(2)
