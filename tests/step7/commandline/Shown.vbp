@@ -1,0 +1,5 @@
+Type=Exe
+Module=Shown; Shown.bas
+Startup="Sub Main"
+Name="ShownIt"
+ExeName32="Shown.exe"

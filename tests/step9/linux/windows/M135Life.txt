@@ -95,10 +95,10 @@ Label.ForeColor -> Long -2147483630
 Label.DataField -> String "" (len 0)
 Label.DragMode -> Integer 0
 Label.Enabled -> Boolean True
-Label.LinkItem -> error 438 (Object doesn't support this property or method)
-Label.LinkMode -> error 438 (Object doesn't support this property or method)
-Label.LinkTimeout -> error 438 (Object doesn't support this property or method)
-Label.LinkTopic -> error 438 (Object doesn't support this property or method)
+Label.LinkItem -> String "" (len 0)
+Label.LinkMode -> Integer 0
+Label.LinkTimeout -> Integer 50
+Label.LinkTopic -> String "" (len 0)
 Label.MousePointer -> Integer 0
 Label.OLEDropMode -> Integer 0
 Label.RightToLeft -> Boolean False

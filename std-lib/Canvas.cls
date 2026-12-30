@@ -427,6 +427,7 @@ End Property
 
 Public Property Let AutoRedraw(ByVal V As Boolean)
     If V = mAuto Then Exit Property
+    If mAuto Then VisualAt(mOwner).UpdateNow       ' what waits to be shown is of the picture in memory
     mAuto = V
     mSynced = 0
     If mGiven Then Sync Target()

@@ -1,0 +1,33 @@
+{%E} -> [] String
+{%E } -> [] String
+{%E  } -> [] String
+{"%E"} -> [] String
+{"%E" } -> [] String
+{"%E"  } -> [] String
+{%E a} -> [a] String
+{%E   a} -> [a] String
+{%E a   } -> [a   ] String
+{%E   a   b   } -> [a   b   ] String
+{"%E"   a  } -> [a  ] String
+{"%E"a} -> [a] String
+{%E<tab>a} -> [] String
+{%E <tab>a} -> [<tab>a] String
+{%E a<tab>} -> [a<tab>] String
+{%E<tab>} -> [] String
+{%E <tab>} -> [<tab>] String
+{"%E"<tab> a} -> [<tab> a] String
+{%E "a b"} -> ["a b"] String
+{%E  "a b"  } -> ["a b"  ] String
+{%E ""} -> [""] String
+{%E a"b c"d} -> [a"b c"d] String
+{%E "a\"b"} -> ["a\"b"] String
+{ %E a} -> [%E a] String
+{x} -> [] String
+{x } -> [] String
+{} -> [] String
+{ } -> [] String
+{  a} -> [a] String
+{"} -> [] String
+{"x} -> [] String
+{"x y" z} -> [z] String
+{%E æø} -> [æø] String
