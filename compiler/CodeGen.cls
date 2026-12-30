@@ -206,6 +206,10 @@ Private mDbgBlock As Long
 Private mDbgBlockCount As Long
 Private mDbgWithSlot() As String   ' the hidden variables for its With blocks (DebugWith)
 Private mDbgWithEntry() As String
+Private mDbgKeep As TextBuilder     ' with -edit, what a changed version of the procedure needs of this one: lines "slot|number of the statement|kind" (DebugKeep),
+Private mDbgNames As String         ' its handlers and the statements of its GoSubs
+Private mDbgJoin As Boolean         ' the next statement is an End If or End Select
+Private mDbgOut As String           ' the next statement leaves a block at an Else or Case: "line of that:line where the block ends"
 Private mDbgWithCount As Long
 Private mDbgLines As TextBuilder   ' all lines of the module that one can stop at
 Private mDbgProcs As String        ' the tables of its procedures, with -edit
@@ -1955,6 +1959,10 @@ Private Sub ResetProc()
     mDbgBlock = 0
     mDbgBlockCount = 1
     mDbgWithCount = 0
+    Set mDbgKeep = New TextBuilder
+    mDbgNames = ""
+    mDbgOut = ""
+    mDbgJoin = False
 End Sub
 
 ' Parameter p, number i + 1, of the procedure being written; s is the list of the LLVM parameters.
@@ -2151,6 +2159,38 @@ Private Sub DebugWith(ByVal Slot As String, ByVal Ty As Long, ByVal Held As Bool
     mDbgWithEntry(n) = DebugEntry("." & mDbgBlock, Ty, m, 0, "null", 0, IIfL(Held, 128, 0))
 End Sub
 
+' With -edit: statement Stmt keeps something in Slot that later statements use. A changed version of the procedure goes on with it when its statement
+' there keeps the same kinds in the same order (PatchMaker.WriteOver).
+Private Sub DebugKeep(ByVal Stmt As Long, ByVal Slot As String, ByVal Kind As String)
+    If Not mDbg Or Not c.Edits Or Slot = "" Then Exit Sub
+    mDbgKeep.AppendLine Slot & "|" & Stmt & "|" & Kind
+End Sub
+
+' The same for all slots in List, "kind:slot|..." (of a For Each) or "slot|vslot|..." (of a With).
+Private Sub DebugKeepAll(ByVal Stmt As Long, ByVal List As String, ByVal Kind As String)
+    Dim w() As String, k As Long, p As Long
+    w = Split(List, "|")
+    For k = 0 To UBound(w)
+        p = InStr(w(k), "%")
+        If p > 0 Then DebugKeep Stmt, Mid$(w(k), p), Kind & "." & IIfS(Val(w(k)) >= SK_UDT, "t", Left$(w(k), p - 1))
+    Next
+End Sub
+
+' The type Ty for DebugKeep: not its number, which another type can have in the changed program.
+Private Function DebugType(ByVal Ty As Long) As String
+    If c.IsArrayType(Ty) Then
+        DebugType = "()" & DebugType(c.ElemType(Ty))
+    ElseIf c.IsUdtType(Ty) Then
+        DebugType = c.Module(c.UdtModule(Ty - TY_UDT)).SymbolName & "." & c.UdtName(Ty - TY_UDT)
+    ElseIf c.IsClassType(Ty) Then
+        DebugType = c.Module(Ty - TY_CLASS).SymbolName
+    ElseIf c.IsFixStr(Ty) Then
+        DebugType = "*" & c.FixLen(Ty)
+    Else
+        DebugType = CStr(Ty)
+    End If
+End Function
+
 ' At the start of a statement: its number goes into the frame, and when the map says so DebugStep is asked.
 Private Sub DebugLook()
     Dim p As String, w As String, b As String, z As String, ask As String, go As String, first As Boolean, info As Long, col As Long
@@ -2186,8 +2226,21 @@ Private Sub DebugLook()
         mDbgGo.Append " i32 " & mStmt & ", label %s." & mStmt
     End If
     mDbgStop = False
+    If mDbgOut <> "" And c.Edits Then
+        mDbgList.Append ", { i32, i32, i32 } { i32 " & DebugOwnLine(Val(mDbgOut)) & ", i32 " & (4 + 256 * mDbgBlock) & ", i32 " & DebugOwnLine(Val(Mid$(mDbgOut, InStr(mDbgOut, ":") + 1))) & " }"
+        mDbgOut = ""
+        Exit Sub
+    End If
+    mDbgOut = ""
+    If mDbgJoin And c.Edits Then info = info Or 8
+    mDbgJoin = False
     mDbgList.Append ", { i32, i32, i32 } { i32 " & mDbgLine & ", i32 " & (info + 256 * mDbgBlock) & ", i32 " & col & " }"
 End Sub
+
+Private Function DebugOwnLine(ByVal Line As Long) As Long
+    DebugOwnLine = Line
+    If m.CopyAt > 0 Then DebugOwnLine = Line - m.CopyAt + 1
+End Function
 
 Private Sub RuntimeCallAt(ByVal Name As String, ByVal Args As String, ByVal Slot As String)
     Dim s As String
@@ -2207,7 +2260,7 @@ End Function
 
 ' The end of a procedure: what its error blocks lead to, the jump to another statement, its frame and its tables.
 Private Sub DebugBlocks(ByVal Node As Long, ByVal Sym As String)
-    Dim r As String, z As String, k As Long, list As String, n As Long, flags As Long, nm As String, at As Long, e As String, info As String
+    Dim r As String, z As String, k As Long, list As String, n As Long, flags As Long, nm As String, at As Long, e As String, info As String, vars As Long, hidden As Long, keep() As String
     StartBlock "dbg.fault"
     RuntimeCallAt "DebugFault", "i64 " & PtrToInt("%dbg.frame") & ", i64 ptrtoint (ptr @dbg.program to i64), i32 " & LoadStatus(), "%dbg.next"
     r = NewTmp(): Emit r & " = load i32, ptr %dbg.next, align 4"
@@ -2216,10 +2269,23 @@ Private Sub DebugBlocks(ByVal Node As Long, ByVal Sym As String)
     StartBlock "dbg.jump"
     r = NewTmp(): Emit r & " = load i32, ptr %dbg.next, align 4"
     Emit "store i32 0, ptr %status, align 4"
-    EmitTerm "switch i32 " & r & ", label %dbg.end [" & mDbgGo.ToText() & " ]"
+    EmitTerm "switch i32 " & r & ", label %dbg.end [" & mDbgGo.ToText() & IIfS(c.Edits, " i32 -3, label %dbg.over", "") & " ]"
     StartBlock "dbg.end"
     Emit "store i32 2, ptr %status, align 4"
     EmitTerm "br label %endnow"
+    If c.Edits Then
+        ' its code has changed: the new version goes on in this frame (DebugTalk.GoOver), and what it leaves is let go here
+        StartBlock "dbg.over"
+        z = NewTmp(): Emit z & " = getelementptr inbounds i8, ptr %dbg.frame, i64 64"
+        r = NewTmp(): Emit r & " = load ptr, ptr " & z & ", align 8"
+        z = NewTmp(): Emit z & " = load ptr, ptr " & r & ", align 8"
+        r = NewTmp(): Emit r & " = call i32 " & z & "(ptr %tb, ptr %dbg.frame, ptr " & IIfS(mIsFunction, "%result", "null") & ")"
+        Emit "store i32 " & r & ", ptr %status, align 4"
+        EmitTerm "br label %fail"
+        vars = 72
+    Else
+        vars = 64
+    End If
     If mProcFailed Then Exit Sub
     info = SymRef("dbg.p." & Sym)
     mAlloca.AppendLine "  %dbg.next = alloca i32, align 4"
@@ -2229,7 +2295,7 @@ Private Sub DebugBlocks(ByVal Node As Long, ByVal Sym As String)
                 e = DebugConst(mLConst(k))
             Else
                 e = DebugEntry(CasedName(k), mLType(k), m, mLDecl(k), "null", 0, IIfL(mLShared(k), 32, 0) Or IIfL(mLNew(k), 16, 0))
-                mInit.AppendLine "  %dbg.a" & n & " = getelementptr inbounds i8, ptr %dbg.frame, i64 " & (64 + 8 * n)
+                mInit.AppendLine "  %dbg.a" & n & " = getelementptr inbounds i8, ptr %dbg.frame, i64 " & (vars + 8 * n)
                 mInit.AppendLine "  store ptr " & mLSlot(k) & ", ptr %dbg.a" & n & ", align 8"
             End If
             If e <> "" Then
@@ -2240,13 +2306,39 @@ Private Sub DebugBlocks(ByVal Node As Long, ByVal Sym As String)
         End If
     Next
     For k = 0 To mDbgWithCount - 1
-        mInit.AppendLine "  %dbg.a" & n & " = getelementptr inbounds i8, ptr %dbg.frame, i64 " & (64 + 8 * n)
+        mInit.AppendLine "  %dbg.a" & n & " = getelementptr inbounds i8, ptr %dbg.frame, i64 " & (vars + 8 * n)
         mInit.AppendLine "  store ptr " & mDbgWithSlot(k) & ", ptr %dbg.a" & n & ", align 8"
         If n > 0 Then list = list & ", "
         list = list & mDbgWithEntry(k)
         n = n + 1
     Next
-    mAlloca.AppendLine "  %dbg.frame = alloca [" & (n + 8) & " x i64], align 16"
+    hidden = n
+    If c.Edits Then
+        If mHasHandler Then
+            DebugKeep 0, "%errmode", "errmode"
+            DebugKeep 0, "%handler", "handler"
+            DebugKeep 0, "%inhandler", "inhandler"
+            DebugKeep 0, "%errstmt", "errstmt"
+        End If
+        DebugKeep 0, mGoSubList, "gosub"
+        keep = Split(mDbgKeep.ToText(), vbLf)
+        For k = 0 To UBound(keep)
+            at = InStr(keep(k), "|")
+            If at > 0 Then
+                ' (PatchMaker reads the remark)
+                mInit.AppendLine "  %dbg.a" & hidden & " = getelementptr inbounds i8, ptr %dbg.frame, i64 " & (vars + 8 * hidden)
+                mInit.AppendLine "  store ptr " & Left$(keep(k), at - 1) & ", ptr %dbg.a" & hidden & ", align 8"
+                mInit.AppendLine "  ;keep " & hidden & "|" & Replace(Mid$(keep(k), at + 1), vbCr, "")
+                hidden = hidden + 1
+            End If
+        Next
+        For k = 1 To mHandlerCount
+            mInit.AppendLine "  ;handler " & k & "|" & LCase$(mHandlerLabels(k))
+        Next
+        mInit.Append mDbgNames
+        DebugPut 64, "ptr null"
+    End If
+    mAlloca.AppendLine "  %dbg.frame = alloca [" & (hidden + vars \ 8) & " x i64], align 16"
     mInit.AppendLine "  store i64 0, ptr %dbg.frame, align 16"
     DebugPut 8, "ptr " & info
     DebugPut 16, "i64 0"
@@ -2273,9 +2365,9 @@ Private Sub DebugBlocks(ByVal Node As Long, ByVal Sym As String)
     mConsts.AppendLine SymRef("dbg.p." & Sym & ".s") & " = internal constant [" & (mStmtCount + 1) & " x { i32, i32, i32 }] [{ i32, i32, i32 } zeroinitializer" & mDbgList.ToText() & "], align 8"
     mConsts.AppendLine SymRef("dbg.p." & Sym & ".b") & " = internal constant [" & mDbgBlockCount & " x { i32, i32 }] [" & mDbgBlocks & "], align 8"
     mConsts.AppendLine SymRef("dbg.p." & Sym & ".l") & " = internal constant [" & n & " x " & DEBUG_ENTRY & "] " & IIfS(n = 0, "zeroinitializer", "[" & list & "]") & ", align 8"
-    mConsts.AppendLine info & " = internal constant { ptr, ptr, i64, ptr, i64, ptr, i64, ptr" & IIfS(c.Edits, ", ptr, ptr", "") & " } { ptr " & StringConst(Unmarked(m.Text(Node))) & ", ptr " & SymRef("dbg.m." & m.SymbolName) & _
+    mConsts.AppendLine info & " = internal constant { ptr, ptr, i64, ptr, i64, ptr, i64, ptr" & IIfS(c.Edits, ", ptr, ptr, ptr", "") & " } { ptr " & StringConst(Unmarked(m.Text(Node))) & ", ptr " & SymRef("dbg.m." & m.SymbolName) & _
         ", i64 " & mStmtCount & ", ptr " & SymRef("dbg.p." & Sym & ".s") & ", i64 " & n & ", ptr " & SymRef("dbg.p." & Sym & ".l") & ", i64 " & flags & ", ptr " & SymRef("dbg.p." & Sym & ".b") & _
-        IIfS(c.Edits, ", ptr " & SymRef("dbg.p." & Sym & ".a") & ", ptr null", "") & " }, align 8"
+        IIfS(c.Edits, ", ptr " & SymRef("dbg.p." & Sym & ".a") & ", ptr null, ptr null", "") & " }, align 8"
     If c.Edits Then
         ' (where its lines are in the map; DebugTalk.Patched gives it a list in place of that when its lines move)
         mConsts.AppendLine SymRef("dbg.p." & Sym & ".a") & " = internal constant i64 " & c.DebugAt(mIdx) & " ;@"
@@ -3112,9 +3204,15 @@ End Function
 
 ' Frees the storage on the heap (after FreeLocals, which frees what it holds).
 Private Sub FreeHeap()
-    Dim k As Long
+    Dim k As Long, v As String
     For k = 0 To mHeapCount - 1
-        RuntimeCallNoCheck "MemFree", "i64 " & PtrToInt(mHeapName(k))
+        If mDbg And c.Edits Then
+            ' (what it made itself: a changed version works with the variables of the one before)
+            v = NewTmp(): Emit v & " = load i64, ptr %heap." & k & ", align 8"
+            RuntimeCallNoCheck "MemFree", "i64 " & v
+        Else
+            RuntimeCallNoCheck "MemFree", "i64 " & PtrToInt(mHeapName(k))
+        End If
     Next
 End Sub
 
@@ -3592,6 +3690,12 @@ Private Sub GenWith(ByVal Node As Long)
         End If
     End If
     mWithTy(w) = ty
+    If mDbg And c.Edits Then
+        DebugKeep mStmt, mWithPtr(w), "with.p." & DebugType(ty)
+        DebugKeep mStmt, mWithObj(w), "with.o." & DebugType(ty)
+        DebugKeep mStmt, mWithStore(w), "with.s." & DebugType(ty)
+        DebugKeepAll mStmt, mWithLocks(w), "with.l"
+    End If
     FreeTemps
     EndStatement
     savePath = mWithPath
@@ -3829,6 +3933,16 @@ Private Sub GenForEach(ByVal Node As Long)
         StartBlock lArr
     End If
     If mEachFlag(e) <> "" Then Emit "store i32 1, ptr " & mEachFlag(e) & ", align 4"
+    If mDbg And c.Edits Then
+        DebugKeep mStmt, ix, "each.at." & DebugType(aty) & "." & DebugType(cty)
+        DebugKeep mStmt, leftSlot, "each.left"
+        DebugKeep mStmt, es, "each.size"
+        DebugKeep mStmt, dSlot, "each.array"
+        DebugKeep mStmt, vtSlot, "each.word"
+        DebugKeep mStmt, place, "each.place"
+        DebugKeepAll mStmt, mEachHeld(e), "each"
+        DebugKeep mStmt, mEachFlag(e), "started"
+    End If
     FreeTemps
     EndStatement
     ' the next element: the first time, and at the Next line
@@ -4150,6 +4264,8 @@ Private Sub GenSyncLock(ByVal Node As Long)
     CheckStatus RuntimeCallRaw("SyncEnter", "i64 " & PtrToInt(v), "")
     Emit "store ptr " & v & ", ptr " & held & ", align 8"
     Emit "store ptr null, ptr " & parked & ", align 8"
+    DebugKeep mStmt, held, "sync.held"
+    DebugKeep mStmt, parked, "sync.parked"
     FreeTemps
     EndStatement
     mEachFirst(e) = mStmtCount + 1
@@ -4289,6 +4405,11 @@ Private Sub GenEachItem(ByVal Node As Long, ByVal E As Long, ByVal V As String, 
         StartItems V, hold, place
     End If
     If mEachFlag(E) <> "" Then Emit "store i32 1, ptr " & mEachFlag(E) & ", align 4"
+    If mDbg And c.Edits Then
+        DebugKeep mStmt, place, "item.place." & DebugType(CTy)
+        DebugKeepAll mStmt, mEachHeld(E), "item"
+        DebugKeep mStmt, mEachFlag(E), "started"
+    End If
     FreeTemps
     EndStatement
     ' the next item: the first time, and at the Next line
@@ -4440,6 +4561,7 @@ Private Sub GenGoSub(ByVal Node As Long)
     End If
     NeedGoSubList
     mGoSubCount = mGoSubCount + 1
+    If mDbg And c.Edits Then mDbgNames = mDbgNames & "  ;site " & mGoSubCount & "|" & mStmt & vbLf
     s = RuntimeCallRaw("GoSubPush", "ptr " & mGoSubList & ", i32 " & mGoSubCount, "")
     CheckStatus s
     EmitBr LabelBlock(m.Text(Node))
@@ -4479,6 +4601,7 @@ Private Sub GenOnGoTo(ByVal Node As Long)
         NeedGoSubList
         mGoSubCount = mGoSubCount + 1
         site = mGoSubCount
+        If mDbg And c.Edits Then mDbgNames = mDbgNames & "  ;site " & site & "|" & mStmt & vbLf
         cont = "gr." & site
     Else
         cont = NewLabel()
@@ -4735,6 +4858,7 @@ Private Sub GenStatement(ByVal Node As Long)
     Case ND_LABEL
         StartBlock LabelBlock(m.Text(Node))
         If IsLineNumber(m.Text(Node)) Then mLine = m.Text(Node)
+        If mDbg And c.Edits Then mDbgNames = mDbgNames & "  ;label " & DebugOwnLine(m.NodeLine(Node)) & vbLf
     Case ND_ASSIGN
         BeginStatement
         GenAssign Node
@@ -5290,6 +5414,7 @@ Private Sub GenIf(ByVal Node As Long)
     GenBlock m.B(Node)
     If hasElse Then
         ' the Else line: a statement of its own that jumps to the end
+        If mDbg Then mDbgOut = m.Text2(Node)
         BeginStatement
         EmitBr lEnd
         EndStatement
@@ -5301,7 +5426,7 @@ Private Sub GenIf(ByVal Node As Long)
     EmitBr lEnd
     EndStatement
     StartBlock lEnd
-    If lastLine <> "" Then DebugStop lastLine
+    If lastLine <> "" Then mDbgJoin = True: DebugStop lastLine
 End Sub
 
 Private Sub GenFor(ByVal Node As Long)
@@ -5344,6 +5469,9 @@ Private Sub GenFor(ByVal Node As Long)
     StoreConverted fromV, wt, vSlot, vTy, m.B(Node)
     flag = StartedFlag(Node)
     If flag <> "" Then Emit "store i32 1, ptr " & flag & ", align 4"
+    DebugKeep mStmt, toSlot, "for.to." & wt
+    DebugKeep mStmt, stepSlot, "for.step"
+    DebugKeep mStmt, flag, "started"
     FreeTemps
     tst = ForTest(vSlot, vTy, toSlot, stepSlot)
     EmitTerm "br i1 " & tst & ", label %" & lBody & ", label %" & lExit
@@ -5408,6 +5536,9 @@ Private Sub GenVariantFor(ByVal Node As Long, ByVal Slot As String, ByVal lBody 
         ", i64 " & PtrToInt(limit) & ", i64 " & PtrToInt(inc), "i16")
     flag = StartedFlag(Node)
     If flag <> "" Then Emit "store i32 1, ptr " & flag & ", align 4"
+    DebugKeep mStmt, limit, "for.to.variant"
+    DebugKeep mStmt, inc, "for.step"
+    DebugKeep mStmt, flag, "started"
     FreeTemps
     tst = NewTmp(): Emit tst & " = icmp ne i16 " & r & ", 0"
     EmitTerm "br i1 " & tst & ", label %" & lBody & ", label %" & lExit
@@ -5696,13 +5827,14 @@ Private Sub GenSelect(ByVal Node As Long)
             GenBlock m.B(cs)
         End If
         ' the next Case line, or End Select: a statement of its own that jumps to the end
+        If mDbg And m.NextNode(cs) <> 0 Then mDbgOut = m.NodeLine(m.NextNode(cs)) & ":" & Val(m.Text3(Node))
         BeginStatement
         EmitBr lEnd
         EndStatement
         cs = m.NextNode(cs)
     Loop
     StartBlock lEnd
-    If mDbg Then DebugStop m.Text3(Node)
+    If mDbg Then mDbgJoin = True: DebugStop m.Text3(Node)
     If isStr Then FreeSlot slot, SK_STRING
     If ty = TY_VARIANT Then FreeSlot slot, SK_VARIANT
 End Sub

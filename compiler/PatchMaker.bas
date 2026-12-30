@@ -7,6 +7,7 @@ Option Explicit
 #If UBE Then
 Private Type LlFile
     Name As String
+    Moves As String                 ' how its lines moved, "from-to>new ..." (the option -moved); "": not known
     Same As Boolean                 ' both texts are the same
     IsRead As Boolean               ' its definitions are noted
     At As Long                      ' a module of the project's own: where the text says that its lines are in the debugger's map, and how many bytes; 0: it is none
@@ -39,6 +40,8 @@ Private Type LlDef
     Mate As Long                    ' the definition it was compared with + 1,
     IsSame As Boolean               ' and the result
     Taken As Boolean
+    HasOver As Boolean              ' a procedure that differs: the patch has a form of it that goes on where the old one is (WriteOver),
+    WhyNot As String                ' or why not
     Moved As Boolean                ' the table of a procedure whose code is as before: it is written over the one there is
 End Type
 
@@ -48,7 +51,7 @@ Private Const BUCKETS As Long = 65536
 Private Const TABLE_ENTRY As String = "{ ptr, ptr, i64, i64, ptr, i64, i64, ptr, ptr, i64, i64, i64 } "   ' CodeGen's DEBUG_ENTRY
 Private Const PROC_ENTRY As String = "{ ptr, i64, i64, ptr } "
 Private Const TYPE_ENTRY As String = "{ ptr, ptr, i64, ptr } "
-Private Const FOUR As String = "{ i64, ptr, i64, ptr }"
+Private Const FOUR As String = "{ i64, ptr, i64, ptr, ptr, ptr }"
 
 Private mFiles() As LlFile
 Private mFileCount As Long
@@ -72,11 +75,44 @@ Private mImports As String          ' what the changed program calls of the syst
 Private mNeeds As String            ' and what of that the patch calls
 Private mIsData As Boolean          ' a table is written, not a procedure
 
+' What the text of a procedure tells about how it can go on in another version of it: side 0 the old one, 1 the new one
+Private Type LlProc
+    Def As Long
+    Count As Long                   ' its statements: line, 1 one can stop there + 2 first of the line + 4 leaves a block at an Else or Case + 8 End If, End Select, and the block;
+    Line() As Long
+    Info() As Long
+    Block() As Long
+    EndLine() As Long               ' where that block ends (4)
+    Blocks As Long                  ' its With (1) and SyncLock (2) blocks: the one around each, and the statement that begins it
+    Up() As Long
+    Kind() As Long
+    Header() As Long
+    Slots As Long                   ' the variables in the frame,
+    Slot() As String
+    Kept As Long                    ' and the hidden ones: which variable of the frame, the statement and the kind
+    KeptAt() As Long
+    KeptStmt() As Long
+    KeptKind() As String
+    Hands As Long                   ' the labels of its handlers
+    Hand() As String
+    Sites As Long                   ' the statement of each GoSub
+    Site() As Long
+    Labels As Long                  ' the lines with a label
+    Label() As Long
+End Type
+Private Type MovedLines
+    Count As Long
+    First() As Long
+    Last() As Long
+    Now() As Long
+End Type
+Private Const IS_HEADER As Long = &H40000000     ' in the map of the statements: it begins a block that is another now
+
 ' Names: the texts "m3-Calls.ll|entry.ll|...". Folders: where the texts of the program are that runs, and those of the changed one, with a separator
-' at the end. Maps: the linker's lists "file|file|", first the program's, then those of its patches; Anchors: for each the address of dbg.program or
+' at the end. Moved: Compilation.Moved. Maps: the linker's lists "file|file|", first the program's, then those of its patches; Anchors: for each the address of dbg.program or
 ' UbePatch, with a comma between. Places: Compilation.Places. Imports: what the program calls of the system's libraries; only what the patch calls is
 ' left of it. Gives the texts of the patch in Files (Count = 0: nothing has changed); else the reason why not.
-Public Function MakePatch(ByVal Names As String, ByVal Places As String, ByVal OldFolder As String, ByVal NewFolder As String, ByVal Maps As String, ByVal Anchors As String, _
+Public Function MakePatch(ByVal Names As String, ByVal Places As String, ByVal Moved As String, ByVal OldFolder As String, ByVal NewFolder As String, ByVal Maps As String, ByVal Anchors As String, _
     ByVal Linux As Boolean, ByRef Imports As String, ByRef Files() As String, ByRef Count As Long) As String
     Dim w() As String, a() As String, k As Long, n As Long, table As String, extern As String, entries As Long, before As LongLong, was As LongLong, s As String
     Dim tables As String, tableCount As Long, mods As String, modCount As Long, more As Boolean
@@ -103,6 +139,10 @@ Public Function MakePatch(ByVal Names As String, ByVal Places As String, ByVal O
                     a = Split(Mid$(Places, InStr(Places, "|" & s & ":") + 1), "|")
                     a = Split(a(0), ":")
                     mFiles(mFileCount).At = CLng(a(1)): mFiles(mFileCount).Lines = CLng(a(2))
+                End If
+                If InStr(Moved, "|" & s & "=") > 0 Then
+                    a = Split(Mid$(Moved, InStr(Moved, "|" & s & "=") + Len(s) + 2), "|")
+                    mFiles(mFileCount).Moves = a(0)
                 End If
             End If
             If Not mFiles(mFileCount).Same Then n = n + 1
@@ -132,7 +172,9 @@ Public Function MakePatch(ByVal Names As String, ByVal Places As String, ByVal O
         more = False
         For k = 0 To mFileCount - 1
             Do While mFiles(k).Written < mFiles(k).Queued And mWhy = ""
-                WriteDef mFiles(k).Queue(mFiles(k).Written)
+                n = mFiles(k).Queue(mFiles(k).Written)
+                WriteDef n
+                If IsProc(n) Then If FindDef(mDefs(n).Name, k, 0) >= 0 Then WriteOver FindDef(mDefs(n).Name, k, 0), n
                 mFiles(k).Written = mFiles(k).Written + 1
                 more = True
             Loop
@@ -150,8 +192,10 @@ Public Function MakePatch(ByVal Names As String, ByVal Places As String, ByVal O
                 was = AddressOfName("dbg.p." & s, True)
                 If was = 0 Then MakePatch = PlainName(s) & " is not in the program": Forget: Count = 0: Exit Function
                 If entries > 0 Then table = table & ", "
-                table = table & FOUR & " { i64 " & before & ", ptr @""" & s & """, i64 " & was & ", ptr @""dbg.p." & s & """ }"
-                extern = extern & "@""" & s & """ = external global i8" & vbLf & "@""dbg.p." & s & """ = external global i8" & vbLf
+                table = table & FOUR & " { i64 " & before & ", ptr @""" & s & """, i64 " & was & ", ptr @""dbg.p." & s & """, ptr " & IIf(mDefs(k).HasOver, "@""dbg.v." & s & """", "null") & _
+                    ", ptr getelementptr inbounds (i8, ptr @why." & entries & ", i64 8) }"
+                extern = extern & "@""" & s & """ = external global i8" & vbLf & "@""dbg.p." & s & """ = external global i8" & vbLf & _
+                    IIf(mDefs(k).HasOver, "@""dbg.v." & s & """ = external global i8" & vbLf, "") & TextConst("@why." & entries, mDefs(k).WhyNot)
                 entries = entries + 1
             End If
         ElseIf mDefs(k).Moved Then
@@ -802,6 +846,559 @@ Private Sub WriteDef(ByVal D As Long)
     WritePiece f, ToBytes(head), 0, Len(head), isSelf
     WritePiece f, mTexts(t).B, k, e, isSelf
 End Sub
+
+' A String as CodeGen writes one.
+Private Function TextConst(ByVal Name As String, ByVal Text As String) As String
+    Dim k As Long, w As String
+    For k = 1 To Len(Text)
+        If k > 1 Then w = w & ", "
+        w = w & "i16 " & AscW(Mid$(Text, k, 1))
+    Next
+    TextConst = Name & " = private constant <{ i64, [" & Len(Text) & " x i16], i16 }> <{ i64 " & 2 * Len(Text) & ", [" & Len(Text) & " x i16] " & IIf(Text = "", "zeroinitializer", "[" & w & "]") & ", i16 0 }>, align 8" & vbLf
+End Function
+
+' ---------------------------------------------------------------- a procedure that is running
+
+' The changed procedure D once more, in a form that goes on in the frame of its old version O (compiler/DESIGN.md "Changing code in break mode"): it
+' takes the old one's variables, begins at the statement that is in the frame, and is called by the old one, which lets go what this one does not know.
+' With it a record for std-lib's DebugTalk: which statement, variable, handler and GoSub of the old one is which of the new one.
+Private Sub WriteOver(ByVal O As Long, ByVal D As Long)
+    Dim p(0 To 1) As LlProc, moves As MovedLines, f As Long, s As String, k As Long, j As Long, mate() As Long, from() As Long, holds() As String, size() As String, goes() As Long
+    Dim n As Long, w As String, hands As String, sites As String, names As Variant, cells(0 To 1) As String, side As Long, rec As String, blocks() As Long, why As String, plain As String
+    f = mDefs(D).File
+    s = mDefs(D).Name
+    plain = PlainName(Mid$(s, InStrRev(s, ".") + 1))
+    If mFiles(f).Moves = "" Then mDefs(D).WhyNot = plain & " is running": Exit Sub
+    ReadMoves mFiles(f).Moves, moves
+    If ParamsOf(O) <> ParamsOf(D) Then mDefs(D).WhyNot = "the parameters of " & plain & " are others, and it is running": Exit Sub
+    ReadProc O, p(0)
+    ReadProc D, p(1)
+    ' which statement that begins a loop or a block is which
+    ReDim mate(0 To p(1).Count)
+    For k = 1 To p(1).Count
+        mate(k) = MateOf(p(0), p(1), moves, k)
+    Next
+    BlockMates p(0), p(1), mate, blocks
+    ReDim from(0 To p(1).Slots): ReDim holds(0 To p(1).Slots): ReDim size(0 To p(1).Slots)
+    why = VariableMates(p(0), p(1), mate, from, holds, size)
+    If why <> "" Then mDefs(D).WhyNot = why & ", and " & plain & " is running": Exit Sub
+    StatementMap p(0), p(1), moves, blocks, goes
+    ' ---- the record
+    For k = 0 To p(0).Count
+        If k > 0 Then w = w & ", "
+        j = Follow(p(0), k)
+        w = w & "{ i32, i32, i32, i32 } { i32 " & goes(k) & ", i32 " & j & ", i32 "
+        n = 0
+        If k > 0 And j > 0 And goes(k) > 0 Then n = Follow(p(1), goes(k) And Not IS_HEADER): If Not FitsBlock(p(0), p(1), blocks, j, n) Then n = 0
+        w = w & n & ", i32 " & Arrival(p(0), p(1), moves, blocks, goes, k) & " }"
+    Next
+    rec = "@""dbg.v." & s & ".m"" = internal constant [" & p(0).Count + 1 & " x { i32, i32, i32, i32 }] [" & w & "], align 8" & vbLf
+    w = ""
+    For k = 0 To p(1).Slots - 1
+        If k > 0 Then w = w & ", "
+        w = w & "{ i64, ptr, i64 } { i64 " & from(k) & ", ptr " & IIf(holds(k) = "", "null", holds(k)) & ", i64 " & IIf(size(k) = "", "0", size(k)) & " }"
+    Next
+    rec = rec & "@""dbg.v." & s & ".v"" = internal constant [" & p(1).Slots & " x { i64, ptr, i64 }] " & IIf(p(1).Slots = 0, "zeroinitializer", "[" & w & "]") & ", align 8" & vbLf
+    hands = "i32 0"
+    For k = 1 To p(0).Hands
+        For j = p(1).Hands To 1 Step -1
+            If p(0).Hand(k) = p(1).Hand(j) Then Exit For
+        Next
+        hands = hands & ", i32 " & j
+    Next
+    rec = rec & "@""dbg.v." & s & ".h"" = internal constant [" & p(0).Hands + 1 & " x i32] [" & hands & "], align 8" & vbLf
+    sites = "i32 0"
+    For k = 1 To p(0).Sites
+        n = 0
+        ' (the place after the GoSub: it must be the same one)
+        For j = 1 To p(1).Sites
+            If goes(p(0).Site(k)) = p(1).Site(j) Then n = j
+        Next
+        sites = sites & ", i32 " & n
+    Next
+    rec = rec & "@""dbg.v." & s & ".g"" = internal constant [" & p(0).Sites + 1 & " x i32] [" & sites & "], align 8" & vbLf
+    names = Array("errmode", "handler", "inhandler", "errstmt", "gosub")
+    For side = 0 To 1
+        For k = 0 To 4
+            n = -1
+            For j = 0 To p(side).Kept - 1
+                If p(side).KeptStmt(j) = 0 And p(side).KeptKind(j) = names(k) Then n = p(side).KeptAt(j)
+            Next
+            cells(side) = cells(side) & ", i64 " & n
+        Next
+    Next
+    rec = rec & "@""dbg.v." & s & """ = constant { ptr, ptr, ptr, ptr, ptr, i64, i64, i64, i64, i64, i64, i64, i64, i64, i64, i64, i64, i64, i64 } { ptr @""dbg.w." & s & """, ptr @""dbg.v." & s & ".m"", ptr @""dbg.v." & s & _
+        ".v"", ptr @""dbg.v." & s & ".h"", ptr @""dbg.v." & s & ".g"", i64 " & p(0).Count + 1 & ", i64 " & p(1).Slots & ", i64 " & p(0).Hands + 1 & ", i64 " & p(0).Sites + 1 & cells(1) & cells(0) & " }, align 8" & vbLf
+    mFiles(f).Out.Append rec
+    WriteForm D, p(1)
+    mDefs(D).HasOver = True
+End Sub
+
+' "(ptr %tb, i32 %p1, ptr %result)" of a procedure.
+Private Function ParamsOf(ByVal D As Long) As String
+    Dim t As Long, i As Long, k As Long
+    t = 2 * mDefs(D).File + mDefs(D).Side
+    i = mDefs(D).At
+    Do Until Starts(mTexts(t).B, i, """(ptr %tb")
+        i = i + 1
+    Loop
+    k = i
+    Do While mTexts(t).B(k) <> 41
+        k = k + 1
+    Loop
+    ParamsOf = Piece(mTexts(t).B, i + 1, k - i)
+End Function
+
+Private Sub ReadMoves(ByVal Text As String, ByRef M As MovedLines)
+    Dim w() As String, k As Long, p As Long, q As Long
+    w = Split(Text, " ")
+    ReDim M.First(0 To UBound(w) + 1): ReDim M.Last(0 To UBound(w) + 1): ReDim M.Now(0 To UBound(w) + 1)
+    For k = 0 To UBound(w)
+        p = InStr(w(k), "-"): q = InStr(w(k), ">")
+        If p > 0 And q > p Then
+            M.First(M.Count) = CLng(Left$(w(k), p - 1))
+            M.Last(M.Count) = CLng(Mid$(w(k), p + 1, q - p - 1))
+            If M.Last(M.Count) = 0 Then M.Last(M.Count) = &H7FFFFFFF
+            M.Now(M.Count) = CLng(Mid$(w(k), q + 1))
+            M.Count = M.Count + 1
+        End If
+    Next
+End Sub
+
+' Where line Line of the old text is now; Gone: it is no more, and this is the next one that is. 0: there is none.
+Private Function LineNow(ByRef M As MovedLines, ByVal Line As Long, ByRef Gone As Boolean) As Long
+    Dim k As Long
+    Gone = False
+    For k = 0 To M.Count - 1
+        If Line <= M.Last(k) Then
+            If Line >= M.First(k) Then LineNow = M.Now(k) + Line - M.First(k) Else LineNow = M.Now(k): Gone = True
+            Exit Function
+        End If
+    Next
+    Gone = True
+End Function
+
+' The text between the first [ of the list and its end, of the debugger's table Name in file F.
+Private Function ListOf(ByVal Name As String, ByVal F As Long, ByVal Side As Long, ByVal Between As String) As String()
+    Dim d As Long, s As String, k As Long
+    d = FindDef(Name, F, Side)
+    If d < 0 Then ListOf = Split("", "|"): Exit Function
+    s = Piece(mTexts(2 * F + Side).B, mDefs(d).At, mDefs(d).Size)
+    k = InStr(s, "] [")
+    ListOf = Split(Mid$(s, k + 3), Between)
+End Function
+
+Private Function NumberIn(ByVal Text As String, ByVal N As Long) As Long
+    Dim w() As String
+    w = Split(Text, "i32 ")
+    If N <= UBound(w) Then NumberIn = Val(w(N))
+End Function
+
+Private Sub ReadProc(ByVal D As Long, ByRef P As LlProc)
+    Dim f As Long, side As Long, t As Long, w() As String, k As Long, i As Long, e As Long, s As String, a As Long, x() As String
+    f = mDefs(D).File: side = mDefs(D).Side: t = 2 * f + side
+    P.Def = D
+    w = ListOf("dbg.p." & mDefs(D).Name & ".s", f, side, "{ i32, i32, i32 } ")
+    P.Count = UBound(w) - 1                 ' (before the first one there is nothing, and that is no statement)
+    ReDim P.Line(0 To P.Count): ReDim P.Info(0 To P.Count): ReDim P.Block(0 To P.Count): ReDim P.EndLine(0 To P.Count)
+    For k = 1 To P.Count
+        P.Line(k) = NumberIn(w(k + 1), 1)
+        P.Info(k) = NumberIn(w(k + 1), 2) And 255
+        P.Block(k) = NumberIn(w(k + 1), 2) \ 256
+        If (P.Info(k) And 4) <> 0 Then P.EndLine(k) = NumberIn(w(k + 1), 3)
+    Next
+    w = ListOf("dbg.p." & mDefs(D).Name & ".b", f, side, "{ i32, i32 } ")
+    P.Blocks = UBound(w) - 1
+    ReDim P.Up(0 To P.Blocks): ReDim P.Kind(0 To P.Blocks): ReDim P.Header(0 To P.Blocks)
+    For k = 1 To P.Blocks
+        P.Up(k) = NumberIn(w(k + 1), 1): P.Kind(k) = NumberIn(w(k + 1), 2)
+    Next
+    For k = P.Count To 1 Step -1
+        P.Header(P.Block(k)) = k - 1
+    Next
+    ReDim P.Slot(0 To 31): ReDim P.KeptAt(0 To 15): ReDim P.KeptStmt(0 To 15): ReDim P.KeptKind(0 To 15): ReDim P.Hand(0 To 7): ReDim P.Site(0 To 7): ReDim P.Label(0 To 7)
+    i = mDefs(D).At
+    Do
+        e = i
+        Do While mTexts(t).B(e) <> 10
+            e = e + 1
+        Loop
+        If Starts(mTexts(t).B, i, "body:") Then Exit Do
+        If Starts(mTexts(t).B, i, "  store ptr ") Then
+            s = Piece(mTexts(t).B, i, e - i)
+            a = InStrRev(s, ", ptr %dbg.a")
+            If a > 0 Then
+                k = Val(Mid$(s, a + 12))
+                If k > UBound(P.Slot) Then ReDim Preserve P.Slot(0 To 2 * k)
+                P.Slot(k) = Mid$(s, 13, a - 13)
+                If k >= P.Slots Then P.Slots = k + 1
+            End If
+        ElseIf Starts(mTexts(t).B, i, "  ;") Then
+            s = Piece(mTexts(t).B, i + 3, e - i - 3)
+            x = Split(Mid$(s, InStr(s, " ") + 1), "|")
+            If Left$(s, 5) = "keep " Then
+                If P.Kept > UBound(P.KeptAt) Then ReDim Preserve P.KeptAt(0 To 2 * P.Kept): ReDim Preserve P.KeptStmt(0 To 2 * P.Kept): ReDim Preserve P.KeptKind(0 To 2 * P.Kept)
+                P.KeptAt(P.Kept) = CLng(x(0)): P.KeptStmt(P.Kept) = CLng(x(1)): P.KeptKind(P.Kept) = x(2)
+                P.Kept = P.Kept + 1
+            ElseIf Left$(s, 8) = "handler " Then
+                P.Hands = CLng(x(0))
+                If P.Hands > UBound(P.Hand) Then ReDim Preserve P.Hand(0 To 2 * P.Hands)
+                P.Hand(P.Hands) = x(1)
+            ElseIf Left$(s, 5) = "site " Then
+                P.Sites = CLng(x(0))
+                If P.Sites > UBound(P.Site) Then ReDim Preserve P.Site(0 To 2 * P.Sites)
+                P.Site(P.Sites) = CLng(x(1))
+            ElseIf Left$(s, 6) = "label " Then
+                If P.Labels > UBound(P.Label) Then ReDim Preserve P.Label(0 To 2 * P.Labels)
+                P.Label(P.Labels) = CLng(x(0))
+                P.Labels = P.Labels + 1
+            End If
+        End If
+        i = e + 1
+    Loop
+End Sub
+
+' The kinds of what statement S keeps, in their order.
+Private Function KeptBy(ByRef P As LlProc, ByVal S As Long) As String
+    Dim k As Long
+    For k = 0 To P.Kept - 1
+        If P.KeptStmt(k) = S Then KeptBy = KeptBy & P.KeptKind(k) & "|"
+    Next
+End Function
+
+' The statement of the old procedure that began the loop or block that statement S of the new one begins: it was on the same line, and keeps the same.
+Private Function MateOf(ByRef O As LlProc, ByRef N As LlProc, ByRef Moves As MovedLines, ByVal S As Long) As Long
+    Dim kinds As String, k As Long, nth As Long, isGone As Boolean
+    kinds = KeptBy(N, S)
+    If kinds = "" Then Exit Function
+    For k = 1 To S - 1
+        If N.Line(k) = N.Line(S) Then If KeptBy(N, k) <> "" Then nth = nth + 1
+    Next
+    For k = 1 To O.Count
+        If KeptBy(O, k) <> "" Then
+            If LineNow(Moves, O.Line(k), isGone) = N.Line(S) And Not isGone Then
+                If nth = 0 Then
+                    If KeptBy(O, k) = kinds Then MateOf = k
+                    Exit Function
+                End If
+                nth = nth - 1
+            End If
+        End If
+    Next
+End Function
+
+' For each With and SyncLock block of the old procedure the one that it is now, -1: it is another. Its first line must be as it was.
+Private Sub BlockMates(ByRef O As LlProc, ByRef N As LlProc, ByRef Mate() As Long, ByRef Blocks() As Long)
+    Dim k As Long, j As Long
+    ReDim Blocks(0 To O.Blocks)
+    For k = 1 To O.Blocks
+        Blocks(k) = -1
+        For j = 1 To N.Blocks
+            ' (a block has a higher number than the one around it)
+            If Mate(N.Header(j)) = O.Header(k) And O.Kind(k) = N.Kind(j) And Blocks(O.Up(k)) = N.Up(j) Then If SameStatement(O, O.Header(k), N, N.Header(j)) Then Blocks(k) = j
+        Next
+    Next
+End Sub
+
+' Two statements do the same: what comes after the debugger's look is the same text.
+Private Function SameStatement(ByRef O As LlProc, ByVal A As Long, ByRef N As LlProc, ByVal B As Long) As Boolean
+    Dim i As Long, iEnd As Long, j As Long, jEnd As Long
+    StatementText O.Def, A, i, iEnd
+    StatementText N.Def, B, j, jEnd
+    If i = 0 Or j = 0 Then Exit Function
+    SameStatement = SameText(2 * mDefs(O.Def).File, i, iEnd, 2 * mDefs(N.Def).File + 1, j, jEnd, mDefs(N.Def).File, True)
+End Function
+
+Private Sub StatementText(ByVal D As Long, ByVal S As Long, ByRef At As Long, ByRef Past As Long)
+    Dim t As Long, k As Long
+    t = 2 * mDefs(D).File + mDefs(D).Side
+    At = 0
+    k = LineStart(t, mDefs(D).At, mDefs(D).At + mDefs(D).Size, "s." & S & ":")
+    Past = LineStart(t, k, mDefs(D).At + mDefs(D).Size, "s." & S + 1 & ":")
+    If k = 0 Or Past = 0 Then Exit Sub
+    Do While k < Past
+        If mTexts(t).B(k) = 37 Then If Starts(mTexts(t).B, k, "%dbg.jump") Then Exit Do
+        k = k + 1
+    Loop
+    If k < Past Then At = k
+End Sub
+
+Private Function LineStart(ByVal T As Long, ByVal From As Long, ByVal Past As Long, ByVal What As String) As Long
+    Dim k As Long
+    If From = 0 Then Exit Function
+    For k = From To Past - 1
+        If mTexts(T).B(k) = 10 Then If Starts(mTexts(T).B, k + 1, What) Then LineStart = k + 1: Exit Function
+    Next
+End Function
+
+' For each variable in the new frame where it is: From, the number in the old one; else a new one: Holds, a variable outside the frame, or Size, how
+' large it is. From below -1: the same as number -2 - From of the new one. Gives why it cannot be: one that was there is declared in another way.
+Private Function VariableMates(ByRef O As LlProc, ByRef N As LlProc, ByRef Mate() As Long, ByRef From() As Long, ByRef Holds() As String, ByRef Size() As String) As String
+    Dim f As Long, oldAt() As Long, newAt() As Long, oldEnd() As Long, newEnd() As Long, oldKey() As String, newKey() As String, a As Long, b As Long, k As Long, j As Long, r As Long, q As Long, same As Boolean, s As String
+    f = mDefs(N.Def).File
+    a = Records(FindDef("dbg.p." & mDefs(O.Def).Name & ".l", f, 0), TABLE_ENTRY, oldAt, oldEnd, oldKey)
+    b = Records(FindDef("dbg.p." & mDefs(N.Def).Name & ".l", f, 1), TABLE_ENTRY, newAt, newEnd, newKey)
+    For k = 0 To N.Slots - 1
+        From(k) = -1
+    Next
+    For k = 0 To N.Kept - 1
+        For j = 0 To O.Kept - 1
+            If N.KeptStmt(k) = 0 Then
+                same = O.KeptStmt(j) = 0 And O.KeptKind(j) = N.KeptKind(k)
+            Else
+                same = False
+                If Mate(N.KeptStmt(k)) > 0 And O.KeptStmt(j) = Mate(N.KeptStmt(k)) Then
+                    ' (the one with the same place in the list of the statement)
+                    r = 0: q = 0
+                    Do While N.KeptStmt(k - r) = N.KeptStmt(k)
+                        r = r + 1
+                        If r > k Then Exit Do
+                    Loop
+                    Do While O.KeptStmt(j - q) = O.KeptStmt(j)
+                        q = q + 1
+                        If q > j Then Exit Do
+                    Loop
+                    same = (r = q)
+                End If
+            End If
+            If same Then From(N.KeptAt(k)) = O.KeptAt(j)
+        Next
+    Next
+    For k = 0 To N.Slots - 1
+        s = N.Slot(k)
+        If k < b And s <> "" Then
+            If Left$(KeyName(newKey(k)), 1) = "." Then
+                ' a With block: its hidden variable is in the frame twice
+                For j = b To N.Slots - 1
+                    If N.Slot(j) = s Then From(k) = -2 - j
+                Next
+            Else
+                For j = 0 To a - 1
+                    If oldKey(j) = newKey(k) And O.Slot(j) <> "" Then Exit For
+                Next
+                If j < a Then
+                    If Not SameText(2 * f, oldAt(j), oldEnd(j), 2 * f + 1, newAt(k), newEnd(k), f, False) Or (Left$(s, 1) = "@") <> (Left$(O.Slot(j), 1) = "@") Then
+                        VariableMates = "the declaration of " & KeyName(newKey(k)) & " is another": Exit Function
+                    End If
+                    From(k) = j
+                ElseIf Left$(s, 2) = "%p" Or Left$(s, 5) = "%""st." Then
+                    VariableMates = "the declaration of " & KeyName(newKey(k)) & " is another": Exit Function
+                End If
+            End If
+        End If
+        If From(k) = -1 And s <> "" Then
+            If Left$(s, 1) = "@" Then Holds(k) = RefText(f, Mid$(s, 3, Len(s) - 3), True) Else Size(k) = SizeOf(N.Def, s)
+            If Size(k) = "" And Holds(k) = "" Then VariableMates = "the variable " & PlainName(Mid$(s, 2)) & " has no size": Exit Function
+        End If
+    Next
+End Function
+
+' How many bytes the variable Slot of procedure D has, as LLVM's constant.
+Private Function SizeOf(ByVal D As Long, ByVal Slot As String) As String
+    Dim t As Long, k As Long, e As Long, s As String, p As Long, h As String
+    t = 2 * mDefs(D).File + mDefs(D).Side
+    k = LineStart(t, mDefs(D).At, mDefs(D).At + mDefs(D).Size, "  " & Slot & " = ")
+    If k = 0 Then Exit Function
+    e = k
+    Do While mTexts(t).B(e) <> 10
+        e = e + 1
+    Loop
+    s = Mid$(Piece(mTexts(t).B, k, e - k), Len(Slot) + 6)
+    If Left$(s, 7) = "alloca " Then
+        SizeOf = "ptrtoint (ptr getelementptr (" & Mid$(s, 8, InStrRev(s, ", align ") - 8) & ", ptr null, i32 1) to i64)"
+    ElseIf Left$(s, 20) = "inttoptr i64 %heapi." Then
+        ' (a large one, which the procedure made at its start: "call i32 MemAlloc(ptr %tb, i64 size, ptr %heap.n)")
+        h = CStr(Val(Mid$(s, 21)))
+        k = LineStart(t, mDefs(D).At, k, "  %heaps." & h & " = ")
+        If k = 0 Then Exit Function
+        e = k
+        Do While mTexts(t).B(e) <> 10
+            e = e + 1
+        Loop
+        s = Piece(mTexts(t).B, k, e - k)
+        p = InStr(s, "(ptr %tb, i64 ")
+        SizeOf = CStr(Val(Mid$(s, p + 14)))
+    End If
+End Function
+
+' For each statement of the old procedure the one of the new one that takes its place: 0 it has none (the With or SyncLock block around it is another);
+' negative: it is not the same one, but what comes after the old one's place. With IS_HEADER it begins a block that is another.
+Private Sub StatementMap(ByRef O As LlProc, ByRef N As LlProc, ByRef Moves As MovedLines, ByRef Blocks() As Long, ByRef Goes() As Long)
+    Dim s As Long, k As Long, line As Long, isGone As Boolean, nth As Long, last As Long, before As Long, after As Long, t As Long, b As Long
+    ReDim Goes(0 To O.Count)
+    For s = 1 To O.Count
+        If (O.Info(s) And 1) <> 0 Then
+            line = LineNow(Moves, O.Line(s), isGone)
+            before = 0: after = 0: t = 0: last = 0
+            If Not isGone Then
+                For k = 1 To O.Count
+                    If (O.Info(k) And 1) <> 0 And O.Line(k) = O.Line(s) Then before = before + 1: If k = s Then nth = before
+                Next
+                For k = 1 To N.Count
+                    If (N.Info(k) And 1) <> 0 And N.Line(k) = line Then
+                        after = after + 1
+                        last = k
+                        If after = nth Then t = k
+                    End If
+                Next
+            End If
+            If after = 0 Then
+                t = -NextFrom(N, line)
+            ElseIf before <> after Then
+                If t = 0 Then t = -last Else t = -t
+            End If
+            Goes(s) = t
+        End If
+    Next
+    ' one that the debugger does not stop at goes with the one before it, else to where the next one goes
+    For s = O.Count To 1 Step -1
+        If (O.Info(s) And 1) = 0 Then
+            k = s
+            Do While k > 0
+                If (O.Info(k) And 1) <> 0 Then Exit Do
+                k = k - 1
+            Loop
+            t = 0
+            If k > 0 Then If Goes(k) > 0 Then t = Goes(k) + s - k
+            If t > N.Count Then t = 0
+            If t > 0 Then
+                For last = Goes(k) + 1 To t
+                    If (N.Info(last) And 1) <> 0 Then t = 0: Exit For
+                Next
+            End If
+            If t = 0 And s < O.Count Then t = -Abs(Goes(s + 1))
+            Goes(s) = t
+        End If
+    Next
+    For s = 1 To O.Count
+        If Not FitsBlock(O, N, Blocks, s, Abs(Goes(s))) Then Goes(s) = 0
+        For b = 1 To O.Blocks
+            If O.Header(b) = s And Blocks(b) < 0 And Goes(s) <> 0 Then
+                If Goes(s) > 0 Then Goes(s) = Goes(s) + IS_HEADER Else Goes(s) = Goes(s) - IS_HEADER
+            End If
+        Next
+    Next
+End Sub
+
+' From statement A of the old procedure to statement B of the new one: into the same block, or out of a With.
+Private Function FitsBlock(ByRef O As LlProc, ByRef N As LlProc, ByRef Blocks() As Long, ByVal A As Long, ByVal B As Long) As Boolean
+    Dim k As Long
+    If B = 0 Then Exit Function
+    k = O.Block(A)
+    Do Until Blocks(k) = N.Block(B)
+        If k = 0 Or O.Kind(k) = 2 Then Exit Function
+        k = O.Up(k)
+    Loop
+    FitsBlock = True
+End Function
+
+' The statement that comes after statement S when it does not lead elsewhere; 0: none.
+Private Function Follow(ByRef P As LlProc, ByVal S As Long) As Long
+    Dim k As Long
+    For k = S + 1 To P.Count
+        If (P.Info(k) And 4) <> 0 Then Follow = NextFrom(P, P.EndLine(k)): Exit Function
+        If (P.Info(k) And 1) <> 0 Then Follow = k: Exit Function
+    Next
+End Function
+
+' Where the new procedure goes on when the old one, having ended another statement elsewhere, comes to statement S. New lines between S and what stands before it
+' (a label, the first line of a block, the Next of a loop) are to run too. Not at an ElseIf, Case, End If or End Select: before these is
+' the end of another part.
+Private Function Arrival(ByRef O As LlProc, ByRef N As LlProc, ByRef Moves As MovedLines, ByRef Blocks() As Long, ByRef Goes() As Long, ByVal S As Long) As Long
+    Dim k As Long, before As Long, isGone As Boolean, line As Long
+    Arrival = Abs(Goes(S)) And Not IS_HEADER
+    If (O.Info(S) And 2) = 0 Or (O.Info(S) And 8) <> 0 Then Exit Function
+    For k = 1 To O.Count
+        If (O.Info(k) And 5) <> 0 And O.Line(k) > before And O.Line(k) < O.Line(S) Then before = O.Line(k)
+        If (O.Info(k) And 4) <> 0 And O.Line(k) = O.Line(S) Then Exit Function
+    Next
+    For k = 0 To O.Labels - 1
+        If O.Label(k) > before And O.Label(k) < O.Line(S) Then before = O.Label(k)
+        If O.Label(k) = O.Line(S) Then Exit Function
+    Next
+    If before = 0 Then Exit Function
+    line = LineNow(Moves, before, isGone)
+    If isGone Then Exit Function
+    k = NextFrom(N, line + 1)
+    If FitsBlock(O, N, Blocks, S, k) Then Arrival = k
+End Function
+
+' The first statement at line Line or after it: what the program would come to from the place before that line. From the end of an If's or Case's part that is
+' what is after the whole block. The last one: End Sub.
+Private Function NextFrom(ByRef N As LlProc, ByVal Line As Long) As Long
+    Dim k As Long
+    For k = 1 To N.Count
+        If (N.Info(k) And 1) <> 0 Then NextFrom = k
+        If Line > 0 And N.Line(k) >= Line Then
+            If (N.Info(k) And 4) <> 0 Then
+                Line = N.EndLine(k)
+            ElseIf (N.Info(k) And 1) <> 0 Then
+                Exit Function
+            End If
+        End If
+    Next
+End Function
+
+' The procedure D as it goes on in the frame of another version: its variables are where the frame says (+64: DebugTalk's X_VARS), and it begins with a jump.
+Private Sub WriteForm(ByVal D As Long, ByRef P As LlProc)
+    Dim t As Long, i As Long, e As Long, body As Long, f As Long, s As String, out As String, k As Long, taken As String, a As Long, x As String, isOut As Boolean, isSelf As Boolean, params As String
+    f = mDefs(D).File: t = 2 * f + 1
+    params = ParamsOf(D)
+    out = "  %dbg.xp = getelementptr inbounds i8, ptr %dbg.frame, i64 64" & vbLf & "  %dbg.x = load ptr, ptr %dbg.xp, align 8" & vbLf & _
+        "  %dbg.vp = getelementptr inbounds i8, ptr %dbg.x, i64 8" & vbLf & "  %dbg.v = load ptr, ptr %dbg.vp, align 8" & vbLf
+    If InStr(params, "ptr %me") > 0 Then out = out & "  %dbg.mp = getelementptr inbounds i8, ptr %dbg.frame, i64 24" & vbLf & "  %me = load ptr, ptr %dbg.mp, align 8" & vbLf
+    taken = "|"
+    For k = 0 To P.Slots - 1
+        s = P.Slot(k)
+        If Left$(s, 1) = "%" And Left$(s, 5) <> "%""st." And InStr(taken, "|" & s & "|") = 0 Then
+            taken = taken & s & "|"
+            out = out & "  %dbg.v" & k & " = getelementptr inbounds i8, ptr %dbg.v, i64 " & 8 * k & vbLf & "  " & s & " = load ptr, ptr %dbg.v" & k & ", align 8" & vbLf
+        End If
+    Next
+    body = LineStart(t, mDefs(D).At, mDefs(D).At + mDefs(D).Size, "body:")
+    i = LineStart(t, mDefs(D).At, body, "entry:") + 7
+    Do While i < body
+        e = i
+        Do While mTexts(t).B(e) <> 10
+            e = e + 1
+        Loop
+        s = Piece(mTexts(t).B, i, e - i)
+        isOut = False
+        ' what is about a variable that the frame has, or about the frame itself, is not in it
+        If Left$(s, 3) = "  %" Then
+            x = Mid$(s, 3, InStr(s, " = ") - 3)
+            isOut = InStr(taken, "|" & x & "|") > 0 Or x = "%dbg.frame" Or x Like "%dbg.[af]#*"
+        ElseIf Left$(s, 8) = "  store " Then
+            a = InStrRev(s, ", ptr ")
+            x = Mid$(s, a + 6, InStrRev(s, ", align ") - a - 6)
+            isOut = InStr(taken, "|" & x & "|") > 0 Or x = "%dbg.frame" Or x Like "%dbg.[af]#*"
+        ElseIf InStr(s, "@llvm.memset.p0.i64(ptr align ") > 0 Then
+            a = InStr(InStr(s, "(ptr align ") + 11, s, " ")
+            x = Mid$(s, a + 1, InStr(a, s, ", i8 0") - a - 1)
+            isOut = InStr(taken, "|" & x & "|") > 0
+        ElseIf Left$(s, 3) = "  ;" Then
+            isOut = True
+        End If
+        If Not isOut Then out = out & Replace(s, "label %body", "label %dbg.start") & vbLf
+        i = e + 1
+    Loop
+    out = "define internal i32 @""dbg.w." & mDefs(D).Name & """(ptr %tb, ptr %dbg.frame, ptr %result) #" & IIf(InStr(HeadOf(D), ") #1 ") > 0, "1", "0") & " noinline optnone {" & vbLf & "entry:" & vbLf & out & _
+        "dbg.start:" & vbLf & "  %dbg.sp = getelementptr inbounds i8, ptr %dbg.frame, i64 16" & vbLf & "  %dbg.s = load i32, ptr %dbg.sp, align 8" & vbLf & "  store i32 %dbg.s, ptr %dbg.next, align 4" & vbLf & "  br label %dbg.jump" & vbLf
+    mIsData = False
+    isSelf = True
+    WritePiece f, ToBytes(out), 0, Len(out), isSelf
+    WritePiece f, mTexts(t).B, body, mDefs(D).At + mDefs(D).Size, isSelf
+End Sub
+
+Private Function HeadOf(ByVal D As Long) As String
+    Dim t As Long, k As Long
+    t = 2 * mDefs(D).File + mDefs(D).Side
+    k = mDefs(D).At
+    Do While mTexts(t).B(k) <> 10
+        k = k + 1
+    Loop
+    HeadOf = Piece(mTexts(t).B, mDefs(D).At, k - mDefs(D).At)
+End Function
 
 ' The debugger's table of a procedure (its parts, "dbg.p.name.s", are not).
 Private Function IsTable(ByVal D As Long) As Boolean

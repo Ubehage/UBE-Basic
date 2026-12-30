@@ -2315,11 +2315,31 @@ and `DebugTalk` writes that over the old one, with a list of where each statemen
 patch takes them from the free part of the map. The tables of the changed modules are written over the old ones too, so the Immediate window knows the new names.
 The answer to `patch` tells the debugger where the program stands now, and for each line of these modules where its bytes are; breakpoints are set there.
 
-**In the program, at a stop** (`DebugTalk.Patched`): it loads the library, asks whether one of the old procedures is on a thread's call stack, and only then writes:
-the jump into the free bytes, then the two bytes at the entry in one write. Whoever has the address of a procedure, AddressOf, an event or a class, gets
+**In the program, at a stop** (`DebugTalk.Patched`): it loads the library, asks for each old procedure that is on a thread's call stack whether it can go on in the new
+version (below), and only when all can, writes the jump into the free bytes, then the two bytes at the entry in one write. Whoever has the address of a procedure, AddressOf, an event or a class, gets
 the new version. A second change leads from the same first entry to the newest one. The commands of the conversation are `base` (where `dbg.program` is) and `patch file`.
 
-**Not yet**: a changed procedure that is running, a new variable in a class, a new module. All of them are refused.
+**A procedure that is running** goes on in its new version, with its variables. The patch has two versions of its code: the usual one, and a *form*, a function
+`form(table, old frame, result)`, which uses the variables of the old frame where they lie and starts at a given statement, as Set Next Statement does. The old
+version calls the form (block `dbg.over`) and then leaves through its own exit, which releases what is in the frame.
+
+- *Where it goes on.* The IDE says how the lines moved: `-moved file`, a line for each changed file, `path<tab>from-to>new ...` (a `to` of 0: to the end of the
+  file; a file that is not named has not moved). The compiler makes from it, for each statement of the old version, the statement where the new one goes on
+  (`PatchMaker.StatementMap`). A changed line runs with its new text; for a deleted one the next statement counts, or the end of the procedure. Without `-moved` a changed procedure that is running asks.
+- *When.* The procedure that stopped changes over at once. A caller is in the middle of a line: it ends that line in the old code, and its next statement
+  changes over. For that its bytes in the debugger's map are set, so there is no new test in the code. Lines that were added right after the caller's line are run as well.
+  The same goes for the procedures of other threads: each thread changes over its own frames, the one that takes the patch only reads them.
+- *Variables* are matched by name. A new one starts at zero, one that was taken out is released when the procedure ends. The frame is as large as the old version made it, so new
+  variables lie in the form's own frame, to which the old one points (`+64`; the variables begin at `+72`).
+- *Hidden variables* (`DebugKeep`): the limit, step and "started" mark of For, the place in a For Each, the object of With, the lock of SyncLock, the active handler and the statement of its error,
+  the returns of GoSub. With `-edit` they are in the frame too, after the named ones. The form takes them from the matching block of the old version. A loop
+  around the current line that has no counterpart goes on; its Next gives error 92, as after a GoTo into a loop.
+- *Several changes* while it runs: each form has a frame of its own that points to the one before; `DebugVars` finds a variable in all of them.
+- *Refused with its reason*: a variable, parameter or result of another type; other parameters; a With or SyncLock around the current line that was changed, taken
+  out or added; a handler or the place of a GoSub that is active and is no longer there.
+- *A known limit:* a procedure of another thread or a caller that stands at the end of the Then part of an If does not run lines that were added at the end of that part.
+
+**Not yet**: a new variable in a class, a new module. They are refused.
 
 ## The standard library
 

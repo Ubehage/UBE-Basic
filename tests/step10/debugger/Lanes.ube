@@ -1,0 +1,6 @@
+Type=Exe
+Module=Lanes; Lanes.bas
+Class=Worker; Worker.cls
+Startup="Sub Main"
+Name="Lanes"
+Console=Yes

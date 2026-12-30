@@ -68,6 +68,7 @@ Private mLog As String                ' the file for the messages, "": the conso
 Private mMostWorkers As Long          ' 0: MAX_WORKERS
 Private mEdit As String               ' -edit: the folder with what a change of the running program needs,
 Private mPatch As String              ' and -patch: the addresses in it; "": the program itself is made
+Private mMoved As String              ' and -moved: what its file has
 
 ' Exit codes: 0 made; 1 errors in the program compiled; 2 a bad command line or setup; 3 an error in the
 ' compiler itself, printed instead of a message box (it would hang the run); 4 the running program cannot be changed so.
@@ -122,6 +123,12 @@ Public Sub RunCommand(ByVal Line As String)
             i = i + 1
             If i >= argCount Then Usage "-patch needs the program's addresses": Exit Sub
             mPatch = args(i)
+        ElseIf LCase$(a) = "-moved" Then
+            ' (for -patch: how the lines of the changed files moved, so that a procedure that is running can go on. Each line: the module's path, a tab,
+            ' and "from-to>new ...": lines from to to are now at new and after it; those that are not in it are gone. An open end is 0)
+            i = i + 1
+            If i >= argCount Then Usage "-moved needs a file": Exit Sub
+            mMoved = Replace(ReadTextFile(args(i)), vbCr, "") & vbLf
 #End If
         ElseIf LCase$(a) = "-d" Then
             i = i + 1
@@ -737,7 +744,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             files = files + 1
         End If
 #If UBE Then
-        If mPatch <> "" Then Compile = BuildPatch(work, llFiles, files, "", comp.Places, imports, True)
+        If mPatch <> "" Then Compile = BuildPatch(work, llFiles, files, "", comp.Places, comp.Moved, imports, True)
 #End If
         If mPatch = "" Then Compile = BuildLinux(work, llFiles, files, imports, OutputPath, comp.IsComponent)
     Else
@@ -746,7 +753,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             res.WriteRes resFile
         End If
 #If UBE Then
-        If mPatch <> "" Then Compile = BuildPatch(work, llFiles, files, resFile, comp.Places, imports, False)
+        If mPatch <> "" Then Compile = BuildPatch(work, llFiles, files, resFile, comp.Places, comp.Moved, imports, False)
 #End If
         If mPatch = "" Then Compile = BuildWindows(work, llFiles, files, imports, OutputPath, comp.ConsoleProgram, resFile, comp.IsComponent And Not comp.OutOfProcess)
     End If
@@ -806,6 +813,7 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     comp.ConsoleProgram = Proj.Console
     comp.DebugBuild = Debugging
     comp.Edits = (mEdit <> "" And Debugging)
+    If mPatch <> "" Then comp.Moved = mMoved
 
     comp.IsComponent = Proj.Component
     comp.IsLive = mLive
@@ -1442,7 +1450,7 @@ Private Sub MoveTo(ByVal From As String, ByVal Path As String)
 End Sub
 
 ' Makes the library with the procedures that have changed, and says its name: "patch file", or "patch none".
-Private Function BuildPatch(ByVal Work As String, ByRef LlFiles() As String, ByVal Count As Long, ByVal ResFile As String, ByVal Places As String, _
+Private Function BuildPatch(ByVal Work As String, ByRef LlFiles() As String, ByVal Count As Long, ByVal ResFile As String, ByVal Places As String, ByVal Moved As String, _
     ByVal Imports As String, ByVal Linux As Boolean) As Long
     Dim a() As String, n As Long, k As Long, names As String, maps As String, why As String, files() As String, made As Long, objs As String, out As String, cmd As String, rc As Long
     Dim b() As Byte, c() As Byte, size As Long, libs As String
@@ -1467,7 +1475,7 @@ Private Function BuildPatch(ByVal Work As String, ByRef LlFiles() As String, ByV
         End If
         If k <> size Then BuildPatch = NoPatch("its resources are others"): Exit Function
     End If
-    why = MakePatch(names, Places, EditFolder(n - 1), Work & PathSeparator(), maps, mPatch, Linux, Imports, files, made)
+    why = MakePatch(names, Places, Moved, EditFolder(n - 1), Work & PathSeparator(), maps, mPatch, Linux, Imports, files, made)
     If why <> "" Then BuildPatch = NoPatch(why): Exit Function
     If made = 0 Then Say "patch none": Exit Function
     If Imports <> "" Then

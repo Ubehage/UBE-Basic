@@ -1,0 +1,6 @@
+Type=Exe
+Module=Running; Running.bas
+Class=Counted; Counted.cls
+Startup="Sub Main"
+Name="Running"
+Console=Yes

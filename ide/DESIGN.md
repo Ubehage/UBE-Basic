@@ -282,7 +282,7 @@ The IDE is built with the manifest that UBE gives every program: Windows, and on
 A program that is stopped takes no messages. The IDE must therefore never wait for one of its windows. When it stops, the program allows the debugger to
 come to the front (`SysDebugYield`), and `AppActivate` joins the input of another program only when that one answers.
 
-## Changing code in break mode (PLAN; stages 1 and 2 are built)
+## Changing code in break mode (PLAN; stages 1 to 3 are built)
 
 Today a change while the program is stopped leads to the question whether to restart. This is the plan for going on with the changed code, as VB6
 can. It rests on trials (below). What is built is in the compiler, the library and the debugger's engine (`compiler/DESIGN.md` "Changing code in break mode"), nothing in the IDE.
@@ -440,12 +440,13 @@ Each is finished, tested on both systems and committed before the next. Until st
 | 5 | Classes and forms: added variables, handlers; threads; DLLs and controls of the group | the same tests in objects; changes with eight threads calling the changed procedure |
 | 6 | The patch made ahead while the user reads or types, so that F5 finds it ready | time from F5 to the next statement |
 
-After stage 3 it is known whether the hard part holds. If it does not, stages 1, 2 and 4 are useful alone: only a change in a running procedure would ask.
+After stage 3 it is known whether the hard part holds: it does, on both systems (`tests/step10/debugger/running.txt`, `running-lanes.txt`). For stage 4 the editor
+must keep, from one patch to the next, how the lines of each file moved, and give it with `-moved` (`compiler/DESIGN.md`); without it a running procedure asks.
 
 ### Recommendation
 
 Build it, in this order. The parts most in doubt have been tried, both systems use the same way, a normal build pays nothing, and the restart stays wherever
-a change cannot be proved safe. Stage 3 has the most risk; it should not be begun before 1 and 2 are done.
+a change cannot be proved safe.
 
 **For the owner to decide**
 

@@ -35,6 +35,10 @@ The changed lines are in the script: calls from the program, from the C library 
 values, and what cannot be taken over is refused with its reason. `added.txt`, run in the same way, adds lines, procedures, variables, constants, a Type, a
 Declare, and uses functions of the library that the program did not have; breakpoints, watches and the Immediate window work in all of them.
 
+`running.txt` (program Running, with `Counted.cls`) changes procedures while they run: variables, the current line, For, For Each, With, handlers, GoSub, recursion,
+callers, an error in the new version; objects are counted, so none is lost or released twice. `running-lanes.txt` (Lanes, with `Worker.cls`) changes a procedure that
+four threads are in the middle of. Both are run like `changes.txt`; `DebugScript` writes the file for `-moved` from the script's `change`, `insert` and `remove` lines.
+
 When `DebugScript` is ended by force, at a break or not, the program that it started must end too.
 
 The parts are built first, with `-debug`, and lie beside the program when it runs: `part/DebugPart.ube` to `part/DebugPart.dll` (on Linux

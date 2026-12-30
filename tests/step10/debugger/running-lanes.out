@@ -1,0 +1,18 @@
+> break Lanes 17
+> start $prog
+  [breakpoint] Lanes.Main, line 17
+> change Worker.cls 23     Dim s As String, k As Long, more As String
+> change Worker.cls 26         s = s & " +" & Wait(k): more = more & k
+> insert Worker.cls 27         more = more & ","
+> change Worker.cls 29     Work = s & " | " & more & " " & Name
+> patch $make $hereLanes.ube $prog -library $lib -edit e
+  changed
+> clear Lanes 17
+> go
+  Debug.Print: lane 1 1 2 +3 | ,3, lane 1
+  Debug.Print: lane 2 1 2 +3 | ,3, lane 2
+  Debug.Print: lane 3 1 2 +3 | ,3, lane 3
+  Debug.Print: lane 4 1 2 +3 | ,3, lane 4
+  Debug.Print: alive 0 
+  [ended] exit code 0
+> end

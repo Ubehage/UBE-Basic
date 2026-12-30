@@ -43,6 +43,7 @@ Private mDebugAt() As Long            ' and where the lines of each module start
 Public DebugBuild As Boolean           ' the option -debug: Debug.Print writes and Debug.Assert looks
 Public Edits As Boolean                ' the option -edit: its code can be changed while it runs (compiler/DESIGN.md "Changing code in break mode")
 Public Places As String                ' for that: "|number of the module:place:bytes|..." in the debugger's map
+Public Moved As String                 ' (the option -moved: lines "source file<tab>from-to>new ...") and how the lines moved since, "|number of the module=from-to>new ...|..."
 Public ConsoleProgram As Boolean
 Public DefaultsTakeArgs As Boolean      ' a class of the program has a default member with parameters
 Public Project As ProjectFile
@@ -2223,7 +2224,7 @@ End Sub
 
 ' Where the lines of each module of the program are in the debugger's map (compiler/DESIGN.md "The debugger").
 Public Sub PlaceDebug()
-    Dim i As Long
+    Dim i As Long, k As Long, all As String
     ReDim mDebugAt(0 To mModCount)
     For i = 0 To mProcCount - 1
         ' (a Declare that gives an object: what its hidden procedure gives is Set)
@@ -2241,8 +2242,13 @@ Public Sub PlaceDebug()
             If mMod(i).IsLibrary Then DebugBytes = mDebugAt(i) + mMod(i).TokLine(mMod(i).TokCount - 1) - mMod(i).CopyAt + 1
             DebugBytes = DebugBytes + 2
             Places = Places & i & ":" & mDebugAt(i) & ":" & (DebugBytes - mDebugAt(i)) & "|"
+            If Moved <> "" And Not mMod(i).IsLibrary Then
+                k = InStr(vbLf & Moved, vbLf & mMod(i).FileName & vbTab)
+                If k = 0 Then all = all & i & "=1-0>1|" Else all = all & i & "=" & Mid$(Moved, k + Len(mMod(i).FileName) + 1, InStr(k, Moved, vbLf) - k - Len(mMod(i).FileName) - 1) & "|"
+            End If
         End If
     Next
+    Moved = "|" & all
 End Sub
 
 Public Function DebugAt(ByVal M As Long) As Long
