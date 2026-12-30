@@ -35,6 +35,7 @@ Private mLocked As Boolean
 Private mMax As Long
 Private mSecret As String         ' PasswordChar
 Private mQuiet As Boolean         ' the text is being set by code
+Private mMaking As Boolean        ' its window is being made
 
 Friend Sub Reset()
     ResetShared vbWindowText, vbWindowBackground
@@ -73,6 +74,10 @@ End Property
 Friend Property Get ColorsFollow() As Boolean
 End Property
 
+Friend Property Get SideStyles() As Long
+    If Not mMaking Then SideStyles = &H6000
+End Property
+
 Friend Sub Build()
     Dim style As Long, ex As Long
     style = &H100C0                                           ' WS_TABSTOP, ES_AUTOHSCROLL, ES_AUTOVSCROLL
@@ -88,7 +93,10 @@ Friend Sub Build()
     If mLocked Then style = style Or 2048
     If mBorder = 1 Then If OwnAppearance = 1 Then ex = 512 Else style = style Or &H800000        ' WS_EX_CLIENTEDGE, WS_BORDER
     mQuiet = True
+    mMaking = True                                            ' Windows gives a text box made from right to left no bar below
     MakeNative Win32.EditClass(), style, ex, mText
+    mMaking = False
+    If OwnRight Then TurnWindow
     Win32.SendMessageW Handle, 197, mMax, 0                   ' EM_SETLIMITTEXT
     Win32.SendMessageW Handle, 211, 3, 0                      ' EM_SETMARGINS: none, whatever the font
     If mSecret <> "" Then Win32.SendMessageW Handle, 204, AscW(mSecret) And 65535, 0
@@ -297,7 +305,7 @@ Public Property Let BorderStyle(ByVal NewStyle As Integer)
     mBorder = NewStyle
     If Handle = 0 Then Exit Property
     If OwnAppearance = 1 Then
-        Win32.SetWindowLongPtrW Handle, -20, IIf(mBorder = 1, 512, 0)
+        Win32.SetWindowLongPtrW Handle, -20, IIf(mBorder = 1, 512, 0) Or SideNow()
     Else
         Win32.SetWindowLongPtrW Handle, -16, (Win32.GetWindowLongPtrW(Handle, -16) And Not &H800000) Or IIf(mBorder = 1, &H800000, 0)
     End If

@@ -53,6 +53,10 @@ Friend Sub LooksChanged()
     Redraw
 End Sub
 
+Friend Sub SideTurned()
+    If Not IsRaw Then LooksChanged
+End Sub
+
 ' It is drawn again at once.
 Public Sub Refresh()
     Dim v As Visual

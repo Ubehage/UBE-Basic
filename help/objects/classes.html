@@ -26,6 +26,7 @@ Attribute VB_Creatable = True
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False</code></pre>
 <p><code>VB_Name</code> is the name of the class. If it is missing, the name in the project file is used. <code>VB_PredeclaredId = True</code> creates a <a href="../objects/predeclared.html">predeclared object</a> of the class. <code>VB_Creatable = False</code> prevents <a href="../reference/createobject.html">CreateObject</a> from creating objects of the class. The other attributes are described in <a href="../tables/attributes.html">Attribute names</a>.</p>
+<p>The lines between <code>BEGIN</code> and <code>END</code> can make the class a <a href="../objects/persistable.html">persistable class</a> or a <a href="../forms/databindings.html#source">data source</a>. In an ActiveX EXE, <code>MultiUse = 0</code> creates a separate process for each object.</p>
 </section>
 <section><h2 id="parts">Members and declarations</h2>
 <table>

@@ -44,7 +44,7 @@ Private mAnchor As Long           ' the selection is between these two
 Private mCaret As Long
 Private mAfter As Boolean         ' the caret is at the end of a row that goes on in the next one, not at the start of that
 Private mTop As Long              ' the first row in the window
-Private mOff As Long              ' how far the text is moved to the left
+Private mOff As Long              ' how far the text is moved to the left; a single line that goes from right to left: to the right
 Private mFits As Boolean          ' a single line at the center or the right side is not wider than the window; before that mOff was mOldOff
 Private mOldOff As Long
 Private mWide As Long             ' the widest row there was, without wrapping
@@ -59,6 +59,7 @@ Private mUndoAt As Long           ' where text was taken away, or a later change
 Private mUndoFrom As Long         ' and takes away what stands between these
 Private mUndoTo As Long
 Private mCanUndo As Boolean
+Private mTurns As Boolean         ' there are or were letters that go from right to left
 Private mComposes As Boolean      ' an input method's text in the making stands in the text (InputMethods.bas)
 Private mComposeAt As Long
 Private mComposeLen As Long
@@ -71,6 +72,8 @@ Friend Sub Start(ByVal hWnd As LongLong, ByVal Info As LongLong)
     Set mText = New EditText
     Set mRows = New EditRows
     style = MemLong(Info + 48)
+    ' (WS_EX_RTLREADING; one that turns later stays as wide as it was)
+    If (style And 4) <> 0 And (MemLong(Info + 72) And &H2000) <> 0 Then style = style And Not &H100080      ' WS_HSCROLL, ES_AUTOHSCROLL
     mMulti = (style And 4) <> 0
     mWrap = mMulti And ((style And 128) = 0 Or (style And 3) <> 0)
     mLimit = 30000
@@ -90,6 +93,12 @@ End Sub
 
 Private Function Style() As Long
     Style = Win32.GetWindowLongPtrW(mWnd, -16)
+End Function
+
+' Where the text stands: 0 at the left, 1 in the middle, 2 at the right side (ES_RIGHT, or WS_EX_RIGHT without ES_CENTER).
+Private Function Side() As Long
+    Side = Style() And 3
+    If Side = 0 Then If (Win32.GetWindowLongPtrW(mWnd, -20) And &H1000) <> 0 Then Side = 2
 End Function
 
 Private Sub Tell(ByVal Code As Long)
@@ -318,7 +327,33 @@ Private Function MayBreak(ByVal At As Long) As Boolean
     Dim a As Long, b As Long
     a = mText.CodeAt(At - 1): b = mText.CodeAt(At)
     If IsWhite(b) Or IsBreak(b) Then Exit Function
-    If IsWhite(a) Or IsBreak(a) Then MayBreak = True Else MayBreak = EditBreak(a, b)
+    If IsWhite(a) Or IsBreak(a) Then
+        MayBreak = True
+    ElseIf mTurns Then
+        MayBreak = BreaksTurned(At, a, b)
+    Else
+        MayBreak = EditBreak(a, b)
+    End If
+End Function
+
+' The same where there are letters that go from right to left: those and what follows them up to the next other letter stay together, but Arabic
+' ones begin a word after others.
+Private Function BreaksTurned(ByVal At As Long, ByVal A As Long, ByVal B As Long) As Boolean
+    Dim kind As Long, before As Long, i As Long
+    kind = LetterKind(B)
+    If kind = 1 Then Exit Function
+    before = LetterKind(A)
+    i = At - 1
+    Do While (before = 0 Or (before = 3 And kind <> 2)) And i > 0
+        i = i - 1
+        If IsWhite(mText.CodeAt(i)) Or IsBreak(mText.CodeAt(i)) Then Exit Do
+        before = LetterKind(mText.CodeAt(i))
+    Loop
+    If kind = 2 Then
+        BreaksTurned = before <> 2
+    ElseIf kind = 4 Or (kind = 0 And (LetterKind(A) = 0 Or LetterKind(A) = 3)) Or (before <> 1 And before <> 2) Then
+        BreaksTurned = EditBreak(A, B)
+    End If
 End Function
 
 Private Function IsWhite(ByVal Code As Long) As Boolean
@@ -330,6 +365,7 @@ Private Sub Change(ByVal At As Long, ByVal N As Long, ByVal Source As LongLong, 
     Dim row As Long, till As Long, last As Boolean
     At = Smaller(At, mText.Count)                                        ' (a program can have changed the text in an event)
     N = Smaller(N, mText.Count - At)
+    If Not mTurns And Added > 0 Then mTurns = HasRightToLeft(Source, Added)
     If Not mMulti Then mText.Change At, N, Source, Added: ShowRows 0, 0: Exit Sub
     If At = mCaret Then row = CaretRow() Else row = mRows.RowOf(At)
     till = mRows.RowOf(At + N) + 1
@@ -383,11 +419,11 @@ End Sub
 ' How far Row begins from the left side of the text.
 Private Function Indent(ByVal Row As Long) As Long
     Dim k As Long, n As Long
-    k = Style() And 3
+    k = Side()
     If k = 0 Then Exit Function
     n = RowStop(Row) - RowStart(Row)
     Indent = RoomWide() - Reach(RowStart(Row), n, -1)
-    If k = 1 Then Indent = Indent \ 2
+    If k = 1 Then Indent = (Indent - CLng(FromRight())) \ 2
     If Indent < 0 Then Indent = 0
 End Function
 
@@ -413,17 +449,100 @@ Private Function RowOf(ByVal At As Long) As Long
     If mMulti Then RowOf = mRows.RowOf(At)
 End Function
 
+' The text as a whole goes from right to left (WS_EX_RTLREADING).
+Private Function FromRight() As Boolean
+    FromRight = (Win32.GetWindowLongPtrW(mWnd, -20) And &H2000) <> 0
+End Function
+
+' The characters of Row stand in another order than in the text.
+Private Function IsTurned(ByVal Row As Long) As Boolean
+    Dim s As Long, n As Long
+    IsTurned = True
+    If FromRight() Then Exit Function
+    IsTurned = False
+    If Not mTurns Then Exit Function
+    s = RowStart(Row): n = RowStop(Row) - s
+    If n > 0 And mSecret = 0 Then IsTurned = HasRightToLeft(mText.Slice(s, n), n)
+End Function
+
+' Where each of the N characters of Row stands, from the left side of its text: Longs, first the place of each, then the widths, then its level
+' (see FontText.LevelsOf). Wide: of all together. The caller frees it; 0 for a row without characters.
+Private Function CellsOf(ByVal Row As Long, ByRef N As Long, ByRef Wide As Long) As LongLong
+    Dim s As Long, p As LongLong, x As Long, w As Long, i As Long, k As Long, j As Long, size(0 To 1) As Long, turned As Boolean, levels As LongLong
+    Dim stars As String
+    s = RowStart(Row): N = RowStop(Row) - s: Wide = 0
+    If N = 0 Then Exit Function
+    Wide = Reach(s, N, -1)
+    turned = FromRight()
+    CellsOf = MemAlloc(N * 13^ + 8)
+    levels = CellsOf + N * 12^
+    If mSecret <> 0 Then stars = String$(N, ChrW$(mSecret)): p = StrPtr(stars) Else p = mText.Slice(s, N)
+    OpenDc
+    Do While i < N
+        k = 1
+        If MemInteger(p + i * 2) = 9 Then
+            w = StopAfter(x) - x
+            MemLong(CellsOf + i * 4^) = 0: MemLong(CellsOf + (CLngLng(N) + i) * 4) = w: MemByte(levels + i) = -CLng(turned)
+        ElseIf IsBreak(MemInteger(p + i * 2)) Then
+            w = 0
+            MemLong(CellsOf + i * 4^) = 0: MemLong(CellsOf + (CLngLng(N) + i) * 4) = 0: MemByte(levels + i) = -CLng(turned)
+        Else
+            k = Plain(p, i, N)
+            Win32.GetTextExtentExPointW mDc, p + i * 2, k, 0, 0, CellsOf + (CLngLng(N) + i) * 4, VarPtr(size(0))
+            For j = i + k - 1 To i + 1 Step -1
+                MemLong(CellsOf + (CLngLng(N) + j) * 4) = MemLong(CellsOf + (CLngLng(N) + j) * 4) - MemLong(CellsOf + (CLngLng(N) + j - 1) * 4)
+            Next
+            PlacesOf p + i * 2, k, turned, CellsOf + (CLngLng(N) + i) * 4, CellsOf + i * 4^
+            LevelsOf p + i * 2, k, turned, levels + i
+            w = size(0)
+        End If
+        For j = i To i + k - 1
+            MemLong(CellsOf + j * 4^) = MemLong(CellsOf + j * 4^) + IIf(turned, Wide - x - w, x)
+        Next
+        x = x + w
+        i = i + k
+    Loop
+    CloseDc
+End Function
+
+' The caret before character At of a row stands where the one before it ends, on the left side of that when it goes from right to left; at the
+' start of the row it stands where the first one begins.
+Private Function CaretInCells(ByVal Cells As LongLong, ByVal N As Long, ByVal At As Long) As Long
+    Dim i As Long, ends As Boolean
+    If N = 0 Then Exit Function
+    i = At
+    If At > 0 Then i = At - 1: ends = True
+    CaretInCells = MemLong(Cells + i * 4^)
+    If ((MemByte(Cells + N * 12^ + i) And 1) = 0) = ends Then CaretInCells = CaretInCells + MemLong(Cells + (CLngLng(N) + i) * 4)
+End Function
+
 ' From the start of the text of Row to the character At, before scrolling.
 Private Function PlaceInRow(ByVal Row As Long, ByVal At As Long) As Long
-    Dim s As Long, n As Long
+    Dim s As Long, n As Long, cells As LongLong, wide As Long
     s = RowStart(Row)
     If At > RowStop(Row) Then At = RowStop(Row)
     n = At - s
-    PlaceInRow = Indent(Row) + Reach(s, n, -1)
+    If IsTurned(Row) Then
+        cells = CellsOf(Row, n, wide)
+        PlaceInRow = Indent(Row) + CaretInCells(cells, n, At - s)
+        MemFree cells
+    Else
+        PlaceInRow = Indent(Row) + Reach(s, n, -1)
+    End If
 End Function
 
 Private Function XOf(ByVal Row As Long, ByVal At As Long) As Long
-    XOf = mL + PlaceInRow(Row, At) - mOff
+    XOf = mL + PlaceInRow(Row, At) - Shift()
+End Function
+
+' How far the text is moved to the left. (A single line from right to left that is wider than the window begins at the right side of that.)
+Private Function Shift() As Long
+    Dim all As Long
+    Shift = mOff
+    If mMulti Then Exit Function
+    If Not FromRight() Then Exit Function
+    all = WideAll() - RoomWide()
+    If all > 0 Then Shift = all - mOff Else Shift = 0
 End Function
 
 Private Function YOf(ByVal Row As Long) As Long
@@ -434,12 +553,41 @@ Private Function YOf(ByVal Row As Long) As Long
     YOf = y
 End Function
 
+' The same in a row whose characters stand in another order; X: from the left side of its text.
+Private Function CharInCells(ByVal Row As Long, ByVal X As Long) As Long
+    Dim cells As LongLong, n As Long, wide As Long, i As Long, best As Long, r As Long, far As Long, half As Long
+    CharInCells = RowStart(Row)
+    cells = CellsOf(Row, n, wide)
+    If X < 0 Or X > wide Then
+        If (X < 0) = FromRight() Then CharInCells = CharInCells + n
+    ElseIf n > 0 Then
+        best = -1
+        For i = 0 To n - 1                                               ' the first one from the left whose right side is not before X
+            r = MemLong(cells + i * 4^) + MemLong(cells + (CLngLng(n) + i) * 4)
+            If r >= X And MemLong(cells + (CLngLng(n) + i) * 4) > 0 Then If best < 0 Or r < far Then best = i: far = r
+        Next
+        If best < 0 Then best = 0
+        half = (MemLong(cells + (CLngLng(n) + best) * 4) + 1) \ 2
+        If (MemByte(cells + n * 12^ + best) And 1) = 0 Then far = X - MemLong(cells + best * 4^) Else far = far - X
+        If far >= half Then
+            best = best + 1
+            Do While best < n
+                If Not IsInside(CharInCells + best) Then Exit Do
+                best = best + 1
+            Loop
+        End If
+        CharInCells = CharInCells + best
+    End If
+    MemFree cells
+End Function
+
 ' The place between two characters of Row that is nearest to X.
 Private Function CharAt(ByVal Row As Long, ByVal X As Long) As Long
     Dim s As Long, n As Long, all As Long, w As Long, more As Long
     s = RowStart(Row)
     all = RowStop(Row) - s
-    X = X - mL + mOff - Indent(Row)
+    X = X - mL + Shift() - Indent(Row)
+    If IsTurned(Row) Then CharAt = CharInCells(Row, X): Exit Function
     If X <= 0 Then CharAt = s: Exit Function
     n = all
     OpenDc
@@ -541,7 +689,7 @@ End Function
 Private Function OffNow() As Long
     Dim kind As Long
     OffNow = mOff
-    kind = Style() And 3
+    kind = Side()
     If mMulti Or kind = 0 Then Exit Function
     If mFits Then OffNow = mOldOff
     mFits = WideAll() - RoomWide() <= (kind And 1)
@@ -571,14 +719,15 @@ Private Sub Follow(Optional ByVal Still As Boolean, Optional ByVal Aside As Bool
     Else
         x = PlaceInRow(0, mCaret)
         all = WideAll() - w
+        If FromRight() Then x = all + w + Indent(0) - x
         off = OffNow()
         If mFits Then
         ElseIf x - off < 0 Then
-            off = x + mL - w \ 4
-            If off > all And ((Style() And 3) <> 0 Or all > 0) Then off = all
+            off = x + IIf(FromRight(), w * 3 \ 4 - mR, mL - w \ 4)          ' (the caret comes a quarter from the end of the window)
+            If off > all And (Side() <> 0 Or all > 0) Then off = all
             If off < 0 Then off = 0
         ElseIf x - off > w Then
-            off = x + mL - w * 3 \ 4
+            off = x + IIf(FromRight(), w \ 4 - mR, mL - w * 3 \ 4)
             If off > all Then off = all
         ElseIf off > all And all > 0 Then
             off = all                                   ' the end of the text stays at the right side
@@ -707,32 +856,64 @@ Private Sub PaintRow(ByVal Dc As LongLong, ByVal Row As Long, ByVal Brush As Lon
     Win32.FillRect Dc, VarPtr(r(0)), Brush
     If Row < RowCount() Then
         s = RowStart(Row): e = RowStop(Row)
-        x = XOf(Row, s)
+        x = mL + Indent(Row) - Shift()
         ' the first and the last letter may stand out into the margin, but not where the text goes on there
         If mMulti And Not mWrap Then If mOff < MostOff() Then edge = mR
         r(2) = edge
-        If x < mL And (Style() And 3) = 0 Then r(0) = mL
+        If x < mL And Side() = 0 And (mMulti Or Not FromRight()) Then r(0) = mL
         Win32.FillRect Dc, VarPtr(r(0)), Back
         Win32.IntersectClipRect Dc, r(0), r(1), r(2), r(3)
         If s < e Then PaintText Dc, x, r(1), s, e
         If A < s Then A = s
         If B > e Then B = e
         If A < B Then
-            r(0) = XOf(Row, A): r(2) = XOf(Row, B) + 1
-            Win32.IntersectClipRect Dc, r(0), r(1), r(2), r(3)
-            Win32.FillRect Dc, VarPtr(r(0)), Win32.GetSysColorBrush(13)  ' COLOR_HIGHLIGHT, COLOR_HIGHLIGHTTEXT
-            Win32.SetBkColor Dc, Win32.GetSysColor(13)
+            Win32.SetBkColor Dc, Win32.GetSysColor(13)                   ' COLOR_HIGHLIGHT, COLOR_HIGHLIGHTTEXT
             If Win32.IsWindowEnabled(mWnd) <> 0 Then Win32.SetTextColor Dc, Win32.GetSysColor(14)
-            PaintText Dc, x, r(1), s, e
+            If IsTurned(Row) Then
+                PaintParts Dc, x, r, s, e, A - s, B - s, Row
+            Else
+                r(0) = XOf(Row, A): r(2) = XOf(Row, B) + 1
+                PaintLit Dc, x, r, s, e
+            End If
         End If
     End If
     Win32.RestoreDC Dc, k
 End Sub
 
+' The selected characters from A to B of a row in which they do not all stand together: each part that does.
+Private Sub PaintParts(ByVal Dc As LongLong, ByVal X As Long, R() As Long, ByVal S As Long, ByVal E As Long, ByVal A As Long, ByVal B As Long, _
+    ByVal Row As Long)
+    Dim cells As LongLong, n As Long, wide As Long, i As Long, a1 As Long, b1 As Long, w As Long, open1 As Boolean
+    cells = CellsOf(Row, n, wide)
+    For i = A To B
+        If i < B Then
+            a1 = X + MemLong(cells + i * 4^): w = MemLong(cells + (CLngLng(n) + i) * 4): b1 = a1 + w
+            If open1 And a1 = R(2) Then R(2) = b1: GoTo Following
+            If open1 And b1 = R(0) Then R(0) = a1: GoTo Following
+        End If
+        If open1 Then R(2) = R(2) + 1: PaintLit Dc, X, R, S, E
+        R(0) = a1: R(2) = b1
+        open1 = w > 0
+Following:
+    Next
+    MemFree cells
+End Sub
+
+Private Sub PaintLit(ByVal Dc As LongLong, ByVal X As Long, R() As Long, ByVal S As Long, ByVal E As Long)
+    Dim k As Long
+    k = Win32.SaveDC(Dc)
+    Win32.IntersectClipRect Dc, R(0), R(1), R(2), R(3)
+    Win32.FillRect Dc, VarPtr(R(0)), Win32.GetSysColorBrush(13)
+    PaintText Dc, X, R(1), S, E
+    Win32.RestoreDC Dc, k
+End Sub
+
 ' The characters from S to E, of which the first stands at X: only those that can be seen.
 Private Sub PaintText(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal S As Long, ByVal E As Long)
-    Dim p As LongLong, i As Long, j As Long, n As Long, w As Long, size(0 To 1) As Long, t As String
+    Dim p As LongLong, i As Long, j As Long, n As Long, w As Long, size(0 To 1) As Long, t As String, turned As Boolean, wide As Long
     n = E - S
+    turned = FromRight()
+    If turned Then Win32.SetTextAlign Dc, 256: wide = Reach(S, n, -1)    ' TA_RTLREADING
     If mSecret <> 0 Then
         t = String$(n, ChrW$(mSecret))
         Win32.TextOutW Dc, X, Y, StrPtr(t), n
@@ -748,11 +929,12 @@ Private Sub PaintText(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, By
         Else
             j = i + Plain(p, i, n)
             Win32.SetBkMode Dc, IIf(i > 0 Or j < n, 1, 2)                ' TRANSPARENT, OPAQUE: as Windows, whose colors differ a little by that
-            Win32.TextOutW Dc, X + w, Y, p + i * 2, j - i
-            If j < n Then Win32.GetTextExtentPoint32W Dc, p + i * 2, j - i, VarPtr(size(0)): w = w + size(0)
+            If j < n Or turned Then Win32.GetTextExtentPoint32W Dc, p + i * 2, j - i, VarPtr(size(0))
+            Win32.TextOutW Dc, X + IIf(turned, wide - w - size(0), w), Y, p + i * 2, j - i
+            w = w + size(0)
             i = j
         End If
-        If X + w > mR Then Exit Do
+        If X + w > mR And Not turned Then Exit Do
     Loop
 End Sub
 
@@ -1070,6 +1252,7 @@ Private Sub KeyDown(ByVal Key As Long)
     Dim shift As Boolean, ctrl As Boolean, row As Long
     If Win32.GetCapture() = mWnd Then Exit Sub                           ' while the mouse selects, keys do nothing
     shift = IsDown(16): ctrl = IsDown(17)
+    If Key = 37 Or Key = 39 Then If FromRight() Then Key = 76 - Key
     If Not mMulti Then If Key = 38 Then Key = 37 Else If Key = 40 Then Key = 39
     row = CaretRow()
     Select Case Key
@@ -1095,7 +1278,7 @@ End Sub
 
 Private Sub ToRow(ByVal Row As Long, ByVal Extend As Boolean)
     Row = NearRow(Row)
-    If Row = CaretRow() Then MoveTo mCaret, Extend, mAfter Else MoveToX Row, XOf(CaretRow(), mCaret), Extend
+    If Row = CaretRow() And Not IsTurned(Row) Then MoveTo mCaret, Extend, mAfter Else MoveToX Row, XOf(CaretRow(), mCaret), Extend
 End Sub
 
 ' To the place of Row that is nearest to X; the caret stays in that row.
@@ -1410,6 +1593,8 @@ Friend Function Message(ByVal Msg As Long, ByVal W As LongLong, ByVal L As LongL
     Case 526: Wheel HighPlace(W), W And 65535, False: Result = -CLng(mMulti And (W And 12) = 0)
     Case 533: StopTimer: Message = False
     Case 123: ShowMenu L
+    Case 125                                                             ' WM_STYLECHANGED: from right to left now, or no longer
+        If W = -20 Then If (MemLong(L) Xor MemLong(L + 4)) And &H3000 Then ShowAll: PutCaret
     Case 768: Cut
     Case 769: Copy
     Case 770: Paste

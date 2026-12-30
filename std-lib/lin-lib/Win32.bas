@@ -1035,6 +1035,14 @@ Public Function SetBkMode(ByVal hDC As LongPtr, ByVal mode As Long) As Long
     SetBkMode = Gdi.SetBkMode(hDC, mode)
 End Function
 
+Public Function SetTextAlign(ByVal hDC As LongPtr, ByVal align As Long) As Long
+    SetTextAlign = Gdi.SetTextAlign(hDC, align)
+End Function
+
+Public Function GetTextAlign(ByVal hDC As LongPtr) As Long
+    GetTextAlign = Gdi.GetTextAlign(hDC)
+End Function
+
 Public Function GetStockObject(ByVal i As Long) As LongPtr
     GetStockObject = Gdi.GetStockObject(i)
 End Function

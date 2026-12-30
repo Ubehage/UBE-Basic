@@ -37,6 +37,10 @@ Friend Property Get EditPart() As LongLong
     EditPart = mEdit
 End Property
 
+Friend Property Get SideStyles() As Long
+    SideStyles = &H7000
+End Property
+
 Friend Sub MakeDrop(ByVal NewKind As Long, ByVal Style As Long, ByVal Text As String, ByVal Row As Long)
     Dim i(0 To 15) As Long, ex As Long                                     ' COMBOBOXINFO
     mKind = NewKind: mRow = Row: mFrom = -1: mEdit = 0: mList = 0
