@@ -231,7 +231,15 @@ Public Sub Make(ByVal Project As ProjectDoc, ByVal Output As String, ByVal ForLi
 End Sub
 
 Private Sub SayCompiling()
-    MainWindow.Say IIf(mPatching, "Compiling the changes", "Compiling " & IIf(mStarts, mNow.Project.Name, mProject.Name)) & "...  " & IIf(mShown > 0, mShown & " s  ", "") & "(Ctrl+Break or a click here cancels)"
+    Dim what As String
+    If mPatching Then
+        what = "the changes"
+    ElseIf mStarts Then
+        what = mNow.Project.Name
+    Else
+        what = mProject.Name
+    End If
+    MainWindow.Say "Compiling " & what & "...  " & IIf(mShown > 0, mShown & " s  ", "") & "(Ctrl+Break or a click here cancels)"
 End Sub
 
 Public Sub CancelMake()
