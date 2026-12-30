@@ -110,6 +110,7 @@ Private mNow As Long              ' the property that is seen, -1: none
 Private mFilling As Boolean
 
 Private Sub PropertyPage_Initialize()
+    StyleFonts Me
     Dim i As Long
     For i = 0 To Screen.FontCount - 1
         lstFont.AddItem Screen.Fonts(i)

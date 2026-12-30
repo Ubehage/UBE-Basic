@@ -533,6 +533,11 @@ End Sub
 Friend Sub DrawFace(ByVal Dc As LongLong, ByVal State As Long, ByVal Item As Long, ByVal Place As LongLong)
 End Sub
 
+' The same for a button with today's look, of which Windows would ignore the ForeColor: False when Windows shall draw it. State: 1 pressed,
+' 4 disabled, 16 it has the focus, 64 the mouse is on it, 512 the keyboard is used (CDIS_...).
+Friend Function DrawInstead(ByVal Dc As LongLong, ByVal State As Long) As Boolean
+End Function
+
 ' The colors of its text for Windows, and the brush for the rest (WM_CTLCOLOR...).
 Friend Function Colors(ByVal Dc As LongLong) As LongLong
     Win32.SetTextColor Dc, RealColor(OwnFore)

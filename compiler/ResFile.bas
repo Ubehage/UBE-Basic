@@ -42,10 +42,26 @@ Public Sub AddOwnResources(ByVal List As ResourceList, ByVal Proj As ProjectFile
         n = ReadBytesFile(IconPath, b)
     End If
     If n > 0 Then AddIcon List, b, n
+    If Proj.VisualStyles Then
+        If Not List.HasManifest(False) Then AddManifest List, IIf(Proj.Component And Not Proj.OutOfProcess, 2, 1)
+    End If
     If Proj.HasVersion Then
         MakeVersion v, Proj, ExeName
         List.Add 16, 1, 1033, v.B, v.Count
     End If
+End Sub
+
+' What makes Windows give the program its controls of today: number 1 in a program, 2 in a library.
+Private Sub AddManifest(ByVal List As ResourceList, ByVal Number As Long)
+    Dim s As String, b() As Byte, i As Long
+    s = "<?xml version=""1.0"" encoding=""UTF-8"" standalone=""yes""?><assembly xmlns=""urn:schemas-microsoft-com:asm.v1"" manifestVersion=""1.0""><dependency><dependentAssembly>" & _
+        "<assemblyIdentity type=""win32"" name=""Microsoft.Windows.Common-Controls"" version=""6.0.0.0"" processorArchitecture=""*"" publicKeyToken=""6595b64144ccf1df"" language=""*""/>" & _
+        "</dependentAssembly></dependency></assembly>"
+    ReDim b(0 To Len(s))
+    For i = 1 To Len(s)
+        b(i - 1) = Asc(Mid$(s, i, 1))
+    Next
+    List.Add 24, Number, 1033, b, Len(s)
 End Sub
 
 ' The images of the icon file File, of K bytes (type 3, names 30001, 30002 ...), and the list of them (type 14, name 1), with the

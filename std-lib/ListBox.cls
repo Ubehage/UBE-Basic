@@ -79,11 +79,19 @@ Friend Sub DrawFace(ByVal Dc As LongLong, ByVal State As Long, ByVal Item As Lon
     If OwnRight Then left = r(2) - BOX_WIDE
     b(0) = left: b(1) = r(1): b(2) = left + BOX_WIDE: b(3) = r(3)
     Win32.FillRect Dc, VarPtr(b(0)), BackBrush()
+    If StylesOn(Handle) Then
+        i = StyledMark(Handle, Dc, 3)
+        If i > r(3) - r(1) Then i = r(3) - r(1)
+        b(0) = left + 1: b(1) = r(1) + (r(3) - r(1) - i) \ 2: b(2) = b(0) + i: b(3) = b(1) + i
+        DrawStyled Handle, Dc, "Button", 3, IIf((State And 1) <> 0, 5, 1) + IIf(IsOn, 0, 3), VarPtr(b(0))
+        State = State And Not 1
+    Else
     b(0) = left + 2: b(1) = r(1) + (r(3) - r(1) - 11) \ 2: b(2) = b(0) + 11: b(3) = b(1) + 11
     Fill Dc, b, Win32.GetSysColor(IIf(IsOn, 5, 15))                                        ' COLOR_WINDOW, COLOR_BTNFACE
     brush = Win32.CreateSolidBrush(Win32.GetSysColor(16))                                  ' COLOR_BTNSHADOW
     Win32.FrameRect Dc, VarPtr(b(0)), brush
     Win32.DeleteObject brush
+    End If
     If (State And 1) <> 0 Then
         For i = 2 To 8
             b(0) = left + 2 + i: b(2) = b(0) + 1

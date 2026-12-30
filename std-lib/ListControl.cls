@@ -128,14 +128,19 @@ End Sub
 ' The ground of an item, and its text (at X; R: left, top, right, bottom), as Windows draws them. Tabs: a text with tabs, at the top.
 Friend Sub DrawItem(ByVal Dc As LongLong, R() As Long, ByVal X As Long, ByVal Shown As String, ByVal Lit As Boolean, ByVal Tabs As Boolean)
     Dim t(0 To 3) As Long, brush As LongLong, size As LongLong, old As LongLong, down As Long
-    If Lit Then
+    If Lit And Not IsOn And StylesOn(Handle) Then
+        brush = Win32.CreateSolidBrush(Between(RealColor(OwnBack), RealColor(OwnFore), 40))
+        Win32.FillRect Dc, VarPtr(R(0)), brush
+        Win32.DeleteObject brush
+        Win32.SetTextColor Dc, DimText(RealColor(OwnFore), RealColor(OwnBack))
+    ElseIf Lit Then
         brush = Win32.CreateSolidBrush(Win32.GetSysColor(13))                              ' COLOR_HIGHLIGHT
         Win32.FillRect Dc, VarPtr(R(0)), brush
         Win32.DeleteObject brush
         Win32.SetTextColor Dc, Win32.GetSysColor(IIf(IsOn, 14, 17))                        ' COLOR_HIGHLIGHTTEXT, COLOR_GRAYTEXT
     Else
         Win32.FillRect Dc, VarPtr(R(0)), BackBrush()
-        If IsOn Then Win32.SetTextColor Dc, RealColor(OwnFore) Else Win32.SetTextColor Dc, Win32.GetSysColor(17)
+        If IsOn Then Win32.SetTextColor Dc, RealColor(OwnFore) Else Win32.SetTextColor Dc, DimText(RealColor(OwnFore), RealColor(OwnBack))
     End If
     If Shown = "" Then Exit Sub
     old = Win32.SelectObject(Dc, OwnFont.Handle())

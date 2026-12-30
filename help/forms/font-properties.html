@@ -29,7 +29,7 @@ Set object.Font = font</code></pre>
 <section id="details"><h2>Details</h2>
 <ul>
 <li><code>FontBold</code> and <code>Font.Bold</code> are two names for the same setting. Note the different spelling of <code>FontStrikethru</code> and <code>Font.Strikethrough</code>.</li>
-<li>The default font of every form and control is MS Sans Serif, size 8.25. It is a small bitmap font; Segoe UI, size 9, matches the current Windows user interface.</li>
+<li>The default font of every form and control is MS Sans Serif, size 8.25. It is a small bitmap font; Segoe UI, size 9, matches the current Windows user interface, for example together with <a href="../forms/visual-styles.html">visual styles</a>.</li>
 <li>Each control has its own font. Changing the font of the form does not change its controls.</li>
 <li>The size is rounded to a whole number of pixels, so the property can return a slightly different value than you set: at a display scale of 100 %, Arial 10 becomes 9.75. MS Sans Serif exists only in a few sizes, of which the nearest is used.</li>
 <li>If <code>FontName</code> is set to a font that is not installed, error 380 (Invalid property value) is raised. <code>Font.Name</code> accepts any name, and Windows substitutes a similar font.</li>
