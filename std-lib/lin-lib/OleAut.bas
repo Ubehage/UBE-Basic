@@ -236,6 +236,7 @@ Public Function OleOpen(ByVal File As String) As LongLong
     Case Else: If LCase$(Right$(File, 3)) <> ".so" Then Exit Function
     End Select
     folder = SysExePath()
+    If ProjectLive <> 0 Then folder = LiveFolder
     folder = Left$(folder, InStrRev(folder, "/"))
     If SysPathName(folder & File, nm, attr) Then
         found = File
@@ -439,24 +440,28 @@ End Sub
 Public Sub OleWindows()
 End Sub
 
-' An IStream to read the N bytes at P: the object has the count at +8, how many there are at +16, the place at +24, then the bytes.
+' An IStream that begins with the N bytes at P: the object has the count at +8, how many there are at +16, the place at +24, where they are at +32,
+' and room for how many at +40.
 Public Function OleStream(ByVal P As LongLong, ByVal N As LongLong) As LongLong
     Dim k As Long
     For k = 3 To 13: StreamTable(k) = AddressOf NoAnswer: Next
     StreamTable(0) = AddressOf OwnQuery: StreamTable(1) = AddressOf OwnAddRef: StreamTable(2) = AddressOf StreamRelease
-    StreamTable(3) = AddressOf StreamRead: StreamTable(5) = AddressOf StreamSeek
-    OleStream = SysAlloc(32 + N)
+    StreamTable(3) = AddressOf StreamRead: StreamTable(4) = AddressOf StreamWrite: StreamTable(5) = AddressOf StreamSeek
+    OleStream = SysAlloc(48)
     If OleStream = 0 Then Exit Function
+    MemLongLong(OleStream + 32) = SysAlloc(N + 256)
+    MemLongLong(OleStream + 40) = N + 256
+    If MemLongLong(OleStream + 32) = 0 Then SysFree OleStream: OleStream = 0: Exit Function
     MemLongLong(OleStream) = VarPtr(StreamTable(0))
     MemLongLong(OleStream + 8) = 1
     MemLongLong(OleStream + 16) = N
     MemLongLong(OleStream + 24) = 0
-    If N > 0 Then MemCopy OleStream + 32, P, N
+    If N > 0 Then MemCopy MemLongLong(OleStream + 32), P, N
 End Function
 
 Public Function StreamRelease(ByVal This As LongLong) As Long
     StreamRelease = AtomicAdd(MemLongLong(This + 8), -1)
-    If StreamRelease = 0 Then SysFree This
+    If StreamRelease = 0 Then SysFree MemLongLong(This + 32): SysFree This
 End Function
 
 Public Function StreamRead(ByVal This As LongLong, ByVal At As LongLong, ByVal Size As Long, ByVal Got As LongLong) As Long
@@ -464,9 +469,27 @@ Public Function StreamRead(ByVal This As LongLong, ByVal At As LongLong, ByVal S
     n = MemLongLong(This + 16) - MemLongLong(This + 24)
     If n > (Size And &HFFFFFFFF^) Then n = Size And &HFFFFFFFF^
     If n < (Size And &HFFFFFFFF^) Then StreamRead = 1
-    If n > 0 Then MemCopy At, This + 32 + MemLongLong(This + 24), n
+    If n > 0 Then MemCopy At, MemLongLong(This + 32) + MemLongLong(This + 24), n
     MemLongLong(This + 24) = MemLongLong(This + 24) + n
     If Got <> 0 Then MemLong(Got) = n
+End Function
+
+Public Function StreamWrite(ByVal This As LongLong, ByVal At As LongLong, ByVal Size As Long, ByVal Put As LongLong) As Long
+    Dim n As LongLong, last As LongLong, p As LongLong
+    n = Size And &HFFFFFFFF^
+    last = MemLongLong(This + 24) + n
+    If last > MemLongLong(This + 40) Then
+        p = SysAlloc(last * 2)
+        If p = 0 Then StreamWrite = &H8007000E: Exit Function
+        MemCopy p, MemLongLong(This + 32), MemLongLong(This + 16)
+        SysFree MemLongLong(This + 32)
+        MemLongLong(This + 32) = p
+        MemLongLong(This + 40) = last * 2
+    End If
+    If n > 0 Then MemCopy MemLongLong(This + 32) + MemLongLong(This + 24), At, n
+    MemLongLong(This + 24) = last
+    If last > MemLongLong(This + 16) Then MemLongLong(This + 16) = last
+    If Put <> 0 Then MemLong(Put) = Size
 End Function
 
 Public Function StreamSeek(ByVal This As LongLong, ByVal Move As LongLong, ByVal From As Long, ByVal Place As LongLong) As Long

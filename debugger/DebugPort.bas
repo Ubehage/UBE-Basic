@@ -19,6 +19,7 @@ Private Declare Function CloseHandle Lib "kernel32" (ByVal hObject As LongPtr) A
 Private Declare Function CreateFileMappingW Lib "kernel32" (ByVal hFile As LongPtr, ByVal lpSecurity As LongPtr, ByVal flProtect As Long, ByVal nHigh As Long, _
     ByVal nLow As Long, ByVal lpName As LongPtr) As LongPtr
 Private Declare Function MapViewOfFile Lib "kernel32" (ByVal hMap As LongPtr, ByVal dwAccess As Long, ByVal nHigh As Long, ByVal nLow As Long, ByVal nBytes As LongPtr) As LongPtr
+Private Declare Function UnmapViewOfFile Lib "kernel32" (ByVal lpAddress As LongPtr) As Long
 Private Declare Function CreateProcessW Lib "kernel32" (ByVal lpApp As LongPtr, ByVal lpCommand As LongPtr, ByVal lpProcSec As LongPtr, ByVal lpThreadSec As LongPtr, _
     ByVal bInherit As Long, ByVal dwFlags As Long, ByVal lpEnvironment As LongPtr, ByVal lpFolder As LongPtr, ByVal lpStartup As LongPtr, ByVal lpInfo As LongPtr) As Long
 Private Declare Function SetEnvironmentVariableW Lib "kernel32" (ByVal lpName As LongPtr, ByVal lpValue As LongPtr) As Long
@@ -31,6 +32,7 @@ Private Declare Sub Sleep Lib "kernel32" (ByVal nMilliseconds As Long)
 Private Declare Sub CopyMemory Lib "kernel32" Alias "RtlMoveMemory" (ByVal lpTo As LongPtr, ByVal lpFrom As LongPtr, ByVal nBytes As LongPtr)
 
 Private mCount As Long
+Private mMaps As Collection            ' the handles of the memory, by its address
 
 ' A name that no other debugger uses.
 Public Function PortName() As String
@@ -85,7 +87,19 @@ Public Function PortMemory(ByVal Bytes As Long, Name As String) As LongPtr
     Name = "Local\ube-debug-" & GetCurrentProcessId() & "-" & mCount & "-" & CLng(Rnd * 1000000000)
     h = CreateFileMappingW(-1, 0, 4, 0, Bytes, StrPtr(Name))
     If h <> 0 Then PortMemory = MapViewOfFile(h, 2, 0, 0, Bytes)
+    If PortMemory <> 0 Then
+        If mMaps Is Nothing Then Set mMaps = New Collection
+        mMaps.Add h, CStr(PortMemory)
+    End If
 End Function
+
+' The memory at Address is not needed any more.
+Public Sub PortForget(ByVal Address As LongPtr, ByVal Bytes As Long, ByVal Name As String)
+    If Address = 0 Then Exit Sub
+    UnmapViewOfFile Address
+    CloseHandle mMaps(CStr(Address))
+    mMaps.Remove CStr(Address)
+End Sub
 
 ' Starts the program with UBE_DEBUG = Name: its handle, and Id.
 Public Function PortStart(ByVal File As String, ByVal Arguments As String, ByVal Folder As String, ByVal Name As String, Id As Long) As LongPtr
@@ -134,6 +148,7 @@ Private Declare Function COpen Lib "libc.so.6" Alias "open" (ByVal Path As LongP
 Private Declare Function ftruncate Lib "libc.so.6" (ByVal Fd As Long, ByVal Length As LongPtr) As Long
 Private Declare Function mmap Lib "libc.so.6" (ByVal Address As LongPtr, ByVal Length As LongPtr, ByVal Prot As Long, ByVal Flags As Long, ByVal Fd As Long, _
     ByVal Offset As LongPtr) As LongPtr
+Private Declare Function munmap Lib "libc.so.6" (ByVal Address As LongPtr, ByVal Length As LongPtr) As Long
 Private Declare Function unlink Lib "libc.so.6" (ByVal Path As LongPtr) As Long
 Private Declare Function rmdir Lib "libc.so.6" (ByVal Path As LongPtr) As Long
 Private Declare Function fork Lib "libc.so.6" () As Long
@@ -249,6 +264,13 @@ Public Function PortMemory(ByVal Bytes As Long, Name As String) As LongPtr
     rc = CClose(fd)
 End Function
 
+Public Sub PortForget(ByVal Address As LongPtr, ByVal Bytes As Long, ByVal Name As String)
+    Dim b() As Byte, rc As Long
+    If Address <> 0 Then rc = munmap(Address, Bytes)
+    b = CText(Name)
+    rc = unlink(VarPtr(b(0)))
+End Sub
+
 ' The words of a command line, as a program's Command$ is split: "..." holds spaces.
 Private Function Words(ByVal Line As String) As Collection
     Dim k As Long, w As String, c As String, isIn As Boolean, has As Boolean
@@ -328,6 +350,12 @@ End Sub
 #End If
 
 ' ---------------------------------------------------------------- the same on every system
+
+' The 32-bit number at Address.
+Public Function PortNumber(ByVal Address As LongPtr) As Long
+    CopyMemory VarPtr(PortNumber), Address, 4
+End Function
+
 
 ' A message: its length in 4 bytes, then the text in UTF-16.
 Public Function PortSend(ByVal Pipe As LongPtr, ByVal Text As String) As Boolean

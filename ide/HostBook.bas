@@ -84,20 +84,6 @@ Public Function ToolColors(ByVal Doc As ModuleDoc, ByVal Pad As Object) As Strin
 None:
 End Function
 
-' The picture of a file's bytes, a letter for each; Nothing: it cannot be read.
-Public Function PictureFrom(ByVal Bytes As String) As StdPicture
-    Dim b() As Byte, k As Long, f As String
-    ReDim b(0 To Len(Bytes))
-    For k = 1 To Len(Bytes): b(k - 1) = AscW(Mid$(Bytes, k, 1)): Next
-    On Error GoTo None
-    f = JoinPath(StateFolder(), "picture-" & ProcessId() & ".tmp")
-    WriteBytesFile f, b, Len(Bytes)
-    Set PictureFrom = LoadPicture(f)
-None:
-    On Error Resume Next
-    If f <> "" Then Kill f
-End Function
-
 ' The line at the top of a form that uses the control Class of a library; "" for another control.
 Public Function HostLine(ByVal Project As ProjectDoc, ByVal Class As String) As String
     Dim w() As String, k As Long, p As Long

@@ -238,6 +238,7 @@ Public Function OleOpen(ByVal File As String) As LongLong
     Dim path As String
     If LCase$(Right$(File, 4)) <> ".dll" And LCase$(Right$(File, 4)) <> ".ocx" Then Exit Function
     path = SysExePath()
+    If ProjectLive <> 0 Then path = LiveFolder
     path = Left$(path, InStrRev(path, "\")) & File
     If GetFileAttributesW(StrPtr(path)) <> -1 Then OleOpen = LoadLibraryW(StrPtr(path))
 End Function
@@ -253,6 +254,7 @@ Public Function OleServer(ByVal File As String, ByVal Class As String, ByVal Cls
     Dim path As String, id As Guid, g As Guid, h(0 To 2) As LongLong, si(0 To 12) As LongLong, line As String, since As LongLong, code As Long, hr As Long, follow As Boolean
     OleServer = &H80040154
     path = SysExePath()
+    If ProjectLive <> 0 Then path = LiveFolder
     If StrComp(Mid$(path, InStrRev(path, "\") + 1), File, vbTextCompare) = 0 Then Exit Function      ' (itself)
     path = Left$(path, InStrRev(path, "\")) & File
     If GetFileAttributesW(StrPtr(path)) = -1 Then Exit Function

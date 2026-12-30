@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en" data-doc-path="objects/persistable.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Persistable classes - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/persistable.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Defining classes</p>
+<header class="page-head"><h1>Persistable classes</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Store objects of your own classes in a PropertyBag or a file.</p>
+<!-- body -->
+<section id="overview">
+<p>An object of a persistable class can be stored in a <a href="../forms/propertybag.html">PropertyBag</a> with a single call, and the bytes of the PropertyBag can be saved in a file or sent to another program. The class specifies which values are stored.</p>
+<p>To make a class persistable, add the line <code>Persistable = 1</code> to the header at the top of its file:</p>
+<pre class="plain"><code>VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+  Persistable = 1  'Persistable
+END
+Attribute VB_Name = "Address"</code></pre>
+</section>
+<section id="members"><h2>Events and methods</h2>
+<p>The class then has three additional events and one method. Only the code of the class itself can use them.</p>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Class_InitProperties()</code></td><td>A new object was created with <code>New</code> or <a href="../reference/createobject.html">CreateObject</a>. Assign the initial values here. The event occurs after <code>Class_Initialize</code>.</td></tr>
+<tr><td><code>Class_WriteProperties(PropBag As PropertyBag)</code></td><td>The object is being stored. Write its values to <code>PropBag</code>.</td></tr>
+<tr><td><code>Class_ReadProperties(PropBag As PropertyBag)</code></td><td>The object was created from stored data. Read the values from <code>PropBag</code>. The event occurs after <code>Class_Initialize</code>, in place of <code>InitProperties</code>.</td></tr>
+<tr><td><code>PropertyChanged [name]</code></td><td>Reports that a value has changed. A program that contains an object of your <a href="../forms/component-projects.html">component</a> can query whether the object must be saved. The method is not required for storing objects in a PropertyBag.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>WriteProperty</code> stores the values that the object has at the time of the call. Later changes to the object do not affect the PropertyBag.</li>
+<li>Each call of <code>ReadProperty</code> creates a new object. Assign it with <a href="../reference/set.html">Set</a>.</li>
+<li>An object can contain other objects of persistable classes. Write them with <code>WriteProperty</code> like any other value. Objects that refer to each other in a circle cannot be stored, because each of them would store the other again. The program terminates with error 28 (Out of stack space).</li>
+<li>Values that <code>WriteProperties</code> does not write are lost. A class without this event stores no values.</li>
+<li>Specify the same default value for writing and reading. An omitted value is then restored correctly, and a program can still read files that were saved before a property was added.</li>
+<li>The stored data identifies the class by the name of the project and the name of the class. If you change one of these names, existing files can no longer be read.</li>
+<li>Handle errors within <code>WriteProperties</code> and <code>ReadProperties</code>. As in every event procedure, an unhandled error terminates the program.</li>
+<li>Objects of persistable classes in a <a href="../forms/component-projects.html">component</a> can be stored in the same way.</li>
+</ul>
+<h3>Errors</h3>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>330</td><td><code>WriteProperty</code>: the class of the object is not persistable.</td></tr>
+<tr><td>429</td><td><code>ReadProperty</code>: the program does not contain the class of the stored object, and the component to which it belongs was not found.</td></tr>
+</tbody>
+</table>
+<h3>Differences from VB6</h3>
+<ul>
+<li>In VB6, only public classes of ActiveX projects can be persistable. In UBE, this is possible in every type of project and for every class.</li>
+<li>A PropertyBag that contains such an object cannot be exchanged with programs compiled with VB6.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program saves a contact in a file and loads it again. The contact contains a second object, its address.</p>
+<p class="file-name">Address.cls</p>
+<pre data-example="main" data-file="Address.cls"><code>VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+  Persistable = 1  'Persistable
+END
+Attribute VB_Name = "Address"
+Option Explicit
+
+Public Street As String
+Public Town As String
+
+Private Sub Class_ReadProperties(PropBag As PropertyBag)
+    Street = PropBag.ReadProperty("Street", "")
+    Town = PropBag.ReadProperty("Town", "")
+End Sub
+
+Private Sub Class_WriteProperties(PropBag As PropertyBag)
+    PropBag.WriteProperty "Street", Street, ""
+    PropBag.WriteProperty "Town", Town, ""
+End Sub</code></pre>
+<p class="file-name">Contact.cls</p>
+<pre data-example="main" data-file="Contact.cls"><code>VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+  Persistable = 1  'Persistable
+END
+Attribute VB_Name = "Contact"
+Option Explicit
+
+Public Name As String
+Public Born As Date
+Public Home As Address                   ' an object in the object
+
+Private Sub Class_InitProperties()
+    Set Home = New Address               ' only for a new contact
+End Sub
+
+Private Sub Class_ReadProperties(PropBag As PropertyBag)
+    Name = PropBag.ReadProperty("Name", "")
+    Born = PropBag.ReadProperty("Born", 0)
+    Set Home = PropBag.ReadProperty("Home")
+End Sub
+
+Private Sub Class_WriteProperties(PropBag As PropertyBag)
+    PropBag.WriteProperty "Name", Name, ""
+    PropBag.WriteProperty "Born", Born, 0
+    PropBag.WriteProperty "Home", Home
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Anna As New Contact, Loaded As Contact
+
+    Console.Show
+    Anna.Name = "Anna Berg"
+    Anna.Born = #3/9/1990#
+    Anna.Home.Street = "Skovvej 12"
+    Anna.Home.Town = "Aarhus"
+    SaveContact Anna, "anna.dat"
+
+    Set Loaded = LoadContact("anna.dat")
+    Kill "anna.dat"
+    Console.WriteLine Loaded.Name &amp; ", born " &amp; Year(Loaded.Born)
+    Console.WriteLine Loaded.Home.Street &amp; ", " &amp; Loaded.Home.Town
+    Console.WriteLine "The same object: " &amp; (Loaded Is Anna)
+End Sub
+
+Private Sub SaveContact(ByVal Person As Contact, ByVal FileName As String)
+    Dim Bag As New PropertyBag, Bytes() As Byte
+
+    Bag.WriteProperty "Contact", Person
+    Bytes = Bag.Contents
+    Open FileName For Binary As #1
+    Put #1, , Bytes
+    Close #1
+End Sub
+
+Private Function LoadContact(ByVal FileName As String) As Contact
+    Dim Bag As New PropertyBag, Bytes() As Byte
+
+    Open FileName For Binary As #1
+    ReDim Bytes(0 To LOF(1) - 1)
+    Get #1, , Bytes
+    Close #1
+    Bag.Contents = Bytes
+    Set LoadContact = Bag.ReadProperty("Contact")
+End Function</code></pre>
+<p class="file-name">Contacts.ube</p>
+<pre data-example="main" data-file="Contacts.ube"><code>Type=Exe
+Module=Main; Main.bas
+Class=Contact; Contact.cls
+Class=Address; Address.cls
+Startup="Sub Main"
+Name="Contacts"
+Console=Yes</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Anna Berg, born 1990
+Skovvej 12, Aarhus
+The same object: False</code></pre>
+<p><code>InitProperties</code> creates the address only for a new contact. When a contact is loaded, <code>ReadProperties</code> restores the stored address.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/propertybag.html">PropertyBag</a><a href="../objects/classes.html">Class modules</a><a href="../objects/lifetime.html">The lifetime of an object</a><a href="../forms/usercontrol.html">UserControl</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../objects/errors.html">&larr; Errors in objects</a><a class="next" href="../objects/events.html">Events and event procedures &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

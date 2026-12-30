@@ -43,6 +43,7 @@ Private mSource() As Long                            ' the interface of its even
 Private mCo() As Long                                ' the class
 Private mFaceId() As String
 Private mSourceId() As String
+Private mKeeps As Boolean              ' one of them has Persistable = 1
 Private mClassId() As String
 Private mEnumType() As Long                          ' per Enum and per Type of the program its number in the library, -1: not in it
 Private mTypeType() As Long
@@ -96,6 +97,8 @@ Public Sub Describe(ByVal Comp As Compilation, ByVal Proj As ProjectFile, ByVal 
             mSource(k) = mWriter.AddType(TKIND_DISPATCH, "__" & ClassName(k), mSourceId(k), &H1090)
         End If
         mClassId(k) = KeptGuid("class " & ClassName(k), "class " & LCase$(mName & "." & ClassName(k)))
+        c.Module(mClass(k)).KeptId = mClassId(k)
+        If c.Module(mClass(k)).Persists Then mKeeps = True
         flags = 0
         If Not c.Module(mClass(k)).NotCreatable Then flags = 2: If c.Module(mClass(k)).GlobalNames Then flags = 11
         If IsControl(k) Then flags = flags Or &H20                    ' TYPEFLAG_FCONTROL
@@ -531,7 +534,7 @@ Private Function Signature(ByVal K As Long, ByVal Events As Boolean) As String
     If Events Then
         For j = 0 To c.EventCount(M) - 1
             If OwnEvent(M, j) Then
-                Set mm = c.Module(M)
+                Set mm = EventMod(M, j)
                 Signature = Signature & vbLf & LCase$(mm.Text(c.EventNode(M, j))) & ParamText(mm, mm.A(c.EventNode(M, j)))
                 If StockId(mm, mm.Text(c.EventNode(M, j))) <> 0 Then Signature = Signature & " " & StockId(mm, mm.Text(c.EventNode(M, j)))
             End If
@@ -773,13 +776,18 @@ End Function
 
 ' Event E of class M is its own: a UserControl has those of std-lib's class too.
 Private Function OwnEvent(ByVal M As Long, ByVal E As Long) As Boolean
-    OwnEvent = True
+    OwnEvent = Not c.Module(c.EventModule(M, E)).IsLibrary
     If c.IsControlClass(M) Or c.Module(M).FormKind = "UserDocument" Then OwnEvent = c.EventIsOwn(M, E)
 End Function
 
 Private Function EventFits(ByVal M As Long, ByVal E As Long) As Boolean
     If Not OwnEvent(M, E) Then Exit Function
-    EventFits = (BadParam(c.Module(M), c.Module(M).A(c.EventNode(M, E))) = "")
+    EventFits = (BadParam(EventMod(M, E), EventMod(M, E).A(c.EventNode(M, E))) = "")
+End Function
+
+' The module that declares event E of class M: its own, or that of a class it extends.
+Private Function EventMod(ByVal M As Long, ByVal E As Long) As SourceModule
+    Set EventMod = c.Module(c.EventModule(M, E))
 End Function
 
 Private Function DescribedEvents(ByVal K As Long) As Long
@@ -793,10 +801,10 @@ End Function
 Private Sub EventIds(ByVal K As Long, ByRef Ids() As Long)
     Dim M As Long, e As Long, id As Long, at As Long, count As Long, mm As SourceModule
     M = mClass(K)
-    Set mm = c.Module(M)
     ReDim Ids(0 To c.EventCount(M))
     If Not Older Is Nothing Then
         For e = 0 To c.EventCount(M) - 1
+            Set mm = EventMod(M, e)
             If Older.FindMember("__" & ClassName(K), mm.Text(c.EventNode(M, e)), 1, id, at) Then
                 Ids(e) = id
                 If id > count And id < 65536 Then count = id
@@ -805,6 +813,7 @@ Private Sub EventIds(ByVal K As Long, ByRef Ids() As Long)
     End If
     For e = 0 To c.EventCount(M) - 1
         If OwnEvent(M, e) Then
+            Set mm = EventMod(M, e)
             If Ids(e) = 0 Then count = count + 1: Ids(e) = count
             If StockId(mm, mm.Text(c.EventNode(M, e))) <> 0 Then Ids(e) = StockId(mm, mm.Text(c.EventNode(M, e)))
         End If
@@ -816,11 +825,11 @@ End Sub
 Private Function EventNames(ByVal K As Long) As String
     Dim e As Long, mm As SourceModule, node As Long, ids() As Long, p As Long
     If Not c.TargetLinux Or Not IsControl(K) Then Exit Function
-    Set mm = c.Module(mClass(K))
     EventIds K, ids
     For e = 0 To c.EventCount(mClass(K)) - 1
         node = c.EventNode(mClass(K), e)
         If EventFits(mClass(K), e) Then
+            Set mm = EventMod(mClass(K), e)
             EventNames = EventNames & IIf(EventNames = "", "", "/") & ids(e) & "," & mm.Text(node)
             p = mm.A(node)
             Do While p <> 0
@@ -840,10 +849,10 @@ End Function
 
 Private Sub AddEvents(ByVal K As Long)
     Dim e As Long, f As Long, mm As SourceModule, node As Long, ids() As Long
-    Set mm = c.Module(mClass(K))
     EventIds K, ids
     For e = 0 To c.EventCount(mClass(K)) - 1
         node = c.EventNode(mClass(K), e)
+        Set mm = EventMod(mClass(K), e)
         If EventFits(mClass(K), e) Then
             f = mWriter.AddMember(mSource(K), mm.Text(node), ids(e), 1, NoteFlags(mm, mm.Text(node)), CStr(VT_VOID), mm.NoteOf(mm.Text(node), "vb_description"), _
                 Val(mm.NoteOf(mm.Text(node), "vb_helpid")))
@@ -916,7 +925,7 @@ Private Sub WriteStandIn(ByVal K As Long)
         "Friend Sub [@start](ByVal [@o] As LongPtr)" & vbLf & "Dim [@x] As Object" & vbLf & "ComObject VarPtr([@x]), [@o]" & vbLf & "Set [@p] = [@x]" & vbLf & "End Sub" & vbLf & _
         "Friend Function [@held]() As " & Made(ClassName(K)) & vbLf & "Set [@held] = [@p]" & vbLf & "End Function" & vbLf
     For j = 0 To c.ClassSlotCount(M) - 1
-        If Not c.SlotFriend(M, j) Then
+        If Not c.SlotFriend(M, j) And j >= c.BehaviorSlots(M) Then
             kind = c.SlotKind(M, j)
             nm = "[" & ClassName(K) & "_" & c.SlotName(M, j) & "]"
             gives = (kind = PK_GET)
@@ -968,9 +977,9 @@ Private Sub WriteSender(ByVal K As Long)
         "ComObject VarPtr([@x]), [@source]" & vbLf & "Set [@s] = [@x]" & vbLf & "ObjRelease [@source]" & vbLf & "End Sub" & vbLf & _
         "Friend Sub [@stop](ByVal [@alive] As Long)" & vbLf & "If [@alive] = 0 Then MemLongLong(VarPtr([@s])) = 0: Exit Sub" & vbLf & _
         "ObjAddRef ObjPtr([@s])" & vbLf & "Set [@s] = Nothing" & vbLf & "End Sub" & vbLf
-    Set mm = c.Module(mClass(K))
     For e = 0 To c.EventCount(mClass(K)) - 1
         If EventFits(mClass(K), e) Then
+            Set mm = EventMod(mClass(K), e)
             node = c.EventNode(mClass(K), e)
             list = Params(mm, mm.A(node), args, last)
             args = args & IIf(args = "" Or last = "", "", ", ") & last
@@ -1047,7 +1056,7 @@ Private Sub WriteServer()
         "On Error GoTo [@failed]" & vbLf & "If [@i] < 0 Then" & vbLf & "ObjAddRef [@o]" & vbLf & "MemLongLong(VarPtr([@x])) = [@o]" & vbLf & real & "Exit Function" & vbLf & "End If" & vbLf & _
         "Select Case [@i]" & vbLf & stand & "End Select" & vbLf & "MemLongLong([@out]) = ObjPtr([@x])" & vbLf & "MemLongLong(VarPtr([@x])) = 0" & vbLf & _
         "Exit Function" & vbLf & "[@failed]:" & vbLf & "[@stand] = ComTell(0, 0)" & vbLf & "End Function" & vbLf
-    t = t & "Public Sub [@ready]()" & IIf(c.OutOfProcess, vbLf & "On Error GoTo [@failed]", "") & vbLf & IIf(mLooks, "LooksReady" & vbLf, "") & "" & PagesText() & "ServeReady AddressOf [@make], AddressOf [@send], AddressOf [@halt], AddressOf [@stand], """ & mName & "|" & LibGuid & "|" & table & """" & vbLf & _
+    t = t & "Public Sub [@ready]()" & IIf(c.OutOfProcess, vbLf & "On Error GoTo [@failed]", "") & vbLf & IIf(mLooks, "LooksReady" & vbLf, "") & IIf(mKeeps, "KeptReady" & vbLf, "") & PagesText() & "ServeReady AddressOf [@make], AddressOf [@send], AddressOf [@halt], AddressOf [@stand], """ & mName & "|" & LibGuid & "|" & table & """" & vbLf & _
         IIf(c.OutOfProcess, "OfferStart" & vbLf & "Exit Sub" & vbLf & "[@failed]:" & vbLf, "") & "End Sub" & vbLf
     If c.OutOfProcess Then AddText "(server)", t, False: Exit Sub
     ' the functions of the DLL
@@ -1103,6 +1112,11 @@ Private Function NameGuid(ByVal Name As String) As String
         Next
     Next
     NameGuid = Left$(s, 8) & "-" & Mid$(s, 9, 4) & "-3" & Mid$(s, 14, 3) & "-" & Hex$(8 + (Val("&H" & Mid$(s, 17, 1)) And 3)) & Mid$(s, 18, 3) & "-" & Right$(s, 12)
+End Function
+
+' The CLSID of a class of the project that no type library tells of (with Persistable = 1).
+Public Function IdOfClass(ByVal Project As String, ByVal Name As String) As String
+    IdOfClass = NameGuid("class " & LCase$(Project & "." & Name))
 End Function
 
 ' The first or second 8 bytes of a GUID as one number in hexadecimal.

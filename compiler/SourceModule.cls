@@ -27,6 +27,8 @@ Public Explicit As Boolean        ' Option Explicit
 Public OptionBase As Long         ' Option Base 0 or 1: the lower bound when Dim/ReDim gives none
 Public IsClass As Boolean         ' a class module (.cls)
 Public NotCreatable As Boolean    ' a class with Attribute VB_Creatable = False (honoured for std-lib's)
+Public Persists As Boolean        ' a class with Persistable = 1 in its header: its objects can be stored (std-lib/Kept.bas)
+Public KeptId As String           ' and the CLSID that others know it by (ComServer)
 Public Predeclared As Boolean     ' a class with Attribute VB_PredeclaredId = True: its name is also an object
 Public SingleUse As Boolean       ' a class with MultiUse = 0 in its header: in an ActiveX EXE each object gets a process of its own
 Public Exposed As Boolean         ' a class with Attribute VB_Exposed = True: users of the component see it
@@ -191,26 +193,38 @@ Public Function TakeOuter(ByVal Control As String) As String
         "Set [@inner] = New [" & Control & "]" & vbLf & "End Function" & vbLf
 End Function
 
-' A class module with DataSourceBehavior or DataBindingBehavior in its header extends one of std-lib's that has what these add (std-lib/BoundClass.cls).
+' A class module with Persistable, DataSourceBehavior or DataBindingBehavior in its header extends one of std-lib's that has what these add
+' (std-lib/BoundClass.cls).
 ' Text: its file; the result is the source to compile.
 Public Function TakeBehaviors(ByVal Text As String) As String
-    Dim lines() As String, i As Long, w As String, gives As Boolean, binds As Boolean, k As Long
+    Dim lines() As String, i As Long, w As String, gives As Boolean, binds As Boolean, k As Long, base As String
     TakeBehaviors = Text
-    If InStr(1, Left$(Text, 1000), "Data", vbTextCompare) = 0 Then Exit Function
+    If InStr(1, Left$(Text, 1000), "Data", vbTextCompare) = 0 And InStr(1, Left$(Text, 1000), "Persistable", vbTextCompare) = 0 Then Exit Function
     lines = Split(Replace(Left$(Text, 1000), vbCr, ""), vbLf)
     For i = 0 To UBound(lines)
         w = UCase$(Replace(Replace(lines(i), " ", ""), vbTab, ""))
         If w = "END" Then Exit For
         If w Like "DATASOURCEBEHAVIOR=[1-9]*" Then gives = True
         If w Like "DATABINDINGBEHAVIOR=[1-9]*" Then binds = True
+        If w Like "PERSISTABLE=[1-9]*" Or w Like "PERSISTABLE=-1*" Then Persists = True
     Next
-    If i > UBound(lines) Or Not (gives Or binds) Then Exit Function
+    If i > UBound(lines) Then Persists = False
+    If i > UBound(lines) Or Not (gives Or binds Or Persists) Then Exit Function
+    If gives And binds Then
+        base = IIf(Persists, "BoundClass", "DataClass")
+    ElseIf gives Then
+        base = IIf(Persists, "KeptSourceClass", "DataSourceClass")
+    ElseIf binds Then
+        base = IIf(Persists, "KeptBoundClass", "DataBoundClass")
+    Else
+        base = "PersistableClass"
+    End If
     FormKind = "Class"
     If Right$(Text, 1) <> vbLf Then Text = Text & vbCrLf
     CodeLines = Len(Text) - Len(Replace(Text, vbLf, ""))
     ReDim mMadeLine(0 To 1)
     mMadeLine(0) = 1: mMadeLine(1) = 1
-    TakeBehaviors = Text & "Inherits [~" & IIf(gives And binds, "BoundClass", IIf(gives, "DataSourceClass", "DataBoundClass")) & "]" & vbCrLf
+    TakeBehaviors = Text & "Inherits [~" & base & "]" & vbCrLf
 End Function
 
 ' The line of the file that line LineNo of the source stands for.

@@ -9,7 +9,7 @@
 <p class="lede">Specifies attributes of a module or member in the source file.</p>
 <!-- body -->
 <section id="overview">
-<p><code>Attribute</code> lines in a module file specify properties of the module and its members, such as the name of a class or its default member. The VB6 editor writes these lines and hides them. In UBE they are visible, and you can write them yourself.</p>
+<p><code>Attribute</code> lines in a module file specify properties of the module and its members, such as the name of a class or its default member. The VB6 editor writes these lines and hides them. In UBE they are visible. You can write them yourself or with the dialog box <a href="#dialog">Procedure Attributes</a> of the IDE.</p>
 <h2>Syntax</h2>
 <pre class="syntax"><code>Attribute attributeName = value
 Attribute member.attributeName = value</code></pre>
@@ -33,9 +33,19 @@ Attribute member.attributeName = value</code></pre>
 <tr><td><code>Attribute NewEnum.VB_UserMemId = -4</code></td><td><code>NewEnum</code> is the member that <a href="../objects/enumeration.html">For Each</a> calls.</td></tr>
 <tr><td><code>Attribute Paint.UBE_ArgumentNeeded = True</code></td><td>A call of <code>Paint</code> must specify at least one of its <a href="../reference/optional.html">Optional</a> arguments.</td></tr>
 </table>
-<p>Other attributes are accepted, so that VB6 files compile unchanged, but have no effect.</p>
+<p>In a <a href="../forms/component-projects.html">component</a>, attributes also specify what other programs see:</p>
+<table>
+<tr><th>Line</th><th>Effect</th></tr>
+<tr><td><code>Attribute VB_Exposed = True</code></td><td>The class is available to other programs.</td></tr>
+<tr><td><code>Attribute VB_GlobalNameSpace = True</code></td><td>Other programs can call the members of the class without an object, like library functions.</td></tr>
+<tr><td><code>Attribute Twice.VB_Description = "Doubles a number."</code></td><td>The description that object browsers and editors display for <code>Twice</code>.</td></tr>
+<tr><td><code>Attribute Twice.VB_MemberFlags = "40"</code></td><td><code>Twice</code> is hidden in object browsers and editors, but can be called.</td></tr>
+</table>
+<p><a href="../tables/attributes.html">Attribute names</a> lists all attributes. Those that UBE does not use are accepted, so that VB6 files compile unchanged.</p>
 <p>For the procedure attributes that VB6 writes for a Public variable, the names begin with <code>VB_Var</code>. <code>VB_VarUserMemId = 0</code> makes the variable the default member of the class.</p>
 <p>An unknown attribute name has no effect, and the compiler issues a warning, for example <code>the attribute VB_Nonsense is not known; it has no effect</code>.</p>
+<h3 id="dialog">Procedure Attributes in the IDE</h3>
+<p>Place the cursor in a procedure of a class or control and select <strong>Tools &gt; Procedure Attributes</strong>. The dialog box contains the description and the help context ID. <strong>Advanced</strong> adds the procedure ID, the property page and category for the Properties window, the option to hide the member, and the options for <a href="../forms/databindings.html">data binding</a>. The IDE writes the settings to the source file as <code>Attribute</code> lines.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>In this program, the property <code>Text</code> is the default member of the class, so its name can be omitted. Calling <code>Fill</code> without arguments is a compiler error.</p>

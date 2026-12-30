@@ -22,6 +22,7 @@ Public Const PK_FORMAT As Long = 15       ' DataFormat
 Public Const PK_SOURCE As Long = 16       ' DataSource: a control of the form
 Public Const PK_OTHER As Long = 17        ' kept as it stands in the file
 Public Const PK_PAGES As Long = 18        ' the property pages of a UserControl
+Public Const PK_CUSTOM As Long = 19       ' (Custom): the dialog with a control's property pages
 
 Public Type PropInfo
     Name As String
@@ -29,6 +30,10 @@ Public Type PropInfo
     Default As String             ' as in the file, without a remark
     Values As String              ' of PK_CHOICE: "0 - None|1 - Fixed Single"
     Always As Boolean             ' VB6 writes it also when it has its default
+    IsOwn As Boolean              ' only its control knows it: a property of a control of the project or of a library
+    Note As String                ' and what the control says of it: a description,
+    Group As String               ' a category,
+    Page As String                ' the property page that edits it
 End Type
 
 Private mBooks() As ClassBook
@@ -38,6 +43,7 @@ Private Type ClassBook
     Name As String
     Count As Long
     Props() As PropInfo
+    IsPut As Boolean              ' by PutSheet
 End Type
 
 Private Const WINDOWED As String = "Appearance:Flat3D=1 CausesValidation:b=1 DragIcon:p DragMode:DragMode=0 Enabled:b=1 Font:f Height:t! HelpContextID:n=0 Index:x " & _
@@ -232,9 +238,67 @@ Public Function ValuesOf(ByVal Name As String) As String
     End Select
 End Function
 
+' The own properties of a control of the project or of a library (CodeModel.SheetOf), a line for each: name, kind, values, page, category, description, a
+' Tab between them. Its book has them beside what every control on a form has.
+Public Sub PutSheet(ByVal Class As String, ByVal Rows As String)
+    Dim b As Long, all As Long, w() As String, v() As String, k As Long, one As PropInfo
+    all = BookOf("*")
+    b = BookOf(Class)
+    mBooks(b).IsPut = True
+    mBooks(b).Count = mBooks(all).Count
+    mBooks(b).Props = mBooks(all).Props
+    w = Split(Rows, vbLf)
+    ReDim Preserve mBooks(b).Props(0 To mBooks(b).Count + UBound(w) + 1)
+    For k = 0 To UBound(w)
+        v = Split(w(k) & String$(5, vbTab), vbTab)
+        If v(0) <> "" Then
+            one.Name = v(0): one.Kind = Val(v(1)): one.Values = v(2): one.Page = v(3): one.Group = v(4): one.Note = v(5)
+            one.Default = "": one.IsOwn = True: one.Always = True
+            PutProp b, one
+        End If
+    Next
+End Sub
+
+Public Function HasSheet(ByVal Class As String) As Boolean
+    Dim k As Long
+    Class = LCase$(Class)
+    For k = 0 To mBookCount - 1
+        If mBooks(k).Name = Class Then HasSheet = mBooks(k).IsPut: Exit Function
+    Next
+End Function
+
+' The code of the controls may be another one now.
+Public Sub ForgetSheets()
+    Dim k As Long
+    For k = 0 To mBookCount - 1
+        mBooks(k).IsPut = False
+    Next
+End Sub
+
+' The name of the book for a control of the class: TextBox, Project1.Meter, or * for one that is not VB's and not known.
+Public Function BookName(ByVal It As FormItem) As String
+    BookName = It.OwnClass1
+    If BookName = "" Then If HasSheet(It.Class) Then BookName = It.Class Else BookName = "*"
+End Function
+
+' In the order of the alphabet; a later one of the same name counts (TextBox: OLEDropMode).
+Private Sub PutProp(ByVal B As Long, ByRef One As PropInfo)
+    Dim i As Long, p As Long, c As Long
+    For i = 0 To mBooks(B).Count - 1
+        c = StrComp(mBooks(B).Props(i).Name, One.Name, vbTextCompare)
+        If c = 0 Then mBooks(B).Props(i) = One: Exit Sub
+        If c > 0 Then Exit For
+    Next
+    For p = mBooks(B).Count To i + 1 Step -1
+        mBooks(B).Props(p) = mBooks(B).Props(p - 1)
+    Next
+    mBooks(B).Props(i) = One
+    mBooks(B).Count = mBooks(B).Count + 1
+End Sub
+
 ' The number of the class's book, made the first time.
 Private Function BookOf(ByVal Class As String) As Long
-    Dim w() As String, k As Long, n As Long, p As Long, s As String, t As String, i As Long, seen As String
+    Dim w() As String, k As Long, p As Long, s As String
     Dim one As PropInfo
     Class = LCase$(Class)
     For k = 0 To mBookCount - 1
@@ -273,23 +337,10 @@ Private Function BookOf(ByVal Class As String) As Long
         Case "q": one.Kind = PK_SOURCE: one.Default = """"""
         Case "g": one.Kind = PK_PAGES
         Case "o": one.Kind = IIf(one.Name = "DataFormat", PK_FORMAT, PK_OTHER)
-        Case Else: one.Kind = PK_CHOICE: t = s: one.Values = ValuesOf(s)
+        Case Else: one.Kind = PK_CHOICE: one.Values = ValuesOf(s)
         End Select
-        ' in the order of the alphabet; a later one of the same name counts (TextBox: OLEDropMode)
-        For i = 0 To n - 1
-            If StrComp(mBooks(BookOf).Props(i).Name, one.Name, vbTextCompare) >= 0 Then Exit For
-        Next
-        If i < n Then
-            If StrComp(mBooks(BookOf).Props(i).Name, one.Name, vbTextCompare) = 0 Then mBooks(BookOf).Props(i) = one: GoTo NextOne
-        End If
-        For p = n To i + 1 Step -1
-            mBooks(BookOf).Props(p) = mBooks(BookOf).Props(p - 1)
-        Next
-        mBooks(BookOf).Props(i) = one
-        n = n + 1
-NextOne:
+        PutProp BookOf, one
     Next
-    mBooks(BookOf).Count = n
 End Function
 
 Public Function PropCount(ByVal Class As String) As Long

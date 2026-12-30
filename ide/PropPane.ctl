@@ -65,9 +65,11 @@ Public Event BeforeChange(ByRef Cancel As Boolean)
 Public Event PlainEdited(ByVal Key As String, ByVal Text As String)    ' a row that ShowPlan was given
 Public Event FormNaming(ByVal Text As String, ByRef Problem As String)
 Public Event UndoAsked(ByVal Again As Boolean)
-Public Event FontAsked()
+Public Event FontAsked(ByVal Name As String)
+Public Event CustomAsked()                                             ' the property pages of the control
 Public Event PictureAsked(ByVal Name As String)
 Public Event PagesAsked()
+Public Event FormatAsked()
 Public Event CloseAsked()
 
 Private Const PK_PLAIN As Long = 100          ' a row that ShowPlan was given
@@ -167,7 +169,7 @@ Private Sub Refresh1()
                 AddTo names, kinds, vals, n, info.Name, info.Kind, s
             End If
         Next
-        ' of a library's control: what the file has
+        ' of a library's control that is not known yet: what the file has
         If cls = "*" And list.Count = 1 Then
             For k = 0 To first.Count - 1
                 s = first.Raw(k)
@@ -183,10 +185,10 @@ Private Sub Refresh1()
     mRowCount = 0
     Rows.BeginRows
     If mGroups And Not mDesign Is Nothing Then
-        For Each g In Array("Appearance", "Behavior", "Data", "DDE", "Font", "List", "Misc", "Position", "Scale")
+        For Each g In GroupsOf(names, n)
             isIt = False
             For k = 0 To n - 1
-                If GroupOf(names(k)) = g Then
+                If GroupFor(names(k)) = g Then
                     If Not isIt Then
                         isIt = True
                         p = IIf(InStr(mShut, "|" & g & "|") > 0, 1, 2)
@@ -206,8 +208,40 @@ Private Sub Refresh1()
     Draw
 End Sub
 
+' The groups in the order of the alphabet, with those that a control has made for itself.
+Private Function GroupsOf(ByRef Names() As String, ByVal N As Long) As Collection
+    Dim g As Variant, k As Long, i As Long, s As String, all As Collection
+    Set all = New Collection
+    Set GroupsOf = all
+    For Each g In Array("Appearance", "Behavior", "Data", "DDE", "Font", "List", "Misc", "Position", "Scale"): all.Add g: Next
+    For k = 0 To N - 1
+        s = GroupFor(Names(k))
+        For i = 1 To all.Count
+            If StrComp(all(i), s, vbTextCompare) >= 0 Then Exit For
+        Next
+        If i > all.Count Then
+            all.Add s
+        ElseIf all(i) <> s Then
+            all.Add s, , i
+        End If
+    Next
+End Function
+
+Private Function GroupFor(ByVal Name As String) As String
+    Dim info As PropInfo
+    If OwnInfo(Name, info) Then If info.Group <> "" Then GroupFor = info.Group: Exit Function
+    GroupFor = GroupOf(Name)
+End Function
+
+' Name is a property that only the selected control knows.
+Private Function OwnInfo(ByVal Name As String, ByRef Info As PropInfo) As Boolean
+    If mDesign Is Nothing Then Exit Function
+    If mDesign.Lead.OwnClass1 <> "" Then Exit Function
+    If FindProp(BookName(mDesign.Lead), Name, Info) Then OwnInfo = Info.IsOwn
+End Function
+
 Private Function ClassOf(ByVal It As FormItem) As String
-    ClassOf = IIf(It.OwnClass1 = "", "*", It.OwnClass1)
+    ClassOf = BookName(It)
 End Function
 
 Private Function IsHidden(ByVal Name As String) As Boolean
@@ -229,7 +263,7 @@ Private Sub AddTo(ByRef Names() As String, ByRef Kinds() As Long, ByRef Vals() A
 End Sub
 
 Private Sub PutRow(ByVal Name As String, ByVal Kind As Long, ByVal Values As String, ByVal List As Collection)
-    Dim s As String, it As FormItem, isFirst As Boolean, b As Long, ic As String, c As String
+    Dim s As String, it As FormItem, isFirst As Boolean, b As Long, ic As String, c As String, info As PropInfo
     If Kind = PK_PLAIN Then
         s = PlainValue(Name)
         If Values <> "" Then b = RB_LIST
@@ -245,10 +279,12 @@ Private Sub PutRow(ByVal Name As String, ByVal Kind As Long, ByVal Values As Str
         Case PK_COLOR: b = RB_LIST: If s <> "" Then ic = "=" & ColorNumber(s)
         Case PK_ITEMS, PK_DATA: b = RB_LIST Or RB_FIXED
         Case PK_LINES: b = RB_LIST Or RB_FIXED: s = Replace(s, vbCrLf, " ")
-        Case PK_FONT, PK_PICTURE, PK_PAGES: b = RB_DOTS Or RB_FIXED
-        Case PK_OTHER, PK_FORMAT: b = RB_FIXED
+        Case PK_FONT, PK_PICTURE, PK_PAGES, PK_FORMAT: b = RB_DOTS Or RB_FIXED
+        Case PK_OTHER: b = RB_FIXED
+        Case PK_CUSTOM: b = RB_DOTS Or RB_FIXED: s = ""
         Case PK_TEXT: If Name = "Caption" Or Name = "Text" Then b = RB_LIVE
         End Select
+        If b = 0 Or b = RB_LIVE Then If OwnInfo(Name, info) Then b = IIf(info.Page <> "", RB_DOTS, 0)
     End If
     Note Name, Kind, Values
     Rows.AddRow Name & vbTab & Replace(Replace(s, vbTab, " "), vbCrLf, " "), 0, 0, ic, Name, , b
@@ -295,7 +331,7 @@ Private Sub Arrange()
 End Sub
 
 Public Sub Draw()
-    Dim x As Long, y As Long, k As Long, s As String, it As FormItem, t As Long, f As Long, w() As String, line1 As String, a As Long
+    Dim x As Long, y As Long, k As Long, s As String, it As FormItem, t As Long, f As Long, w() As String, line1 As String, a As Long, info As PropInfo
     t = TitleHigh(): f = FieldHigh()
     Fill 0, 0, ScaleWidth, ScaleHeight, cPaper
     Fill 0, 0, ScaleWidth, t, cHeading
@@ -348,7 +384,13 @@ Public Sub Draw()
     UserControl.Font.Bold = True
     Write1 Dp(6), y + Dp(3), mRowName(k), cInk
     UserControl.Font.Bold = False
-    If Not mDesign Is Nothing Then s = Explained(mDesign.Lead.OwnClass1, mRowName(k)) Else s = Explained("", mRowName(k))
+    If OwnInfo(mRowName(k), info) Then
+        s = info.Note
+    ElseIf Not mDesign Is Nothing Then
+        s = Explained(mDesign.Lead.OwnClass1, mRowName(k))
+    Else
+        s = Explained("", mRowName(k))
+    End If
     w = Split(s, " ")
     y = y + Dp(3) + TextHeight("Ag"): s = "": t = 1
     For k = 0 To UBound(w)
@@ -500,7 +542,7 @@ Private Sub Rows_RowOpened(ByVal Index As Long)
         k = k + 1
         If k > UBound(w) Then k = 0
         Take1 Index, w(k)
-    Case PK_COLOR, PK_LINES, PK_ITEMS, PK_DATA, PK_FONT, PK_PICTURE, PK_PAGES: OpenFor Index
+    Case PK_COLOR, PK_LINES, PK_ITEMS, PK_DATA, PK_FONT, PK_PICTURE, PK_PAGES, PK_CUSTOM: OpenFor Index
     Case Else: Rows.StartEdit Index
     End Select
     Exit Sub
@@ -571,7 +613,10 @@ Private Sub OpenFor(ByVal Index As Long)
     mOpenRow = Index
     Select Case mRowKind(Index)
     Case PK_PAGES: If MayChange() Then RaiseEvent PagesAsked: Refresh1
-    Case PK_FONT: If MayChange() Then RaiseEvent FontAsked: Refresh1
+    Case PK_FORMAT: If MayChange() Then RaiseEvent FormatAsked: Refresh1
+    Case PK_CUSTOM: If MayChange() Then RaiseEvent CustomAsked: Refresh1
+    Case PK_TEXT, PK_NUMBER, PK_SIZE: If MayChange() Then RaiseEvent CustomAsked: Refresh1     ' (it has a page of its own)
+    Case PK_FONT: If MayChange() Then RaiseEvent FontAsked(mRowName(Index)): Refresh1
     Case PK_PICTURE: If MayChange() Then RaiseEvent PictureAsked(mRowName(Index)): Refresh1
     Case PK_FLAG, PK_CHOICE, PK_SOURCE, PK_KEYS, PK_PLAIN
         w = Split(ValuesFor(Index), "|")

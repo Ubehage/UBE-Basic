@@ -17,6 +17,11 @@ Begin VB.Form MainWindow
       Left            =   600
       Top             =   3000
    End
+   Begin VB.Timer Quick
+      Interval        =   100
+      Left            =   900
+      Top             =   3000
+   End
    Begin VB.Timer Upper
       Enabled         =   0   'False
       Interval        =   200
@@ -96,6 +101,14 @@ Begin VB.Form MainWindow
       TabStop         =   0   'False
       Top             =   0
       Width           =   3000
+   End
+   Begin UBEIde.FormatCase Formats
+      Height          =   300
+      Left            =   0
+      TabIndex        =   40
+      TabStop         =   0   'False
+      Top             =   0
+      Width           =   300
    End
    Begin UBEIde.FormBox Stage
       Height          =   1500
@@ -870,14 +883,19 @@ Begin VB.Form MainWindow
          Tag             =   "addproc"
       End
       Begin VB.Menu ToolsDo
-         Caption         =   "&Menu Editor..."
+         Caption         =   "Procedure &Attributes..."
          Index           =   1
+         Tag             =   "notes"
+      End
+      Begin VB.Menu ToolsDo
+         Caption         =   "&Menu Editor..."
+         Index           =   2
          Shortcut        =   ^E
          Tag             =   "menus"
       End
       Begin VB.Menu ToolsDo
          Caption         =   "&Options..."
-         Index           =   2
+         Index           =   3
          Tag             =   "options"
       End
    End
@@ -1164,6 +1182,8 @@ Private mReady As Boolean
 
 Private mHelp As Assist
 Private mDesk As RunDesk
+Private mLives As Collection            ' LiveDesk: for each project whose designers show controls that are not VB's own
+Private WithEvents mLiveSays As LiveDesk ' the one of the project that is worked on
 Private mSay As String
 Private mEditNo As Long, mEditAt As Double
 Private mChecked As Long, mCheckedFor As ProjectDoc
@@ -1193,6 +1213,7 @@ Private Sub Form_Load()
     Dim k As Long, s As String
     Set mHelp = New Assist
     Set mDesk = New RunDesk
+    Set mLives = New Collection
     Set mBlank = New TextBuffer
     Set mTrail = New Collection
     Set mRowDoc = New Collection
@@ -1341,7 +1362,7 @@ End Sub
 Private Sub Form_QueryUnload(Cancel As Integer, UnloadMode As Integer)
     If Not MayLoseTexts("") Then Cancel = True: Exit Sub
     mGoing = True
-    Ticker.Enabled = False
+    Ticker.Enabled = False: Quick.Enabled = False
     mDesk.EndAndWait
     CheckWait
     Work.ForgetTextsKept
@@ -1353,15 +1374,16 @@ Private Sub Form_QueryUnload(Cancel As Integer, UnloadMode As Integer)
 End Sub
 
 Private Sub Form_Unload(Cancel As Integer)
-    Dim f As Form
+    Dim f As Form, live1 As LiveDesk
     KeepPlace
     For Each f In Forms
         If Not f Is Me Then Unload f
     Next
     ' (the program's file for debugging can be deleted only when its process is gone)
+    For Each live1 In mLives: live1.Finish: Next
     PortSleep 50
     mDesk.Tick
-    MakeTidy
+    mDesk.Tidy
 End Sub
 
 ' ---------------------------------------------------------------- placing
@@ -1615,7 +1637,13 @@ Private Sub PutInto(ByVal Half As Long, ByVal Doc As ModuleDoc, Optional ByVal A
         mShown(Half).CaretL = Code(Half).CaretL: mShown(Half).CaretC = Code(Half).CaretC: mShown(Half).TopLine = Code(Half).TopLine
     End If
     Set mShown(Half) = Doc
-    If AsForm Then Set Stage(Half).Design = Doc.Design Else Set Stage(Half).Design = Nothing
+    If AsForm Then
+        Set mLiveSays = LiveFor(Doc.Project)
+        Set Stage(Half).Desk = mLiveSays
+        Set Stage(Half).Design = Doc.Design
+    Else
+        Set Stage(Half).Design = Nothing
+    End If
     If mForm(Half) <> AsForm Then mForm(Half) = AsForm: Arrange
     If AsForm Then FillTools Doc
     Code(Half).Hold
@@ -1638,6 +1666,124 @@ Private Sub PutInto(ByVal Half As Long, ByVal Doc As ModuleDoc, Optional ByVal A
     FillProperties
     UpdateCommands
     DrawStatus
+End Sub
+
+' The controls of the project that are not VB's own; Nothing: a file without a project.
+Private Function LiveFor(ByVal Project As ProjectDoc) As LiveDesk
+    Dim d As LiveDesk
+    If Project Is Nothing Then Exit Function
+    For Each d In mLives
+        If d.Project Is Project Then Set LiveFor = d: Exit Function
+    Next
+    Set LiveFor = New LiveDesk
+    Set LiveFor.Project = Project
+    mLives.Add LiveFor
+End Function
+
+' Those of projects that are closed end.
+Private Sub TidyLives()
+    Dim k As Long, p As ProjectDoc, found As Boolean
+    For k = mLives.Count To 1 Step -1
+        found = False
+        For Each p In Work.Projects
+            If p Is mLives(k).Project Then found = True
+        Next
+        If Not found Then mLives(k).Finish: mLives.Remove k
+    Next
+End Sub
+
+Private Sub Quick_Timer()
+    Dim d As LiveDesk, some As Boolean, h As Long
+    On Error GoTo Fault
+    If mGoing Then Exit Sub
+    For Each d In mLives
+        d.Tick
+        If d.Waits Then some = True
+    Next
+    h = IIf(some, 10, 100)
+    If Quick.Interval <> h Then Quick.Interval = h
+    Exit Sub
+Fault:
+    Oops "Quick_Timer"
+End Sub
+
+Private Sub mLiveSays_Said(ByVal Text As String)
+    On Error GoTo Fault
+    Say Text
+    Exit Sub
+Fault:
+    Oops "mLiveSays_Said"
+End Sub
+
+' The own properties of a control for the Properties window.
+Private Sub Stage_SheetAsked(Index As Integer, ByVal Class As String)
+    On Error GoTo Fault
+    PutSheetOf Class
+    Exit Sub
+Fault:
+    Oops "Stage_SheetAsked"
+End Sub
+
+Private Sub PutSheetOf(ByVal Class As String)
+    Dim d As ModuleDoc, p As ProjectDoc, s As String, rows As String
+    If Not mHelp.Model.Ready Then Exit Sub
+    If Not mPlanDoc Is Nothing Then Set p = mPlanDoc.Project
+    If Not mShown(mNow) Is Nothing Then Set p = mShown(mNow).Project
+    If p Is Nothing Then Exit Sub
+    If LCase$(Left$(Class, InStr(Class & ".", ".") - 1)) = LCase$(p.Name) Then Set d = Work.DocNamed(p, Mid$(Class, InStr(Class, ".") + 1))
+    If Not d Is Nothing Then
+        If d.OpenText() <> "" Then Exit Sub
+        s = Replace(d.FileText(), vbCrLf, vbLf)
+        If InStr(1, d.Buffer.Head, "PropertyPages ", vbTextCompare) > 0 Then rows = "(Custom)" & vbTab & PK_CUSTOM & vbLf
+    Else
+        rows = "(Custom)" & vbTab & PK_CUSTOM & vbLf
+    End If
+    PutSheet Class, rows & mHelp.Model.SheetOf(Class, s)
+End Sub
+
+Private Sub Stage_LiveChanged(Index As Integer, ByVal It As FormItem)
+    On Error GoTo Fault
+    If Not mPlan Is Nothing Then If mPlan.IsPicked(It) Then mPropsLate = True
+    Exit Sub
+Fault:
+    Oops "Stage_LiveChanged"
+End Sub
+
+' A control's own property: the live control gets it.
+Private Sub mPlan_OwnSet(ByVal It As FormItem, ByVal Name As String, ByVal Value As Variant, Taken As Boolean, Problem As String)
+    Dim h As Long
+    On Error GoTo Fault
+    For h = 0 To 1
+        If mForm(h) And Not Taken And Problem = "" Then If Stage(h).Design Is mPlan Then Taken = Stage(h).SetOwn(It, Name, Value, Problem)
+    Next
+    Exit Sub
+Fault:
+    Oops "mPlan_OwnSet"
+End Sub
+
+Private Sub PropertyList_CustomAsked()
+    Dim h As Long, s As String, t As Single, l As Single
+    On Error GoTo Fault
+    If mPlan Is Nothing Then Exit Sub
+    s = "The form is not shown"
+    For h = 0 To 1
+        If mForm(h) Then
+            If Stage(h).Design Is mPlan Then
+                LetToFront LiveFor(mPlanDoc.Project).ProcessId
+                Me.Enabled = False
+                l = Me.Left / Screen.TwipsPerPixelX: t = Me.Top / Screen.TwipsPerPixelY
+                s = Stage(h).OpenPages(mPlan.Lead, l, t, l + Me.Width / Screen.TwipsPerPixelX, t + Me.Height / Screen.TwipsPerPixelY, OwnerFor(Me.hWnd))
+                Me.Enabled = True
+                Me.SetFocus
+                Exit For
+            End If
+        End If
+    Next
+    If s <> "" Then MsgBox s, vbInformation, IDE_NAME
+    Exit Sub
+Fault:
+    Me.Enabled = True
+    Oops "PropertyList_CustomAsked"
 End Sub
 
 Private Sub ShowTabs()
@@ -1871,6 +2017,28 @@ Private Sub Code_Edited(Index As Integer)
     Exit Sub
 Fault:
     Oops "Code_Edited"
+End Sub
+
+' Tools > Procedure Attributes, for the procedure that the caret is in.
+Private Sub EditNotes()
+    Dim b As TextBuffer, k As Long, name As String, pages As String, d As ModuleDoc, p As ProjectDoc, s As String
+    Set b = mShown(mNow).Buffer
+    Set p = mShown(mNow).Project
+    k = mHelp.Model.ProcTop(b, Code(mNow).CaretL)
+    If k >= 0 Then ProcStart b.Item(k), name
+    If Not p Is Nothing Then
+        For Each d In p.Docs
+            If d.Kind = "propertypage" Then pages = pages & "|" & d.Name
+        Next
+        s = p.Setting("HelpFile")
+    End If
+    If Not MayEdit() Then Exit Sub
+    If NotesBox.Edit(b, name, pages, s) Then
+        k = Code(mNow).CaretL
+        Code(mNow).GoToLine IIf(k < b.Count, k, b.Count - 1), 0
+        Edited1
+    End If
+    Unload NotesBox
 End Sub
 
 Private Sub Edited1()
@@ -2377,7 +2545,14 @@ Private Sub Ticker_Timer()
     If mPropsLate Then mPropsLate = False: FillProperties: UpdateCommands
     ' the check
     If CheckDone(said, mark, found) Then
-        If Not found Is Nothing Then Set mHelp.Model.Compiled = found
+        If Not found Is Nothing Then
+            Set mHelp.Model.Compiled = found
+            ForgetSheets
+            For h = 0 To 1
+                If mForm(h) Then Stage(h).SheetsChanged
+            Next
+            If mForm(mNow) Then mPropsLate = True
+        End If
         If mark = mCheckNo Then
             If mDesk.State <> dskCompiling Then If TakeMessages(said, False) = 0 And Left$(mSay, 12) = "Not compiled" Then Say ""
             mHeadsLate = True
@@ -2960,7 +3135,7 @@ End Function
 ' ---------------------------------------------------------------- the Properties window
 
 Private Sub FillProperties()
-    Dim d As ModuleDoc, s As String, plan As Designer
+    Dim d As ModuleDoc, s As String, plan As Designer, k As Long
     Set d = mPropDoc
     If d Is Nothing Or Not ActiveControl Is ProjectList Then Set d = mShown(mNow)
     If d Is Nothing Then PropertyList.ShowPlan Nothing, "": Exit Sub
@@ -2968,6 +3143,11 @@ Private Sub FillProperties()
     Set mPropDoc = d
     LookAtPlan d
     If mPlanDoc Is d Then Set plan = mPlan
+    If Not plan Is Nothing Then
+        For k = 1 To plan.PickedCount
+            If plan.PickedAt(k).OwnClass1 = "" Then If Not HasSheet(plan.PickedAt(k).Class) Then PutSheetOf plan.PickedAt(k).Class
+        Next
+    End If
     s = vbTab & d.KindShown & vbCrLf & "(Name)" & vbTab & d.Name
     If d.Kind = "class" Then
         s = s & vbCrLf & "Instancing" & vbTab & InstancingOf(d) & vbTab & InstancingFor(d)
@@ -3089,15 +3269,21 @@ Fault:
     Oops "PropertyList_UndoAsked"
 End Sub
 
-Private Sub PropertyList_FontAsked()
-    Dim it As FormItem, n As String, s As Double, w As Long, u As Boolean, i As Boolean, k As Boolean, c As Long
+Private Sub PropertyList_FontAsked(ByVal Name As String)
+    Dim problem As String, it As FormItem, n As String, s As Double, w As Long, u As Boolean, i As Boolean, k As Boolean, c As Long, f As StdFont
     On Error GoTo Fault
     Set it = mPlan.Lead
-    n = mPlan.Shown(it, "Font")
-    s = Val(it.Part("Font", "Size")): If s = 0 Then s = 8.25
-    w = Val(it.Part("Font", "Weight")): c = Val(it.Part("Font", "Charset"))
-    u = Val(it.Part("Font", "Underline")) <> 0: i = Val(it.Part("Font", "Italic")) <> 0: k = Val(it.Part("Font", "Strikethrough")) <> 0
-    If FontBox.Ask(n, s, w, u, i, k) Then mPlan.SetFont n, s, c, w, u, i, k
+    n = mPlan.Shown(it, Name)
+    Set f = mPlan.OwnFont(it, Name)
+    If Not f Is Nothing Then
+        s = f.Size: w = f.Weight: c = f.Charset: u = f.Underline: i = f.Italic: k = f.Strikethrough
+    Else
+        s = Val(it.Part(Name, "Size")): If s = 0 Then s = 8.25
+        w = Val(it.Part(Name, "Weight")): c = Val(it.Part(Name, "Charset"))
+        u = Val(it.Part(Name, "Underline")) <> 0: i = Val(it.Part(Name, "Italic")) <> 0: k = Val(it.Part(Name, "Strikethrough")) <> 0
+    End If
+    If FontBox.Ask(n, s, w, u, i, k) Then mPlan.SetFont n, s, c, w, u, i, k, Name, problem
+    If problem <> "" Then MsgBox problem, vbExclamation, IDE_NAME
     Unload FontBox
     Exit Sub
 Fault:
@@ -3105,7 +3291,7 @@ Fault:
 End Sub
 
 Private Sub PropertyList_PictureAsked(ByVal Name As String)
-    Dim f As String, b() As Byte, n As Long, s As String, k As Long, isIcon As Boolean, p As StdPicture
+    Dim f As String, b() As Byte, n As Long, s As String, k As Long, isIcon As Boolean, p As StdPicture, s2 As String
     On Error GoTo Fault
     isIcon = (Name = "Icon" Or Name = "MouseIcon" Or Name = "DragIcon")
     If isIcon Then s = "Icons and Cursors|*.ico;*.cur;*.png;*.bmp;*.icns" Else s = "Pictures|*.bmp;*.dib;*.gif;*.jpg;*.jpeg;*.png;*.wmf;*.emf;*.ico;*.cur"
@@ -3127,10 +3313,29 @@ Private Sub PropertyList_PictureAsked(ByVal Name As String)
     If s <> "" Then MsgBox s, vbExclamation, IDE_NAME: Exit Sub
     s = String$(n, 32)
     For k = 1 To n: Mid$(s, k, 1) = ChrW$(b(k - 1)): Next
-    mPlan.SetPicture Name, s
+    mPlan.SetPicture Name, s, s2
+    If s2 <> "" Then MsgBox s2, vbExclamation, IDE_NAME
     Exit Sub
 Fault:
     Oops "PropertyList_PictureAsked"
+End Sub
+
+' The standard page for data formats, as VB6 has it; every OK or Apply is a step of Undo.
+Private Sub PropertyList_FormatAsked()
+    On Error GoTo Fault
+    Formats.Take mPlan.FormatOf(mPlan.Lead)
+    Formats.ShowPropertyPages
+    Exit Sub
+Fault:
+    Oops "PropertyList_FormatAsked"
+End Sub
+
+Private Sub Formats_Applied()
+    On Error GoTo Fault
+    mPlan.SetFormat Formats.DataFormat
+    Exit Sub
+Fault:
+    Oops "Formats_Applied"
 End Sub
 
 Private Sub PropertyList_PagesAsked()
@@ -3218,6 +3423,7 @@ Private Function CloseProjects() As Boolean
     mMistakes = 0
     ErrorList.BeginRows: ErrorList.EndRows
     Work.CloseAll
+    TidyLives
     Edited1
     ShowTabs
     FillProject
@@ -3478,6 +3684,7 @@ Private Sub RemoveProject()
     Set mPropDoc = Nothing
     CheckWait
     Work.RemoveProject p
+    TidyLives
     FillProject
     FillProperties
     Set mCheckedFor = Nothing
@@ -3764,7 +3971,7 @@ Private Function CanDo(ByVal Key As String) As Boolean
     Case "lock": CanDo = Not d Is Nothing
     Case "menus": If isDoc Then If s = dskDesign Then If mShown(mNow).HasForm Then CanDo = (mShown(mNow).Kind <> "propertypage")
     Case "find", "findnext", "findback", "replace", "goto", "indent", "outdent", "comment", "uncomment", "insertfile", "members", "info", "params", "complete", "mark", "marknext", "markback", "markclear", _
-        "definition", "breakpoint", "addproc": CanDo = isCode
+        "definition", "breakpoint", "addproc", "notes": CanDo = isCode
     Case "closetab", "nexttab", "closeall": CanDo = isDoc
     Case "lastplace": CanDo = mTrail.Count > 0
     Case "start": CanDo = isProject And (s = dskDesign Or s = dskBreak)
@@ -3924,6 +4131,7 @@ Private Sub Do1(ByVal Key As String)
         s = ProcBox.Ask()
         Unload ProcBox
         If s <> "" Then If MayEdit() Then mHelp.WriteProc Code(mNow), Split(s, vbLf)(0), Split(s, vbLf)(1): Edited1
+    Case "notes": EditNotes
     Case "menus"
         If mShown(mNow).Design Is Nothing Then ShowDoc mShown(mNow), , True
         If Not mShown(mNow).Design Is Nothing Then If MayChange(mShown(mNow)) Then MenuBox.Edit mShown(mNow).Design: Unload MenuBox

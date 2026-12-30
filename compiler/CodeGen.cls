@@ -429,6 +429,7 @@ Friend Function RuntimeSymbol(ByVal Name As String) As String
     pi = c.FindRuntime("Runtime", Name)
     If pi < 0 Then pi = c.FindRuntime("Variants", Name)
     If pi < 0 Then pi = c.FindRuntime("ObjectLocks", Name)
+    If pi < 0 Then pi = c.FindRuntime("Kept", Name)
     If pi < 0 Then c.Lacks "Runtime." & Name
     NeedDeclare pi
     RuntimeSymbol = SymRef(c.ProcSymbol(pi))
@@ -650,9 +651,12 @@ End Sub
 
 ' The program's classes for CreateObject("Project.Class"): how many, then for each its name in lower case and its $new; also its
 ' UserControls, with "@" before the name, for Controls.Add; and when it can open property pages, those with "%" before the name, and as "%"
-' alone what opens them.
+' alone what opens them. For Kept.EntryOf: each class with Persistable = 1 as "=class=CLSID", and in a program that has a PropertyBag each class of a type
+' library that it uses as "*CLSID", with its class info.
 Private Sub WriteClassNames()
-    Dim i As Long, n As Long, list As String, nm As String, all() As String, k As Long
+    Dim i As Long, n As Long, list As String, nm As String, all() As String, k As Long, ids As ComServer, bags As Boolean, what As String
+    i = c.FindModule("PropertyBag", -1)
+    If i >= 0 Then bags = c.ClassWanted(i)
     Set mConsts = New TextBuilder
     For i = 0 To c.ModuleCount - 1
         nm = ""
@@ -669,11 +673,26 @@ Private Sub WriteClassNames()
             nm = "@" & c.Module(i).ComLib & "." & c.Module(i).ComName
             If c.Module(i).ComHosts Then nm = nm & "|@" & c.Module(i).ComLib & "ctl." & c.Module(i).ComName & "|@" & LCase$(c.Module(i).ComClsid)
         End If
+        If c.Module(i).Persists Then
+            If c.Module(i).KeptId = "" Then
+                If ids Is Nothing Then Set ids = New ComServer
+                c.Module(i).KeptId = ids.IdOfClass(c.ProjectName, c.Module(i).ModuleName)
+            End If
+            nm = nm & IIfS(nm = "", "", "|") & "=" & LCase$(c.Module(i).ModuleName) & "=" & LCase$(c.Module(i).KeptId)
+        ElseIf bags And c.Module(i).ComKind = 2 And c.Module(i).ComClsid <> "" Then
+            If c.ClassWanted(i) Then nm = "*" & LCase$(c.Module(i).ComClsid)
+        End If
         If nm <> "" Then
             all = Split(nm, "|")
             For k = 0 To UBound(all)
                 If n > 0 Then list = list & ", "
-                list = list & "{ ptr, ptr } { ptr " & StringConst(all(k)) & ", ptr " & NewSymbolOf(i) & " }"
+                If Left$(all(k), 1) = "*" Then
+                    NeedClassInfo i
+                    what = SymRef(c.Module(i).SymbolName & ".$ci")
+                Else
+                    what = NewSymbol(i, Left$(all(k), 1) = "=")
+                End If
+                list = list & "{ ptr, ptr } { ptr " & StringConst(all(k)) & ", ptr " & what & " }"
                 n = n + 1
             Next
         End If
@@ -8440,7 +8459,7 @@ Private Function ModuleOfRef(ByVal Node As Long) As Long
     mi = c.FindModule(m.Text(Node), mIdx)
     If mi < 0 Then Exit Function
     If c.Module(mi).IsClass Then Exit Function
-    If c.EnumHidesModule(m.Text(Node), mIdx) Then Exit Function
+    If c.NameHidesModule(m.Text(Node), mIdx) Then Exit Function
     ModuleOfRef = mi
 End Function
 
@@ -8510,11 +8529,19 @@ Private Sub EnsureNewShared(ByVal Slot As String, ByVal Ty As Long)
     StartBlock ok
 End Sub
 
-' The $new of class K (declared here when it is another module's).
-Private Function NewSymbol(ByVal K As Long) As String
+' The $new of class K (declared here when it is another module's). Of one with Persistable = 1 that is $fresh, which also raises InitProperties; not for
+' what a component gives others, who ask for that themselves (IPersistStreamInit).
+Private Function NewSymbol(ByVal K As Long, Optional ByVal Raw As Boolean = False) As String
     Dim sym As String
     WantClass K
     sym = c.Module(K).SymbolName & ".$new"
+    If c.Module(K).Persists And Not Raw Then
+        If m Is Nothing Then
+            sym = c.Module(K).SymbolName & ".$fresh"
+        ElseIf Not m.ComRoot Then
+            sym = c.Module(K).SymbolName & ".$fresh"
+        End If
+    End If
     If K <> mIdx And InStr(mDeclared, "|" & sym & "|") = 0 Then
         mDeclared = mDeclared & sym & "|"
         mOut.AppendLine "declare i32 " & SymRef(sym) & "(ptr, ptr)"
@@ -12110,6 +12137,8 @@ Private Function ProjectValue(ByVal Name As String, ByRef Ty As Long) As String
     Case "projectminor": ProjectValue = CStr(c.Project.Minor): Exit Function
     Case "projectrevision": ProjectValue = CStr(c.Project.Revision): Exit Function
     Case "projectunattended": ProjectValue = IIfS(c.Project.Unattended, "1", "0"): Exit Function
+    Case "projectlive": ProjectValue = IIfS(c.IsLive, "1", "0"): Exit Function
+    Case "projectcomponent": ProjectValue = IIfS(c.IsComponent, "1", "0"): Exit Function
     Case "projectconsole": ProjectValue = IIfS(c.ConsoleProgram, "1", "0"): Exit Function
     Case "projectthreadbytes": ProjectValue = CStr(c.ThreadBytes): Exit Function
     Case "projectclasses"

@@ -5,11 +5,10 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/propertybag.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
-<header class="page-head"><h1>PropertyBag</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>PropertyBag</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Saves and restores the properties of an object.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout"><strong>Partly implemented</strong><p>Persistable classes of <a href="../forms/component-projects.html">components</a> are not yet supported: storing an object of a class of your program always raises error 330. In a program of the type <code>Exe</code>, this is also the case in VB6. StdFont and StdPicture objects can be stored.</p></aside>
 <p>A PropertyBag stores values under names. A <a href="../forms/usercontrol.html">user control</a> uses it to save and restore its properties. Any program can use it to serialize an object, for example to save it in a file or to send it to another program.</p>
 <table>
 <thead><tr><th>Member</th><th>Description</th></tr></thead>
@@ -27,7 +26,7 @@
 <li>Pass the same <code>defaultValue</code> for writing and reading. Default values then take no space, and are still returned by <code>ReadProperty</code>.</li>
 <li>Writing a value under an existing name does not replace the first value, and <code>ReadProperty</code> returns the first one. Create a new PropertyBag for a new set of values.</li>
 <li>All simple data types and Byte arrays can be stored. Other arrays are not supported.</li>
-<li>If the stored value is a font, each call of <code>ReadProperty</code> creates a new object with the same properties. Assign it with <code>Set</code>.</li>
+<li>If the stored value is a font or an object of a persistable class, each call of <code>ReadProperty</code> creates a new object with the stored properties. Assign it with <code>Set</code>.</li>
 </ul>
 <h3>Saving to a file</h3>
 <pre><code>Dim Bag As New PropertyBag, Bytes() As Byte
@@ -40,7 +39,7 @@ Put #1, , Bytes
 Close #1</code></pre>
 <p>To load the file, dimension the array to the size of the file, read it with <a href="../reference/get-file.html">Get #</a>, and assign the array to <code>Contents</code>.</p>
 <h3>Objects</h3>
-<p><a href="../forms/stdfont.html">StdFont</a> and <a href="../forms/stdpicture.html">StdPicture</a> objects and <code>Nothing</code> can be stored. To store an object of a class of your own, write its properties to a second PropertyBag and store the <code>Contents</code> of that one as a Byte array.</p>
+<p><a href="../forms/stdfont.html">StdFont</a> and <a href="../forms/stdpicture.html">StdPicture</a> objects and <code>Nothing</code> can be stored, and so can objects of <a href="../objects/persistable.html">persistable classes</a>: your own classes whose file contains the line <code>Persistable = 1</code>, and those of <a href="../forms/component-projects.html">components</a>.</p>
 <h3>Errors</h3>
 <table>
 <thead><tr><th>Error</th><th>Cause</th></tr></thead>
@@ -49,11 +48,14 @@ Close #1</code></pre>
 <tr><td>13</td><td>The value assigned to <code>Contents</code> is not a Byte array, or the array is empty.</td></tr>
 <tr><td>327</td><td>There is no value with this name, and <code>defaultValue</code> was omitted.</td></tr>
 <tr><td>328</td><td>The value is an array of a type other than Byte.</td></tr>
-<tr><td>330</td><td>The object cannot be stored, for example a <a href="../reference/collection.html">Collection</a> or an object of a class.</td></tr>
+<tr><td>330</td><td>The object cannot be stored, for example a <a href="../reference/collection.html">Collection</a> or an object of a class that is not <a href="../objects/persistable.html">persistable</a>.</td></tr>
+<tr><td>429</td><td>The class of the stored object is not available in the program.</td></tr>
 </tbody>
 </table>
+<h3>Type names</h3>
+<p><code>PropertyBag_VB5</code> is another name of the class <code>PropertyBag</code>, for source code from Visual Basic 5.</p>
 <h3>Differences from VB6</h3>
-<p>The format of <code>Contents</code> is the same, so UBE and VB6 can read each other's files unless they contain a LongLong.</p>
+<p>The format of <code>Contents</code> is the same, so UBE and VB6 can read each other's files unless they contain a LongLong or an object of a persistable class.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program saves an order in a file and reads it again. The values keep their types.</p>

@@ -32,6 +32,7 @@ Public ComLevel As Long                ' LookForCom: 0 the program has nothing t
                                        ' program; 2 other programs may call its objects too
 Public ComAtStart As Boolean           ' LookForCom: what the program declares may need COM, which is made ready before Main
 Public OutOfProcess As Boolean         ' (IsComponent too) it is a program of its own, not a library
+Public IsLive As Boolean               ' it shows its controls to the IDE's designer (Driver, -live)
 Public IsComponent As Boolean          ' a library is made, whose Public classes others use (ComServer)
 Public LooksAtStart As Boolean         ' LookForCom: a font or picture may go to an object of another program or come from one (FarLooks)
 Public CreatesByName As Boolean        ' LookForCom: the program calls CreateObject or GetObject
@@ -1337,15 +1338,20 @@ Private Function FindEnumMember(ByVal E As Long, ByVal Name As String) As Long
     FindEnumMember = -1
 End Function
 
-' Name is both an Enum and a module that code in FromModule sees, and the Enum is the one meant: the
-' program's Enum hides a std-lib module (CheckEnums refuses the two at one level).
-Public Function EnumHidesModule(ByVal Name As String, ByVal FromModule As Long) As Boolean
-    Dim e As Long, mi As Long, amb As Boolean
-    e = FindEnum(Name, FromModule, amb)
-    If e < 0 Then Exit Function
+' Name is both a module that code in FromModule sees and an Enum, a variable, a constant or a Function, and this is the one meant: the
+' program's names hide a std-lib module (CheckEnums refuses an Enum and a module at one level).
+Public Function NameHidesModule(ByVal Name As String, ByVal FromModule As Long) As Boolean
+    Dim i As Long, mi As Long, amb As Boolean
     mi = FindModule(Name, FromModule)
     If mi < 0 Then Exit Function
-    EnumHidesModule = mMod(mi).IsLibrary And Not mMod(mEnumModule(e)).IsLibrary
+    If Not mMod(mi).IsLibrary Then Exit Function
+    i = FindEnum(Name, FromModule, amb)
+    If i >= 0 Then If Not mMod(mEnumModule(i)).IsLibrary Then NameHidesModule = True: Exit Function
+    i = FindVar(Name, FromModule, amb)
+    If i >= 0 Then If Not mMod(VarModule(i)).IsLibrary Then NameHidesModule = True: Exit Function
+    i = FindProc(Name, FromModule, amb)
+    If i < 0 Then Exit Function
+    If Not mMod(mProcModule(i)).IsLibrary Then NameHidesModule = (mMod(mProcModule(i)).Flags(mProcNode(i)) And PF_FUNCTION) <> 0
 End Function
 
 ' Node is Enum.Member or Module.Enum.Member: the member's variable (a constant). -1 with Problem "": Node
@@ -1366,7 +1372,7 @@ Public Function EnumMemberRef(ByVal Cm As SourceModule, ByVal Node As Long, ByVa
         e = FindEnum(nm, fm, amb)
         If e < 0 Then Exit Function
         If FindModule(nm, fm) >= 0 Then
-            If Not EnumHidesModule(nm, fm) Then Exit Function
+            If Not NameHidesModule(nm, fm) Then Exit Function
         End If
         If amb Then Problem = "the Enum " & nm & " is in more than one module; give the module name": Exit Function
     ElseIf Cm.Kind(a) = ND_MEMBER Then
@@ -1377,7 +1383,7 @@ Public Function EnumMemberRef(ByVal Cm As SourceModule, ByVal Node As Long, ByVa
         End If
         mi = FindModule(nm, fm)
         If mi < 0 Then Exit Function
-        If EnumHidesModule(nm, fm) Then Exit Function
+        If NameHidesModule(nm, fm) Then Exit Function
         e = FindEnumInModule(Cm.Text(a), mi)
         If e < 0 Then Exit Function
         If Not (mEnumPublic(e) Or mi = fm) Then Exit Function
@@ -2244,7 +2250,7 @@ Public Sub LookForCom()
     Dim i As Long, n As Long, p As Long, level As Long, mm As SourceModule, lib As String, looks As Boolean
     For i = 0 To mModCount - 1
         If Not mMod(i).IsLibrary Then
-            If IsComponent And mMod(i).PageNames <> "" Then HasPages = True
+            If (IsComponent Or IsLive) And mMod(i).PageNames <> "" Then HasPages = True
             For n = 1 To mMod(i).NodeCount - 1
                 If Not HasPages Then HasPages = (LCase$(mMod(i).Text(n)) = "showpropertypages")
                 If Not looks Then
@@ -2303,6 +2309,7 @@ End Function
 
 Public Sub LookForLocks()
     Dim i As Long, n As Long
+    If IsLive Then HasLocks = True: HasThreads = True
     For i = 0 To mModCount - 1
         If Not mMod(i).IsLibrary Then
             For n = 1 To mMod(i).NodeCount - 1
@@ -2435,10 +2442,20 @@ Public Function SlotSeen(ByVal M As Long, ByVal j As Long, ByVal FromModule As L
     Dim k As Long
     SlotSeen = True
     If M = FromModule Then Exit Function
+    If j < BehaviorSlots(M) Then If FromModule < 0 Then SlotSeen = False: Exit Function Else SlotSeen = mMod(FromModule).IsLibrary: Exit Function
     If Not IsControlClass(M) Then Exit Function
     If j < mClassSlotCount(mClassBase(M)) Then SlotSeen = False: Exit Function
     k = SlotField(M, j)
     If k >= 0 Then SlotSeen = (mMod(M).Flags(FieldNode(M, k)) And DF_CONTROL) = 0
+End Function
+
+' How many members class M has from the class of std-lib's that Persistable or a data behaviour made it extend (SourceModule.TakeBehaviors):
+' PropertyChanged and such, which only the class itself sees, and which one that implements it does not have.
+Public Function BehaviorSlots(ByVal M As Long) As Long
+    Do While M >= 0
+        If mMod(M).FormKind = "Class" Then BehaviorSlots = mClassSlotCount(mClassBase(M)): Exit Function
+        M = mClassBase(M)
+    Loop
 End Function
 
 ' Event k of class M is one that the module of a UserControl declares itself.
@@ -3024,8 +3041,9 @@ Public Function FindClass(ByVal Name As String, ByVal FromModule As Long) As Lon
     End Select
 End Function
 
-' A class that extends another or is extended: only std-lib has those, and forms.
+' A class that extends another or is extended: only std-lib has those, and forms. (Not one that extends another for its behaviours alone.)
 Private Function InFamily(ByVal Ty As Long) As Boolean
+    If IsClassType(Ty) Then If mMod(Ty - TY_CLASS).FormKind = "Class" And Not mClassExtended(Ty - TY_CLASS) Then Exit Function
     If IsClassType(Ty) Then InFamily = mClassExtended(Ty - TY_CLASS) Or mClassBase(Ty - TY_CLASS) >= 0
 End Function
 
@@ -3254,6 +3272,14 @@ Public Function EventHandled(ByVal ClassName As String, ByVal Name As String) As
     Dim sc As Long, i As Long, k As Long, n As Long, c As Long
     EventHandled = True
     If mWhole Then Exit Function
+    If ClassName = "@COM" Then EventHandled = (ComLevel > 0): Exit Function          ' (the program has to do with COM)
+    If ClassName = "@KEPT" Then                                                       ' (it has a class with Persistable = 1)
+        EventHandled = False
+        For i = 0 To mModCount - 1
+            If mMod(i).Persists Then EventHandled = True: Exit Function
+        Next
+        Exit Function
+    End If
     sc = FindModule(ClassName, -1)
     For i = 0 To mModCount - 1
         If mMod(i).FormKind <> "" Then
@@ -4407,7 +4433,7 @@ Public Function ConstValue(ByVal Cm As SourceModule, ByVal Node As Long, ByRef V
             cmi = IndexOfModule(Cm)
             ln = FindModule(b, cmi)
             If ln < 0 Then Exit Function
-            If EnumHidesModule(b, cmi) Then Exit Function
+            If NameHidesModule(b, cmi) Then Exit Function
             i = FindVarQualified(ln, Cm.Text(Node), cmi)
         End If
         If i >= 0 Then

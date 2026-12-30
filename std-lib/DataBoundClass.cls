@@ -10,4 +10,7 @@ Attribute VB_Exposed = False
 ' A class module with DataBindingBehavior 1 or 2.
 Option Explicit
 Inherits BoundClass
-Hides GetDataMember DataMembers DataMemberChanged
+Hides GetDataMember DataMembers DataMemberChanged InitProperties ReadProperties WriteProperties
+
+Friend Property Get Persists() As Boolean
+End Property

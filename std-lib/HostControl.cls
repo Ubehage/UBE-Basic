@@ -164,7 +164,7 @@ End Sub
 
 ' InvisibleAtRuntime: it has no place on the form.
 Private Property Get IsHidden() As Boolean
-    IsHidden = (mMisc And &H400) <> 0
+    If (mMisc And &H400) <> 0 Then IsHidden = FormObject(FormAddress).Told(-709, True)     ' (in the IDE's designer it is seen)
 End Property
 
 ' It gets its properties.
@@ -291,9 +291,46 @@ End Function
 ' The control's own verb opens them; else Windows' dialog does, with the pages that the control names.
 Public Sub ShowPropertyPages()
     Ready
+    PagesOver TopWindowOf(Handle)
+End Sub
+
+Friend Sub PagesOver(ByVal Owner As LongLong)
     If mOle <> 0 Then If DoVerb(-7, 0) >= 0 Then Exit Sub
     If mObj = 0 Then RaiseNumber 438
-    If OlePages(mObj, TopWindowOf(Handle), OwnName) <> 0 Then RaiseNumber 438
+    If OlePages(mObj, Owner, OwnName) <> 0 Then RaiseNumber 438
+End Sub
+
+' All that is in the stream S.
+Private Function BytesIn(ByVal S As LongLong, B() As Byte) As Boolean
+    Dim n As LongLong, got As Long, rc As Long
+    If ComCall(S, 5, 0, 2, VarPtr(n)) < 0 Or n <= 0 Then Exit Function          ' Seek to the end
+    rc = ComCall(S, 5, 0, 0, 0)
+    ReDim B(0 To n - 1)
+    If ComCall(S, 3, VarPtr(B(0)), n, VarPtr(got)) >= 0 Then BytesIn = (got = n)
+End Function
+
+' What the control writes of itself, by name (IPersistPropertyBag); else all of it as bytes.
+Friend Sub WriteInto(ByVal Bag As LiveBag)
+    Dim p As LongLong, s As LongLong, hr As Long, b() As Byte
+    hr = -1
+    p = Asked(&H11CE42CB37D84F60^, &H51B84B00AA003581^)
+    If p <> 0 Then
+        s = BagNew(Bag)
+        hr = ComCall(p, 6, s, 1, 0)
+        ObjRelease s
+        ObjRelease p
+    End If
+    If hr >= 0 Then Exit Sub
+    p = Asked(&H101B4E077FD52380^, &H13C72E2B00082DAE^)
+    If p = 0 Then p = Asked(&H109^, TAIL)
+    If p = 0 Then RaiseNumber 330
+    s = OleStream(0, 0)
+    If s <> 0 Then
+        hr = ComCall(p, 6, s, 1)
+        If hr >= 0 Then If BytesIn(s, b) Then Bag.WriteProperty "OleObjectBlob", b
+        ObjRelease s
+    End If
+    ObjRelease p
 End Sub
 
 Private Sub Activate()
@@ -586,9 +623,10 @@ Friend Function Ambient(ByVal Id As Long, ByRef Value As Variant) As Boolean
     Case -703: Set Value = f.OwnFont
     Case -704: Value = f.OwnFore
     Case -705: Value = SysTextLcid()
-    Case -707: Value = Choose(Around().Mode + 1, "User", "Twip", "Point", "Pixel", "Character", "Inch", "Millimeter", "Centimeter")
+    Case -707: Value = f.Told(Id, Choose(Around().Mode + 1, "User", "Twip", "Point", "Pixel", "Character", "Inch", "Millimeter", "Centimeter"))
     Case -708: Value = 0
-    Case -706, -709, -714, -715: Value = True
+    Case -709: Value = f.Told(Id, True)
+    Case -706, -714, -715: Value = True
     Case -710, -711, -712: Value = False
     Case -713: Value = IsThick
     Case -732: Value = f.RightToLeft

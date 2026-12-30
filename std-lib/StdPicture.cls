@@ -113,6 +113,14 @@ Friend Sub TakePixels(R As Raster)
     mWide = ToMetric(mPixW): mHigh = ToMetric(mPixH)
 End Sub
 
+' Solid pixels, 32 bits each, the lowest row first.
+Friend Sub TakeRows(ByVal P As LongLong, ByVal Wide As Long, ByVal High As Long)
+    NewBitmap Wide, High
+    If mHandle = 0 Then RaiseNumber 7
+    MemCopy mBits, P, Wide * CLngLng(High) * 4
+    mWide = ToMetric(mPixW): mHigh = ToMetric(mPixH)
+End Sub
+
 Private Sub PixelsNow(R As Raster)
     Dim y As Long
     Win32.GdiFlush
@@ -172,14 +180,20 @@ Private Function MetaSize(ByVal Units As Long, ByVal Inch As Long) As Long
     MetaSize = Int(Abs(Units) * 2540# / Inch + 0.5)
 End Function
 
-Private Sub MakeBitmap(R As Raster)
-    Dim h(0 To 9) As Long, dc As LongLong, y As Long, x As LongLong, s As LongLong, d As LongLong, a As Long
-    h(0) = 40: h(1) = R.Wide: h(2) = R.High: h(3) = &H200001     ' BITMAPINFOHEADER: a plane, 32 bits
+Private Sub NewBitmap(ByVal Wide As Long, ByVal High As Long)
+    Dim h(0 To 9) As Long, dc As LongLong
+    h(0) = 40: h(1) = Wide: h(2) = High: h(3) = &H200001         ' BITMAPINFOHEADER: a plane, 32 bits
     dc = Win32.GetDC(0)
     mHandle = Win32.CreateDIBSection(dc, VarPtr(h(0)), 0, VarPtr(mBits), 0, 0)
     Win32.ReleaseDC 0, dc
+    If mHandle <> 0 Then mKind = 1: mPixW = Wide: mPixH = High
+End Sub
+
+Private Sub MakeBitmap(R As Raster)
+    Dim y As Long, x As LongLong, s As LongLong, d As LongLong, a As Long
+    NewBitmap R.Wide, R.High
     If mHandle = 0 Then Exit Sub
-    mKind = 1: mPixW = R.Wide: mPixH = R.High: mClear = R.Clear
+    mClear = R.Clear
     For y = 0 To R.High - 1
         s = R.Bits + y * CLngLng(R.Wide) * 4
         d = mBits + (R.High - 1 - y) * CLngLng(R.Wide) * 4

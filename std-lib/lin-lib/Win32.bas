@@ -493,11 +493,11 @@ Public Function InvalidateRect(ByVal hWnd As LongPtr, ByVal lpRect As LongPtr, B
     InvalidateRect = 1
 End Function
 
-' Only for RDW_INVALIDATE, RDW_ERASE and RDW_ALLCHILDREN together.
+' Only for RDW_INVALIDATE, RDW_ERASE and RDW_ALLCHILDREN together, and for RDW_VALIDATE with RDW_ALLCHILDREN.
 Public Function RedrawWindow(ByVal hWnd As LongPtr, ByVal lprcUpdate As LongPtr, ByVal hrgnUpdate As LongPtr, ByVal flags As Long) As Long
     Dim w As WinData
     Set w = WinOf(hWnd)
-    If Not w Is Nothing Then SpoilRect w, lprcUpdate, True, True
+    If Not w Is Nothing Then If (flags And 8) <> 0 Then Unspoil w Else SpoilRect w, lprcUpdate, True, True
     RedrawWindow = 1
 End Function
 
@@ -610,6 +610,7 @@ Public Function PrintWindow(ByVal hWnd As LongPtr, ByVal hDC As LongPtr, ByVal n
     a.Add 0, 0, w.W, w.H
     Spoil w, a, True
     PaintNow w
+    If w.Handle <> 0 Then PrintGuests w
     If w.Handle <> 0 Then
         dc = Gdi.CreateCompatibleDC(0)
         old = Gdi.SelectObject(dc, w.Sheet)
