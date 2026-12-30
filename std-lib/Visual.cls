@@ -1307,7 +1307,7 @@ End Property
 
 Private Sub NeedLink()
     Ready
-    If mLink Is Nothing Then FormError 293
+    If mLink Is Nothing Then LinkFail 293
 End Sub
 
 Public Sub LinkExecute(ByVal Command As String)

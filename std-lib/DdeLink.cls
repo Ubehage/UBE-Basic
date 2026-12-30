@@ -102,7 +102,7 @@ Friend Property Let Mode(ByVal NewMode As Long)
     If Talk = 0 Then
         mMode = 0
         p = InStr(mTopic, "|")
-        If p = 0 Then FormError 297
+        If p = 0 Then LinkFail 297
         If mBusy Then Exit Property
         mBusy = True
         Owner.LinkSays 1, 0, no
@@ -111,7 +111,7 @@ Friend Property Let Mode(ByVal NewMode As Long)
         If mOwner = 0 Then Exit Property
         Late = 0: mFollows = ""
         e = LinkCall(Me, Left$(mTopic, p - 1), Mid$(mTopic, p + 1))
-        If e <> 0 Then FormError e
+        If e <> 0 Then LinkFail e
         mMode = 2
         mNewTalk = True
     End If
@@ -143,10 +143,10 @@ Private Sub Follow(ByVal NewMode As Long)
     mMode = 2
     If NewMode = 2 Then Exit Sub
     e = LinkAsk(Me, mItem)
-    If e = 292 And mNewTalk Then mNewTalk = False: FormError 282       ' (a VB6 program that refuses first says yes and then ends it)
+    If e = 292 And mNewTalk Then mNewTalk = False: LinkFail 282       ' (a VB6 program that refuses first says yes and then ends it)
     mNewTalk = False
     If e = 0 Then e = LinkFollow(Me, mItem, NewMode = 3)
-    If e <> 0 Then mNew = Empty: FormError e
+    If e <> 0 Then mNew = Empty: LinkFail e
     mFollows = mItem
     mMode = NewMode
     If NewMode = 1 Then Show1 mNew
@@ -162,14 +162,14 @@ End Sub
 ' ---------------------------------------------------------------- the methods
 
 Private Sub NeedLink()
-    If Talk = 0 Then FormError 293
+    If Talk = 0 Then LinkFail 293
 End Sub
 
 Friend Sub Request()
     Dim e As Long
     NeedLink
     e = LinkAsk(Me, mItem)
-    If e <> 0 Then FormError e
+    If e <> 0 Then LinkFail e
     Show1 mNew
     mNew = Empty
 End Sub
@@ -178,14 +178,14 @@ Friend Sub Poke()
     Dim e As Long
     NeedLink
     If WantsPicture Then e = LinkPokeIt(Me, mItem, Owner.LinkPicture) Else e = LinkPokeIt(Me, mItem, Owner.BoundValue)
-    If e <> 0 Then FormError e
+    If e <> 0 Then LinkFail e
 End Sub
 
 Friend Sub Execute(ByVal Command As String)
     Dim e As Long
     NeedLink
     e = LinkCommand(Me, Command)
-    If e <> 0 Then FormError e
+    If e <> 0 Then LinkFail e
 End Sub
 
 ' ---------------------------------------------------------------- what comes from the source (SysLinks)

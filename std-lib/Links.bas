@@ -29,3 +29,18 @@ Public Function LinkTell(ByVal At As LongLong, ByVal What As Long, ByVal Other A
     Case 5: DdeGone At
     End Select
 End Function
+
+' The errors of links. (Not in FormError: a program without links has no use for the texts.)
+Public Sub LinkFail(ByVal Number As Long)
+    Dim s As String
+    Select Case Number
+    Case 282: s = "No foreign application responded to a DDE initiate"
+    Case 285: s = "Foreign application won't perform DDE method or operation"
+    Case 286: s = "Timeout while waiting for DDE response"
+    Case 288: s = "Destination is busy"
+    Case 292: s = "DDE conversation closed or changed"
+    Case 293: s = "DDE Method invoked with no channel open"
+    Case 297: s = "Can't set LinkMode; invalid LinkTopic"
+    End Select
+    Err.Raise Number, , s
+End Sub
