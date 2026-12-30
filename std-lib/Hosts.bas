@@ -146,12 +146,19 @@ Public Function HostKey(ByVal Msg As LongLong, ByVal Window As LongLong) As Long
     If c.TakesKey(Msg) Then HostKey = 1 Else MemLongLong(Window) = c.Handle
 End Function
 
-' Out gets the control of the object that starts at At, borrowed; 0 when that is no HostControl.
+' Out gets the control of the object that starts at At, borrowed; 0 when that is no HostControl. In a program with threads it is counted, and what this thread may
+' use of a control that lives on the windows' thread.
 Public Function InsideOfHost(ByVal At As LongLong, ByVal Out As LongLong) As Long
     Dim o As Object, c As HostControl
     Set o = ObjectAt(At)
     If Not TypeOf o Is HostControl Then Exit Function
     Set c = o
+    If ProjectCarried Then
+        Set o = c.Object
+        MemLongLong(Out) = ObjPtr(o)
+        ObjAddRef MemLongLong(Out)
+        Exit Function
+    End If
     MemLongLong(Out) = c.FarObject
 End Function
 

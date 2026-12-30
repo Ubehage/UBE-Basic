@@ -187,6 +187,7 @@ Public Sub OleStart()
     End If
     If ThreadsUsed = 0 Then ThreadsUsed = 1: hr = CoIncrementMTAUsage(VarPtr(cookie))
     ProxiesReady False
+    If ProjectCarried Then CrossProc = AddressOf CrossObjects
 End Sub
 
 ' At the end of the program (Runtime.ComAtEnd holds its address): the first thread leaves COM, which lets go what the program still

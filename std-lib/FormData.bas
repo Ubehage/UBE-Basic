@@ -1,4 +1,6 @@
 Attribute VB_Name = "FormData"
+Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
+Attribute VB_Ext_KEY = "Carried", "DataLook"
 ' What forms and controls share (compiler/DESIGN.md "Forms"): the windows and their messages, the message loop, the keys that move the
 ' focus, and the events of focus and activation. Only std-lib sees these names.
 Option Explicit
@@ -56,6 +58,8 @@ Private mHover As LongLong                ' MouseHover: the form or control that
 Private mHoverWaits As Boolean            ' its resting is still to come; else it rested at this place of the window
 Private mHoverX As Long
 Private mHoverY As Long
+Public ByMessage As Boolean               ' a message is handled that is for no window of these: ADO's to its events (Feeds.FeInvoke)
+Private mRung As Long                     ' 1: it rang while there was no hidden window (FormDoor)
 
 ' ---------------------------------------------------------------- the start
 
@@ -83,6 +87,8 @@ Public Sub GuiStart()
     FormLoop = AddressOf FormsRun
     GuiAtEnd = AddressOf GuiStop
     FormMessage = AddressOf MessageTaken
+    ' (a ring that did not see the window yet)
+    If ProjectCarried Then If AtomicAdd(mRung, 0) <> 0 Then Win32.PostMessageW MainWindow, RING, 0, 0
 End Sub
 
 ' The forms' hidden window goes, unless one is loaded (2). 1: it belongs to another thread, which was told.
@@ -105,15 +111,28 @@ Public Function GuiStop(ByVal A As LongLong, ByVal B As LongLong) As Long
     GuiThread = 0
 End Function
 
-' The door of these windows, where other threads' uses of them come in (Carry). RING is a message to the hidden window.
+' The door of these windows, where other threads' uses of them come in (Carry). RING is a message to the hidden window. That is made by the first form
+' (GuiStart); before it mRung rings, so Printer and Screen need no window, and on Linux Printer needs no X server.
 Public Function FormDoor(ByVal What As Long, ByVal Milliseconds As Long) As Long
-    Dim msg(0 To 5) As LongLong
+    Dim msg(0 To 5) As LongLong, k As Long
+    If MainWindow = 0 Then
+        If What = DOOR_WAIT Or What = DOOR_NEXT Then
+            SysWaitWhile VarPtr(mRung), 0, Milliseconds
+            If AtomicExchange(mRung, 0) <> 0 Then CarryServe
+            Exit Function
+        End If
+    End If
     Select Case What
-    Case DOOR_OPEN: GuiStart
+    Case DOOR_OPEN
+        If Loaded Is Nothing Then Set Loaded = New Collection
+        FormMessage = AddressOf MessageTaken
     Case DOOR_COUNT: FormDoor = Loaded.Count + Carried
-    Case DOOR_RING: Win32.PostMessageW MainWindow, RING, 0, 0
+    Case DOOR_RING
+        k = AtomicExchange(mRung, 1)
+        If MainWindow <> 0 Then Win32.PostMessageW MainWindow, RING, 0, 0 Else SysWakeAll VarPtr(mRung)
     Case DOOR_WAIT
         ' (the ring last: what comes after it was looked for ends the wait)
+        If CrossProc <> 0 Then If ComCall(CrossProc, -1, CROSS_WAIT, 0, 0, 0) <> 0 Then Exit Function
         If Win32.PeekMessageW(VarPtr(msg(0)), 0, 15, 15, 1) <> 0 Then            ' WM_PAINT
             If MemLong(VarPtr(msg(1))) = 18 Then                                 ' (WM_QUIT comes whatever is asked for: it is for the program's loop)
                 Win32.PostQuitMessage MemLong(VarPtr(msg(2)))
@@ -723,7 +742,15 @@ End Sub
 ' A message was taken from the queue: also by DoEvents (Runtime.FormMessage; ObjDefault gives the thread's block first). Msg 0: DoEvents is done.
 Public Function MessageTaken(ByVal Block As LongLong, ByVal Msg As LongLong) As Long
     Dim k As Long
-    If ProjectCarried Then If Msg = 0 Then If GuiThread <> Win32.GetCurrentThreadId() Then CarryRest: Exit Function
+    If ProjectCarried Then
+        If Msg = 0 Then
+            If GuiThread <> Win32.GetCurrentThreadId() Then
+                If GuiThread <> 0 And DataProc <> 0 Then DataLook
+                CarryRest
+                Exit Function
+            End If
+        End If
+    End If
     If GuiThread = Win32.GetCurrentThreadId() Then
         If Msg = 0 Then
             If DataProc <> 0 Then k = ComCall(DataProc, -1, 0, 3, 0)
@@ -732,7 +759,13 @@ Public Function MessageTaken(ByVal Block As LongLong, ByVal Msg As LongLong) As 
         End If
         If Not KeyDone(Msg) Then
             Win32.TranslateMessage Msg
+            If ProjectCarried Then
+                k = 0
+                If BeforeCall <> 0 And CrossProc <> 0 Then k = ComCall(CrossProc, -1, CROSS_TELLS, 0, MemLongLong(Msg), 0)
+                ByMessage = (k <> 0)
+            End If
             Win32.DispatchMessageW Msg
+            If ProjectCarried Then ByMessage = False
         End If
         ' (after keys and the mouse at once; else when its message comes: Show of a UserControl is before it)
         Select Case MemLong(Msg + 8)
@@ -747,6 +780,12 @@ Public Function MessageTaken(ByVal Block As LongLong, ByVal Msg As LongLong) As 
         Win32.DispatchMessageW Msg
     End If
 End Function
+
+' DoEvents of another thread: Data controls see what it did with their records.
+Public Sub DataLook()
+    Dim k As Long
+    k = ComCall(DataProc, -1, 0, 3, 0)
+End Sub
 
 ' The same key, which a container asks an ActiveX control about before its window gets it (Msg: its MSG).
 Public Function KeyGiven(ByVal Msg As LongLong) As Boolean

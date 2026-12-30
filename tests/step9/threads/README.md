@@ -16,3 +16,20 @@ Run it on a test machine with at least three processors. It takes about ten seco
 - `FormThreads repeat`: everything that could wait in a circle, 200 times; it must end by itself with `rounds done, wrong 0`.
 - `FormThreads hold` with `Cover` (`Cover.vbp`) beside it: Main waits six seconds, a window of another program goes over the form, and a thread minimizes, restores and widens
   it. Look at it: the red and blue diagonals stay whole, in the wider form too.
+
+## Breaking it
+
+    ubec Breaks.vbp Breaks.exe
+
+`Breaks` writes `Breaks.txt`, ending with `good 31, wrong 0`: `Err`, `Erl`, `Resume` and `On Error` after an error of a carried call; ByRef arguments, arrays, types, optional and named
+arguments; `For Each` over `Controls` and `Forms` while others load and unload; 20 threads at one form; a control of a UserControl; what a carried call costs. A form may be closed by another thread between two statements:
+error 364 is right there.
+
+`Breaks NAME` ends in the middle of something. Give each run a time limit; the exit code must be:
+
+| Name | What happens | Exit code |
+|---|---|---|
+| `end`, `endloop`, `event` | `End` on a worker, while calls are carried, in an event that a worker caused | 0 |
+| `mainends`, `own`, `close`, `modalend` | Main ends first; the home is the library's thread; the form is closed under the worker; the form of a worker's `Show vbModal` ends | 0 |
+| `unload` | the event of a carried call unloads the form | 0 |
+| `error`, `alone` | an error that nobody handles, in an event of a carried call and of Main's own: the same message | 1 |

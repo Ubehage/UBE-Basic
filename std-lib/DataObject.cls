@@ -7,6 +7,8 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
+Attribute VB_Ext_KEY = "Carried", "?"
 ' What OLE drag and drop carries (vb6-lang/23-components.md "DataObject"): the events of a drag give it to the program, which may use it
 ' until the event ends. Filled by the source; the target's reads what the source has, in this program (mTwin) or another one (mForeign).
 Option Explicit

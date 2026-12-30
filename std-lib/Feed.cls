@@ -147,6 +147,7 @@ Friend Sub Follow(ByVal Records1 As Object, ByVal Identity As LongLong)
     Set mSet = Records1
     mKey = Identity
     mSink = Feeds.SinkNew(ObjPtr(Me), ObjPtr(mSet))
+    If ProjectCarried Then Feeds.MarkNow ObjPtr(Me), mSet
 End Sub
 
 Friend Property Get IsOpen() As Boolean
@@ -211,6 +212,7 @@ Friend Function Leaving() As Boolean
     If mBusy Then Exit Function
     If Not AnyChanged Then Exit Function
     On Error GoTo Failed
+    If ProjectCarried Then If LeftBefore() Then Forget: Exit Function
     If HasRecord Then WriteAll
     Forget
     Exit Function
@@ -221,7 +223,27 @@ Failed:
     If Not b Is Nothing Then b.ShowMoved True, True, False
 End Function
 
+' Another thread has moved the records already: what changed goes where they stood.
+Private Function LeftBefore() As Boolean
+    Dim o As Object
+    If Not Feeds.HasLeft(ObjPtr(Me), mSet) Then Exit Function
+    LeftBefore = True
+    Set o = Feeds.StandIn(ObjPtr(Me), mSet)
+    If o Is Nothing Then Exit Function
+    WriteAll o
+    o.Update
+End Function
+
+' Another thread may have moved the records: what a control had changed goes where they stood, then the controls show where they stand.
+Friend Sub CatchUp()
+    If mBusy Or mSet Is Nothing Then Exit Sub
+    If Not Feeds.HasLeft(ObjPtr(Me), mSet) Then Exit Sub
+    If Not Leaving() Then Forget                                            ' (a value that a field refused is lost: the move is done)
+    Arrived True
+End Sub
+
 Friend Sub Arrived(ByVal All As Boolean)
     If mBusy Then Exit Sub
     ShowAll Not All
+    If ProjectCarried Then Feeds.MarkNow ObjPtr(Me), mSet
 End Sub

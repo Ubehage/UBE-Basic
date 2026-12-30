@@ -1111,7 +1111,8 @@ win-lib's `SysCom.bas`; lin-lib has a module with the same procedures that gives
 - **CreateObject and GetObject:** first the program's own classes (`Project.Class`, on both systems: `@ube.classes`), then COM.
 - **Threads:** the first thread is a single-threaded apartment, as VB6's and as windows need; all others share the free one.
   COM is made ready at the first CreateObject or GetObject, or before Main when the program declares something of a library that may need
-  it (`ComAtStart`). An object of another program should be used on the thread that made it: UBE does not marshal it. At the end of
+  it (`ComAtStart`). An object of another program should be used on the thread that made it: UBE marshals it only
+  in the calls that it carries to the windows' thread (see "Forms and threads"). At the end of
   the program the first thread leaves COM, so that a server that was started for it ends too.
 - **Differs from VB6 on purpose:** a script's `catch` gets the error of the program's object (in VB6 it goes past the script); the texts of
   errors given to others are English.
@@ -1239,7 +1240,7 @@ question is which thread that is.
 
   | `What` | The door |
   |---|---|
-  | `DOOR_OPEN` | this thread is the home from now on: prepare the windows |
+  | `DOOR_OPEN` | this thread is the home from now on. No window needs to be there yet: std-lib's makes its hidden one with the first form, so `Printer` and `Screen` need none, and on Linux `Printer` needs no X server |
   | `DOOR_COUNT` | how many windows there are |
   | `DOOR_RING` | on any thread: the home is to call `CarryServe` soon, in whatever loop it is (a message to the hidden window; for GTK `g_main_context_invoke` or the like) |
   | `DOOR_WAIT` | wait until it rings or something is to be drawn, and draw it; nothing else |
@@ -1259,6 +1260,16 @@ question is which thread that is.
   is closed would wait for ever. When Main computes or waits, the library's thread takes it. So no window is dead, and forms change their thread only when Main does not call DoEvents.
 - **A home that lets go** first waits until nobody is about to ring (`mRinging`): it may have done a call before the caller rang, and what rings would be gone.
 - **The library's own window thread** ends before the program does: its things of X are freed then, and freeing them under it crashed.
+- **`Printer`** is carried like `Screen`, not locked: its fonts, pictures and drawing are those of the forms. Several threads may print on the one document; what belongs together
+  (`CurrentX`, then `Print`) needs a `SyncLock`, as with every object.
+- **Objects of other programs in a carried call** (`SysCross`, Windows only). COM wants an object to be used in its apartment: Main and the home are one each, all other threads share one. DAO crashed
+  when a worker gave its recordset to a control. So `CarryAway` passes `Shape`, which arguments and results may be objects (only in programs that use COM), and `CarryCall` asks
+  `CrossProc` to send the foreign ones as COM does, four steps: SEND and HAVE on the caller, TAKE and RETURN on the home. The first six such arguments count; objects inside arrays do not.
+  While the home waits it also does the calls that COM brings it (`CROSS_WAIT`), and a worker that calls a foreign object lends its locks (`CarryAbroad`), as that object may live on the home.
+- **Members of an ActiveX control that is not UBE's own** are called on the thread that calls them, with the control's own address; only what the extender adds (`Left`, `Visible`) is carried.
+- **Records shown in controls:** `DoEvents` of another thread lets the Data controls look at their records too (`FormData.DataLook`). An ADO Recordset tells a thread that has windows of moves
+  by a message, after the move; so what a control had changed went into the next record. A thread without windows is told in the middle of the move. So the sink is given to
+  the Recordset on such a thread (`CROSS_HEAR`), and what it hears is carried to the home (`Feeds.FeInvoke`).
 - **In a debug build** the home has the call stack of who waits while it works for that thread (`DebugTalk.DebugLend`): an event that a worker caused stands above the worker's procedures, and
   a step into the statement goes into the event, and out of it back to the worker. A step over that the home does itself does not end in what it does for another meanwhile.
   At a stop the home does only what the stopped thread asks (`CarryForDebugger`, `DebugAsks`), and never waits in the debugger's lock (`SysLockTry`). What the Immediate window calls may meet a
@@ -1266,8 +1277,9 @@ question is which thread that is.
 
 ### What remains, and how to go on
 
-- **Stages 1 and 2 are done** for ordinary programs: `tests/step9/threads` (with its options `repeat` and `hold`) and `tests/step10/debugger/carried.txt`, on both systems.
-- **Next is stage 3**, then components, `ThreadPerObject` and `-live` (`Compilation.Carries` leaves them out).
+- **Stages 1 to 3 are done** for ordinary programs: `tests/step9/threads`, `tests/step9/printer/PrintThreads.bas` and `tests/step10/debugger/carried.txt`; and the tests of MDI, menus, drags, OLE, data and
+  controls with their `Sub Main` on a second thread, once with the home on the library's thread and once on Main in `DoEvents`.
+- **Next is stage 4**: components, `ThreadPerObject` and `-live` (`Compilation.Carries` leaves them out).
 - The lost server and the 2 GDI handles belong to stage 4 and are not explained yet.
 
 ### The three ways
@@ -1306,8 +1318,7 @@ Carrying is the same in all three; only the answer to "whose is it" differs.
 - **Not carried:** the program's own procedures and variables in a form. They run on the thread that calls them, as in every class; what they do with controls is carried.
 - **Events run on the forms' thread,** also `Form_Load` and `Change` that a worker causes. The worker waits until they are done.
 - **Only programs with a second thread have the check** (`c.HasThreads`; DLLs, OCXs and ActiveX EXEs always).
-- **Still to add to the trial's list:** making and freeing objects of these classes, `StdFont` (tells the forms), members of foreign ActiveX controls, the Data control and OLE, UserControls, menus.
-- **Without a forms' thread:** `App` and the clipboard have their locks already. `Printer` gets a lock for each member; a print job is one for the program.
+- **Without a forms' thread:** `App` and the clipboard have their locks already.
 
 ### Waiting without a deadlock
 

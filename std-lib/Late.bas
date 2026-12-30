@@ -181,11 +181,33 @@ Private Function Find(ByRef P As LongLong, ByVal Name As LongLong, ByVal Hash As
     If StrTake(StrCopy(MemLongLong(MemLongLong(q + CI_BASES + 32)))) = "UserControl" Then Find = Member(MemLongLong(MemLongLong(q + CI_BASES + 32) + CI_LATE), Name, Hash)
 End Function
 
-' The ActiveX control of the object that starts at P, which has no such member itself. Error 438: it is none.
+' The ActiveX control of the object that starts at P, which has no such member itself. Error 438: it is none. In a program with threads it is counted.
 Private Function ControlOf(ByVal P As LongLong) As LongLong
     Dim k As Long
     If HostInside <> 0 Then k = ComCall(HostInside, -1, P, VarPtr(ControlOf))
     If ControlOf = 0 Then RaiseNumber 438
+End Function
+
+' SysComCall (Name 0: SysComDefault) for such a control, which is given back then.
+Private Sub CallControl(ByVal Far As LongLong, ByVal Name As LongLong, ByVal Kind As Long, ByVal Args As LongLong, ByVal Count As Long, _
+    ByVal Names As LongLong, ByVal NameCount As Long, ByVal Out As LongLong)
+    On Error GoTo Failed
+    If Name <> 0 Then SysComCall Far, Name, Kind, Args, Count, Names, NameCount, Out Else SysComDefault Far, Kind, Args, Count, NameCount, Out
+    ObjRelease Far
+    Exit Sub
+Failed:
+    ObjRelease Far
+    RaisePending
+End Sub
+
+Private Function EachControl(ByVal Far As LongLong) As LongLong
+    On Error GoTo Failed
+    EachControl = SysComEach(Far)
+    ObjRelease Far
+    Exit Function
+Failed:
+    ObjRelease Far
+    RaisePending
 End Function
 
 ' Invoke for the object inside another one, which is held meanwhile.
@@ -224,6 +246,7 @@ Public Sub LateCall(ByVal Obj As LongLong, ByVal Site As LongLong, ByVal Kind As
     If r = 0 Then
         q = p
         r = Find(p, MemLongLong(Site), MemLongLong(Site + 8))
+        If ProjectCarried Then If r = 0 Then CallControl ControlOf(q), MemLongLong(Site + 24), Kind, Args, Count, Names + 8 * NameCount, NameCount, Out: Exit Sub
         If r = 0 Then SysComCall ControlOf(q), MemLongLong(Site + 24), Kind, Args, Count, Names + 8 * NameCount, NameCount, Out: Exit Sub
         If p <> q Then InvokeInside p, r, Kind, Args, Count, Names, NameCount, Out, 0: Exit Sub
         MemLongLong(Site + 16) = r
@@ -458,6 +481,7 @@ Private Sub UseDefault(ByVal Obj As LongLong, ByVal Kind As Long, ByVal Args As 
         q = p
         p = ObjInside(p)
         If p <> 0 Then r = MemLongLong(TableOf(p) + LT_DEFAULT)
+        If ProjectCarried Then If r = 0 Then CallControl ControlOf(q), 0, Kind, Args, Count, 0, NameCount, Out: Exit Sub
         If r = 0 Then SysComDefault ControlOf(q), Kind, Args, Count, NameCount, Out: Exit Sub
         InvokeInside p, r, Kind, Args, Count, Names, NameCount, Out, Depth
         Exit Sub
@@ -836,7 +860,7 @@ Public Function EachOver(ByVal Obj As LongLong) As CollectionEnum
         If p <> 0 Then r = MemLongLong(TableOf(p) + LT_ENUM)
         If r = 0 Then
             Set EachOver = New CollectionEnum
-            EachOver.AttachForeign SysComEach(ControlOf(StartOf(Obj)))
+            If ProjectCarried Then EachOver.AttachForeign EachControl(ControlOf(StartOf(Obj))) Else EachOver.AttachForeign SysComEach(ControlOf(StartOf(Obj)))
             Exit Function
         End If
     End If
@@ -897,7 +921,11 @@ Public Sub LateByName(ByVal Obj As LongLong, ByVal Name As LongLong, ByVal Writt
     If Not ObjForeign(Obj) Then
         p = StartOf(Obj)
         r = Find(p, Name, HashOf(Name))
-        If r = 0 Then Obj = ControlOf(StartOf(Obj)): p = 0
+        If r = 0 Then
+            Obj = ControlOf(StartOf(Obj))
+            p = 0
+            If ProjectCarried Then r = -1                                   ' (to be given back)
+        End If
     End If
     If Kind <> LK_METHOD And Kind <> LK_GET And Kind <> LK_READ And Kind <> LK_LET And Kind <> LK_SET Then RaiseNumber 438
     at = VarPtr(s)
@@ -915,6 +943,14 @@ Public Sub LateByName(ByVal Obj As LongLong, ByVal Name As LongLong, ByVal Writt
         N = N - 1
         VarCopy VarPtr(t), Args + 24 * N
         MemLongLong(at + 8 * N) = VarPtr(t)
+    End If
+    If ProjectCarried Then
+        If r = -1 Then
+            CallControl Obj, Written, Kind Or LK_BYNAME, at, N, 0, 0, Out
+            VarFree VarPtr(t)
+            If big <> 0 Then MemFree big
+            Exit Sub
+        End If
     End If
     If p = 0 Then
         SysComCall Obj, Written, Kind Or LK_BYNAME, at, N, 0, 0, Out

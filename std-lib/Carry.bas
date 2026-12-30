@@ -14,6 +14,22 @@ Public Const DOOR_WAIT As Long = 3        ' waits until it rings, something is t
 Public Const DOOR_NEXT As Long = 4        ' handles the next message of any kind; waits for it as long as that
 Public Const DOOR_CLOSE As Long = 5       ' this thread is the home no longer
 
+' What CrossProc is asked, and the kinds of arguments that may be objects of other programs (CodeGen.CarryAway writes them).
+Public Const CROSS_SEND As Long = 0       ' the caller: they go to the other thread
+Public Const CROSS_TAKE As Long = 1       ' that one takes them
+Public Const CROSS_RETURN As Long = 2     ' and sends back what it gives
+Public Const CROSS_HAVE As Long = 3       ' the caller has that
+Public Const CROSS_WAIT As Long = 4       ' the home waits
+Public Const CROSS_TELLS As Long = 5      ' the window At is ADO's for its events: 1
+Public Const CROSS_VALUE As Long = 0
+Public Const CROSS_VARIANT As Long = 1
+Public Const CROSS_REF As Long = 2
+Public Const CROSS_REFVARIANT As Long = 3
+Public Const CROSS_RESULT As Long = 4
+Public Const CROSS_RESULTVARIANT As Long = 5
+Public BeforeCall As LongLong             ' what the home does before each call: Feeds.CatchUpAll, once an ADO Recordset is shown
+Public CrossProc As LongLong              ' SysCross.CrossObjects, once a thread uses COM
+
 ' A call, on the stack of the thread that waits for it.
 Private Const CR_NEXT As Long = 0         ' LongLong: the one that came before it
 Private Const CR_PROC As Long = 8         ' LongLong: Proc(block, frame) calls the member. 0: the program's first thread wants to be the home
@@ -23,6 +39,8 @@ Private Const CR_STATUS As Long = 28      ' Long: what the member returned
 Private Const CR_BLOCK As Long = 32       ' LongLong: the thread block of who waits
 Private Const CR_ERR As Long = 40         ' the member's error (TB_ERRBYTES)
 Private Const CR_THREAD As Long = 88      ' Long: the number of who waits, for the debugger
+Private Const CR_SHAPE As Long = 96       ' LongLong: which arguments may be objects of other programs, 0 none
+Private Const CR_CROSS As Long = 104      ' and their records (SysCross), 8 of 3 LongLongs
 
 Private Const TB_ERRBYTES As Long = 48   ' the program's Err is there in the thread block (Runtime)
 
@@ -46,6 +64,7 @@ Private mAsker As LongLong                ' the first thread's wish that waits f
 Private mLent() As Long                   ' the lock numbers of the threads that wait for the home's work now
 Private mLentCount As Long
 Private mLentRoom As Long
+Private mAbroad(0 To 63) As Long          ' and of those that wait for an object of another program, which may be the home's
 
 ' Which thread is the home when none is: here, and only here (owner's choice). The program's first thread when it is that which uses the first
 ' window, as in VB6; else a thread of the library's own, so the windows live while the program computes.
@@ -54,9 +73,9 @@ Private Function TakesHome() As Boolean
 End Function
 
 ' Called at the start of a member when this thread is not the home: does it there. -1: this thread is to do it itself. Door 0: when there is no
-' home, none is needed (nothing of the windows' thread can hang on it).
-Public Function CarryCall(ByVal Proc As LongLong, ByVal Frame As LongLong, ByVal Door As LongLong) As Long
-    Dim r(0 To 11) As LongLong, p As LongLong, last As LongLong, k As Long, offered As Boolean
+' home, none is needed (nothing of the windows' thread can hang on it). Shape: which arguments may be objects of other programs.
+Public Function CarryCall(ByVal Proc As LongLong, ByVal Frame As LongLong, ByVal Door As LongLong, ByVal Shape As LongLong) As Long
+    Dim r(0 To 36) As LongLong, p As LongLong, last As LongLong, k As Long, offered As Boolean
     CarryCall = -1
     p = VarPtr(r(0))
     Do
@@ -70,15 +89,26 @@ Public Function CarryCall(ByVal Proc As LongLong, ByVal Frame As LongLong, ByVal
         If last <> SHUT Then
             If Door <> 0 And mOwn <> 0 And mBusy = 0 Then If TakesHome() Then If AskHome(p) Then last = SHUT
         End If
-        If last <> SHUT Then If Push(p, Proc, Frame) Then CarryCall = 0: Exit Do
+        If last <> SHUT Then
+            If CrossProc <> 0 Then If Shape <> 0 Then If r(12) = 0 Then r(12) = Shape: k = ComCall(CrossProc, -1, CROSS_SEND, Shape, Frame, p + CR_CROSS)
+            If Push(p, Proc, Frame) Then CarryCall = 0: Exit Do
+        End If
     Loop
     If offered Then
         k = AtomicAdd(mOffers, -1)
         SysWakeAll VarPtr(mOffers)
     End If
-    If CarryCall <> 0 Then Exit Function
+    If CarryCall <> 0 Then
+        ' (this thread is the home by now: what it sent comes back)
+        If r(12) <> 0 Then
+            k = ComCall(CrossProc, -1, CROSS_TAKE, Shape, Frame, p + CR_CROSS)
+            k = ComCall(CrossProc, -1, CROSS_HAVE, Shape, Frame, p + CR_CROSS)
+        End If
+        Exit Function
+    End If
     SysWaitWhile p + CR_DONE, 0, -1
     CarryCall = MemLong(p + CR_STATUS)
+    If r(12) <> 0 Then k = ComCall(CrossProc, -1, CROSS_HAVE, Shape, Frame, p + CR_CROSS)
     If CarryCall = 1 Then
         ErrClear
         MemCopy ThreadBlock, p + CR_ERR, TB_ERRBYTES
@@ -266,7 +296,7 @@ Public Sub CarryServe()
 End Sub
 
 Private Sub DoCall(ByVal P As LongLong)
-    Dim status As Long, kept(0 To 5) As LongLong
+    Dim status As Long, kept(0 To 5) As LongLong, k As Long
 #If DebugBuild Then
     Dim debugged(0 To 3) As LongLong
     DebugLend MemLongLong(P + CR_BLOCK), MemLong(P + CR_THREAD), VarPtr(debugged(0))
@@ -275,7 +305,10 @@ Private Sub DoCall(ByVal P As LongLong)
     NoError
     mServing = mServing + 1
     Lend MemLong(MemLongLong(P + CR_BLOCK) + TB_LOCKER)
+    If MemLongLong(P + CR_SHAPE) <> 0 Then k = ComCall(CrossProc, -1, CROSS_TAKE, MemLongLong(P + CR_SHAPE), MemLongLong(P + CR_FRAME), P + CR_CROSS)
+    If BeforeCall <> 0 Then k = ComCall(BeforeCall, -1)
     status = ComCall(MemLongLong(P + CR_PROC), -1, ThreadBlock, MemLongLong(P + CR_FRAME))
+    If MemLongLong(P + CR_SHAPE) <> 0 Then k = ComCall(CrossProc, -1, CROSS_RETURN, MemLongLong(P + CR_SHAPE), MemLongLong(P + CR_FRAME), P + CR_CROSS)
     mLentCount = mLentCount - 1
     mServing = mServing - 1
     If status = 1 Then
@@ -389,7 +422,31 @@ Public Function CarryLent(ByVal Number As Long) As Boolean
     For i = 0 To mLentCount - 1
         If mLent(i) = Number Then CarryLent = True: Exit Function
     Next
+    For i = 0 To UBound(mAbroad)
+        If mAbroad(i) = Number Then CarryLent = True: Exit Function
+    Next
 End Function
+
+' This thread calls an object of another program. That may be one of the home, which it waits for then as in a carried call: its locks are lent too. The place
+' that CarryBack gets, -1: it has no lock, or is the home itself.
+Public Function CarryAbroad() As Long
+    Dim n As Long, i As Long
+    CarryAbroad = -1
+    n = MemLong(ThreadBlock + TB_LOCKER)
+    If n = 0 Or GuiBlock = 0 Or GuiBlock = ThreadBlock Then Exit Function
+    For i = 0 To UBound(mAbroad)
+        If AtomicCompareExchange(mAbroad(i), n, 0) = 0 Then
+            CarryAbroad = i
+            If AtomicAdd(HomeWaits, 0) <> 0 Then CarryTell
+            Exit Function
+        End If
+    Next
+End Function
+
+Public Sub CarryBack(ByVal Place As Long)
+    Dim k As Long
+    If Place >= 0 Then k = AtomicExchange(mAbroad(Place), 0)
+End Sub
 
 ' ---------------------------------------------------------------- the end
 

@@ -1,6 +1,6 @@
 Attribute VB_Name = "VBGlobal"
 Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
-Attribute VB_Ext_KEY = "Carried", "Load Unload"
+Attribute VB_Ext_KEY = "Carried", "Load Unload Forms"
 ' The global members of VB6's library VB: those that belong to forms, and those that read the program's resources (vb6-lang/24-app-and-globals.md).
 Option Explicit
 
