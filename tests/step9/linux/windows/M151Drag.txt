@@ -31,7 +31,7 @@ Drag 0 without a drag -> Empty
 Drag 2 without a drag -> Empty
 Drag 3 -> error 5 (Invalid procedure call or argument)
 Drag -1 -> error 5 (Invalid procedure call or argument)
-Drag of a shape -> error 438 (Object doesn't support this property or method)
+Drag of a shape -> Empty
 Drag of a form -> error 438 (Object doesn't support this property or method)
 Drag 1.4 -> Empty
 ## events so far |

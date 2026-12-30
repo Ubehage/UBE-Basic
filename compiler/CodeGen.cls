@@ -7271,11 +7271,12 @@ Private Function ArgValue(ByVal pm As SourceModule, ByVal P As Long, ByVal Expr 
         If IsPlainVariable(Expr) And WithEventsField(Expr) < 0 Then
             If LValueOf(Expr, slot, sty) Then
                 If sty = pty Then
+                    If VarAsNew(Expr) Then v = Eval(Expr, sty, ts)      ' made before it is given
                     ArgValue = slot
                     Ty = sty
                     Exit Function
                 ElseIf ObjectPair(sty, pty) Then
-                    If VarAsNew(Expr) Then v = Eval(Expr, sty, ts)      ' made before it is given
+                    If VarAsNew(Expr) Then v = Eval(Expr, sty, ts)
                     ArgValue = CastSlot(slot, sty, pty, Expr)
                     Ty = pty
                     Exit Function
