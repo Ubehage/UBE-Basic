@@ -118,11 +118,12 @@ End Function
 ' ---------------------------------------------------------------- the texts for the compiler's own process
 
 ' Writes what is not saved into Folder, with the list for the compiler's option -texts: its path, "" when all is saved.
-Public Function TextsFor(ByVal Project As ProjectDoc, ByVal Folder As String) As String
+' Instead: this text counts as that of the project's file.
+Public Function TextsFor(ByVal Project As ProjectDoc, ByVal Folder As String, Optional ByVal Instead As String) As String
     Dim d As ModuleDoc, n As Long, rows As String, enc As Long, s As String
-    If Project.Dirty Or Project.Path = "" Then
+    If Project.Dirty Or Project.Path = "" Or Instead <> "" Then
         enc = ENC_UTF8
-        s = SaveText(JoinPath(Folder, "0.txt"), Project.FileText(), enc)
+        s = SaveText(JoinPath(Folder, "0.txt"), IIf(Instead <> "", Instead, Project.FileText()), enc)
         rows = Project.PlaceForCompiler & vbTab & JoinPath(Folder, "0.txt") & vbLf
     End If
     For Each d In Project.Docs

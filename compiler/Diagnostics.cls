@@ -27,7 +27,7 @@ End Sub
 
 Public Sub Add(ByVal FileName As String, ByVal LineNo As Long, ByVal Message As String)
     FindCopyPlace FileName, LineNo
-    AddText FileName & "(" & CStr(LineNo) & "): error: " & LibraryNames(Replace(Message, STD_MARK, ""))
+    AddText FileName & "(" & CStr(LineNo) & "): error: " & LibraryNames(Replace(Replace(Message, STD_MARK, ""), PROC_MARK, ""))
 End Sub
 
 ' "^library^name" (the marked names of type libraries) as library.name.

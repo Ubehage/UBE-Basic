@@ -1,7 +1,11 @@
 tests/step7/NameErr.bas(5): error: Abs is a function; a constant cannot have the same name
 tests/step7/NameErr.bas(6): error: Seek is a function; a variable cannot have the same name
 tests/step7/NameErr.bas(9): error: Tab is a function; a member of an Enum cannot have the same name
-tests/step7/NameErr.bas(24): error: Len is a function; a variable cannot have the same name
-tests/step7/NameErr.bas(27): error: CLng is a function; a constant cannot have the same name
-tests/step7/NameErr.bas(30): error: LBound is a function; a variable cannot have the same name
-tests/step7/NameErr.bas(35): error: own is a function; a variable cannot have the same name
+tests/step7/NameErr.bas(25): error: Len is a function; a variable cannot have the same name
+tests/step7/NameErr.bas(28): error: CLng is a function; a constant cannot have the same name
+tests/step7/NameErr.bas(31): error: LBound is a function; a variable cannot have the same name
+tests/step7/NameErr.bas(45): error: the name result is declared twice: here it is the function's result
+tests/step7/NameErr.bas(48): error: the name ResultConst is declared twice: here it is the function's result
+tests/step7/NameErr.bas(51): error: the name ResultStatic is declared twice: here it is the function's result
+tests/step7/NameErr.bas(53): error: the name ResultParam is declared twice: here it is the function's result
+tests/step7/NameErr.bas(56): error: the name ResultGet is declared twice: here it is the function's result

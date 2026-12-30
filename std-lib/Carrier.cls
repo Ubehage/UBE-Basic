@@ -442,7 +442,8 @@ Friend Function GoPlace(ByVal Acts As Boolean, Optional ByVal ByTab As Boolean) 
         info(0) = 40
         pos(2) = PixelsWide: pos(3) = PixelsHigh
         k = ComCall(p, 8, VarPtr(mFrame), VarPtr(mDoc), VarPtr(pos(0)), VarPtr(clip(0)), VarPtr(info(0)))
-        If (mMisc And &H400) = 0 Then
+        ' (InvisibleAtRuntime: seen in a designer, UserMode = False)
+        If (mMisc And &H400) = 0 Or Told(-709, True) = False Then
             Win32.SetParent Handle, h
             TakePlace VarPtr(pos(0))
             If Not WasShown Then TellControls Else mBox.Appear

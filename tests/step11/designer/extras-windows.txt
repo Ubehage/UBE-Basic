@@ -1,0 +1,53 @@
+== format
+click 877 153 2
+wait 40000
+click 56 150
+drag 320 310 440 335
+wait 800
+click 800 413
+wait 300
+click 1000 413
+wait 1500
+== number
+key TAB
+key DOWN
+wait 800
+== taken
+key ENTER
+wait 900
+== notes
+click 127 95
+wait 500
+key F7
+wait 700
+click 500 300
+key C-HOME
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+wait 200
+key A-t
+wait 200
+key a
+wait 800
+key A-v
+wait 500
+== written
+key A-d
+key END
+type  In percent.
+key ENTER
+wait 900
+== undone
+key C-z
+wait 500

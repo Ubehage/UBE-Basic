@@ -71,6 +71,7 @@ Private mPages As Collection      ' the pages, and what each stands on
 Private mBoxes As Collection
 Private mNow As Long              ' the one that is seen, from 1
 Private mSeen() As Boolean        ' it was seen since the dialog came up
+Private mWaiting As LongLong      ' the window of the IDE that waits, when this is the designer's
 Private mEdge() As Long           ' where tab i begins, in pixels; the last: where all end
 
 ' The pages in List, for the UserControl Inside; the window Owner waits.
@@ -106,6 +107,7 @@ Friend Sub OpenFor(ByVal Inside As UserControl, ByVal List As Collection, ByVal 
     cmdApply.Move picArea.Left + wide + 30 - cmdApply.Width, picArea.Top + high + 45 + 120
     cmdCancel.Move cmdApply.Left - 90 - cmdCancel.Width, cmdApply.Top
     cmdOK.Move cmdCancel.Left - 90 - cmdOK.Width, cmdApply.Top
+    If ProjectLive <> 0 Then mWaiting = Owner
     PutOver Owner
     ShowPage 1
     Me.Show vbModal
@@ -125,6 +127,7 @@ Private Sub PutOver(ByVal Owner As LongLong)
         Win32.SetWindowLongPtrW Handle, -8, Owner                         ' GWLP_HWNDPARENT
         Win32.GetWindowRect Owner, VarPtr(r(0))
     End If
+    If Owner = 0 Then r(0) = PagesPlace(0): r(1) = PagesPlace(1): r(2) = PagesPlace(2): r(3) = PagesPlace(3)
     If r(2) = r(0) Then r(0) = 0: r(1) = 0: r(2) = Win32.GetSystemMetrics(0): r(3) = Win32.GetSystemMetrics(1)
     x = (r(0) + r(2) - w) \ 2: y = (r(1) + r(3) - h) \ 2
     If x + w > Win32.GetSystemMetrics(0) Then x = Win32.GetSystemMetrics(0) - w
@@ -186,6 +189,12 @@ Private Sub Form_KeyDown(KeyCode As Integer, Shift As Integer)
     If KeyCode = 33 Or (KeyCode = 9 And Shift = 3) Then ShowPage mNow - 1: KeyCode = 0
 End Sub
 
+' (Windows gives the focus to the window that waits only if it can take it at that moment; else to another program)
+Private Sub Form_Unload(Cancel As Integer)
+    Dim rc As Long
+    If ProjectLive <> 0 Then If mWaiting <> 0 Then rc = Win32.EnableWindow(mWaiting, 1)
+End Sub
+
 Private Sub cmdOK_Click()
     ApplyAll
     Unload Me
@@ -198,6 +207,7 @@ End Sub
 Private Sub cmdApply_Click()
     Dim b As PageBox
     ApplyAll
+    If ProjectLive <> 0 Then If LiveApplied <> 0 Then ObjDefault LiveApplied, 0, 0
     Set b = mBoxes(mNow)
     If Not cmdApply.Enabled And b.CanFocus() Then b.Enter False
 End Sub

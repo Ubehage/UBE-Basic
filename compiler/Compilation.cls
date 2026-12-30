@@ -32,6 +32,7 @@ Public ComLevel As Long                ' LookForCom: 0 the program has nothing t
                                        ' program; 2 other programs may call its objects too
 Public ComAtStart As Boolean           ' LookForCom: what the program declares may need COM, which is made ready before Main
 Public OutOfProcess As Boolean         ' (IsComponent too) it is a program of its own, not a library
+Public IsLive As Boolean               ' it shows its controls to the IDE's designer (Driver, -live)
 Public IsComponent As Boolean          ' a library is made, whose Public classes others use (ComServer)
 Public LooksAtStart As Boolean         ' LookForCom: a font or picture may go to an object of another program or come from one (FarLooks)
 Public CreatesByName As Boolean        ' LookForCom: the program calls CreateObject or GetObject
@@ -54,12 +55,13 @@ Private mCopyOf() As Long               ' what the project's own calls of it rea
 Private mVersionOf() As Long            ' and those in such another version
 Private mCopiedNames As String          ' "|text|move|": the members of classes that have one, and "|" of a default member
 ' The functions whose names are words of VB6's language: no variable, constant or member of an Enum of the program has the name of one (CheckNames;
-' vb6-lang/measure/m169-variable-names). It may have that of any other function (owner, 2026-12-29): the variable is the nearest then, and Strings.Left()
-' the function. (AddressOf, the 33rd of those words, is none of a function.)
+' vb6-lang/measure/m169-variable-names). It may have that of any other procedure, the library's (owner, 2026-12-29) or the program's own (as VB6:
+' m173-own-names): the nearest definition is meant. (AddressOf, the 33rd of those words, is none of a function.)
 Private Const KEPT_NAMES As String = _
     " instr instrb strcomp len lenb lbound ubound abs sgn int fix cbool cbyte ccur cdate cdbl cdec cint clng csng cstr cvar cverr array date " & _
     "string input inputb seek doevents spc tab "
-Private mAddedNames As String               ' "|left|asca|": the functions that the program has variables named after
+Private mAddedNames As String               ' "|left|asca|": the procedures that the program has variables named after
+Private mOnlyVars As Boolean                ' FindVar: a public procedure of the same name does not count (FindMeant)
 Private mMdiForm As Long                    ' the variable that is the project's MDI form, and 1; 0: there is none
 Private mModCount As Long
 
@@ -946,44 +948,22 @@ Private Function SelfSeen(ByVal M As Long, ByVal Name As String, ByVal FromModul
     SelfSeen = True
 End Function
 
-' No variable, constant or member of an Enum of the program has a name of KEPT_NAMES or that of a function of its own that it can call (01-language.md
-' "Identifiers and type characters").
-' Free are the members of Types, and all parameters (PartNames).
+' No variable, constant or member of an Enum of the program has a name of KEPT_NAMES (01-language.md "Identifiers and type characters"), and in a
+' Function or Property Get no local or parameter has its name: that is its result. Free are the members of Types. Notes the names of procedures that
+' variables have (mAddedNames).
 Private Sub CheckNames(ByVal Diag As Diagnostics)
-    Dim head(0 To 255) As Long, after() As Long, nm() As String, owner() As Long, cnt As Long
-    Dim i As Long, n As Long, k As Long, mm As SourceModule, free() As Boolean, w As String, h As Long, what As String, own() As String, added As String
+    Dim i As Long, n As Long, k As Long, mm As SourceModule, free() As Boolean, w As String, what As String, added As String, p As Long, last As Long
     added = "|varptr|strptr|objptr|atomicadd|atomicexchange|atomiccompareexchange|"
     mAddedNames = "|"
-    ReDim after(0 To mProcCount + 40): ReDim nm(0 To mProcCount + 40): ReDim owner(0 To mProcCount + 40)
-    ' the functions, in chains by NameHash: owner -1 is one that every module sees
-    own = Split(Trim$(KEPT_NAMES), " ")
-    For i = 0 To UBound(own)
-        cnt = cnt + 1
-        nm(cnt) = own(i): owner(cnt) = -1
-    Next
     For i = 0 To mProcCount - 1
         k = mProcModule(i)
-        If (mMod(k).Flags(mProcNode(i)) And PF_FUNCTION) <> 0 Then
-            If mMod(k).IsLibrary Then
-                h = 1
+        If mMod(k).IsLibrary Then
+            If (mMod(k).Flags(mProcNode(i)) And PF_FUNCTION) <> 0 Then
                 If Not (mMod(k).IsClass Or mModInternal(k) Or Not mProcPublic(i) Or mMod(k).ComKind <> 0) Then added = added & mProcName(i) & "|"
-            ElseIf mProcKind(i) <> PK_PLAIN Then
-                h = 1               ' (a property of the program)
-            Else
-                h = 2
-                If mProcPublic(i) And Not mMod(k).IsClass Then h = 0
             End If
-            If h <> 1 Then
-                cnt = cnt + 1
-                nm(cnt) = mProcName(i)
-                If h = 0 Then owner(cnt) = -1 Else owner(cnt) = k
-            End If
+        Else
+            added = added & mProcName(i) & "|"
         End If
-    Next
-    For i = 1 To cnt
-        h = NameHash(nm(i))
-        after(i) = head(h)
-        head(h) = i
     Next
     For i = 0 To mModCount - 1
         Set mm = mMod(i)
@@ -1002,11 +982,9 @@ Private Sub CheckNames(ByVal Diag As Diagnostics)
             For n = 1 To mm.NodeCount - 1
                 If mm.Kind(n) = ND_DIM And Not free(n) And (mm.Flags(n) And DF_CONTROL) = 0 Then       ' (a control may, as VB6: BuildClass)
                     w = LCase$(mm.Text(n))
-                    If InStr(added, "|" & w & "|") > 0 And w <> "" Then If InStr(mAddedNames, "|" & w & "|") = 0 Then mAddedNames = mAddedNames & w & "|"
-                    k = 0
-                    If w <> "" Then k = head(NameHash(w))
-                    Do While k <> 0
-                        If nm(k) = w And (owner(k) = -1 Or owner(k) = i) Then
+                    If w <> "" Then
+                        If InStr(added, "|" & w & "|") > 0 Then If InStr(mAddedNames, "|" & w & "|") = 0 Then mAddedNames = mAddedNames & w & "|"
+                        If InStr(KEPT_NAMES, " " & w & " ") > 0 Then
                             what = "a variable"
                             If (mm.Flags(n) And DF_ENUM) <> 0 Then
                                 what = "a member of an Enum"
@@ -1014,12 +992,26 @@ Private Sub CheckNames(ByVal Diag As Diagnostics)
                                 what = "a constant"
                             End If
                             Diag.Add mm.FileName, mm.NodeLine(n), mm.Text(n) & " is a function; " & what & " cannot have the same name"
-                            Exit Do
                         End If
-                        k = after(k)
-                    Loop
+                    End If
                 End If
             Next
+            p = mm.A(mm.RootNode)
+            Do While p <> 0
+                If mm.Kind(p) = ND_PROC Then
+                    If (mm.Flags(p) And PF_FUNCTION) <> 0 Then
+                        w = LCase$(mm.Text(p))
+                        last = mm.NodeCount - 1
+                        If mm.NextNode(p) > p Then last = mm.NextNode(p) - 1
+                        For n = p + 1 To last
+                            If mm.Kind(n) = ND_DIM Or mm.Kind(n) = ND_PARAM Then
+                                If LCase$(mm.Text(n)) = w Then Diag.Add mm.FileName, mm.NodeLine(n), "the name " & mm.Text(n) & " is declared twice: here it is the function's result"
+                            End If
+                        Next
+                    End If
+                End If
+                p = mm.NextNode(p)
+            Loop
         End If
     Next
 End Sub
@@ -1050,12 +1042,12 @@ Public Sub PartNames()
             Loop
         End If
     Next
-    If Len(mAddedNames) > 1 Then AddedNames
+    If Len(mAddedNames) > 1 Then NamesBeside
 End Sub
 
-' A variable or constant may have the name of a function of the library (CheckNames). It is what the name means where it can be meant; where only the
-' function can, the name gets the mark of the library's own.
-Private Sub AddedNames()
+' A variable or constant may have the name of a procedure (CheckNames). The nearest definition is what the name means where it can be meant; where only
+' the procedure can, or where it is the nearer one, the name gets a mark: PROC_MARK, or STD_MARK when the library alone has one.
+Private Sub NamesBeside()
     Dim i As Long, p As Long, n As Long, a As Long, last As Long, mm As SourceModule, where As SourceModule, node As Long
     For i = 0 To mModCount - 1
         Set mm = mMod(i)
@@ -1075,11 +1067,13 @@ Private Sub AddedNames()
                             If mm.Kind(a) = ND_NAME Then
                                 If InStr(mAddedNames, "|" & LCase$(mm.Text(a)) & "|") > 0 Then
                                     FindMeant mm, i, p, last, LCase$(mm.Text(a)), where, node
-                                    If node <> 0 Then
+                                    If node < 0 Then
+                                        mm.Text(a) = PROC_MARK & mm.Text(a)
+                                    ElseIf node > 0 Then
                                         If a = n Then
-                                            If OtherType(mm, a, where, node) Then mm.Text(a) = STD_MARK & mm.Text(a)
+                                            If OtherType(mm, a, where, node) Then mm.Text(a) = ProcMark(mm.Text(a), i) & mm.Text(a)
                                         ElseIf IsTheFunction(mm, n, where, node) Then
-                                            mm.Text(a) = STD_MARK & mm.Text(a)
+                                            mm.Text(a) = ProcMark(mm.Text(a), i) & mm.Text(a)
                                         End If
                                     End If
                                 End If
@@ -1093,7 +1087,14 @@ Private Sub AddedNames()
     Next
 End Sub
 
-' The variable Name that the procedure at Proc (to node Last) of module M sees: node Node of Where, 0: none.
+' The mark of Name where code in module M means the procedure.
+Private Function ProcMark(ByVal Name As String, ByVal M As Long) As String
+    ProcMark = STD_MARK
+    If OwnCallable(LCase$(Name), M) Then ProcMark = PROC_MARK
+End Function
+
+' The variable Name that the procedure at Proc (to node Last) of module M sees: node Node of Where, 0: none; -1: a procedure of M hides the
+' variable of another module.
 Private Sub FindMeant(ByVal mm As SourceModule, ByVal M As Long, ByVal Proc As Long, ByVal Last As Long, ByVal Name As String, ByRef Where As SourceModule, ByRef Node As Long)
     Dim n As Long, k As Long, amb As Boolean
     Set Where = mm
@@ -1111,9 +1112,23 @@ Private Sub FindMeant(ByVal mm As SourceModule, ByVal M As Long, ByVal Proc As L
         k = FindFieldIn(M, Name)
         If k >= 0 Then Node = FieldNode(M, k): Exit Sub
     End If
-    If FindProcInModule(Name, M) >= 0 Then Exit Sub
+    mOnlyVars = True
     k = FindVar(Name, M, amb)
-    If k >= 0 And Not amb Then If Not mMod(mVarModule(k)).IsLibrary Then Set Where = mMod(mVarModule(k)): Node = mVarNode(k)
+    mOnlyVars = False
+    If k < 0 Or amb Then Exit Sub
+    If mMod(mVarModule(k)).IsLibrary Then Exit Sub
+    If mVarModule(k) <> M Then
+        If HasProc(Name, M) Then
+            ' (its result inside itself; and ReDim of the name declares a local)
+            If LCase$(mm.Text(Proc)) = Name And (mm.Flags(Proc) And PF_FUNCTION) <> 0 Then Exit Sub
+            For n = Proc + 1 To Last
+                If mm.Kind(n) = ND_REDIM Then If mm.Kind(mm.A(n)) = ND_NAME Then If LCase$(mm.Text(mm.A(n))) = Name Then Exit Sub
+            Next
+            Node = -1
+            Exit Sub
+        End If
+    End If
+    Set Where = mMod(mVarModule(k)): Node = mVarNode(k)
 End Sub
 
 ' Code in module M can call something named Name. (What a form inherits: any name.)
@@ -1407,11 +1422,16 @@ End Function
 ' The name is that of a procedure, a variable or a constant of module M. Types and Enums have names of their own, as in VB6: those stand after As
 ' (vb6-lang/measure/m172-same-names).
 Private Function NameUsed(ByVal Name As String, ByVal M As Long) As Boolean
+    NameUsed = HasProc(Name, M)
+    If Not NameUsed Then NameUsed = FindVarInModule(Name, M) >= 0 Or FindFieldIn(M, Name) >= 0
+End Function
+
+' Module M has a procedure or property of any kind named Name.
+Private Function HasProc(ByVal Name As String, ByVal M As Long) As Boolean
     Dim k As Long
     For k = PK_PLAIN To PK_SET
-        If FindProcKind(Name, M, k) >= 0 Then NameUsed = True: Exit Function
+        If FindProcKind(Name, M, k) >= 0 Then HasProc = True: Exit Function
     Next
-    NameUsed = FindVarInModule(Name, M) >= 0 Or FindFieldIn(M, Name) >= 0
 End Function
 
 ' The name is that of a Type or an Enum of module M.
@@ -1483,6 +1503,7 @@ End Function
 Public Function FindProcKind(ByVal Name As String, ByVal M As Long, ByVal Kind As Long) As Long
     Dim i As Long
     Name = LCase$(Name)
+    If Left$(Name, 1) = PROC_MARK Then Name = Mid$(Name, 2)
     i = mProcHead(NameSlot(Name))
     Do While i >= 0
         If mProcModule(i) = M Then If mProcKind(i) = Kind Then If mProcName(i) = Name Then FindProcKind = i: Exit Function
@@ -1533,6 +1554,7 @@ Private Function FindIn(ByVal Procs As Boolean, ByVal Name As String, ByVal From
     Dim first As Long, reach As Boolean, slot As Long, last As Long, tl As String
     Name = LCase$(Name)
     Ambiguous = False
+    If Procs Then If Left$(Name, 1) = PROC_MARK Then Name = Mid$(Name, 2)
     If Procs Then found = FindProcInModule(Name, FromModule) Else found = FindVarInModule(Name, FromModule)
     If found >= 0 Then FindIn = found: Exit Function
     ' 1: the program's modules, 2: std-lib. Code in std-lib sees only std-lib, so a program's own
@@ -1574,7 +1596,14 @@ Private Function FindIn(ByVal Procs As Boolean, ByVal Name As String, ByVal From
             If Procs Then i = mProcChain(i) Else i = mVarChain(i)
         Loop
         If found >= 0 Then
-            If pass > 1 And first = 1 And Not Procs Then If OwnCallable(Name, FromModule) Then found = -1
+            If first = 1 And Not Procs And Not mOnlyVars Then
+                If pass > 1 Then
+                    If OwnCallable(Name, FromModule) Then found = -1
+                ElseIf OwnCallable(Name, FromModule) Then
+                    ' a public variable of one module and a public procedure of another
+                    If Not HasProc(Name, FromModule) Then Ambiguous = True
+                End If
+            End If
             FindIn = found
             Exit Function
         End If
@@ -1616,6 +1645,7 @@ Public Function FindPropertyKind(ByVal Name As String, ByVal FromModule As Long,
     FindPropertyKind = FindProcKind(Name, FromModule, Kind)
     If FindPropertyKind >= 0 Then Exit Function
     Name = LCase$(Name)
+    If Left$(Name, 1) = PROC_MARK Then Name = Mid$(Name, 2)
     Levels Name, FromModule, first, last, tl
     For pass = first To last
         found = -1
@@ -2215,7 +2245,7 @@ Public Sub LookForCom()
     Dim i As Long, n As Long, p As Long, level As Long, mm As SourceModule, lib As String, looks As Boolean
     For i = 0 To mModCount - 1
         If Not mMod(i).IsLibrary Then
-            If IsComponent And mMod(i).PageNames <> "" Then HasPages = True
+            If (IsComponent Or IsLive) And mMod(i).PageNames <> "" Then HasPages = True
             For n = 1 To mMod(i).NodeCount - 1
                 If Not HasPages Then HasPages = (LCase$(mMod(i).Text(n)) = "showpropertypages")
                 If Not looks Then
@@ -2274,6 +2304,7 @@ End Function
 
 Public Sub LookForLocks()
     Dim i As Long, n As Long
+    If IsLive Then HasLocks = True: HasThreads = True
     For i = 0 To mModCount - 1
         If Not mMod(i).IsLibrary Then
             For n = 1 To mMod(i).NodeCount - 1

@@ -18,6 +18,7 @@ Public Enum DeskState
 End Enum
 
 Private WithEvents mBug As Debugger
+Private mJob As MakeJob
 Private mProject As ProjectDoc           ' the one that runs
 Private mFile As String                  ' its program for debugging
 Private mGone As String                  ' such a program that is to be deleted
@@ -36,11 +37,13 @@ Private mShown As Long                   ' the seconds in the status line
 
 Private Sub Class_Initialize()
     Set mBug = New Debugger
+    Set mJob = New MakeJob
+    mJob.Purpose = "make"
     mOpened = vbLf
 End Sub
 
 Public Property Get State() As DeskState
-    If MakeRuns Then
+    If mJob.Runs Then
         State = dskCompiling
     ElseIf mBug.State = dbgRunning Then
         State = dskRunning
@@ -103,7 +106,7 @@ Private Sub BeginMake(ByVal Output As String, ByVal ForLinux As Boolean, ByVal D
     Dim problem As String
     mOutput = Output
     mBegan = Timer
-    problem = MakeBegin(Work, mProject, Output, ForLinux, Debugging)
+    problem = mJob.Begin(Work, mProject, Output, ForLinux, IIf(Debugging, "-debug", ""))
     If problem <> "" Then MsgBox problem, vbExclamation, IDE_NAME: Exit Sub
     MainWindow.StateChanged
     mShown = 0
@@ -115,8 +118,8 @@ Private Sub SayCompiling()
 End Sub
 
 Public Sub CancelMake()
-    If Not MakeRuns Then Exit Sub
-    MakeStop
+    If Not mJob.Runs Then Exit Sub
+    mJob.Cancel
     mAgain = False
     If mStarts Then mGone = mFile
     MainWindow.StateChanged
@@ -158,11 +161,16 @@ Private Sub Made(ByVal Said As String, ByVal Code As Long)
     MainWindow.StateChanged
 End Sub
 
+' (Before the IDE ends.)
+Public Sub Tidy()
+    mJob.Tidy
+End Sub
+
 ' From the main window's Timer. True: something happened.
 Public Function Tick() As Boolean
     Dim said As String, code As Long, k As Long
-    If MakeRuns Then
-        If MakeDone(said, code) Then
+    If mJob.Runs Then
+        If mJob.Done(said, code) Then
             Made said, code
             Tick = True
         ElseIf Int(Abs(Timer - mBegan)) <> mShown Then
@@ -171,7 +179,7 @@ Public Function Tick() As Boolean
         End If
         Exit Function
     End If
-    MakeTidy
+    mJob.Tidy
     If mBug.State <> dbgNotRunning Then
         Do While mBug.Poll()
             Tick = True

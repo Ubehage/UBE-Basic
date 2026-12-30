@@ -11485,8 +11485,10 @@ Private Sub GenRedim(ByVal Node As Long)
     If Not declared Then
         If PlaceType(target, ety) And ety = TY_VARIANT Then GenVariantRedim Node, target: Exit Sub
         If m.Kind(target) <> ND_NAME Then Err1 Node, "ReDim needs an array variable": Exit Sub
-        If FindLocal(m.Text(target)) >= 0 Or OwnField(m.Text(target)) >= 0 Or c.FindVar(m.Text(target), mIdx, amb) >= 0 _
-            Or c.FindProc(m.Text(target), mIdx, amb) >= 0 Then
+        declared = FindLocal(m.Text(target)) >= 0 Or OwnField(m.Text(target)) >= 0 Or c.FindVar(m.Text(target), mIdx, amb) >= 0
+        ' (a procedure of the program is hidden by the new array, as VB6)
+        If Not declared Then declared = c.FindProc(m.Text(target), mIdx, amb) >= 0 And Not c.CallsOwn(m.Text(target), mIdx)
+        If declared Then
             Err1 Node, m.Text(target) & " is not an array"
             Exit Sub
         End If
@@ -12108,6 +12110,8 @@ Private Function ProjectValue(ByVal Name As String, ByRef Ty As Long) As String
     Case "projectminor": ProjectValue = CStr(c.Project.Minor): Exit Function
     Case "projectrevision": ProjectValue = CStr(c.Project.Revision): Exit Function
     Case "projectunattended": ProjectValue = IIfS(c.Project.Unattended, "1", "0"): Exit Function
+    Case "projectlive": ProjectValue = IIfS(c.IsLive, "1", "0"): Exit Function
+    Case "projectcomponent": ProjectValue = IIfS(c.IsComponent, "1", "0"): Exit Function
     Case "projectconsole": ProjectValue = IIfS(c.ConsoleProgram, "1", "0"): Exit Function
     Case "projectthreadbytes": ProjectValue = CStr(c.ThreadBytes): Exit Function
     Case "projectclasses"
