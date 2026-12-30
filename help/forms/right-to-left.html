@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/right-to-left.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Right-to-left display - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/right-to-left.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Right-to-left display</h1><div class="metadata"><span class="badge library">Property</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Displays forms and controls for languages that are written from right to left.</p>
+<!-- body -->
+<section id="overview">
+<p>The property <code>RightToLeft</code> displays a form or control for languages that are written from right to left, such as Arabic and Hebrew.</p>
+<pre class="syntax"><code>object.RightToLeft [= boolean]</code></pre>
+<dl>
+<dt><code>boolean</code></dt><dd><code>True</code>: from right to left. <code>False</code> (default): from left to right.</dd>
+</dl>
+<p>The property can be set in the form file and changed while the program is running. It applies only to the object itself: setting it for a form does not change the controls on the form.</p>
+</section>
+<section id="effect"><h2>Effect by object</h2>
+<table>
+<thead><tr><th>Object</th><th>With <code>RightToLeft = True</code></th></tr></thead>
+<tbody>
+<tr><td>Form</td><td>The menus begin at the right edge of the menu bar, with the first menu outermost, and their items are aligned to the right. Menus still open to the right, and the Left and Right keys keep their direction, as in other Windows programs.</td></tr>
+<tr><td>ListBox, ComboBox</td><td>The text and the columns begin at the right. The scroll bar, the arrow button and the check boxes are on the opposite side.</td></tr>
+<tr><td>TextBox</td><td>The text is read from right to left, and the vertical scroll bar is at the left. <code>Alignment</code> continues to specify the edge at which the text is aligned.</td></tr>
+<tr><td>Label</td><td>The text is read from right to left. <code>Alignment</code> is not affected.</td></tr>
+<tr><td>CheckBox, OptionButton</td><td>The text is at the right edge. The box stays on the side that <code>Alignment</code> specifies.</td></tr>
+<tr><td>Frame</td><td>The caption is at the right.</td></tr>
+<tr><td>CommandButton, Data</td><td>The caption is read from right to left.</td></tr>
+<tr><td>HScrollBar</td><td><code>Min</code> is at the right end and <code>Max</code> at the left end.</td></tr>
+<tr><td>PictureBox, VScrollBar</td><td>No effect. Text that is written with <a href="../forms/print-method.html">Print</a> is not affected either.</td></tr>
+</tbody>
+</table>
+<p>DriveListBox, DirListBox, FileListBox, Image, Line, Shape, Timer, OLE and menus do not have this property.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Hebrew and Arabic words are always displayed in their own direction, also without <code>RightToLeft</code>. The property specifies the direction of the line as a whole. In a text box, the caret, the selection and the arrow keys follow the displayed order.</li>
+<li>Text that is read from right to left has its punctuation at the left end: the period of "Anna Berg." is displayed before the A. Within the text, words in Latin letters and numbers keep their order.</li>
+<li>The positions of the controls do not change. To mirror a form, also move the controls: the new value of <code>Left</code> is <code>ScaleWidth - Left - Width</code>.</li>
+<li>In a <a href="../forms/usercontrol.html">user control</a>, <a href="../forms/ambientproperties.html"><code>Ambient.RightToLeft</code></a> returns the setting of the form.</li>
+<li>For a message box, add the constant <a href="../reference/msgbox-constants.html"><code>vbMsgBoxRtlReading</code></a>.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>In VB6, the property has an effect only on an Arabic or Hebrew version of Windows. On other systems it always returns <code>False</code>. In UBE, it works with every system language, on Windows and Linux.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The check box changes the direction of the form and of all its controls.</p>
+<p class="file-name">FSide.frm</p>
+<pre data-example="main" data-file="FSide.frm" data-window><code>VERSION 5.00
+Begin VB.Form FSide
+   Caption         =   "Direction"
+   ClientHeight    =   2820
+   ClientWidth     =   4200
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.ListBox lstTowns
+      Height          =   1035
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   3720
+   End
+   Begin VB.TextBox txtName
+      Height          =   315
+      Left            =   240
+      TabIndex        =   1
+      Text            =   "Anna Berg."
+      Top             =   1440
+      Width           =   3720
+   End
+   Begin VB.CheckBox chkSide
+      Caption         =   "From right to left"
+      Height          =   300
+      Left            =   240
+      TabIndex        =   2
+      Top             =   1920
+      Width           =   3720
+   End
+   Begin VB.HScrollBar hsbSize
+      Height          =   255
+      Left            =   240
+      TabIndex        =   3
+      Top             =   2400
+      Width           =   3720
+   End
+   Begin VB.Menu mnuFile
+      Caption         =   "&amp;File"
+      Begin VB.Menu mnuExit
+         Caption         =   "E&amp;xit"
+      End
+   End
+   Begin VB.Menu mnuHelp
+      Caption         =   "&amp;Help"
+   End
+End
+Attribute VB_Name = "FSide"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    Dim i As Long
+
+    For i = 1 To 12
+        lstTowns.AddItem "Town " &amp; i
+    Next i
+End Sub
+
+Private Sub chkSide_Click()
+    Dim Item As Control
+
+    RightToLeft = (chkSide.Value = vbChecked)
+    For Each Item In Controls
+        If Not TypeOf Item Is Menu Then Item.RightToLeft = RightToLeft
+    Next Item
+End Sub
+
+Private Sub mnuExit_Click()
+    Unload Me
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FSide.Show
+End Sub</code></pre>
+<p class="file-name">Direction.ube</p>
+<pre data-example="main" data-file="Direction.ube"><code>Type=Exe
+Module=Main; Main.bas
+Form=FSide.frm
+Startup="Sub Main"
+Name="Direction"</code></pre>
+<p>Select the check box: the menus, the list and the period after the name move to the other side, and the box of the scroll bar moves to the right.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/appearance.html">Colors and borders</a><a href="../forms/textbox.html">TextBox</a><a href="../forms/listbox.html">ListBox</a><a href="../forms/form.html">Form</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/appearance.html">&larr; Colors and borders</a><a class="next" href="../forms/font-properties.html">Font properties &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>
