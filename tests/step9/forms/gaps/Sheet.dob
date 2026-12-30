@@ -1,0 +1,28 @@
+VERSION 5.00
+Begin VB.UserDocument Sheet 
+   ClientHeight    =   6000
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   9000
+   MinHeight       =   6000
+   MinWidth        =   9000
+   Palette         =   "Sheet.dox":0000
+   PaletteMode     =   2  'Custom
+   ScaleHeight     =   6000
+   ScaleWidth      =   9000
+End
+Attribute VB_Name = "Sheet"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = True
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = True
+Option Explicit
+
+Public Sub Look()
+    Check "UserDocument: Palette of the file", UserDocument.Palette.Type, 1
+    Check "UserDocument: PaletteMode of the file", UserDocument.PaletteMode, 2
+    Set UserDocument.Palette = Nothing
+    Check "UserDocument: no Palette", UserDocument.Palette.Type, 0
+    UserDocument.PaletteMode = 1
+    Check "UserDocument: PaletteMode", UserDocument.PaletteMode, 1
+End Sub
