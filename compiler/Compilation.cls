@@ -586,13 +586,13 @@ Public Sub CollectDeclarations(ByVal Diag As Diagnostics)
                     AddVar mm.Text(n), i, n, (mm.Flags(n) And DF_PUBLIC) <> 0, (mm.Text2(n) = "const")
                 End If
             Case ND_TYPE
-                If NameUsed(mm.Text(n), i) Then
+                If TypeNameUsed(mm.Text(n), i) Then
                     Diag.Add mm.FileName, mm.NodeLine(n), "the name " & mm.Text(n) & " is declared twice in this module"
                 Else
                     AddUdt mm, i, n, Diag
                 End If
             Case ND_ENUM
-                If NameUsed(mm.Text(n), i) Then
+                If TypeNameUsed(mm.Text(n), i) Then
                     Diag.Add mm.FileName, mm.NodeLine(n), "the name " & mm.Text(n) & " is declared twice in this module"
                 Else
                     AddEnum mm, i, n, Diag
@@ -1380,6 +1380,8 @@ Public Function EnumMemberRef(ByVal Cm As SourceModule, ByVal Node As Long, ByVa
         Exit Function
     End If
     EnumMemberRef = FindEnumMember(e, Cm.Text(Node))
+    ' (a variable or function with the Enum's name: its member)
+    If EnumMemberRef < 0 And NameUsed(nm, mEnumModule(e)) Then Exit Function
     If EnumMemberRef < 0 Then Problem = "the Enum " & nm & " has no member " & Cm.Text(Node)
 End Function
 
@@ -1409,13 +1411,19 @@ Private Function ProcKindOf(ByVal mm As SourceModule, ByVal n As Long) As Long
     End If
 End Function
 
+' The name is that of a procedure, a variable or a constant of module M. Types and Enums have names of their own, as in VB6: those stand after As
+' (vb6-lang/measure/m172-same-names).
 Private Function NameUsed(ByVal Name As String, ByVal M As Long) As Boolean
     Dim k As Long
     For k = PK_PLAIN To PK_SET
         If FindProcKind(Name, M, k) >= 0 Then NameUsed = True: Exit Function
     Next
-    NameUsed = FindVarInModule(Name, M) >= 0 Or FindFieldIn(M, Name) >= 0 Or FindUdtInModule(Name, M) >= 0 _
-        Or FindEnumInModule(Name, M) >= 0
+    NameUsed = FindVarInModule(Name, M) >= 0 Or FindFieldIn(M, Name) >= 0
+End Function
+
+' The name is that of a Type or an Enum of module M.
+Private Function TypeNameUsed(ByVal Name As String, ByVal M As Long) As Boolean
+    TypeNameUsed = FindUdtInModule(Name, M) >= 0 Or FindEnumInModule(Name, M) >= 0
 End Function
 
 Private Sub AddProc(ByVal Name As String, ByVal M As Long, ByVal Node As Long, ByVal IsDeclare As Boolean, _

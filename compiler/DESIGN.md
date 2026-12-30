@@ -202,8 +202,10 @@ code does it:
   run program code (a default member) that changes the array (found by review, 2026-12-26). An
   element read is borrowed like a variable's value (the "Objects" rules for borrowed values apply).
   `F()(1)` and `Split(s)(0)` index the array a call gives.
-- **Locks:** an element passed ByRef (and the target of AtomicAdd and its kin) locks its array until the
-  statement ends (a temporary of kind SK_LOCK unlocks it, before the other temporaries are freed).
+- **Locks:** an element passed ByRef locks its array until the call is over, as in VB6: `f g(a(1))` may change `a` in f. The lock
+  is a temporary of kind SK_LOCK; `ReleaseLocks` gives back those of a call's arguments right after it (calls of procedures, Declares, late
+  calls, RaiseEvent). They become SK_UNLOCKED: only the statement's error block still looks at them, as an error in the call jumps there with the
+  lock held. The other locks (the target of AtomicAdd and its kin, a With) last until the statement or the block ends. Tested: `tests/step6/ArrLocks`.
   Meanwhile ReDim, Erase and assignment of that array give error 10, so the callee's pointer stays good.
 - **ReDim** frees the old array first; one that fails leaves the variable with no array (as VB6).
   `Preserve` may change only the upper bound of the last dimension (else error 9, and the array stays
@@ -969,7 +971,10 @@ m132), in std-lib's `Late.bas`.
 - **`v(1)`** (`VarElem`) looks at what the Variant holds. Whole numbers are passed as LongLongs with a byte for the type
   of each; other indices as a list of Variants (`VarElemAny`). What a default member gives is kept in a temporary. A store into an
   array inside such a temporary would be lost, so it is error 451 (`mInCopy`).
-- **ByRef between `Object` and a class** (`CastSlot`): the callee gets a slot of its own, and `ObjBack` puts back what it left there.
+- **ByRef between two object types** (`ObjectPair`, `CastSlot`): any two, as in VB6 (m173). The callee gets a slot of its own with the object as
+  the parameter's type (error 13 if it is not one), and `ObjBack` puts back what it left there: error 13 if that does not fit the variable, which
+  then keeps its object. After an error in the call nothing is put back. Tested: `tests/step6/byref`, the same lines as VB6 but `f((o))`, which
+  passes the object (VB6 asks for its default member: error 438).
 - **Differs from VB6 on purpose:** a ByRef parameter takes a Variant that holds a value of its type (VB6: error 13); a missing
   argument beside named ones is error 449 (450); `o.F(1)` takes an element of an array that F gives (451); `v(2) = x` reaches the
   item's default member (438); For Each over something without items is 13, 91 or 438 (always 92); CallByName keeps the
