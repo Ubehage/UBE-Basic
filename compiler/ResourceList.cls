@@ -142,6 +142,21 @@ Public Property Get HasIcon() As Boolean
     Next
 End Property
 
+' It has a manifest (type 24); Styled: one that asks for Windows' controls of today.
+Public Function HasManifest(ByRef Styled As Boolean) As Boolean
+    Dim k As Long, i As Long, s As String
+    For k = 0 To mCount - 1
+        If Left$(mKey(k), 5) = "10018" Then
+            HasManifest = True
+            s = Space$(mSize(k))
+            For i = 0 To mSize(k) - 1
+                Mid$(s, i + 1, 1) = Chr$(mBytes(mStart(k) + i))
+            Next
+            If InStr(1, s, "Microsoft.Windows.Common-Controls", vbTextCompare) > 0 Then Styled = True
+        End If
+    Next
+End Function
+
 ' ---------------------------------------------------------------- order
 
 ' Puts the resources in the order of their keys. Gives "" or a message about two that are the same.

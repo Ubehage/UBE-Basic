@@ -37,6 +37,10 @@ Friend Sub Build()
     ShowValue
 End Sub
 
+Friend Function DrawInstead(ByVal Dc As LongLong, ByVal State As Long) As Boolean
+    DrawInstead = DrawMarked(Dc, State, 2, -CLng(mValue), mSide)
+End Function
+
 Friend Property Get IsSet() As Boolean
     IsSet = mValue
 End Property

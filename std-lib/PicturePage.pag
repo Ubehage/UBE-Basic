@@ -70,6 +70,7 @@ Private mTouched() As Boolean
 Private mNow As Long              ' the property that is seen, -1: none
 
 Private Sub PropertyPage_Initialize()
+    StyleFonts Me
     mNow = -1
 End Sub
 

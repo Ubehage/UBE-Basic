@@ -94,6 +94,10 @@ Option Explicit
 
 Private mAnswer As String
 
+Private Sub Form_Load()
+    StyleFonts Me
+End Sub
+
 ' The file, "" for none.
 Friend Function Ask() As String
     Me.Show vbModal

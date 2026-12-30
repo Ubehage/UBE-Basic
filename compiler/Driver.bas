@@ -344,7 +344,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     ByVal Keep As Boolean, ByVal Defines As String, ByVal Debugging As Boolean, ByVal Whole As Boolean, ByVal Library As String, _
     ByVal Bare As Boolean, ByVal Address As String, ByVal Target As Boolean) As Long
     Dim proj As ProjectFile, libRoot As String, msg As String, i As Long, ext As String
-    Dim comp As Compilation, diag As Diagnostics, n As Long, res As ResourceList
+    Dim comp As Compilation, diag As Diagnostics, n As Long, res As ResourceList, styled As Boolean
     Set proj = New ProjectFile
     Set res = New ResourceList
     ext = LCase$(Mid$(InputPath, InStrRev(InputPath, ".") + 1))
@@ -364,6 +364,11 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         msg = res.Load(proj.ResPath)
         If msg = "" Then msg = res.Sort()
         If msg <> "" Then Say ResFault(InputPath, proj, msg): Compile = 1: Exit Function
+        ' a manifest in the .res file decides, as with VB6
+        If res.HasManifest(styled) Then
+            If proj.VisualStyles And Not styled Then Say proj.ResPath & ": warning: the manifest in this file has no common controls 6: VisualStyles has no effect"
+            proj.VisualStyles = styled
+        End If
     End If
     If proj.Name = "" Then proj.Name = BaseName(InputPath)
     If mLive Then proj.Component = False: proj.OutOfProcess = False: proj.OffersControls = False: proj.Console = False: proj.Bare = False
