@@ -140,7 +140,6 @@ Public Sub RunCommand(ByVal Line As String)
         End If
     Next
     If inputPath = "" Then Usage "": Exit Sub
-    If outputPath = "" And LCase$(Right$(inputPath, 4)) = ".bas" And Not mCheck Then Usage "": Exit Sub
     code = Compile(inputPath, outputPath, linux, keep, defines, debugging, whole, library, bare, address, target)
     If code = 0 And Not mCheck Then Say "ube: made " & outputPath & " in " & Seconds(Milliseconds() - started) & " s"
     EndProcess code
@@ -349,26 +348,30 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     If ext = "ube" Or ext = "vbp" Then
         msg = proj.Load(InputPath, False)
         If msg <> "" Then Say "ube: error: " & msg: Compile = 2: Exit Function
-        If proj.Warnings <> "" Then Say Left$(proj.Warnings, Len(proj.Warnings) - 1)
-        If proj.Faults <> "" Then Say Left$(proj.Faults, Len(proj.Faults) - 1): Compile = 1: Exit Function
-        If proj.ResPath <> "" Then
-            msg = res.Load(proj.ResPath)
-            If msg = "" Then msg = res.Sort()
-            If msg <> "" Then Say ResFault(InputPath, proj, msg): Compile = 1: Exit Function
-        End If
-        If proj.Name = "" Then proj.Name = BaseName(InputPath)
-        If OutputPath = "" Then
-            OutputPath = proj.ExeName
-            If OutputPath = "" Then Say "ube: error: name the program to make, or give the project an ExeName32= line": Compile = 2: Exit Function
-            If Linux And Not Bare And Not proj.Bare And LCase$(Right$(OutputPath, 4)) = ".exe" Then OutputPath = Left$(OutputPath, Len(OutputPath) - 4)
-            If Linux And (LCase$(Right$(OutputPath, 4)) = ".dll" Or LCase$(Right$(OutputPath, 4)) = ".ocx") Then OutputPath = Left$(OutputPath, Len(OutputPath) - 4) & ".so"
-        End If
     ElseIf ext = "bas" Then
         If Not SourceThere(InputPath) Then Say "ube: error: " & InputPath & " was not found": Compile = 2: Exit Function
-        proj.Name = BaseName(InputPath)
         proj.AddModule ModuleNameOf(InputPath), InputPath, False, False, False
+        ReadSettings proj, Linux, Bare, Defines
     Else
         Say "ube: error: give a .ube, .vbp or .bas file": Compile = 2: Exit Function
+    End If
+    If proj.Warnings <> "" Then Say Left$(proj.Warnings, Len(proj.Warnings) - 1)
+    If proj.Faults <> "" Then Say Left$(proj.Faults, Len(proj.Faults) - 1): Compile = 1: Exit Function
+    If proj.ResPath <> "" Then
+        msg = res.Load(proj.ResPath)
+        If msg = "" Then msg = res.Sort()
+        If msg <> "" Then Say ResFault(InputPath, proj, msg): Compile = 1: Exit Function
+    End If
+    If proj.Name = "" Then proj.Name = BaseName(InputPath)
+    If OutputPath = "" Then
+        OutputPath = proj.ExeName
+        If OutputPath = "" And Not mCheck Then
+            Say "ube: error: name the program to make, or " & IIf(ext = "bas", "write #Set EXENAME=""name"" in the file", "give the project an ExeName32= line")
+            Compile = 2
+            Exit Function
+        End If
+        If Linux And Not Bare And Not proj.Bare And LCase$(Right$(OutputPath, 4)) = ".exe" Then OutputPath = Left$(OutputPath, Len(OutputPath) - 4)
+        If Linux And (LCase$(Right$(OutputPath, 4)) = ".dll" Or LCase$(Right$(OutputPath, 4)) = ".ocx") Then OutputPath = Left$(OutputPath, Len(OutputPath) - 4) & ".so"
     End If
     If proj.Title = "" Then proj.Title = proj.Name
     mBare = Bare Or proj.Bare
@@ -421,7 +424,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     If Debugging Then libConsts.SetConst "DebugBuild", CK_BOOLEAN, -1, ""          ' (only std-lib sees it)
     If mBare Then Set userConsts = BareConsts() Else Set userConsts = PredefinedConsts(Linux)
     msg = userConsts.AddList(proj.CondComp)
-    If msg <> "" Then Say "ube: error: the project's CondComp: " & msg: Compile = 2: Exit Function
+    If msg <> "" Then Say "ube: error: " & IIf(ext = "bas", "#Set CONDCOMP: ", "the project's CondComp: ") & msg: Compile = 2: Exit Function
     msg = userConsts.AddList(Defines)
     If msg <> "" Then Say "ube: error: -d: " & msg: Compile = 2: Exit Function
 
@@ -445,7 +448,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Dim setIcon() As Byte, setSize As Long
     If ext = "bas" And Not Linux And Not mBare Then
         ' (a Linux program has no icon in its file, and one of a single .bas file no windows)
-        setSize = ReadSetIcon(comp, proj, diag, setIcon)
+        setSize = ReadSetIcon(proj, diag, setIcon)
         If ReportErrors(diag) Then Compile = 1: Exit Function
     End If
     Dim mainProc As Long, server As ComServer
@@ -468,7 +471,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         If server.Count = 0 Then Say "ube: error: an ActiveX " & IIf(proj.OutOfProcess, "EXE", "DLL") & " needs a class that others see: one with Attribute VB_Exposed = True (Instancing PublicNotCreatable or MultiUse)": Compile = 1: Exit Function
         If server.Problems <> "" Then Say Left$(server.Problems, Len(server.Problems) - 1)
         Set diag = New Diagnostics
-        Set comp = ReadProgram(proj, diag, Linux, Debugging, Whole, False, proj.FolderOf(InputPath), IIf(Keep, OutputPath & ".references.txt", ""), server)
+        Set comp = ReadProgram(proj, diag, Linux, Debugging, Whole, ext = "bas", proj.FolderOf(InputPath), IIf(Keep, OutputPath & ".references.txt", ""), server)
         diag.ForgetWarnings
         If ReportErrors(diag) Then Compile = 1: Exit Function
         Dim lib() As Byte, libSize As Long
@@ -679,7 +682,7 @@ End Function
 ' of a declaration means. Server: what others see of the component that is made; its modules come too.
 Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostics, ByVal Linux As Boolean, ByVal Debugging As Boolean, ByVal Whole As Boolean, _
     ByVal OneFile As Boolean, ByVal Folder As String, ByVal ShowIn As String, ByVal Server As ComServer) As Compilation
-    Dim comp As Compilation, i As Long, n As Long, mods() As SourceModule
+    Dim comp As Compilation, i As Long, n As Long, mods() As SourceModule, k As Long
     Set comp = New Compilation
     Set ReadProgram = comp
     comp.ProjectName = Proj.Name
@@ -717,8 +720,14 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
         End If
     Next
     For i = 0 To n - 1
-        If mods(i).IconLine > 0 And Not OneFile And Not mods(i).IsLibrary Then
-            Diag.Warn mods(i).FileName, mods(i).IconLine, "#Set ICON is for a program of a single .bas file, and is left out here: a project's icon is that of its IconForm, or in its ResFile32"
+        If Not OneFile And Not mods(i).IsLibrary Then
+            For k = 0 To mods(i).SetCount - 1
+                If LCase$(mods(i).SetName(k)) = "icon" Then
+                    Diag.Warn mods(i).FileName, mods(i).SetLine(k), "#Set ICON is for a program of a single .bas file, and is left out here: a project's icon is that of its IconForm, or in its ResFile32"
+                Else
+                    Diag.Warn mods(i).FileName, mods(i).SetLine(k), "#Set is for a program of a single .bas file, and is left out here: write " & mods(i).SetName(k) & " in the project file"
+                End If
+            Next
         End If
         comp.AddModule mods(i), Proj.ModInternal(i)
     Next
@@ -1111,24 +1120,48 @@ Private Function ReportErrors(ByVal Diag As Diagnostics) As Boolean
     ReportErrors = (Diag.Count > 0)
 End Function
 
+' The #Set lines of the program's single .bas file, before it is compiled: some tell what to compile it for. Errors in how they are
+' written are reported when it is read again.
+Private Sub ReadSettings(ByVal Proj As ProjectFile, ByVal Linux As Boolean, ByVal Bare As Boolean, ByVal Defines As String)
+    Dim first As ProjectFile, sm As SourceModule, text As String
+    text = SourceText(Proj.ModPath(0))
+    If InStr(text, "#") = 0 Or InStr(LCase$(text), "set") = 0 Then Exit Sub
+    Set sm = SettingsOf(Proj.ModPath(0), text, Linux, Bare, "", Defines)
+    If sm.SetCount = 0 Then Exit Sub
+    Set first = New ProjectFile
+    first.TakeSettings sm
+    ' the file sees the constants that these two give, also in the #If around another #Set
+    If (first.Bare And Not Bare) Or first.CondComp <> "" Then Set sm = SettingsOf(Proj.ModPath(0), text, Linux, Bare Or first.Bare, first.CondComp, Defines)
+    Proj.TakeSettings sm
+End Sub
+
+Private Function SettingsOf(ByVal Path As String, ByVal Text As String, ByVal Linux As Boolean, ByVal Bare As Boolean, ByVal CondComp As String, _
+    ByVal Defines As String) As SourceModule
+    Dim consts As CondTable, lx As Lexer, msg As String
+    If Bare Then Set consts = BareConsts() Else Set consts = PredefinedConsts(Linux)
+    msg = consts.AddList(CondComp)
+    msg = consts.AddList(Defines)              ' (what is wrong in them is reported later)
+    Set SettingsOf = New SourceModule
+    SettingsOf.FileName = Path
+    Set lx = New Lexer
+    lx.Tokenize SettingsOf, Text, New Diagnostics, consts
+End Function
+
 ' The icon that the program's #Set ICON names, as the bytes of an icon file, and how many they are; 0 when it has none.
-Private Function ReadSetIcon(ByVal Comp As Compilation, ByVal Proj As ProjectFile, ByVal Diag As Diagnostics, ByRef B() As Byte) As Long
-    Dim i As Long, n As Long, p As String, why As String
-    For i = 0 To Comp.ModuleCount - 1
-        If Comp.Module(i).IconLine > 0 And Not Comp.Module(i).IsLibrary Then
-            p = Proj.PathFrom(Comp.Module(i).IconPath, Proj.FolderOf(Comp.Module(i).FileName))
-            If p = "" Then
-                why = "#Set ICON names no file"
-            ElseIf Not FileExists(p) Then
-                why = "the icon file " & p & " was not found"
-            Else
-                n = ReadBytesFile(p, B)
-                why = MakeIcon(B, n)
-                If why <> "" Then why = "the icon file " & p & " " & why
-            End If
-            If why <> "" Then Diag.Add Comp.Module(i).FileName, Comp.Module(i).IconLine, why Else ReadSetIcon = n
-        End If
-    Next
+Private Function ReadSetIcon(ByVal Proj As ProjectFile, ByVal Diag As Diagnostics, ByRef B() As Byte) As Long
+    Dim n As Long, p As String, why As String
+    If Proj.IconLine = 0 Then Exit Function
+    p = Proj.PathFrom(Proj.IconPath, Proj.FolderOf(Proj.ModPath(0)))
+    If p = "" Then
+        why = "#Set ICON names no file"
+    ElseIf Not FileExists(p) Then
+        why = "the icon file " & p & " was not found"
+    Else
+        n = ReadBytesFile(p, B)
+        why = MakeIcon(B, n)
+        If why <> "" Then why = "the icon file " & p & " " & why
+    End If
+    If why <> "" Then Diag.Add Proj.ModPath(0), Proj.IconLine, why Else ReadSetIcon = n
 End Function
 
 ' The program starts in Sub Main() or Function Main() As Long, which must be in one module of the

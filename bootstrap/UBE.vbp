@@ -39,8 +39,11 @@ HelpContextID="0"
 CompatibleMode="0"
 CondComp="UBE = 0"
 MajorVer=0
-MinorVer=1
+MinorVer=9
 RevisionVer=0
+VersionFileDescription="Ube's Basic Experiment"
+VersionLegalCopyright="(c) 2026 Ubehage"
+VersionProductName="UBE"
 AutoIncrementVer=0
 ServerSupportFiles=0
 CompilationType=0

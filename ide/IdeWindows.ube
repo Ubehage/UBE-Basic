@@ -80,5 +80,8 @@ Title="UBE"
 Name="UBEIde"
 CondComp="IDE = 1"
 MajorVer=0
-MinorVer=1
+MinorVer=9
 RevisionVer=0
+VersionFileDescription="Ube's Basic Experiment"
+VersionLegalCopyright="(c) 2026 Ubehage"
+VersionProductName="UBE"

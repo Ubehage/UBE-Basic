@@ -1,0 +1,12 @@
+Title       My "shop"
+Version     2.5.7
+Company     Green Garden
+Product     The Shop
+File        Sells green things
+Copyright   (c) 2026 Green Garden
+Trademarks  Shop is a trademark
+Comments    It's a test
+Help        Shop.chm
+Unattended  True
+CondComp    seen
+Source      Shop
