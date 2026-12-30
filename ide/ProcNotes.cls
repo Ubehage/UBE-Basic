@@ -38,7 +38,7 @@ Private mCount As Long
 Private mBuffer As TextBuffer
 
 Public Sub Load(ByVal Buffer As TextBuffer)
-    Dim k As Long, kind As String, nm As String, inBody As Boolean, wasProc As Boolean
+    Dim k As Long, kind As String, nm As String, inBody As Boolean, wasProc As Boolean, v As Variant
     Set mBuffer = Buffer
     mCount = 0
     ReDim mList(0 To 15)
@@ -59,6 +59,9 @@ Public Sub Load(ByVal Buffer As TextBuffer)
     Loop
     For k = 0 To Buffer.Count - 1
         ReadLine Buffer.Item(k)
+        If HeadEnd(k) = k Then
+            For Each v In Split(Buffer.Notes(k), vbLf): ReadLine Replace(v, vbCr, ""): Next
+        End If
     Next
 End Sub
 
@@ -277,16 +280,35 @@ Public Sub Apply()
     For k = mCount - 1 To 0 Step -1
         If mList(k).Changed Then
             For L = mBuffer.Count - 1 To 0 Step -1
-                If IsLineOf(mBuffer.Item(L), mList(k).Name) Then mBuffer.Change L, 0, L + 1, 0, ""
+                If IsLineOf(mBuffer.Item(L), mList(k).Name) Then
+                    mBuffer.Change L, 0, L + 1, 0, ""
+                ElseIf HeadEnd(L) = L Then
+                    mBuffer.Notes(L) = Others(mBuffer.Notes(L), mList(k).Name)
+                End If
             Next
             at = PlaceOf(k)
             s = LinesOf(k)
-            If at >= 0 And s <> "" Then mBuffer.Change at, Len(mBuffer.Item(at)), at, Len(mBuffer.Item(at)), s
+            If at >= 0 And s <> "" Then
+                If mBuffer.HidesNotes Then
+                    mBuffer.Notes(at) = Replace(Mid$(s, 2), vbLf, mBuffer.LineEnd) & mBuffer.LineEnd & mBuffer.Notes(at)
+                Else
+                    mBuffer.Change at, Len(mBuffer.Item(at)), at, Len(mBuffer.Item(at)), s
+                End If
+            End If
             mList(k).Changed = False
         End If
     Next
     mBuffer.EndGroup
 End Sub
+
+' The hidden lines without those that the dialog writes for Name.
+Private Function Others(ByVal Text As String, ByVal Name As String) As String
+    Dim v As Variant, s As String
+    For Each v In Split(Text, vbLf)
+        If v <> "" Then If Not IsLineOf(Replace(v, vbCr, ""), Name) Then s = s & v & vbLf
+    Next
+    Others = s
+End Function
 
 Private Function IsLineOf(ByVal Text As String, ByVal Name As String) As Boolean
     Dim nm As String, v As String, key As String

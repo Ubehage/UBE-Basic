@@ -122,38 +122,38 @@ Begin VB.Form NotesBox
       Left            =   180
       TabIndex        =   13
       Top             =   2700
-      Width           =   1980
+      Width           =   1740
    End
    Begin VB.Label Label6 
       Caption         =   "&Page in Property Browser:"
       Height          =   240
-      Left            =   2310
+      Left            =   2040
       TabIndex        =   14
       Top             =   2445
-      Width           =   2160
+      Width           =   2550
    End
    Begin VB.ComboBox PageList 
       Height          =   315
-      Left            =   2310
+      Left            =   2040
       Style           =   2  'Dropdown List
       TabIndex        =   15
       Top             =   2700
-      Width           =   2160
+      Width           =   2550
    End
    Begin VB.Label Label7 
       Caption         =   "Property Categor&y:"
       Height          =   240
-      Left            =   4620
+      Left            =   4680
       TabIndex        =   16
       Top             =   2445
-      Width           =   1920
+      Width           =   1860
    End
    Begin VB.ComboBox Groups 
       Height          =   315
-      Left            =   4620
+      Left            =   4680
       TabIndex        =   17
       Top             =   2700
-      Width           =   1920
+      Width           =   1860
    End
    Begin VB.Frame Frame1 
       Caption         =   "Attributes"
@@ -218,7 +218,7 @@ Begin VB.Form NotesBox
          Left            =   420
          TabIndex        =   25
          Top             =   840
-         Width           =   2800
+         Width           =   2200
       End
       Begin VB.CheckBox BindTo 
          Caption         =   "Property will call CanPropertyChange before changing"
@@ -233,10 +233,10 @@ Begin VB.Form NotesBox
          Caption         =   "Show in DataBindings collection"
          Height          =   270
          Index           =   3
-         Left            =   3300
+         Left            =   2700
          TabIndex        =   27
          Top             =   840
-         Width           =   3000
+         Width           =   3600
       End
    End
 End

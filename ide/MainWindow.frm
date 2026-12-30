@@ -1958,7 +1958,7 @@ Private Sub GoToDefinition(ByVal Doc As ModuleDoc, ByVal L As Long, ByVal C As L
         If d Is Nothing Then Set d = LibraryDoc(path)
         s = d.OpenText()
         If s <> "" Then MsgBox s, vbExclamation, IDE_NAME: Exit Sub
-        line = line - d.Buffer.HeadLines - 1
+        line = d.Buffer.LineAt(line)
         If line < 0 Then line = 0
         GoTo1 d, line, 0
         If note = "" And d.IsLibrary Then note = d.Name & " belongs to the standard library (" & d.Path & "): it can be read here, not changed."
@@ -2628,7 +2628,7 @@ Public Function TakeMessages(ByVal Said As String, ByVal Show As Boolean) As Lon
         If mMisPath(k) <> "" Then Set d = MistakeDoc(k)
         line = ""
         If Not d Is Nothing Then
-            If d.OpenText() = "" Then line = CStr(mMisLine(k) + d.HeadMoved - d.Buffer.HeadLines): If Val(line) < 1 Then line = ""
+            If d.OpenText() = "" Then line = CStr(d.Buffer.LineAt(mMisLine(k) + d.HeadMoved) + 1): If Val(line) < 1 Then line = ""
             ErrorList.AddRow mMisText(k) & vbTab & d.Name & vbTab & line, 0, 0, IIf(mMisKind(k) = 1, "wrong", ""), "e" & k
         Else
             ErrorList.AddRow mMisText(k) & vbTab & FilePart(mMisPath(k)) & vbTab & IIf(mMisLine(k) > 0, CStr(mMisLine(k)), ""), 0, 0, IIf(mMisKind(k) = 1, "wrong", ""), "e" & k
@@ -2657,7 +2657,7 @@ Private Sub ShowWrongs(ByVal Half As Long)
             If mMisPath(k) <> "" And mMisKind(k) = 1 Then
                 Set d = MistakeDoc(k)
                 If d Is mShown(Half) Then
-                    l = mMisLine(k) + d.HeadMoved - d.Buffer.HeadLines - 1
+                    l = d.Buffer.LineAt(mMisLine(k) + d.HeadMoved)
                     If l >= 0 And l < d.Buffer.Count Then
                         WrongPlace d.Buffer.Item(l), mMisText(k), at, size
                         Code(Half).AddWrong l, at, size, mMisText(k)
@@ -2705,7 +2705,7 @@ Private Sub GoToMistake(ByVal K As Long)
     Set d = MistakeDoc(K)
     If d Is Nothing Then Exit Sub
     If d.OpenText() <> "" Then Exit Sub
-    l = mMisLine(K) + d.HeadMoved - d.Buffer.HeadLines - 1
+    l = d.Buffer.LineAt(mMisLine(K) + d.HeadMoved)
     If l < 0 Then l = 0
     If l < d.Buffer.Count Then WrongPlace d.Buffer.Item(l), mMisText(K), at, size
     GoTo1 d, l, at
@@ -2911,7 +2911,7 @@ Public Sub ShowRunning(ByVal Doc As ModuleDoc, ByVal FileLine As Long, ByVal IsN
     If Doc Is Nothing Then Exit Sub
     If Doc.OpenText() <> "" Then Exit Sub
     Set mRunDoc = Doc
-    k = FileLine - Doc.Buffer.HeadLines - 1
+    k = Doc.Buffer.LineAt(FileLine)
     mRunLine = IIf(IsNext, k, -1)
     mCallLine = IIf(IsNext, -1, k)
     ShowDoc Doc

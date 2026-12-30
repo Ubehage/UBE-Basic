@@ -27,7 +27,11 @@ debugger's engine are modules inside the IDE: no dll, nothing to install but LLV
 VB6's ANSI files, UTF-8 with and without a mark, CRLF and LF, a missing last line end. A letter that the ANSI code page does not have makes the file UTF-8,
 which UBE reads (VB6 does not).
 The head of a file (VERSION, the controls of a form, the Attribute lines that follow) is not shown, as in VB6; line numbers count from the first
-line that is seen. The compiler and the debugger count in the file; `HeadLines` is the difference.
+line that is seen. The compiler and the debugger count in the file; `FileLine` and `LineAt` go from one to the other.
+
+The `Attribute` lines of members (`Attribute Value.VB_Description = ...`) are not shown either, as in VB6. They hang on the last line of the statement that they
+follow (`TextBuffer.Notes`) and go with it: when lines are moved, cut, copied, pasted inside the IDE, undone and saved. When a member gets another name, its lines get it
+too. Such lines in a text that comes from elsewhere are hidden the moment they are pasted. `HidesNotes` switches all this on; it is off for a text that is no module.
 
 All changes go through `TextBuffer.Change` (a range of text replaced by another), which is also what undo and redo repeat. Marks (bookmarks,
 breakpoints) belong to the line and move with it.
@@ -179,7 +183,7 @@ the sizes are sent when the button is let go. The new pictures of 100 controls a
 ### Procedure Attributes and DataFormat
 
 `NotesBox.frm` (Tools, Procedure Attributes) has VB6's fields: description, help context, and under Advanced the ID, the page and category in Properties, hiding and data binding. `ProcNotes` reads
-and writes them as the member's `Attribute` lines in the text, so undo takes them back. They are seen in the editor.
+and writes them as the member's hidden `Attribute` lines (see "Texts"), so undo takes them back.
 
 `DataFormat` in Properties opens std-lib's own page for it (`FormatCase.ctl` is a control that has nothing but this page), and `Designer.SetFormat` writes the block of lines that VB6 writes. A general format has no lines.
 

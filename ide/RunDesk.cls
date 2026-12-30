@@ -145,7 +145,7 @@ Private Sub Made(ByVal Said As String, ByVal Code As Long)
     For Each d In mProject.Docs
         If Not d.Buffer Is Nothing Then
             For k = 0 To d.Buffer.Count - 1
-                If (d.Buffer.Mark(k) And 2) <> 0 Then mBug.SetBreakpoint d.Name, d.Buffer.HeadLines + k + 1
+                If (d.Buffer.Mark(k) And 2) <> 0 Then mBug.SetBreakpoint d.Name, d.Buffer.FileLine(k)
             Next
         End If
     Next
@@ -218,7 +218,7 @@ Public Sub RunTo(ByVal Doc As ModuleDoc, ByVal Line As Long)
         Exit Sub
     End If
     If State <> dskBreak Then Exit Sub
-    If Not mBug.RunTo(Doc.Name, Doc.Buffer.HeadLines + Line + 1) Then
+    If Not mBug.RunTo(Doc.Name, Doc.Buffer.FileLine(Line)) Then
         MsgBox "There is no statement in this line.", vbExclamation, IDE_NAME
         Exit Sub
     End If
@@ -229,7 +229,7 @@ End Sub
 Public Sub SetNext(ByVal Doc As ModuleDoc, ByVal Line As Long)
     Dim s As String
     If State <> dskBreak Then Exit Sub
-    If LCase$(Doc.Name) <> LCase$(mBug.Module) Then s = "The next statement must be in the procedure that runs." Else s = mBug.SetNext(Doc.Buffer.HeadLines + Line + 1)
+    If LCase$(Doc.Name) <> LCase$(mBug.Module) Then s = "The next statement must be in the procedure that runs." Else s = mBug.SetNext(Doc.Buffer.FileLine(Line))
     If s <> "" Then MsgBox s, vbExclamation, IDE_NAME Else ShowPlace
 End Sub
 
@@ -274,7 +274,7 @@ Public Function Breakpoint(ByVal Doc As ModuleDoc, ByVal Line As Long, ByVal IsO
     Breakpoint = True
     If mBug.State = dbgNotRunning Then Exit Function
     If Not Doc.Project Is mProject Then Exit Function
-    Breakpoint = mBug.SetBreakpoint(Doc.Name, Doc.Buffer.HeadLines + Line + 1, IsOn)
+    Breakpoint = mBug.SetBreakpoint(Doc.Name, Doc.Buffer.FileLine(Line), IsOn)
 End Function
 
 Public Sub ForgetBreakpoints()
@@ -289,7 +289,7 @@ Private Sub mBug_Stopped(ByVal Reason As String)
     If Not mToDoc Is Nothing Then
         Set d = mToDoc
         Set mToDoc = Nothing
-        If Reason = "step" Then If mBug.RunTo(d.Name, d.Buffer.HeadLines + mToLine + 1) Then Exit Sub
+        If Reason = "step" Then If mBug.RunTo(d.Name, d.Buffer.FileLine(mToLine)) Then Exit Sub
         MainWindow.Say "There is no statement in the line of the cursor."
     End If
     MainWindow.ComeUp
@@ -390,7 +390,7 @@ Private Function LineShown(ByVal ModuleName As String, ByVal FileLine As Long) A
     Dim d As ModuleDoc
     Set d = Work.DocNamed(mProject, ModuleName)
     If d Is Nothing Or FileLine <= 0 Then Exit Function
-    If d.OpenText() = "" Then LineShown = CStr(FileLine - d.Buffer.HeadLines)
+    If d.OpenText() = "" Then LineShown = CStr(d.Buffer.LineAt(FileLine) + 1)
 End Function
 
 Private Function IsOpen(ByVal What As String) As Boolean

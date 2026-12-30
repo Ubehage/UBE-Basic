@@ -17,10 +17,18 @@ Public Event MarksChanged()
 Public Head As String              ' what comes before the first line that is seen, with its line ends
 Public HeadLines As Long
 Public Encoding As Long            ' ENC_ (IdeFiles)
+' The lines "Attribute Name.VB_... = " are no lines here, as in VB6's editor: they hang on the line before them. Before Take.
+Public HidesNotes As Boolean
 
 Private mPool() As String          ' the lines, in no order
 Private mEnds() As String          ' their line ends
 Private mMarks() As Long
+Private mNotes() As String         ' the Attribute lines that hang on it, with their line ends
+Private mTaken As Long             ' mVersion when the text was taken
+Private mPlaced As Long            ' the version that mPlaceAt is for
+Private mPlaceAt() As Long         ' after which lines the file has hidden ones, and how many
+Private mPlaceOf() As Long
+Private mPlaces As Long
 Private mFree() As Long
 Private mFreeCount As Long
 Private mAt() As Long              ' line k is mPool(mAt(k))
@@ -37,6 +45,8 @@ Private Type Step
     Group As Long
     CaretL As Long
     CaretC As Long
+    GoneNotes As String            ' what hung on its lines before and what after, with NextLine() between; "": nothing
+    CameNotes As String
 End Type
 Private mSteps() As Step
 Private mStepCount As Long
@@ -46,7 +56,12 @@ Private mGroup As Long
 Private mDepth As Long
 Private mTyping As Boolean         ' the last step was typing: the next letter joins it
 
+Private Function NextLine() As String
+    NextLine = ChrW$(&HFDD0)       ' (no letter of any text)
+End Function
+
 Private Sub Class_Initialize()
+    ReDim mNotes(0 To 63): ReDim mPlaceAt(0 To 7): ReDim mPlaceOf(0 To 7): mPlaced = -1
     ReDim mPool(0 To 63): ReDim mEnds(0 To 63): ReDim mMarks(0 To 63): ReDim mFree(0 To 63): ReDim mAt(0 To 63)
     ReDim mSteps(0 To 63)
     mEnd = vbCrLf
@@ -84,25 +99,26 @@ Private Function NewLine(ByVal Text As String, ByVal Ending As String) As Long
         mFreeCount = mFreeCount - 1
         NewLine = mFree(mFreeCount)
     Else
-        If mUsed > UBound(mPool) Then ReDim Preserve mPool(0 To 2 * mUsed): ReDim Preserve mEnds(0 To 2 * mUsed): ReDim Preserve mMarks(0 To 2 * mUsed)
+        If mUsed > UBound(mPool) Then ReDim Preserve mPool(0 To 2 * mUsed): ReDim Preserve mEnds(0 To 2 * mUsed): ReDim Preserve mMarks(0 To 2 * mUsed): ReDim Preserve mNotes(0 To 2 * mUsed)
         NewLine = mUsed
         mUsed = mUsed + 1
     End If
     mPool(NewLine) = Text
     mEnds(NewLine) = Ending
     mMarks(NewLine) = 0
+    mNotes(NewLine) = ""
 End Function
 
 Private Sub DropLine(ByVal P As Long)
     If mFreeCount > UBound(mFree) Then ReDim Preserve mFree(0 To 2 * mFreeCount)
     mFree(mFreeCount) = P
     mFreeCount = mFreeCount + 1
-    mPool(P) = ""
+    mPool(P) = "": mNotes(P) = ""
 End Sub
 
 ' Takes a whole text: all lines, nothing to undo.
 Public Sub Take(ByVal Text As String)
-    Dim a As Long, p As Long, q As Long, n As Long, ending As String, crs As Long, lfs As Long
+    Dim a As Long, p As Long, q As Long, n As Long, ending As String, crs As Long, lfs As Long, s As String, hidden As Boolean
     mUsed = 0: mCount = 0: mFreeCount = 0
     mStepCount = 0: mNow = 0: mSavedAt = 0: mTyping = False
     a = 1
@@ -119,15 +135,22 @@ Public Sub Take(ByVal Text As String)
         Else
             ending = "": p = n + 1
         End If
-        If mCount > UBound(mAt) Then ReDim Preserve mAt(0 To 2 * mCount)
-        mAt(mCount) = NewLine(Mid$(Text, a, p - a), ending)
-        mCount = mCount + 1
+        s = Mid$(Text, a, p - a)
+        If HidesNotes And mCount > 0 Then hidden = (NoteName(s) <> "")
+        If hidden Then
+            mNotes(mAt(mCount - 1)) = mNotes(mAt(mCount - 1)) & s & ending
+        Else
+            If mCount > UBound(mAt) Then ReDim Preserve mAt(0 To 2 * mCount)
+            mAt(mCount) = NewLine(s, ending)
+            mCount = mCount + 1
+        End If
         If ending = "" Then Exit Do
         If ending = vbCrLf Then crs = crs + 1 Else If ending = vbLf Then lfs = lfs + 1
         a = p + Len(ending)
     Loop
     If lfs > crs Then mEnd = vbLf Else mEnd = vbCrLf
     mVersion = mVersion + 1
+    mTaken = mVersion
     RaiseEvent Changed(0, 1, mCount)
 End Sub
 
@@ -141,11 +164,21 @@ End Property
 
 ' The whole text, without the head.
 Public Function Whole() As String
-    Dim sb As TextBuilder, k As Long
+    Dim sb As TextBuilder, k As Long, n As Long, s As String
     Set sb = New TextBuilder
+    Place
     For k = 0 To mCount - 1
         sb.Append mPool(mAt(k))
         sb.Append mEnds(mAt(k))
+        If n < mPlaces Then
+            If mPlaceAt(n) = k Then
+                n = n + 1
+                s = Notes(k)
+                If mEnds(mAt(k)) = "" Then sb.Append mEnd
+                sb.Append s
+                If k < mCount - 1 And Right$(s, 1) <> vbLf And Right$(s, 1) <> vbCr Then sb.Append mEnd
+            End If
+        End If
     Next
     Whole = sb.ToText()
 End Function
@@ -162,38 +195,238 @@ Public Function Part(ByVal L1 As Long, ByVal C1 As Long, ByVal L2 As Long, ByVal
     Part = sb.ToText()
 End Function
 
+' ---------------------------------------------------------------- the hidden lines
+
+' The first line of the statement that line L belongs to.
+Private Function TopOf(ByVal L As Long) As Long
+    Do While L > 0
+        If Not GoesOn(mPool(mAt(L - 1))) Then Exit Do
+        L = L - 1
+    Loop
+    TopOf = L
+End Function
+
+' Finds where the file has hidden lines: after the last line of the statement that they hang on, wherever the user has broken it.
+Private Sub Place()
+    Dim k As Long, n As Long, s As String
+    If mPlaced = mVersion Then Exit Sub
+    mPlaced = mVersion
+    mPlaces = 0
+    If Not HidesNotes Then Exit Sub
+    For k = 0 To mCount - 1
+        s = mNotes(mAt(k))
+        If s <> "" Then n = n + Len(s) - Len(Replace(s, vbLf, "")) + IIf(Right$(s, 1) = vbLf, 0, 1)
+        If n > 0 Then
+            If k = mCount - 1 Or Not GoesOn(mPool(mAt(k))) Then
+                If mPlaces > UBound(mPlaceAt) Then ReDim Preserve mPlaceAt(0 To 2 * mPlaces): ReDim Preserve mPlaceOf(0 To 2 * mPlaces)
+                mPlaceAt(mPlaces) = k: mPlaceOf(mPlaces) = n
+                mPlaces = mPlaces + 1
+                n = 0
+            End If
+        End If
+    Next
+End Sub
+
+' The hidden lines of the statement that ends in line L, with their line ends. After a change they have the name that the member has now.
+Public Property Get Notes(ByVal L As Long) As String
+    Dim k As Long, w() As String, s As String, nm As String, member As String, p As Long, top As Long
+    top = TopOf(L)
+    For k = top To L
+        s = s & mNotes(mAt(k))
+    Next
+    If s <> "" And mVersion <> mTaken Then member = MemberIn(mPool(mAt(top)))
+    If member <> "" Then
+        w = Split(s, vbLf)
+        For k = 0 To UBound(w)
+            nm = NoteName(w(k), p)
+            If nm <> "" And StrComp(Bare(nm), Bare(member), vbTextCompare) <> 0 Then w(k) = Left$(w(k), p - 1) & member & Mid$(w(k), p + Len(nm))
+        Next
+        s = Join(w, vbLf)
+    End If
+    Notes = s
+End Property
+
+Private Function Bare(ByVal Name As String) As String
+    If Left$(Name, 1) = "[" Then Bare = Mid$(Name, 2, Len(Name) - 2) Else Bare = Name
+End Function
+
+' Other hidden lines for the statement that ends in line L; a step for Undo.
+Public Property Let Notes(ByVal L As Long, ByVal Text As String)
+    Dim top As Long, n As Long, s As String, after As String
+    If Text = Notes(L) Then Exit Property
+    top = TopOf(L): n = L - top
+    s = Part(top, 0, L, 0)
+    If Text <> "" Then after = String$(n, NextLine()) & Text
+    NewStep top, 0, s, s, NotesAt(top, L), after, L, 0
+    mTyping = False
+    PutNotes top, n, after
+    mVersion = mVersion + 1
+    RaiseEvent Changed(top, n + 1, n + 1)
+End Property
+
+Private Function NotesAt(ByVal L1 As Long, ByVal L2 As Long) As String
+    Dim k As Long, s As String, found As Boolean
+    For k = L1 To L2
+        If mNotes(mAt(k)) <> "" Then found = True: Exit For
+    Next
+    If Not found Then Exit Function
+    For k = L1 To L2
+        If k > L1 Then s = s & NextLine()
+        s = s & mNotes(mAt(k))
+    Next
+    NotesAt = s
+End Function
+
+Private Sub PutNotes(ByVal L As Long, ByVal More As Long, ByVal Text As String)
+    Dim k As Long, w() As String
+    If Text <> "" Then w = Split(Text, NextLine())
+    For k = 0 To More
+        If Text = "" Then mNotes(mAt(L + k)) = "" Else mNotes(mAt(L + k)) = w(k)
+    Next
+End Sub
+
+' Takes the hidden lines out of a text that comes in; List: what hangs on each line that stays. False: there were none.
+Private Function Splits(ByRef Text As String, List() As String) As Boolean
+    Dim w() As String, k As Long, n As Long, last As Long
+    If InStr(1, Text, "attribute ", vbTextCompare) = 0 Then Exit Function
+    w = Split(Text, vbCrLf)
+    last = UBound(w)
+    ReDim List(0 To last)
+    For k = 1 To last
+        If k < last And NoteName(w(k)) <> "" Then
+            List(n) = List(n) & w(k) & mEnd
+        Else
+            n = n + 1
+            w(n) = w(k)
+        End If
+    Next
+    If n = last Then Exit Function
+    ReDim Preserve w(0 To n)
+    Text = Join(w, vbCrLf)
+    Splits = True
+End Function
+
+' What hangs on the lines L1 to L1 + N after a change (List: what comes with the new text). What the first line had stays where its
+' beginning is, what the last one had goes with its end.
+Private Function NotesAfter(ByVal L1 As Long, ByVal C1 As Long, ByVal L2 As Long, ByVal N As Long, List() As String) As String
+    Dim first As String, front As String, stays As Boolean
+    first = mNotes(mAt(L1))
+    If L2 > L1 Then List(N) = List(N) & mNotes(mAt(L2))
+    If first <> "" Then
+        If L1 = L2 And N = 0 Then
+            stays = True
+        Else
+            front = Left$(mPool(mAt(L1)), C1)
+            If Trim$(front) <> "" Then
+                stays = (Trim$(Mid$(mPool(mAt(L1)), C1 + 1)) = "")
+                If Not stays Then stays = InStr(1, front, NoteName(Split(first, vbLf)(0)), vbTextCompare) > 0
+            End If
+        End If
+        If stays Then
+            List(0) = first & List(0)
+        ElseIf L1 = L2 Then
+            List(N) = List(N) & first
+        End If
+    End If
+    NotesAfter = Join(List, NextLine())
+    If Len(NotesAfter) = N Then NotesAfter = ""
+End Function
+
+' Line L as the file counts it, from 1.
+Public Function FileLine(ByVal L As Long) As Long
+    Dim k As Long, n As Long
+    Place
+    n = HeadLines + L + 1
+    For k = 0 To mPlaces - 1
+        If mPlaceAt(k) >= L Then Exit For
+        n = n + mPlaceOf(k)
+    Next
+    FileLine = n
+End Function
+
+' And back: a hidden line counts as the one that it hangs on. It may be out of the text.
+Public Function LineAt(ByVal InFile As Long) As Long
+    Dim k As Long, n As Long
+    Place
+    n = InFile - HeadLines - 1
+    For k = 0 To mPlaces - 1
+        If n <= mPlaceAt(k) Then Exit For
+        n = n - mPlaceOf(k)
+        If n < mPlaceAt(k) Then n = mPlaceAt(k)
+    Next
+    LineAt = n
+End Function
+
+' As Part, with the hidden lines: for a copy that is put in elsewhere.
+Public Function FullPart(ByVal L1 As Long, ByVal C1 As Long, ByVal L2 As Long, ByVal C2 As Long) As String
+    Dim sb As TextBuilder, k As Long, n As Long, s As String
+    Place
+    If L1 = L2 Or mPlaces = 0 Then FullPart = Part(L1, C1, L2, C2): Exit Function
+    Set sb = New TextBuilder
+    For k = L1 To L2 - 1
+        sb.Append Mid$(Item(k), IIf(k = L1, C1, 0) + 1)
+        sb.Append vbCrLf
+        For n = 0 To mPlaces - 1
+            If mPlaceAt(n) = k Then
+                s = Notes(k)
+                sb.Append s
+                If Right$(s, 1) <> vbLf Then sb.Append vbCrLf
+            End If
+        Next
+    Next
+    sb.Append Left$(Item(L2), C2)
+    FullPart = sb.ToText()
+End Function
+
 ' ---------------------------------------------------------------- changes
 
 ' Replaces the text from (L1, C1) to (L2, C2) by Text; EndL, EndC: where the new text ends. Typing: it may join the step before.
 Public Sub Change(ByVal L1 As Long, ByVal C1 As Long, ByVal L2 As Long, ByVal C2 As Long, ByVal Text As String, _
     Optional ByRef EndL As Long, Optional ByRef EndC As Long, Optional ByVal Typing As Boolean)
-    Dim gone As String, k As Long
+    Dim gone As String, k As Long, n As Long, list() As String, brings As Boolean, before As String, after As String
     If InStr(Text, vbCr) > 0 Or InStr(Text, vbLf) > 0 Then Text = Replace(Replace(Replace(Text, vbCrLf, vbLf), vbCr, vbLf), vbLf, vbCrLf)
+    If HidesNotes Then brings = Splits(Text, list)
     gone = Part(L1, C1, L2, C2)
-    If gone = Text Then EndL = L2: EndC = C2: Exit Sub
+    If gone = Text And Not brings Then EndL = L2: EndC = C2: Exit Sub
+    If HidesNotes Then
+        before = NotesAt(L1, L2)
+        If brings Or before <> "" Then
+            n = (Len(Text) - Len(Replace(Text, vbCrLf, ""))) \ 2
+            If brings Then ReDim Preserve list(0 To n) Else ReDim list(0 To n)
+            after = NotesAfter(L1, C1, L2, n, list)
+        End If
+        If gone = Text And after = before Then EndL = L2: EndC = C2: Exit Sub
+    End If
     If mNow < mStepCount And mSavedAt > mNow Then mSavedAt = -1
     mStepCount = mNow
     If Typing And mTyping And gone = "" And mStepCount > 0 And mSavedAt <> mNow Then
         k = mStepCount - 1
         If mSteps(k).L1 = L1 And mSteps(k).Gone = "" And mSteps(k).C1 + Len(mSteps(k).Came) = C1 And InStr(mSteps(k).Came, vbLf) = 0 And Text <> " " Then
             mSteps(k).Came = mSteps(k).Came & Text
-            DoChange L1, C1, L2, C2, Text, EndL, EndC
+            DoChange L1, C1, L2, C2, Text, after, EndL, EndC
             Exit Sub
         End If
     End If
+    NewStep L1, C1, gone, Text, before, after, L2, C2
+    mTyping = Typing And InStr(Text, vbLf) = 0
+    DoChange L1, C1, L2, C2, Text, after, EndL, EndC
+End Sub
+
+Private Sub NewStep(ByVal L1 As Long, ByVal C1 As Long, ByVal Gone As String, ByVal Came As String, ByVal GoneNotes As String, ByVal CameNotes As String, _
+    ByVal CaretL As Long, ByVal CaretC As Long)
+    If mNow < mStepCount And mSavedAt > mNow Then mSavedAt = -1
+    mStepCount = mNow
     If mStepCount > UBound(mSteps) Then ReDim Preserve mSteps(0 To 2 * mStepCount)
     If mDepth = 0 Then mGroup = mGroup + 1
     With mSteps(mStepCount)
         .L1 = L1: .C1 = C1
-        .Gone = gone
-        .Came = Text
+        .Gone = Gone: .GoneNotes = GoneNotes
+        .Came = Came: .CameNotes = CameNotes
         .Group = mGroup
-        .CaretL = L2: .CaretC = C2
+        .CaretL = CaretL: .CaretC = CaretC
     End With
     mStepCount = mStepCount + 1
     mNow = mStepCount
-    mTyping = Typing And InStr(Text, vbLf) = 0
-    DoChange L1, C1, L2, C2, Text, EndL, EndC
 End Sub
 
 ' What is changed until EndGroup is one step for the user.
@@ -211,7 +444,8 @@ Public Sub StopTyping()
     mTyping = False
 End Sub
 
-Private Sub DoChange(ByVal L1 As Long, ByVal C1 As Long, ByVal L2 As Long, ByVal C2 As Long, ByVal Text As String, ByRef EndL As Long, ByRef EndC As Long)
+' NotesText: what hangs on its lines then.
+Private Sub DoChange(ByVal L1 As Long, ByVal C1 As Long, ByVal L2 As Long, ByVal C2 As Long, ByVal Text As String, ByVal NotesText As String, ByRef EndL As Long, ByRef EndC As Long)
     Dim rows() As String, n As Long, old As Long, k As Long, front As String, rear As String, lastEnd As String, shift As Long
     front = Left$(Item(L1), C1)
     rear = Mid$(Item(L2), C2 + 1)
@@ -248,6 +482,7 @@ Private Sub DoChange(ByVal L1 As Long, ByVal C1 As Long, ByVal L2 As Long, ByVal
     If n > 0 Or old > 0 Then mEnds(mAt(L1)) = mEnd
     mPool(mAt(L1 + n)) = mPool(mAt(L1 + n)) & rear
     mEnds(mAt(L1 + n)) = lastEnd
+    If HidesNotes Then PutNotes L1, n, NotesText
     mVersion = mVersion + 1
     RaiseEvent Changed(L1, old + 1, n + 1)
 End Sub
@@ -270,7 +505,7 @@ Public Function Undo(ByRef L As Long, ByRef C As Long) As Boolean
         With mSteps(mNow - 1)
             If .Group <> g Then Exit Do
             Reach .L1, .C1, .Came, el, ec
-            DoChange .L1, .C1, el, ec, .Gone, L, C
+            DoChange .L1, .C1, el, ec, .Gone, .GoneNotes, L, C
             L = .CaretL: C = .CaretC
         End With
         mNow = mNow - 1
@@ -287,7 +522,7 @@ Public Function Redo(ByRef L As Long, ByRef C As Long) As Boolean
         With mSteps(mNow)
             If .Group <> g Then Exit Do
             Reach .L1, .C1, .Gone, el, ec
-            DoChange .L1, .C1, el, ec, .Came, L, C
+            DoChange .L1, .C1, el, ec, .Came, .CameNotes, L, C
         End With
         mNow = mNow + 1
     Loop
