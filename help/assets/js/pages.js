@@ -521,6 +521,7 @@ window.UBE_PAGES = [
 "compiler/program-kinds.html",
 "compiler/debug-builds.html",
 "compiler/ide.html",
+"compiler/change-code.html",
 "compiler/debugger.html",
 "compiler/messages.html",
 "tables/compiler-messages.html",

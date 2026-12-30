@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en" data-doc-path="compiler/change-code.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Changing code in break mode - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#compiler/change-code.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
+<header class="page-head"><h1>Changing code in break mode</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Change the code of a stopped program in the IDE, and let it go on.</p>
+<!-- body -->
+<section id="overview">
+<p>While a program is stopped in the <a href="../compiler/ide.html">IDE</a> (break mode), you can change its code and let it go on with the changes. Variables keep their values, and loops continue where they were. You can therefore correct an error where you found it, without starting the program again.</p>
+<ol>
+<li>Stop the program, for example at a breakpoint (F9) or with Ctrl+Break.</li>
+<li>Change the code. Several lines in several modules can be changed at the same time.</li>
+<li>Continue with F5, or with a step command such as F8. The status bar displays "Compiling the changes...", and the program goes on with the new code.</li>
+</ol>
+<p>Ctrl+Break cancels the compilation of the changes; the program then remains stopped. If the code contains errors, they are listed in the Errors window, and the program also remains stopped.</p>
+<p>You can also type while the program is running. The changes take effect when the program is stopped and goes on.</p>
+</section>
+<section id="which"><h2>Which changes are possible</h2>
+<table>
+<thead><tr><th>Change</th><th>The program goes on</th><th>A restart is required</th></tr></thead>
+<tbody>
+<tr><td>Statements</td><td>Always, also in the procedure that is running and in its callers</td><td>If a <code>With</code> or <code>SyncLock</code> block around the current line, the active error handler or the <code>GoSub</code> being executed was changed or removed</td></tr>
+<tr><td>Local variable</td><td>If it is new or was removed, also in a running procedure</td><td>If its type has changed and the procedure is running</td></tr>
+<tr><td>Procedure of a standard module</td><td>If it is new, Public or Private, or is no longer used</td><td>If its parameters or the type of its result have changed while it is running</td></tr>
+<tr><td>Variable of a standard module</td><td>If it is new or was removed</td><td>If its type or its array bounds have changed, or if a <a href="../reference/perthread.html"><code>PerThread</code></a> variable was added</td></tr>
+<tr><td>Constant, <code>Enum</code>, <code>Declare</code></td><td>Yes</td><td></td></tr>
+<tr><td><code>Type</code></td><td>If it is new</td><td>If it was changed, because variables with the previous layout exist</td></tr>
+<tr><td>Class or form</td><td>Statements in its procedures, new Private procedures and constants</td><td>If a variable or a Public member was added, removed or declared differently</td></tr>
+<tr><td>Design of a form, project properties, new module</td><td></td><td>Yes</td></tr>
+</tbody>
+</table>
+<p>The compiler decides whether a change is possible. It accepts only changes that are certain to be safe, so in rare cases it requires a restart for a change that is listed as possible here. The support for classes and forms is still being extended.</p>
+</section>
+<section id="restart"><h2>When a restart is required</h2>
+<p>If the declaration alone shows that a restart is required, the IDE asks as soon as you leave the line: "This change needs a restart: the declaration of Total has changed." OK ends the program and keeps the change; F5 then starts the program with the new code. Cancel restores the previous text of the line.</p>
+<p>All other cases are detected when the program is to go on. The dialog box states the reason and contains three buttons:</p>
+<table>
+<thead><tr><th>Button</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td>Restart</td><td>Ends the program, and starts it from the beginning with the changes.</td></tr>
+<tr><td>Go On without the Changes</td><td>Restores the code that the program contains, and continues. Undo (Ctrl+Z) in each module brings the changes back in one step.</td></tr>
+<tr><td>Cancel</td><td>The program remains stopped, and the changes remain in the text.</td></tr>
+</tbody>
+</table>
+<table>
+<thead><tr><th>Reason</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>the declaration of <em>X</em> has changed</td><td>A variable, parameter or result has a different type or different array bounds.</td></tr>
+<tr><td>the parameters of <em>X</em> have changed, and it is running</td><td>The procedure is on the call stack.</td></tr>
+<tr><td>the Type <em>X</em> has changed</td><td>Variables of the <a href="../reference/type.html">user-defined type</a> exist.</td></tr>
+<tr><td>the variable <em>X</em> is new, and objects of the class may exist</td><td>A variable was added to a class or form.</td></tr>
+<tr><td>the members or variables of <em>X</em> have changed</td><td>A Public member of a class or form was added, removed or declared differently.</td></tr>
+<tr><td>its PerThread variables have changed</td><td>The memory of these variables is reserved when a thread starts.</td></tr>
+<tr><td>the With or SyncLock block that <em>X</em> is in has changed or is gone</td><td>The procedure is running in this block.</td></tr>
+<tr><td>the error handler or GoSub that <em>X</em> is in has changed or is gone</td><td>The procedure is running in this handler or subroutine.</td></tr>
+<tr><td>it uses COM now, and was made without it</td><td>The changed code uses a part of the library that the program was built without.</td></tr>
+</tbody>
+</table>
+<p>If the design of a form is changed, the IDE asks immediately: "This change needs a restart: the design of a form cannot change while the program runs."</p>
+</section>
+<section id="running"><h2>Procedures that are running</h2>
+<ul>
+<li>The procedure in which the program is stopped goes on in its new version at once. If the current line was changed, its new text is executed. If it was deleted, the next statement is executed.</li>
+<li>A procedure that called it first completes the statement with the call in the old version, and continues with the next statement in the new version.</li>
+<li>All variables keep their values. A new variable has its initial value, for example 0 or an empty string.</li>
+<li>A <code>For</code> loop that is running keeps its end value and its step. A changed <code>For</code> line takes effect when the loop starts again.</li>
+<li>Breakpoints move with their lines, and the call stack displays the new line numbers.</li>
+<li>If a statement that uses changed code is entered in the Immediate window, for example <code>? Price(3)</code>, the changes are compiled first. If that is not possible, the statement is executed with the previous code, and the window displays a message.</li>
+</ul>
+<h3>Limitations</h3>
+<ul>
+<li>If the loop around the current line is new, or was replaced by another one, its <code>Next</code> raises error 92 (For loop not initialized), because the loop was never started. To avoid this, use Debug &gt; Set Next Statement to continue at the <code>For</code> line.</li>
+<li>If a calling procedure is stopped at the last statement of an <code>If</code> block, statements that you add at the end of this block are not executed until the block is executed again.</li>
+</ul>
+</section>
+<section id="vb6"><h2>Differences from VB6</h2>
+<ul>
+<li>In VB6, a new Public procedure, variable or constant, and a new or removed local variable in a running procedure require a restart. UBE accepts them.</li>
+<li>VB6 does not accept typing while the program is running.</li>
+<li>The button "Go On without the Changes" does not exist in VB6.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program adds five prices. The function <code>Price</code> contains an error: it should multiply by 2.5. To try it in the IDE, place this code in a standard module of a project.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-window><code>Option Explicit
+
+Sub Main()
+    Dim i As Long, Total As Currency
+
+    For i = 1 To 5
+        Total = Total + Price(i)
+        Debug.Print i; Total
+    Next i
+    MsgBox "Total: " &amp; Total
+End Sub
+
+Function Price(ByVal Number As Long) As Currency
+    Price = Number * 2
+End Function</code></pre>
+<ol>
+<li>Set a breakpoint in the line with <code>Debug.Print</code> (F9), and start the program with F5. It stops in the first iteration. <code>Total</code> is 2.</li>
+<li>In <code>Price</code>, replace <code>2</code> with <code>2.5</code>.</li>
+<li>Before the line with the breakpoint, insert the line <code>Debug.Print "adding"; i</code>.</li>
+<li>Press F5. The program stops in the second iteration. <code>Total</code> is now 7: the 2 of the first iteration and 5 from the corrected function.</li>
+</ol>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/ide.html">IDE</a><a href="../learn/debugging.html">Lesson: Debugging</a><a href="../compiler/debugger.html">Debugger</a><a href="../compiler/debug-builds.html">Debug builds</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/ide.html">&larr; IDE</a><a class="next" href="../compiler/debugger.html">Debugger &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>
