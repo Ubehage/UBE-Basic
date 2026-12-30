@@ -2,53 +2,234 @@
 <html lang="en" data-doc-path="forms/dde.html" data-doc-root="../">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DDE members - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
 <body><a class="skip-link" href="#content">Skip to content</a>
-<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/dde.html" target="_top" class="search-link">Search</a></nav>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/dde.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
-<header class="page-head"><h1>DDE members</h1><div class="metadata"><span class="badge library">Property</span><span class="badge planned">Not yet implemented</span></div></header>
-<p class="lede">Exchange data with other programs through DDE (legacy).</p>
+<header class="page-head"><h1>DDE members</h1><div class="metadata"><span class="badge library">Property</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Exchanges data with other Windows programs through DDE.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>The compiler rejects the members for controls. <code>LinkTopic</code> and <code>LinkMode</code> of a form can be set but have no effect. New programs should use <a href="../objects/com.html">COM</a>, <a href="../forms/sysinfo.html#data">SysInfo.SendData</a> or files to exchange data.</p></aside>
-<p>Dynamic Data Exchange (DDE) is a legacy protocol through which Windows programs exchange data. One program is the source, for example Excel with a cell. The other program displays the data in a control, which is called the destination.</p>
+<p>Dynamic Data Exchange (DDE) is a legacy protocol through which Windows programs exchange data. One program is the <strong>source</strong>, for example a spreadsheet or a UBE program with a source form. The other program is the <strong>destination</strong>: it displays an item of the source in a label, text box or picture box. DDE exists only on Windows. Use it to communicate with programs that already support it. For new programs, <a href="../objects/com.html">COM</a>, <a href="../forms/sysinfo.html#data">SysInfo.SendData</a> or files are better suited.</p>
 <pre class="syntax"><code>control.LinkTopic = "application|topic"
 control.LinkItem = item
-control.LinkMode = mode
 control.LinkTimeout = tenths
+control.LinkMode = mode
 control.LinkRequest
 control.LinkPoke
+control.LinkExecute command
 control.LinkSend
-control.LinkExecute command</code></pre>
+
+form.LinkTopic = topic
+form.LinkMode = vbLinkSource | vbLinkNone</code></pre>
 <dl>
-<dt><code>control</code></dt><dd>The destination: a label, text box or picture box.</dd>
-<dt><code>application</code>, <code>topic</code></dt><dd>The other program and the subject of the exchange, for example <code>"Excel|Sheet1"</code>.</dd>
-<dt><code>item</code></dt><dd>The data item, for example <code>"R1C1"</code>.</dd>
-<dt><code>mode</code></dt><dd><code>vbLinkNone</code> (0): no link. <code>vbLinkAutomatic</code> (1): every change is sent immediately. <code>vbLinkManual</code> (2): data is sent only when you call <code>LinkRequest</code>. <code>vbLinkNotify</code> (3): the <code>LinkNotify</code> event reports a change, and you request the data with <code>LinkRequest</code>.</dd>
-<dt><code>tenths</code></dt><dd>The time to wait for a response, in tenths of a second. The default is 50.</dd>
+<dt><code>control</code></dt><dd>A <a href="../forms/label.html">Label</a>, <a href="../forms/textbox.html">TextBox</a> or <a href="../forms/picturebox.html">PictureBox</a>.</dd>
+<dt><code>application</code>, <code>topic</code></dt><dd>The name of the source program and the subject of the exchange, for example <code>"Excel|Sheet1"</code>. Case is ignored.</dd>
+<dt><code>item</code></dt><dd>The data item. Which items exist depends on the source, for example <code>"R1C1"</code> for a cell in Excel.</dd>
+<dt><code>tenths</code></dt><dd>The time to wait for a response, in tenths of a second. Default: 50. With -1, the program waits without a limit.</dd>
+<dt><code>mode</code></dt><dd>A value from the table below. Setting it to 1, 2 or 3 establishes the link; 0 closes it.</dd>
+<dt><code>command</code></dt><dd>A command for the source. Its syntax is defined by the source.</dd>
 </dl>
 </section>
-<section id="members"><h2>Methods and events</h2>
+<section id="destination"><h2>Destination: LinkMode of a control</h2>
 <table>
-<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<thead><tr><th>Constant</th><th>Value</th><th>Effect</th></tr></thead>
 <tbody>
-<tr><td><code>LinkRequest</code></td><td>Requests the current data.</td></tr>
-<tr><td><code>LinkPoke</code></td><td>Sends the content of the control to the source.</td></tr>
-<tr><td><code>LinkSend</code></td><td>Sends a picture to the destination.</td></tr>
-<tr><td><code>LinkExecute</code></td><td>Sends a command that the other program executes.</td></tr>
-<tr><td><code>LinkOpen</code></td><td>Event: a link is being established. <code>Cancel</code> rejects it.</td></tr>
-<tr><td><code>LinkClose</code></td><td>Event: a link was closed.</td></tr>
-<tr><td><code>LinkError</code></td><td>Event: an error occurred while no code of your program was running.</td></tr>
-<tr><td><code>LinkNotify</code></td><td>Event: the source has new data. Occurs with <code>vbLinkNotify</code>.</td></tr>
+<tr><td><code>vbLinkNone</code></td><td>0</td><td>No link (default).</td></tr>
+<tr><td><code>vbLinkAutomatic</code></td><td>1</td><td>The control receives the current value immediately and every later change.</td></tr>
+<tr><td><code>vbLinkManual</code></td><td>2</td><td>The control receives the value only when the program calls <code>LinkRequest</code>.</td></tr>
+<tr><td><code>vbLinkNotify</code></td><td>3</td><td>The event <code>LinkNotify</code> reports each change. Call <code>LinkRequest</code> to retrieve the value.</td></tr>
 </tbody>
 </table>
+<p>To establish a link, set <code>LinkTopic</code> and <code>LinkItem</code> first and <code>LinkMode</code> last. The same properties can be set in the form file. Such a link is established before the <code>Load</code> event of the form. If no program responds, no error is raised and <code>LinkMode</code> is 0.</p>
+<p>The value is stored in the default property of the control: <code>Caption</code>, <code>Text</code> or <code>Picture</code>. Each received value raises the <code>Change</code> event.</p>
+<table>
+<thead><tr><th>Method</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>LinkRequest</code></td><td>Requests the current value of the item.</td></tr>
+<tr><td><code>LinkPoke</code></td><td>Sends the content of the control to the source, which assigns it to the item.</td></tr>
+<tr><td><code>LinkExecute</code></td><td>Sends a command to the source.</td></tr>
+</tbody>
+</table>
+<ul>
+<li>Setting <code>LinkTopic</code> closes the link. Setting <code>LinkItem</code> keeps it: with <code>vbLinkAutomatic</code>, the control receives the new item immediately.</li>
+<li>The mode can be changed between 1, 2 and 3 without closing the link.</li>
+<li>If the source does not have the item, modes 1 and 3 raise error 285. The link then remains open with <code>LinkMode</code> 2, so another item can be selected.</li>
+<li>While the program waits for a response, only messages of DDE links are processed. Other events, such as those of a Timer, do not occur during this time.</li>
+</ul>
 </section>
-<section id="source"><h2>A form as the source</h2>
-<p>A form with <code>LinkMode = vbLinkSource</code> (1) provides the content of its controls to other programs. <code>LinkTopic</code> is the topic name that they use, and the names of the controls are the items. The <code>LinkExecute</code> event of the form receives commands from other programs.</p>
+<section id="source"><h2>Source: a form</h2>
+<p>A form with <code>LinkMode = vbLinkSource</code> (1) provides the values of its controls to other programs.</p>
+<ul>
+<li>The application name is <a href="../reference/app.html"><code>App.Title</code></a>, not the name of the program file. The topic is <code>LinkTopic</code> of the form.</li>
+<li>The items are the names of the labels, text boxes and picture boxes on the form. An element of a <a href="../forms/control-arrays.html">control array</a> is specified with its index: <code>txtPrice(3)</code>. Requests for other names are refused.</li>
+<li>Changes to a label or text box are sent automatically. A new picture is sent only when the program calls <code>LinkSend</code> of the picture box, because pictures often change in many small steps.</li>
+<li><code>LinkMode</code> and <code>LinkTopic</code> can also be set at run time. Changing the topic, or setting <code>LinkMode</code> to 0, closes all links to the form.</li>
+</ul>
 </section>
-<section id="linux"><h2>Linux</h2>
-<p>DDE does not exist on Linux. Establishing a link will raise error 282 there, as it does on Windows when no program responds.</p>
+<section id="events"><h2>Events</h2>
+<table>
+<thead><tr><th>Event</th><th>Of</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>LinkOpen(Cancel As Integer)</code></td><td>Controls, forms</td><td>A link is being established. Set <code>Cancel</code> to True to prevent it. In a control, no error is raised then, and <code>LinkMode</code> remains 0.</td></tr>
+<tr><td><code>LinkClose()</code></td><td>Controls, forms</td><td>A link was closed by either side.</td></tr>
+<tr><td><code>LinkNotify()</code></td><td>Controls</td><td>The item has changed. Only with <code>vbLinkNotify</code>.</td></tr>
+<tr><td><code>LinkExecute(CmdStr As String, Cancel As Integer)</code></td><td>Forms</td><td>A destination has sent the command <code>CmdStr</code>.</td></tr>
+<tr><td><code>LinkError(LinkErr As Integer)</code></td><td>Controls, forms</td><td>For a form: a program requested a link after <code>LinkMode</code> was set back to 0; <code>LinkErr</code> is then <code>vbDDESourceClosed</code> (6). In the current version, it does not occur for controls, whose errors are raised by the statement that causes them.</td></tr>
+</tbody>
+</table>
+<p><strong>In <code>LinkExecute</code>, <code>Cancel</code> is initially True.</strong> Set it to False after executing the command. Otherwise the command is refused, and <code>LinkExecute</code> raises error 285 in the destination.</p>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../objects/com.html">Using COM objects</a> <a href="../forms/data-constants.html">Data and DDE constants</a></div></section>
+<section id="errors"><h2>Errors</h2>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>282</td><td>No program responds to the application name and topic, or the source refused the link in <code>LinkOpen</code>.</td></tr>
+<tr><td>285</td><td>The source refused the request: it does not have the item, did not execute the command, or the item is a picture and the control is not, or vice versa.</td></tr>
+<tr><td>286</td><td>The source did not respond within <code>LinkTimeout</code>.</td></tr>
+<tr><td>288</td><td>The source reports that it is busy.</td></tr>
+<tr><td>292</td><td>The source closed the link while the program was waiting for a response.</td></tr>
+<tr><td>293</td><td><code>LinkRequest</code>, <code>LinkPoke</code> or <code>LinkExecute</code> was called without a link.</td></tr>
+<tr><td>297</td><td><code>LinkMode</code> was set although <code>LinkTopic</code> is empty.</td></tr>
+<tr><td>380</td><td><code>LinkTopic</code> of a control does not contain the character <code>|</code>, or <code>LinkMode</code> is not between 0 and 3.</td></tr>
+</tbody>
+</table>
+<h3>Linux</h3>
+<p>Linux has no DDE. Programs with links can be built, but establishing a link always raises error 282, as on Windows when no program responds, and a source form receives no link events.</p>
+<h3>Differences from VB6</h3>
+<ul>
+<li>Links in the form file are established when the form is loaded. In a compiled VB6 program, they were ignored.</li>
+<li><code>LinkMode</code> of a form can be set at run time. VB6 raised error 382.</li>
+<li>A program can establish a link to one of its own forms. VB6 raised error 282.</li>
+<li>If the source refuses a link in <code>LinkOpen</code>, the destination receives error 282. VB6 raised error 293.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This example consists of two programs. Stock displays the number of bolts in stock and is the source. Viewer displays the same number in a label and can send the command "Take 10". Build both projects:</p>
+<pre class="plain"><code>ube Stock.ube
+ube Viewer.ube</code></pre>
+<p class="file-name">Stock.ube</p>
+<pre data-example="main" data-file="Stock.ube" data-window><code>Type=Exe
+Module=StockMain; StockMain.bas
+Form=FStock.frm
+Startup="Sub Main"
+Name="Stock"
+Title="Stock"
+ExeName32="Stock.exe"</code></pre>
+<p class="file-name">StockMain.bas</p>
+<pre data-example="main" data-file="StockMain.bas"><code>Option Explicit
+
+Sub Main()
+    FStock.Show
+End Sub</code></pre>
+<p class="file-name">FStock.frm</p>
+<pre data-example="main" data-file="FStock.frm"><code>VERSION 5.00
+Begin VB.Form FStock
+   Caption         =   "Stock"
+   ClientHeight    =   900
+   ClientWidth     =   3600
+   LinkMode        =   1  'Source
+   LinkTopic       =   "Levels"
+   Begin VB.Label lblName
+      Caption         =   "Bolts in stock:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   330
+      Width           =   1500
+   End
+   Begin VB.TextBox txtBolts
+      Height          =   330
+      Left            =   1800
+      TabIndex        =   1
+      Text            =   "120"
+      Top             =   270
+      Width           =   1200
+   End
+End
+Attribute VB_Name = "FStock"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+' Commands from other programs, for example "Take 10"
+Private Sub Form_LinkExecute(CmdStr As String, Cancel As Integer)
+    If Left$(CmdStr, 5) = "Take " Then
+        txtBolts.Text = Val(txtBolts.Text) - Val(Mid$(CmdStr, 6))
+        Cancel = False                  ' the command was executed
+    End If
+End Sub</code></pre>
+<p class="file-name">Viewer.ube</p>
+<pre data-example="main" data-file="Viewer.ube"><code>Type=Exe
+Module=ViewerMain; ViewerMain.bas
+Form=FViewer.frm
+Startup="Sub Main"
+Name="Viewer"
+ExeName32="Viewer.exe"</code></pre>
+<p class="file-name">ViewerMain.bas</p>
+<pre data-example="main" data-file="ViewerMain.bas"><code>Option Explicit
+
+Sub Main()
+    FViewer.Show
+End Sub</code></pre>
+<p class="file-name">FViewer.frm</p>
+<pre data-example="main" data-file="FViewer.frm"><code>VERSION 5.00
+Begin VB.Form FViewer
+   Caption         =   "Viewer"
+   ClientHeight    =   1500
+   ClientWidth     =   3600
+   Begin VB.Label lblBolts
+      Caption         =   "not connected"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   270
+      Width           =   3000
+   End
+   Begin VB.CommandButton cmdConnect
+      Caption         =   "&amp;Connect"
+      Height          =   375
+      Left            =   240
+      TabIndex        =   1
+      Top             =   840
+      Width           =   1335
+   End
+   Begin VB.CommandButton cmdTake
+      Caption         =   "&amp;Take 10"
+      Height          =   375
+      Left            =   1800
+      TabIndex        =   2
+      Top             =   840
+      Width           =   1335
+   End
+End
+Attribute VB_Name = "FViewer"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub cmdConnect_Click()
+    On Error GoTo Failed
+    lblBolts.LinkMode = vbLinkNone      ' closes an existing link
+    lblBolts.LinkTopic = "Stock|Levels"
+    lblBolts.LinkItem = "txtBolts"
+    lblBolts.LinkMode = vbLinkAutomatic
+    Exit Sub
+Failed:
+    MsgBox Err.Number &amp; ": " &amp; Err.Description
+End Sub
+
+Private Sub cmdTake_Click()
+    On Error GoTo Failed
+    lblBolts.LinkExecute "Take 10"
+    Exit Sub
+Failed:
+    MsgBox Err.Number &amp; ": " &amp; Err.Description
+End Sub
+
+Private Sub lblBolts_LinkClose()
+    lblBolts.Caption = "not connected"
+End Sub</code></pre>
+<p>Start both programs and click Connect in Viewer: the label displays 120. If you change the number in Stock, Viewer displays the new number immediately. Click Take 10: Stock subtracts 10, and the label changes to the new number. When you close Stock, the event <code>LinkClose</code> occurs and the label displays "not connected". Clicking Connect now displays the message "282: No foreign application responded to a DDE initiate".</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/label.html">Label</a><a href="../forms/textbox.html">TextBox</a><a href="../forms/picturebox.html">PictureBox</a><a href="../forms/data-constants.html">Data and DDE constants</a><a href="../forms/clipboard.html">Clipboard</a><a href="../objects/com.html">Using COM objects</a></div></section>
 <!-- /body -->
 <nav class="article-nav" aria-label="Previous and next page"><a href="../forms/data-members.html">&larr; Data binding members</a><a class="next" href="../forms/system-events.html">Events beyond VB6 &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>

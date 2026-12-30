@@ -30,11 +30,29 @@
 <ul>
 <li>Other programs can create instances of every class whose file contains the lines <code>Attribute VB_Creatable = True</code> and <code>Attribute VB_Exposed = True</code>. In Visual Basic 6, this is the value "MultiUse" of the property <code>Instancing</code>. Classes with <code>VB_Exposed = False</code> are private to the component.</li>
 <li>The name of a class in other programs consists of the project name and the class name, such as <code>Shop.Customer</code>. This is the <a href="../about/glossary.html#progid">ProgID</a> for <a href="../reference/createobject.html">CreateObject</a>.</li>
-<li>After you have released a component, do not remove or change its public members. Programs that were compiled with the earlier version would no longer work. Building the component again without such a change does not affect them, because its GUIDs are derived from the names and the public members. <code>CompatibleMode</code> is therefore not needed.</li>
+<li>After you have released a component, do not remove or change its public members. Programs that were compiled with the earlier version would no longer work. Building the component again without such a change does not affect them, because its GUIDs are derived from the names and the public members. If you add members, use <a href="#compatible"><code>CompatibleEXE32</code></a>.</li>
 <li><code>Sub Main</code> is optional. In a DLL or OCX, it runs once, before the first object is created. The statement <code>End</code> is not allowed in a DLL or OCX.</li>
 <li>All threads of the calling program share the module-level variables of a DLL. Declare a variable <a href="../reference/perthread.html"><code>PerThread</code></a> if each thread needs its own.</li>
-<li>Public members can use all simple types, strings, Variants, arrays, objects, Collections and public user-defined types. A member that COM cannot represent, for example one with a parameter of the type Long128, is omitted, and the compiler displays a warning.</li>
+<li>Public members can use all simple types, strings, Variants, objects, Collections, public user-defined types and arrays of these, including arrays of the classes of the component. A member that COM cannot represent, for example one with a parameter of the type Long128, is omitted, and the compiler displays a warning.</li>
 <li>A component should display windows only when the calling program requests it.</li>
+</ul>
+</section>
+<section id="compatible"><h2>New versions of a component</h2>
+<p>If you add a public member to a class, the interface of the class receives a new GUID. Programs that were compiled with the earlier version would then no longer find it. To keep them working, keep a copy of the released file and specify it in the project file:</p>
+<pre class="plain"><code>CompatibleMode="2"
+CompatibleEXE32="released\Shop.dll"</code></pre>
+<table>
+<thead><tr><th><code>CompatibleMode</code></th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>The earlier file is not used.</td></tr>
+<tr><td>1</td><td>Project compatibility: the GUIDs of the library, the classes, the Enums and the user-defined types are taken from the earlier file, and so are those of interfaces whose members have not changed. A missing file is ignored.</td></tr>
+<tr><td>2</td><td>Binary compatibility: the component also responds to the GUIDs of the earlier interfaces, so programs that were compiled with the earlier version continue to work without being rebuilt. A missing file causes a warning.</td></tr>
+</tbody>
+</table>
+<ul>
+<li>New members can be placed anywhere in the class. The members of the earlier version keep their positions and numbers.</li>
+<li>If a member was removed or its parameters or type were changed, programs that use this class must be compiled again. The compiler issues a warning with the reason, for example <code>programs that were made for the older component must be compiled again if they use Item: Twice has other parameters or another type</code>. In such programs, creating an object of the class raises error 430. The other classes remain compatible.</li>
+<li>After each release, specify the newly released file.</li>
 </ul>
 </section>
 <section id="install"><h2>Installation and registration</h2>

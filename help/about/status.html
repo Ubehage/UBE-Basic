@@ -22,6 +22,7 @@
 <tr><td><a href="../forms/component-projects.html">Components</a>: ActiveX DLL and OCX</td><td>Implemented</td><td>As shared libraries for UBE programs</td></tr>
 <tr><td>ActiveX EXE</td><td>Implemented</td><td>Built as an ordinary program</td></tr>
 <tr><td><a href="../objects/com.html">COM objects</a> of other programs, <a href="../forms/data.html">databases</a>, <a href="../forms/ole.html">OLE objects</a></td><td>Implemented</td><td>Not available: they are part of Windows</td></tr>
+<tr><td><a href="../forms/dde.html">DDE</a></td><td>Implemented</td><td>Not available: it is part of Windows</td></tr>
 <tr><td><a href="../compiler/debugger.html">Debugger</a></td><td>Implemented, controlled by a script</td><td>Implemented, controlled by a script</td></tr>
 <tr><td>Development environment with visual designer</td><td>In development</td><td>In development</td></tr>
 </table>
@@ -42,7 +43,6 @@
 <section><h2 id="forms">Missing features of forms and controls</h2>
 <table>
 <tr><th>Not yet implemented</th><th>Alternative</th></tr>
-<tr><td><a href="../forms/dde.html">DDE</a>: the members of controls that begin with <code>Link</code>, and links to forms</td><td>COM objects, <a href="../forms/sysinfo.html#data">SysInfo.SendData</a> or files</td></tr>
 <tr><td>Display from right to left: <code>RightToLeft</code> is stored but has no effect</td><td>None</td></tr>
 <tr><td>Objects in a <a href="../forms/propertybag.html">PropertyBag</a> (persistable classes of components): error 330</td><td>Write the properties of the object individually</td></tr>
 <tr><td>Some members of <a href="../forms/stdfont.html">IFont</a> and <a href="../forms/stdpicture.html">IPicture</a>, such as <code>Clone</code> and <code>SaveAsFile</code></td><td>The members of StdFont and <a href="../forms/savepicture.html">SavePicture</a></td></tr>

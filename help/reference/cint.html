@@ -20,8 +20,8 @@
 <li>The value is rounded to the nearest whole number. A value exactly halfway between two whole numbers is rounded to the even one: <code>CInt(2.5)</code> returns 2 and <code>CInt(3.5)</code> returns 4. To round down, use <a href="../reference/int.html">Int</a>; to remove the fractional part, use <a href="../reference/fix.html">Fix</a>.</li>
 <li>A result outside the range raises <a href="../tables/error-numbers.html">error 6</a> (Overflow). Unless an <a href="../reference/integer.html">Integer</a> is required, use <a href="../reference/clng.html">CLng</a>, which has a much larger range.</li>
 <li>A string must represent a number as a whole, such as " 12 " or "1,234". "12 apples" and an empty string raise error 13 (Type mismatch). <a href="../library/conversion.html#text">Numeric strings</a> lists the accepted forms.</li>
-<li>A hexadecimal string is interpreted as the 16 bits of an Integer: <code>CInt("&amp;HFFFF")</code> returns -1.</li>
-<li>Null raises error 94 (Invalid use of Null). <code>CInt(True)</code> returns -1.</li>
+<li>A hexadecimal string is interpreted as the 16 bits of an Integer: <code>CInt("&amp;HFFFF")</code> returns -1. An eight-digit string is accepted if its value as a Long is in the range of Integer: <code>CInt("&amp;HFFFFFFFE")</code> returns -2.</li>
+<li>Null raises error 94 (Invalid use of Null). <code>CInt(True)</code> returns -1. An eight-digit string is accepted if its value as a Long is in the range of Integer: <code>CInt("&amp;HFFFFFFFE")</code> returns -2.</li>
 </ul>
 </section>
 <section id="example"><h2>Example</h2>

@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/picturebox.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
-<header class="page-head"><h1>PictureBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>PictureBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Displays pictures and drawings, and can contain other controls.</p>
 <!-- body -->
 <section id="overview">
 <p>A PictureBox is a rectangular area on a form that can display a picture, be drawn on by the program and contain other controls. If you only want to display a picture, use an <a href="../forms/image.html">Image</a>, which needs fewer resources.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>All features on this page work, except the <a href="#missing">DDE members</a>.</p></aside>
 <h3>Properties</h3>
 <table>
 <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
@@ -88,8 +87,8 @@
 </table>
 <h3>Data binding</h3>
 <p>The members <code>DataField</code>, <code>DataSource</code>, <code>DataMember</code>, <code>DataFormat</code> and <code>DataChanged</code> connect the control to a field of a database record; see <a href="../forms/data-binding.html">Data binding</a>. <code>Picture</code> is the property that is bound.</p>
-<h3 id="missing">Not implemented: DDE</h3>
-<p>The <a href="../forms/dde.html">DDE</a> members (<code>LinkTopic</code>, <code>LinkItem</code>, <code>LinkMode</code> and the others) are not implemented, and the compiler rejects them in code. In a form file they are ignored.</p>
+<h3 id="dde">DDE</h3>
+<p>The members <code>LinkTopic</code>, <code>LinkItem</code>, <code>LinkMode</code>, <code>LinkTimeout</code>, <code>LinkRequest</code>, <code>LinkPoke</code>, <code>LinkExecute</code> and <code>LinkSend</code> and the events <code>LinkOpen</code>, <code>LinkClose</code>, <code>LinkError</code> and <code>LinkNotify</code> link the control to a value in another Windows program. See <a href="../forms/dde.html">DDE members</a>.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program displays the rainfall of twelve months as a column chart. The chart is drawn in one PictureBox. A second one at the bottom of the form contains a label and serves as a status bar.</p>

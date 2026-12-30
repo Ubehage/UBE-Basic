@@ -29,7 +29,7 @@
 <h3 id="shared">4. Module variables replace DIM SHARED</h3>
 <p>Replace <code>DIM SHARED Score</code> with <code>Private Score As Long</code>, and place the declaration above the first procedure. See <a href="../learn/scope.html">Scope and lifetime of variables</a>.</p>
 <h3 id="names">5. Each name identifies one variable</h3>
-<p>In QuickBASIC, <code>A$</code>, <code>A%</code> and <code>A</code> were three different variables. In UBE, <code>A</code> is one variable with one type. A variable also cannot have the name of a library function: <code>Dim Left</code> causes a compiler error.</p>
+<p>In QuickBASIC, <code>A$</code>, <code>A%</code> and <code>A</code> were three different variables. In UBE, <code>A</code> is one variable with one type. A few <a href="../tables/reserved-words.html#functions">names of functions</a>, such as <code>Len</code> and <code>Date</code>, cannot be used for variables.</p>
 <h3 id="declare">6. DECLARE is not needed for your own procedures</h3>
 <p>Delete the lines <code>DECLARE SUB</code> and <code>DECLARE FUNCTION</code>. Procedures can be called regardless of their order in the source code. In UBE, <a href="../reference/declare.html">Declare</a> has a different purpose: it declares a function in a shared library (DLL).</p>
 </section>
