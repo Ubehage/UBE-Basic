@@ -38,6 +38,10 @@ End Sub
 Friend Property Get ColorsFollow() As Boolean
 End Property
 
+Friend Property Get SideStyles() As Long
+    SideStyles = &H2000
+End Property
+
 ' Its window: Kind is Windows' style for it when UBE does not draw it.
 Friend Sub MakeButton(ByVal Kind As Long)
     MakeNative Win32.ButtonClass(), &H10000 Or IIf(mStyle = 1, 11, &H2000 Or Kind), 0, mCaption       ' WS_TABSTOP; BS_OWNERDRAW or BS_MULTILINE
@@ -117,6 +121,7 @@ Friend Sub DrawFace(ByVal Dc As LongLong, ByVal State As Long, ByVal Item As Lon
     End If
     old = Win32.SelectObject(Dc, OwnFont.Handle())
     flags = 17                                                                             ' DT_CENTER, DT_WORDBREAK
+    If OwnRight Then flags = flags Or &H20000                                               ' DT_RTLREADING
     If mCaption <> "" Then
         t(2) = w - 8
         Win32.DrawTextW Dc, StrPtr(mCaption), Len(mCaption), VarPtr(t(0)), flags Or 1024   ' DT_CALCRECT

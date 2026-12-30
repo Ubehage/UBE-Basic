@@ -143,8 +143,9 @@ Friend Sub DrawItem(ByVal Dc As LongLong, R() As Long, ByVal X As Long, ByVal Sh
     Win32.GetTextExtentPoint32W Dc, StrPtr("X"), 1, VarPtr(size)
     If Not Tabs Then down = (R(3) - R(1) - size \ 4294967296^) \ 2
     t(0) = X: t(1) = R(1) + down: t(2) = R(2): t(3) = R(3)
-    ' DT_NOPREFIX, and DT_EXPANDTABS or DT_SINGLELINE with DT_END_ELLIPSIS
-    Win32.DrawTextW Dc, StrPtr(Shown), Len(Shown), VarPtr(t(0)), &H800 Or IIf(Tabs, &H40, &H8020&)
+    If OwnRight Then t(0) = R(0): t(2) = R(2) - (X - R(0))
+    ' DT_NOPREFIX, and DT_EXPANDTABS or DT_SINGLELINE with DT_END_ELLIPSIS; DT_RTLREADING with DT_RIGHT
+    Win32.DrawTextW Dc, StrPtr(Shown), Len(Shown), VarPtr(t(0)), &H800 Or IIf(Tabs, &H40, &H8020&) Or IIf(OwnRight, &H20002, 0)
     Win32.SelectObject Dc, old
 End Sub
 

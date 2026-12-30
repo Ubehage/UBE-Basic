@@ -46,6 +46,15 @@ Friend Sub Build()
     ShowAll
 End Sub
 
+' With RightToLeft Min is at the right end of one that lies.
+Private Function IsTurned() As Boolean
+    If OwnRight Then IsTurned = Not IsUpright
+End Function
+
+Friend Sub SideTurned()
+    ShowAll
+End Sub
+
 ' Range, place and size of the thumb as Windows has them.
 Private Sub ShowAll()
     Dim i(0 To 6) As Long, n As LongLong, p As LongLong                                     ' SCROLLINFO
@@ -62,6 +71,7 @@ Private Sub ShowAll()
     ' (a share of nothing, in the units that VB6 has here, gets Windows' standard box and not the smallest one)
     If p * 32767 < n \ mUnit + p Then p = 0
     i(3) = n \ mUnit + p + (p > 0): i(4) = p: i(5) = Abs(CLngLng(mValue) - mMin) \ mUnit
+    If IsTurned() Then i(5) = n \ mUnit - i(5)
     Win32.SetScrollInfo Handle, 2, VarPtr(i(0)), 1                                          ' SB_CTL
     If IsOn Then Win32.EnableWindow Handle, 1
 End Sub
@@ -89,6 +99,7 @@ Friend Sub Scrolled(ByVal Code As Long)
     Dim i(0 To 6) As Long, d As LongLong, v As Long
     d = 1
     If mMax < mMin Then d = -1
+    If IsTurned() And Code < 4 Then Code = Code Xor 1                                       ' (6 and 7, Home and End, stay)
     Select Case Code
     Case 0: Take Within(mValue - d * mSmall)                                                ' SB_LINELEFT and so on
     Case 1: Take Within(mValue + d * mSmall)
@@ -99,6 +110,7 @@ Friend Sub Scrolled(ByVal Code As Long)
     Case 4, 5
         i(0) = 28: i(1) = 16                                                                ' SIF_TRACKPOS
         Win32.GetScrollInfo Handle, 2, VarPtr(i(0))
+        If IsTurned() Then i(6) = Abs(CLngLng(mMax) - mMin) \ mUnit - i(6)
         v = Within(mMin + d * i(6) * mUnit)
         If Not mDrag Then mDrag = True: mFrom = mValue
         If Code = 5 Then
