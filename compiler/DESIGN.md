@@ -2167,6 +2167,50 @@ nothing. A window that was shown keeps 2 KB (Linux) or 7 KB (Windows) for ever; 
 the model of every submenu and section, so `GtkMenuRow` empties it, and there is no section before the first line; it keeps every style name, so names are used again; GDK on Windows keeps
 the icons of a window, so they are given to the window directly (`GtkSys.PutIcons`). The controls made by code live until GTK's window is gone: it still tells them things then.
 
+**The rebuilding after the review of 2026-12-31: DESIGN ONLY, NOTHING OF IT IS BUILT OR TRIED YET.** The paragraphs around this one describe the code as it is; each is replaced when its part is
+built and seen. What is said here of GTK's and GDK's insides is from memory and has to be checked first.
+
+*Which signal answers which question*
+
+| Question | Answered by | Instead of |
+|---|---|---|
+| Has the shown window come? | Windows: `present` is enough. X11: XGetWindowAttributes says IsViewable, asked again when X's descriptor has something | `Settle`, 300 ms |
+| Is the form active, has a control the focus? | `notify::is-active` and the focus controller, from the loop: Activate, then GotFocus | the same |
+| Where is the window after a move? | the signal `xevent` of GdkX11Display: a ConfigureNotify whose serial is not before that of the move; until then the place that was asked for | 500 ms |
+| How wide is the frame? | PropertyNotify of `_NET_FRAME_EXTENTS` on a window of our own; not asked when `_NET_SUPPORTED` does not have the request; one limit for a manager that never answers | 50 x 2 ms |
+| Has another program taken PRIMARY? | `xevent`: a SelectionClear while X still names that same window as the owner is late, and GDK does not get it | `KeepChoice` |
+| Is a submenu opened by a click on its own open item? | which submenu of that menu was open at the press; forgotten at the next event after the release | 100 ms |
+| Did the keys go to the menu bar after a menu closed? | `notify::focus-widget` of the window, while no menu is open | `KeysBack` a second time |
+| Is the picture for the designer ready? | `after-paint` of the frame clock; `invalidate-contents` of the control's GtkWidgetPaintable says which control changed later | 3 frames, 500 ms |
+| How many pixels has a unit? | GDK's scale of the surface (before there is one: of the monitor), and `notify::scale-factor`. The text scale is only in ScreenDpi and GTK's own font size | `ScreenDpi \ 96` |
+| Is the theme another one? | `notify` of GtkSettings, collected until the next turn: colors, font and scale are read anew | nothing |
+| Which character was typed? | an emission hook on `commit` of GtkIMContext | an input context of the library's own |
+
+*Who sleeps on what.* Linux: as now, one epoll descriptor among the partners. Windows: every loop sleeps in the system's wait for messages. The hidden window gets its message only when a message
+was taken, when one of GLib's handles is signalled or when GLib's time has come (waits of the thread pool, one for EACH handle; now only the first is watched); a loop asks once when it begins, not
+before each message, which is why an idle program was busy. GDK takes the whole queue when it is asked to work and has no event of its own waiting, so before each step of GLib's the queue is looked
+at without removing: while there is a key or the mouse for a window that is not GDK's, GLib waits, and the hook asks again when that input was taken by the loop. For a message that comes between that
+look and GDK's own there is the hook of the thread: the loop's own procedure gets it there, at once, with the state of Shift that belongs to it. Nothing is posted again. (To be tried: a loop
+of the program's inside that hook.) This is a list of handles, a time and a procedure, so that the library's one wait ("Forms and threads") can take it over.
+
+*Keys.* KeyDown comes from the key. For a text box that can be written in, KeyPress comes from the hook on `commit`: the widget's own handler, found by its data, stays blocked; the hook raises
+KeyPress for each character and then gives GTK the text that the program left, with the handler open for that moment. So GTK itself puts it in, in place of the selected text, and nothing is lost when the
+program says 0. Enter, Esc, Tab, Backspace and Ctrl with a letter give KeyPress from the key, but not between `preedit-start` and `preedit-end`. Controls without text, and a locked one, have no context
+of GTK's: they keep a simple one of the library's, for dead keys.
+
+*Resize* is raised from the loop after the frame that laid the window out; then the controls are laid out again. (Resize that the program's own Move causes comes at once, as now.)
+*Show* returns when the window is mapped. What GTK tells meanwhile waits, as while the program waits for another thread (`GtkHolds`), so no timer and no event of the program runs inside it.
+*Backgrounds.* What is drawn on is clear where it has the color of the background, when the program set no BackColor; another theme changes these pixels in the picture in memory too, and Paint comes.
+*MaxLength* with MultiLine is kept by the buffer's `insert-text`, a line end counted as two.
+*Events held back* (`GtkCatch`): only those that come between `flush-events` and `resume-events` of the frame clock, those behind them, and all while the program waits for another thread. When GTK's
+handler is not found, a warning of GLib says so.
+*Widgets of our own:* check and option boxes get a GtkLabel as their child; a drop-down list is a GtkMenuButton with a label and the list of `GtkListBase` in its popover, as the other combo boxes, so that
+nothing has to be looked for in GtkDropDown.
+*The designer:* `Spot`, a small class that is no form, has the number, size, sent picture and flags; `GtkSpot` inherits it, and `FormSpot` holds a `LiveSpot`. LiveSpot itself stays as it is: a live program
+without the set must stay the same to the byte. The live program turns `gtk-enable-animations` and the blinking cursor off, draws what waits before it asks for a frame, sends another picture when a later
+frame changes a control, and reports a property that cannot be set.
+*Deprecated functions* are replaced by their successors of GTK 4.10 to 4.14 (`compute_point`, `load_from_string`). That raises the oldest GTK that works, now probably 4.8: a question for the owner.
+
 **The designer and the property window** (stage 7; nothing of it is in `ide/` yet; its steps follow this list). What they need:
 - *Is the set there?* The project has the line, and GTK is installed: the first file of `GtkSys.GtkFiles` loads. The IDE never loads it itself; the live program below says so, or how the file is
   called that is missing (the text of error 53). Without the line the toolbox has nothing of the set. With the line and without GTK the forms can be opened and changed, with the drawings below.
