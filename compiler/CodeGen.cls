@@ -173,6 +173,7 @@ Private Const EDIT_ROOM As Long = 4194304        ' with -edit the debugger's map
 Private Const DEBUG_ENTRY As String = "{ ptr, ptr, i64, i64, ptr, i64, i64, ptr, ptr, i64, i64, i64 }"
 Private Const FIELD_ENTRY As String = "{ ptr, ptr, i64, i64, i64, ptr, i64, i64, ptr }"
 Private mFieldTables As Boolean    ' this module has the tables of WriteFieldTables
+Private mLateOwner As Long           ' LateAdapter: the module of the procedure, or -1
 Private mLateUse() As String       ' GenerateLate: per procedure, what LateUse gave for it
 Private mRefusals As String        ' GenerateLate: "|number|" of every Refusal that is written
 Private mCollectPath As String     ' the same while CollectLabels walks
@@ -2939,6 +2940,7 @@ End Sub
 ' that), and those that only the design knows 393 or 394 when they are read; other classes' answer 438.
 Private Sub AddRefusals(ByVal K As Long, ByVal Names As String, ByVal All As Boolean, nm() As String, hash() As Long, uses() As String, ByRef n As Long)
     Dim i As Long, w As String, j As Long, r As Long, p() As String, k2 As Long, ty As Long, check As Long, marks As Long, own As Boolean, said As String
+    Dim x As Long, pn As Long
     For i = 0 To n - 1
         If uses(4 * i + PK_GET) <> "" And uses(4 * i + PK_LET) = "" And uses(4 * i + PK_SET) = "" And uses(4 * i + PK_PLAIN) = "" Then
             w = Replace(nm(i), STD_MARK, "")
@@ -2949,23 +2951,32 @@ Private Sub AddRefusals(ByVal K As Long, ByVal Names As String, ByVal All As Boo
                     r = c.Refuses(K, w)
                     own = (r >= 0)
                     r = IIfL(own, IIfL(r = 2, 382, 383), 438)
-                    ty = c.Module(c.ProcModule(c.SlotProc(K, j))).TypeId(c.ProcNode(c.SlotProc(K, j)))
+                    pn = c.ProcNode(c.SlotProc(K, j))
+                    x = TooMany(c.ProcModule(c.SlotProc(K, j)), pn, PK_GET)
+                    ty = c.Module(c.ProcModule(c.SlotProc(K, j))).TypeId(pn)
                     check = 0
                     said = IIfS(own, c.SlotName(K, j), "")
-                    If c.Module(c.ProcModule(c.SlotProc(K, j))).A(c.ProcNode(c.SlotProc(K, j))) <> 0 Then
+                    k2 = Val(c.Module(c.ProcModule(c.SlotProc(K, j))).NoteOf(c.Module(c.ProcModule(c.SlotProc(K, j))).Text(pn), "let"))
+                    If k2 <> 0 Then
+                        ' (the error of a Let that VB6 has for just this one)
+                        r = k2
+                        x = IIfL(r = 450, 451, 0)
+                        uses(4 * i + PK_SET) = Refusal(r, 0, "", 0)
+                    ElseIf c.Module(c.ProcModule(c.SlotProc(K, j))).A(pn) <> 0 Then
                         check = IIfL(own, 2, -1)
+                        x = 450
                     ElseIf c.IsClassType(ty) And Not own Then
                         check = -1
                     ElseIf c.IsClassType(ty) Then
-                        uses(4 * i + PK_SET) = Refusal(r, 0, said)
+                        uses(4 * i + PK_SET) = Refusal(r, 0, said, 385)
                         ' (a picture is a value here)
-                        If c.Module(ty - TY_CLASS).ModuleName <> "StdPicture" Then check = -1
+                        If c.Module(ty - TY_CLASS).ModuleName = "StdPicture" Then check = 3 Else check = -1
                     ElseIf ty = TY_VARIANT And Not own Then
                         check = -1
                     ElseIf ty <> TY_STRING And ty <> TY_VARIANT And own Then
                         check = 1
                     End If
-                    If check >= 0 Then uses(4 * i + PK_LET) = Refusal(r, check, said)
+                    If check >= 0 Then uses(4 * i + PK_LET) = Refusal(r, check, said, x)
                 End If
             End If
         End If
@@ -2974,7 +2985,7 @@ Private Sub AddRefusals(ByVal K As Long, ByVal Names As String, ByVal All As Boo
     If c.IsControlClass(K) Then Exit Sub
     p = Split(c.RefusedNames(K), " ")
     For i = 0 To UBound(p)
-        If p(i) = "" Then r = 0 Else r = c.Refuses(K, LCase$(p(i)))
+        If p(i) = "" Or p(i) = "-" Then r = 0 Else r = c.Refuses(K, LCase$(p(i)))
         If r >= 2 Then
             For marks = 0 To IIfL(c.HasCopies, 1, 0)
                 w = LCase$(p(i)) & IIfS(marks = 1, STD_MARK, "")
@@ -2984,8 +2995,8 @@ Private Sub AddRefusals(ByVal K As Long, ByVal Names As String, ByVal All As Boo
                     Next
                     If k2 = n Then
                         If n >= UBound(nm) Then ReDim Preserve nm(0 To n + 16): ReDim Preserve hash(0 To n + 16): ReDim Preserve uses(0 To 4 * n + 80)
-                        PutLate nm, hash, uses, n, w, PK_GET, Refusal(IIfL(r = 2, 393, 394), 0, p(i))
-                        PutLate nm, hash, uses, n, w, PK_LET, Refusal(IIfL(r = 2, 382, 383), 1, p(i))
+                        PutLate nm, hash, uses, n, w, PK_GET, Refusal(IIfL(r = 2, 393, 394), 0, p(i), 385)
+                        PutLate nm, hash, uses, n, w, PK_LET, Refusal(IIfL(r = 2, 382, 383), 1, p(i), 385)
                     End If
                 End If
             Next
@@ -2994,14 +3005,15 @@ Private Sub AddRefusals(ByVal K As Long, ByVal Names As String, ByVal All As Boo
 End Sub
 
 ' What stands where the use of a member would (LateUse) that is always error Number. Check 1: a value that is no number is error 13 before that; 2: a
-' missing index is error 385. Name: the property, for the message ("": the general one).
-Private Function Refusal(ByVal Number As Long, ByVal Check As Long, ByVal Name As String) As String
+' missing index is error 385; 3: a value that is no object is error 13. Name: the property, for the message ("": the general one). TooMany: the error with
+' an index too many, 0: the same.
+Private Function Refusal(ByVal Number As Long, ByVal Check As Long, ByVal Name As String, ByVal TooMany As Long) As String
     Dim w As String
-    w = Number & "." & Check & IIfS(Name = "", "", "." & Name)
+    w = Number & "." & Check & "." & TooMany & IIfS(Name = "", "", "." & Name)
     Refusal = "@late.no." & w
     If InStr(mRefusals, "|" & w & "|") > 0 Then Exit Function
     mRefusals = mRefusals & w & "|"
-    mConsts.AppendLine Refusal & " = internal constant { ptr, i64, i64, i64, ptr } { ptr null, i64 " & Number & ", i64 " & Check & ", i64 8, ptr " & IIfS(Name = "", "null", StringConst(Name)) & " }, align 8"
+    mConsts.AppendLine Refusal & " = internal constant { ptr, i64, i64, i64, ptr } { ptr null, i64 " & Number & ", i64 " & Check & ", i64 " & 8 + 65536 * TooMany & ", ptr " & IIfS(Name = "", "null", StringConst(Name)) & " }, align 8"
 End Function
 
 ' Use is what the member W is for one kind of call. The table is in the order of the hashes.
@@ -3103,13 +3115,50 @@ Private Function LateUse(ByVal K As Long, ByVal j As Long) As String
     End If
     If m.IsLibrary Then
         flags = flags Or 8
-        If pi >= 0 And kind <> PK_PLAIN Then If c.Refuses(c.ProcModule(pi), "") >= 0 Then flags = flags Or 32
+        If pi >= 0 Then
+            If c.Refuses(c.ProcModule(pi), "") >= 0 Then
+                If kind <> PK_PLAIN Then flags = flags Or 32 Else If (flags And 2) <> 0 Then flags = flags Or 256
+            End If
+            flags = flags Or 65536 * TooMany(c.ProcModule(pi), pn, kind)
+        End If
     End If
+    If pi < 0 Then
+        pn = c.FieldNode(K, c.SlotField(K, j))
+        If (m.Flags(pn) And DF_CONTROL) <> 0 Then flags = flags Or 128
+    End If
+    If kind = PK_GET Then If c.IsClassType(m.TypeId(pn)) Then flags = flags Or 64
     mStrCount = mStrCount + 1
     If n > 0 Then mConsts.AppendLine "@late.p." & mStrCount & " = internal constant [" & n & " x ptr] [" & list & "], align 8"
     LateUse = "@late.u." & mStrCount
     mConsts.AppendLine LateUse & " = internal constant { ptr, i64, i64, i64, ptr } { ptr " & fn & ", i64 " & n & ", i64 " & need & ", i64 " & flags & _
         ", ptr " & IIfS(n > 0, "@late.p." & mStrCount, "null") & " }, align 8"
+End Function
+
+' The error of VB6's own properties when what is Set to them is an object of another class than Ty: 0 the usual one (LateAdapter).
+Private Function OwnError(ByVal Ty As Long) As Long
+    If Not m.IsLibrary Then Exit Function
+    If ProcKindOfNode(mProc) < PK_LET Then Exit Function
+    If mLateOwner < 0 Then Exit Function
+    If c.Refuses(mLateOwner, "") < 0 Then Exit Function
+    Select Case c.Module(Ty - TY_CLASS).ModuleName
+    Case "StdPicture": OwnError = 481
+    Case "StdDataFormat": OwnError = 425
+    End Select
+End Function
+
+' What an index too many is for the property at node N of the library's class M (Late.TooMany): Attribute VB_Ext_KEY = "Index", "error" of the property or of
+' the class (1: it counts for nothing); 385 for one of VB6's own objects without any, unless what it gives may take the index; 0: that is asked.
+Private Function TooMany(ByVal M As Long, ByVal N As Long, ByVal Kind As Long) As Long
+    Dim mm As SourceModule, s As String, ty As Long
+    Set mm = c.Module(M)
+    s = mm.NoteOf(mm.Text(N), "index")
+    If s = "" Then s = mm.NoteOf("", "index")
+    If s <> "" Then TooMany = CLng(s): Exit Function
+    If c.Refuses(M, "") < 0 Or Kind <> PK_GET Or mm.A(N) <> 0 Then Exit Function
+    ty = mm.TypeId(N)
+    If ty = TY_VARIANT Then Exit Function
+    If c.IsClassType(ty) Then If c.Module(ty - TY_CLASS).ModuleName <> "StdPicture" Then Exit Function
+    TooMany = 385
 End Function
 
 ' The adapter of slot j of class K: i32 (thread block, object, list of arguments, result). It gives the member its arguments
@@ -3119,6 +3168,7 @@ Private Function LateAdapter(ByVal K As Long, ByVal j As Long) As String
     Dim decl As String, s As String, parts() As String, st As String, heapText As String
     If K < 0 Then pi = j Else pi = c.SlotProc(K, j)
     If pi >= 0 Then pn = c.ProcNode(pi) Else pn = c.FieldNode(K, c.SlotField(K, j))
+    If pi >= 0 Then mLateOwner = c.ProcModule(pi) Else mLateOwner = -1
     mProc = pn
     mIsFunction = False
     mResultType = TY_NONE
@@ -3272,7 +3322,11 @@ Private Function LateValue(ByVal P As Long, ByVal Ty As Long, ByVal Flags As Lon
             mGiven = mGiven & t & "|"
         ElseIf IsObj(Ty) Then
             t = NewTempSlot(SK_OBJECT)
-            CheckStatus RuntimeCallRaw("LateObject", arg & ", i64 " & ClassInfoInt(Ty - TY_CLASS), t)
+            If OwnError(Ty) <> 0 Then
+                CheckStatus RuntimeCallRaw("LateObjectOr", arg & ", i64 " & ClassInfoInt(Ty - TY_CLASS) & ", i32 " & OwnError(Ty), t)
+            Else
+                CheckStatus RuntimeCallRaw("LateObject", arg & ", i64 " & ClassInfoInt(Ty - TY_CLASS), t)
+            End If
             LateValue = LoadPtr(t)
             mGiven = mGiven & t & "|"
         ElseIf c.IsArrayType(Ty) Or c.IsUdtType(Ty) Or c.IsFixStr(Ty) Then

@@ -8,7 +8,7 @@ Attribute VB_Name = "Late"
 '   Function), +32 its Get, +40 its Let, +48 its Set (0: it has none);
 '   one of these: +0 the adapter, +8 the number of parameters (without the value of a Let or Set), +16 how many of them
 '   must be given, +24 LF_ flags, +32 the parameters' names in lower case; or, where +0 is 0, a use that is refused: +8 the number of the
-'   error, +16 1: a value that is no number is error 13 before that, 2: a missing index error 385, +32 the property's name or 0;
+'   error, +16 1: a value that is no number is error 13 before that, 2: a missing index error 385, 3: a value that is no object 13, +32 the property's name or 0;
 '   a place that calls: +0 the name, +8 its hash, +16 the member found last (its class info tells for which class: one
 '   address, so that threads may look and store without a lock), +24 the name as it is written.
 ' An object of another program (ObjForeign) is called through COM instead (SysCom), where names may count their letters' case.
@@ -38,6 +38,10 @@ Private Const LF_FIELD As Long = 4           ' a Public variable
 Private Const LF_LIBRARY As Long = 8         ' a member of the library's, not of a class of the program
 Private Const LF_OBJECT As Long = 16         ' a Let that takes an object: it gets the object, any other the value of its default member
 Private Const LF_OWN As Long = 32            ' a property of VB6's own forms, controls and objects
+Private Const LF_GIVES As Long = 64          ' a Get of an object
+Private Const LF_CONTROL As Long = 128       ' a control of a form
+Private Const LF_NOTHING As Long = 256       ' a Sub of VB6's own objects: error 438 where a value is wanted
+Private Const LF_TOOMANY As Long = 65536     ' this many times: the error of an index too many (0: what the member gives takes it; 1: it counts for nothing)
 
 ' What a call wants (VbCallType): a method and a Get may both be taken.
 Private Const LK_METHOD As Long = 1
@@ -181,11 +185,14 @@ Private Function Find(ByRef P As LongLong, ByVal Name As LongLong, ByVal Hash As
     If StrTake(StrCopy(MemLongLong(MemLongLong(q + CI_BASES + 32)))) = "UserControl" Then Find = Member(MemLongLong(MemLongLong(q + CI_BASES + 32) + CI_LATE), Name, Hash)
 End Function
 
-' The ActiveX control of the object that starts at P, which has no such member itself. Error 438: it is none.
+' The ActiveX control of the object that starts at P, which has no such member itself. An error: it is none.
 Private Function ControlOf(ByVal P As LongLong) As LongLong
     Dim k As Long
     If HostInside <> 0 Then k = ComCall(HostInside, -1, P, VarPtr(ControlOf))
-    If ControlOf = 0 Then RaiseNumber 438
+    If ControlOf <> 0 Then Exit Function
+    ' (Ambient is what the container answers: VB6's forms say 445)
+    If SameName(MemLongLong(MemLongLong(MemLongLong(P) - 16)), StrPtr("AmbientProperties")) Then RaiseNumber 445
+    RaiseNumber 438
 End Function
 
 ' Invoke for the object inside another one, which is held meanwhile.
@@ -228,7 +235,7 @@ Public Sub LateCall(ByVal Obj As LongLong, ByVal Site As LongLong, ByVal Kind As
         If p <> q Then InvokeInside p, r, Kind, Args, Count, Names, NameCount, Out, 0: Exit Sub
         MemLongLong(Site + 16) = r
     End If
-    Invoke p, r, Kind, Args, Count, Names, NameCount, Out, 0
+    Invoke p, r, Kind, Args, Count, Names, NameCount, Out, IIf(StrLenB(MemLongLong(Site)) = 0, 1, 0)
 End Sub
 
 ' CallNew Obj.Name(Args), with what LateCall takes: the new thread gets a copy of every argument, starts at Entry and makes the
@@ -300,6 +307,7 @@ Private Sub Invoke(ByVal P As LongLong, ByVal R As LongLong, ByVal Kind As Long,
         d = MemLongLong(R + LR_GET)
         If g <> 0 And (Kind And LK_METHOD) <> 0 Then d = g
         If d = 0 Then NoSuchUse R
+        If (Kind And (15 Or LK_BYNAME)) = LK_READ And (MemLongLong(d + LD_FLAGS) And LF_NOTHING) <> 0 Then RaiseNumber 438
     Case LK_LET, LK_SET
         If (Kind And 15) = LK_SET Then
             d = MemLongLong(R + LR_SET)
@@ -323,6 +331,8 @@ Private Sub Invoke(ByVal P As LongLong, ByVal R As LongLong, ByVal Kind As Long,
     End Select
     If MemLongLong(d) = 0 Then Refuse d, Args, Count, Kind
     If Count > MemLongLong(d + LD_PARAMS) And (MemLongLong(d + LD_FLAGS) And LF_PARAMARRAY) = 0 Then
+        If (Kind And 15) = LK_SET And (MemLongLong(d + LD_FLAGS) And LF_OWN) <> 0 Then IndexError 385, Kind
+        If TooMany(IIf(g <> 0, g, d), Kind, Depth) Then Run P, d, Args, 0, Names, 0, Kind, Out: Exit Sub
         ' arguments after a member that takes none are for what it gives
         If MemLongLong(d + LD_PARAMS) <> 0 Or Kind = (LK_METHOD Or LK_BYNAME) Then RaiseNumber 450
         If g = 0 Then g = d
@@ -332,6 +342,20 @@ Private Sub Invoke(ByVal P As LongLong, ByVal R As LongLong, ByVal Kind As Long,
     End If
     Run P, d, Args, Count, Names, NameCount, Kind, Out
 End Sub
+
+' The member D has got more arguments than it takes: its own error, or (True) they count for nothing. Depth: it is used as the default
+' member (385 is 344 then).
+Private Function TooMany(ByVal D As LongLong, ByVal Kind As Long, ByVal Depth As Long) As Boolean
+    Dim n As Long
+    n = MemLongLong(D + LD_FLAGS) \ LF_TOOMANY
+    If n = 385 And Depth > 0 Then n = 344
+    If n = 1 Then
+        TooMany = (Kind And LK_READ) <> 0
+        If Not TooMany And (Kind And LK_BYNAME) <> 0 Then RaiseNumber 450
+    ElseIf n <> 0 Then
+        IndexError n, Kind
+    End If
+End Function
 
 ' The value at V is an object, of which the Let D takes the value.
 Private Function LetsObject(ByVal D As LongLong, ByVal V As LongLong) As Boolean
@@ -360,13 +384,17 @@ End Sub
 
 ' The use D of a member is always an error. (VB6 names the property, but not to CallByName.)
 Private Sub Refuse(ByVal D As LongLong, ByVal Args As LongLong, ByVal Count As Long, ByVal Kind As Long)
-    Dim b As Box, fits As Boolean, n As Long, s As String
-    Select Case MemLongLong(D + LD_REQUIRED)
-    Case 1: fits = VarToBoolean(LateView(MemLongLong(Args + 8 * Count), VarPtr(b)), 0, 0)
-    Case 2: If Count = 0 Then NeedIndex Kind
-    End Select
-    If Count > 0 And MemLongLong(D + LD_NAMES) <> 0 And MemLongLong(D + LD_REQUIRED) <> 2 Then NeedIndex Kind
+    Dim b As Box, fits As Boolean, n As Long, s As String, x As Long
+    x = MemLongLong(D + LD_REQUIRED)
+    If x = 1 Then fits = VarToBoolean(LateView(MemLongLong(Args + 8 * Count), VarPtr(b)), 0, 0)
+    If x = 3 And Count = 0 Then If VtOf(LateView(MemLongLong(Args + 8 * Count), VarPtr(b))) <> VT_OBJECT Then RaiseNumber 13
+    If x <> 2 Then x = 0 Else x = 1: If Count = 0 Then IndexError 385, Kind
     n = MemLongLong(D + LD_PARAMS)
+    If Count > x Then
+        x = MemLongLong(D + LD_FLAGS) \ LF_TOOMANY
+        ' (451 for Err.LastDllError, but not by CallByName)
+        If x <> 0 And (x <> 451 Or (Kind And LK_BYNAME) = 0) Then IndexError x, Kind
+    End If
     If (Kind And LK_BYNAME) = 0 And MemLongLong(D + LD_NAMES) <> 0 Then
         Select Case n
         Case 382: s = "cannot be set at run time"
@@ -380,14 +408,24 @@ Private Sub Refuse(ByVal D As LongLong, ByVal Args As LongLong, ByVal Count As L
     RaiseNumber n
 End Sub
 
-' An index for a property of VB6's own objects that has none, or none for one that needs it.
-Private Sub NeedIndex(ByVal Kind As Long)
-    If (Kind And LK_BYNAME) = 0 Then ErrSet 385, "", "Must specify index when using property array": RaisePending
-    RaiseNumber 385
+' An index for a property of VB6's own objects that has none, or none for one that needs it. (CallByName: the general text.)
+Private Sub IndexError(ByVal Number As Long, ByVal Kind As Long)
+    If (Kind And LK_BYNAME) = 0 Then
+        If Number = 385 Then
+            ErrSet 385, "", "Must specify index when using property array": RaisePending
+        ElseIf Number = 344 Then
+            ErrSet 344, "", "Must specify index for object array": RaisePending
+        End If
+    End If
+    RaiseNumber Number
 End Sub
 
 ' The member R cannot be used in this way: a Get of a method, a call of a property. In VB6 its own objects answer 438, those of the program 450.
 Private Sub NoSuchUse(ByVal R As LongLong)
+    Dim d As LongLong
+    d = MemLongLong(R + LR_LET)
+    ' (Forms.Count: 380 for everything but reading it)
+    If d <> 0 Then If MemLongLong(d) = 0 And MemLongLong(d + LD_PARAMS) = 380 Then RaiseNumber 380
     RaiseNumber IIf(OfLibrary(R), 438, 450)
 End Sub
 
@@ -405,30 +443,59 @@ Private Function IsField(ByVal R As LongLong) As Boolean
     If g <> 0 Then IsField = (MemLongLong(g + LD_FLAGS) And LF_FIELD) <> 0
 End Function
 
+' NoStore: the number of the error, 0: what G gives is asked, below 0: that too, with the value of the object at V.
+Private Function StoreError(ByVal P As LongLong, ByVal R As LongLong, ByVal G As LongLong, ByVal Kind As Long, ByVal V As LongLong, ByVal Count As Long) As Long
+    Dim method As Boolean, own As Boolean, flags As Long, params As Long
+    method = MemLongLong(R + LR_METHOD) <> 0
+    own = OfLibrary(R)
+    StoreError = 438
+    If G <> 0 Then flags = MemLongLong(G + LD_FLAGS): params = MemLongLong(G + LD_PARAMS)
+    If own Then
+        ' (a property of a form or control that gives an object passes the value on to it)
+        If (Kind And LK_SET) <> 0 Or (method And (Count = 0 Or (flags And LF_NOTHING) <> 0)) Then Exit Function
+        If (Kind And LK_BYNAME) <> 0 And G <> 0 And (flags And LF_GIVES) = 0 Then Exit Function
+    End If
+    If (Kind And 15) = LK_SET Then
+        If method And MemLongLong(TableOf(P) + LT_DEFAULT) = R Then Exit Function
+        If (flags And LF_CONTROL) <> 0 Then Exit Function
+        StoreError = 450
+        If IsField(R) Then StoreError = 451
+        Exit Function
+    End If
+    If (Kind And LK_BYNAME) <> 0 And Not own And G <> 0 Then
+        If IsField(R) And (flags And LF_GIVES) <> 0 Then
+            If VtOf(MemLongLong(V)) = VT_OBJECT Then StoreError = -1: Exit Function
+        Else
+            If method Or MemLongLong(R + LR_SET) <> 0 Then
+                StoreError = 450
+            ElseIf (flags And LF_GIVES) = 0 Then
+                StoreError = 451
+            End If
+            Exit Function
+        End If
+    End If
+    If G <> 0 Then
+        If (flags And LF_SUB) <> 0 Then
+            If Count > 0 And Count <= params Then StoreError = 451: Exit Function
+        ElseIf MemLongLong(G + LD_REQUIRED) <= Count Then
+            StoreError = 0
+            Exit Function
+        ElseIf own And flags \ LF_TOOMANY <> 450 Then
+            Exit Function
+        End If
+    End If
+    StoreError = 450
+End Function
+
 ' A Let or Set of the member R that has none: the value of a Let is for the default member of the object that the member
 ' gives (G: its Function or Get, or 0).
 Private Sub NoStore(ByVal P As LongLong, ByVal R As LongLong, ByVal G As LongLong, ByVal Kind As Long, ByVal Args As LongLong, _
     ByVal Count As Long, ByVal Names As LongLong, ByVal NameCount As Long, ByVal Out As LongLong, ByVal Depth As Long)
-    Dim method As Boolean, own As Boolean
-    method = MemLongLong(R + LR_METHOD) <> 0
-    own = OfLibrary(R)
-    If own Then
-        ' (a property of a form or control that gives an object passes the value on to it)
-        If (Kind And LK_SET) <> 0 Or (method And Count = 0) Then RaiseNumber 438
-        If (Kind And LK_BYNAME) <> 0 And MemLongLong(R + LR_SET) = 0 Then RaiseNumber 438
-    End If
-    If (Kind And 15) = LK_SET Then
-        If method And MemLongLong(TableOf(P) + LT_DEFAULT) = R Then RaiseNumber 438
-        If method Then RaiseNumber 450
-        RaiseNumber 451
-    End If
-    If G = 0 Then RaiseNumber 450
-    If (Kind And LK_BYNAME) <> 0 And Not own Then
-        If method Or MemLongLong(R + LR_SET) <> 0 Then RaiseNumber 450
-        RaiseNumber 451
-    End If
-    If (MemLongLong(G + LD_FLAGS) And LF_SUB) <> 0 Then RaiseNumber 450
-    If MemLongLong(G + LD_REQUIRED) > Count Then RaiseNumber IIf(own, 438, 450)
+    Dim n As Long
+    n = StoreError(P, R, G, Kind, Args + 8 * Count, Count)
+    If n < 0 Then InvokeValue P, R, Kind, Args, Count, Names, NameCount, Out, Depth: Exit Sub
+    If n <> 0 Then RaiseNumber n
+    If Count > MemLongLong(G + LD_PARAMS) Then If TooMany(G, Kind, Depth) Then RaiseNumber 451
     If MemLongLong(G + LD_PARAMS) = 0 And Count > 0 Then
         ' (the arguments are for what a member without any gives: o.Controls(1) = 5)
         OnResult P, G, 0, 0, Kind, Args, Count, Names, NameCount, Out, Depth
@@ -450,7 +517,7 @@ Private Sub OnResult(ByVal P As LongLong, ByVal G As LongLong, ByVal First As Lo
     ElseIf VtOf(VarPtr(t)) >= VT_ARRAY And (Kind And LK_READ) <> 0 And NameCount = 0 Then
         ReadElement VarPtr(t), Args, Count, Out
     Else
-        If (MemLongLong(G + LD_FLAGS) And LF_OWN) <> 0 Then NeedIndex Kind
+        If (MemLongLong(G + LD_FLAGS) And LF_OWN) <> 0 Then IndexError 385, Kind
         RaiseNumber 451
     End If
     VarFree VarPtr(t)
@@ -544,7 +611,7 @@ Private Sub PlaceArgs(ByVal P As LongLong, ByVal D As LongLong, ByVal Args As Lo
     Next
     For k = 0 To need - 1
         If MemLongLong(at + 8 * k) = 0 Then
-            If (MemLongLong(D + LD_FLAGS) And LF_OWN) <> 0 Then NeedIndex Kind
+            If (MemLongLong(D + LD_FLAGS) And LF_OWN) <> 0 Then IndexError 385, Kind
             RaiseNumber IIf((MemLongLong(D + LD_FLAGS) And LF_LIBRARY) <> 0, 450, 449)
         End If
     Next
@@ -624,6 +691,18 @@ Public Function LateObject(ByVal A As LongLong, ByVal Info As LongLong) As LongL
     If IsRef(A) Then A = VarView(A, VarPtr(b))
     If VtOf(A) <> VT_OBJECT Then RaiseNumber 13
     LateObject = VarToObject(A, Info)
+End Function
+
+' The same for a property of VB6's own objects, for which another object is error Number.
+Public Function LateObjectOr(ByVal A As LongLong, ByVal Info As LongLong, ByVal Number As Long) As LongLong
+    Dim b As Box
+    If VtOf(LateView(A, VarPtr(b))) <> VT_OBJECT Then RaiseNumber 13
+    On Error GoTo Failed
+    LateObjectOr = LateObject(A, Info)
+    Exit Function
+Failed:
+    If Number = 425 Then ErrSet 425, "", "Invalid object use": RaisePending
+    RaiseNumber Number
 End Function
 
 ' The argument A for a ByRef parameter of the type Vt (type info Info): the address of a variable of just that type, or of

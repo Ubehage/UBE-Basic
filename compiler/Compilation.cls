@@ -3830,7 +3830,7 @@ End Function
 
 ' What an object of class M says when its property Name (in lower case) is used in a way that it has not (compiler/DESIGN.md "Late binding"): -1 the
 ' class is none of those that stand for VB6's own forms, controls and objects, 0 an ordinary read-only property, 2 one that only the design sets
-' (Attribute VB_Ext_KEY = "Fixed", "Name Name ..." of the class), 3 one that cannot be read either ("Unread"). "": whether it is such a class.
+' (Attribute VB_Ext_KEY = "Fixed", "Name Name ..." of the class; "-": none), 3 one that cannot be read either ("Unread"). "": whether it is such a class.
 Public Function Refuses(ByVal M As Long, ByVal Name As String) As Long
     Dim fixed As String, unread As String
     Refuses = -1
