@@ -790,7 +790,7 @@ End Sub
 
 ' ---------------------------------------------------------------- messages
 
-' Where each thread has its own forms: one more (1) or less (-1) in the program. The first thread, which waits for the program's end, is told of the last.
+' In a program with threads: one more (1) or less (-1) in the program. The first thread, which waits for the program's end, is told of the last.
 Public Sub CountForm(ByVal Way As Long)
     Dim k As Long
     If AtomicAdd(mAllForms, Way) = 0 Then If FormsGone <> 0 Then k = ComCall(FormsGone, -1)

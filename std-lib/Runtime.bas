@@ -268,7 +268,7 @@ End Function
 Public AppExitCode As Long       ' App.ExitCode
 Public FormLoop As LongLong      ' as FilesAtEnd: runs the program after Main, while a form is loaded
 Public WakeThread As LongLong    ' and wakes a thread that waits for messages and has no window (SysApart)
-Public FormsGone As LongLong     ' where each thread has its own forms: the last form of the program is closed (SysApart)
+Public FormsGone As LongLong     ' in a server with threads: the last form of the program is closed, or a thread offers the windows to the first one, which waits for messages (SysOffer)
 Public InsideGate As LongLong    ' in a program with a home: of the addresses that ObjInside reads
 Private mInsideHeld(0 To 511) As LongLong    ' what ObjInside gave threads that are not the home: the thread's block (0: a free place) and the object, counted
 Public MakeInside As LongLong    ' as FilesAtEnd: loads the form of the control whose address is its first argument (ObjInside)

@@ -1276,7 +1276,8 @@ question is which thread that is.
 - **Which members are carried** a class says itself, and what extends it says the same: `Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"` and `"Carried", "names"`. All Public members count and
   the others that are named (in a module only those named); `-` means none, `?` that no window is needed for them (`StdFont`). `Class_Terminate` always counts, and never makes a home.
   `Compilation.DoorOf` reads this, `CodeGen.CarryAway` writes the check and the call of `Carry.CarryCall`.
-- **`Compilation.Carries`** says whether a program has it: a second thread, and not a component or `-live`. In std-lib `If ProjectCarried Then` is decided while compiling and the
+- **`Compilation.Carries`** says whether a program has it: a second thread, and not a library (ActiveX DLL, OCX) or `-live`. An ActiveX EXE has it too: its first thread waits in `SysOffer.OfferRun`, which calls `CarryRest`,
+  and is woken by `Runtime.FormsGone` when the last form of any thread is closed or a worker offers it the windows. In std-lib `If ProjectCarried Then` is decided while compiling and the
   other part is not made. So a program without a second thread is the same byte for byte.
 - **What other code of the home calls:** `CarryServe` when it rings; `CarryInside 1` and `-1` around a message; `CarryRest` where the program is between two statements (the home without a window lets go);
   `CarryWait` instead of `SysWaitWhile`.
@@ -1333,7 +1334,7 @@ question is which thread that is.
 - **A thread that has ended:** its forms and controls give error 364. What needs no window (a font, a picture) goes on, done by who asks.
 - **A thread's end:** the loop of its forms until they are closed, `CarryLeave` (nobody can ask it any more; what came until then is done), the program's and the library's variables, the hidden window.
   So a `CallNew` procedure that leaves a form open keeps its thread, and a `Wait` for it, until the form is closed. `FormsGone` tells the program's first thread when the last form of all is closed.
-- **Tested** in `tests/step9/threads` (`Homes`, both systems) and `tests/step8/threads` (objects of a server, Windows).
+- **Tested** in `tests/step9/threads` (`Homes`; only on Windows is that such a program) and `tests/step8/threads` (objects of a server, Windows).
 
 ### What remains, and how to go on
 ### What remains, and how to go on

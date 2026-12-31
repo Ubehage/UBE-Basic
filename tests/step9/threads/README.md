@@ -69,9 +69,16 @@ closed by a thread of its own while Main is in `DoEvents`, so the thread of the 
 
     ubec Homes.vbp Homes.exe
 
-A project with `ThreadPerObject`: each thread has its own module variables, so also its own `FHomes`. Six threads with a form each, with and without one of Main; modal forms on two threads; sixty threads one
+A project with `ThreadPerObject` (run it on Windows; on Linux it proves little): each thread has its own module variables, so also its own `FHomes`. Six threads with a form each, with and without one of Main; modal forms on two threads; sixty threads one
 after the other, which must leave no handle of GDI; workers that use Main's form; two threads that use each other's at the same moment; and a form whose thread has ended (error 364). On Linux it is an
 ordinary program (the compiler says so). `Homes.txt` must say `wrong 0` in every line.
+
+## The same in an ActiveX EXE
+
+    ubec FormThreadsExe.vbp FormThreadsExe.exe
+    ubec RestExe.vbp RestExe.exe
+
+Windows only: `FormThreads` and `Rest` with a class that other programs can use, so the program ends in the loop of a server. They write the same files with the same results.
 
 ## When Main has no window any more
 

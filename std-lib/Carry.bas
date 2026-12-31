@@ -273,6 +273,7 @@ End Function
 Private Function Offer() As Boolean
     Dim k As Long
     k = AtomicAdd(mOffers, 1)
+    If FormsGone <> 0 Then k = ComCall(FormsGone, -1)
     Offer = SysWaitWhile(VarPtr(mCalls), 0, 200)
     If Not Offer Then k = AtomicAdd(mOffers, -1)
 End Function

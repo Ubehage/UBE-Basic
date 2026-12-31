@@ -247,7 +247,7 @@ End Function
 ' It is loaded now.
 Friend Sub Enlist()
     Loaded.Put Me
-    If ProjectHomes Then CountForm 1
+    If ProjectCarried Then CountForm 1
 End Sub
 
 ' It is made: Load.
@@ -630,7 +630,7 @@ Friend Sub TearDown()
     For i = 1 To Loaded.Count
         If Loaded.At(i) Is Me Then
             Loaded.TakeOut i
-            If ProjectHomes Then CountForm -1
+            If ProjectCarried Then CountForm -1
             Exit For
         End If
     Next

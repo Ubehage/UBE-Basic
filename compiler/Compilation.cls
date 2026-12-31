@@ -2613,10 +2613,9 @@ Public Sub TakeCom()
     LooksAtStart = mLooks
 End Sub
 
-' Uses of windows by other threads than theirs are carried (std-lib's Carry). Not yet where windows belong to more than one thread: components and
-' programs whose module variables each thread has for itself.
+' Uses of windows by other threads than theirs are carried (std-lib's Carry). Not yet in libraries (ActiveX DLL and OCX) and in what the IDE runs at design time.
 Public Property Get Carries() As Boolean
-    Carries = HasThreads And Not (IsLive Or Bare Or (IsComponent And Not (OutOfProcess And ManyHomes)))
+    Carries = HasThreads And Not (IsLive Or Bare Or (IsComponent And Not OutOfProcess))
 End Property
 
 ' Where an object of class M has the number of its thread (Carry.CarryOwner), 0: none, and by which door.

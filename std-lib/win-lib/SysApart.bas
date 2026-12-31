@@ -41,7 +41,6 @@ Public Sub ApartsReady(ByVal Threads As Long)
         Turn = 1
     End If
     ServeMainRan
-    FormsGone = AddressOf NoFormsLeft
     WakeThread = AddressOf WakeOne
     ServeApart = AddressOf ApartMake
     ServeOwn = AddressOf ApartOwn
@@ -126,10 +125,6 @@ End Sub
 
 Private Function WakeOne(ByVal Id As Long) As Long
     WakeOne = PostThreadMessageW(Id, 0, 0, 0)
-End Function
-
-Private Function NoFormsLeft() As Long
-    OfferWake
 End Function
 
 ' 0: this thread has no forms; else how many are loaded, and 1.
