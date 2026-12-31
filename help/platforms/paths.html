@@ -9,13 +9,13 @@
 <p class="lede">Folders, drives, case sensitivity and hidden files on both systems.</p>
 <!-- body -->
 <section id="overview">
-<p>Windows identifies drives by letters and separates folders with a backslash, as in <code>C:\Data\list.txt</code>. Linux has a single folder tree and uses a slash, as in <code>/data/list.txt</code>. UBE accepts both forms on both systems, so a program written for Windows usually finds its files on Linux too.</p>
+<p>Windows identifies drives by letters and separates folders with a backslash, as in <code>C:\Data\list.txt</code>. Linux has a single folder tree and uses a slash, as in <code>/data/list.txt</code>. UBE-Basic accepts both forms on both systems, so a program written for Windows usually finds its files on Linux too.</p>
 <table>
 <tr><th></th><th>Windows</th><th>Linux</th></tr>
 <tr><td>Path separator</td><td><code>\</code> or <code>/</code></td><td><code>/</code> or <code>\</code></td></tr>
 <tr><td>Paths returned by <a href="../reference/curdir.html">CurDir</a> and <a href="../reference/app.html">App.Path</a></td><td><code>C:\Work</code></td><td><code>/home/ann/work</code></td></tr>
 <tr><td><code>C:</code> and other drive letters</td><td>A drive</td><td>The root folder, <code>/</code>, for every letter</td></tr>
-<tr><td><code>List.TXT</code> and <code>list.txt</code></td><td>The same file</td><td>Can be two files. UBE uses the exact name if it exists, otherwise a name that differs only in case.</td></tr>
+<tr><td><code>List.TXT</code> and <code>list.txt</code></td><td>The same file</td><td>Can be two files. UBE-Basic uses the exact name if it exists, otherwise a name that differs only in case.</td></tr>
 <tr><td><code>\\server\share</code></td><td>A shared folder on another computer</td><td>Raises error 76. Use the folder in which the share is mounted.</td></tr>
 <tr><td>Hidden file</td><td>Has the attribute Hidden</td><td>Its name begins with a dot</td></tr>
 <tr><td>Read-only file</td><td>Has the attribute ReadOnly</td><td>No user has write permission</td></tr>
@@ -60,7 +60,7 @@ End Sub</code></pre>
 notes\today.txt: 12 bytes</code></pre>
 </section>
 <section><h2 id="case">Case of file names on Linux</h2>
-<p>If a program opens <code>Data.TXT</code> and the folder contains only <code>data.txt</code>, UBE opens that file, as on Windows. The same applies to each folder in the path. If several names differ only in case, the exact name is used. A new file is created with the name exactly as you specify it.</p>
+<p>If a program opens <code>Data.TXT</code> and the folder contains only <code>data.txt</code>, UBE-Basic opens that file, as on Windows. The same applies to each folder in the path. If several names differ only in case, the exact name is used. A new file is created with the name exactly as you specify it.</p>
 </section>
 <section><h2 id="drives">Drives on Linux</h2>
 <p>Every drive letter refers to the root folder, so <code>C:\data\x.txt</code> is the same as <code>/data/x.txt</code>. <a href="../reference/chdrive.html">ChDrive</a> with a drive letter has no effect. USB drives and other disks appear as folders, for example under <code>/media</code>. <code>ChDrive "/media/stick"</code> makes such a folder the current folder.</p>
@@ -77,6 +77,6 @@ notes\today.txt: 12 bytes</code></pre>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../library/folders.html">Files and folders on disk</a><a href="../library/files.html">Working with files</a><a href="../platforms/portable-code.html">Writing for both systems</a></div></section>
 <!-- /body -->
-<nav class="article-nav" aria-label="Previous and next page"><a href="../platforms/linux.html">&larr; UBE on Linux</a><a class="next" href="../platforms/locale.html">Regional settings &rarr;</a></nav>
+<nav class="article-nav" aria-label="Previous and next page"><a href="../platforms/linux.html">&larr; UBE-Basic on Linux</a><a class="next" href="../platforms/locale.html">Regional settings &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>
 </main></body></html>

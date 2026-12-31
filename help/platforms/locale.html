@@ -9,7 +9,7 @@
 <p class="lede">Which functions depend on the regional settings of the computer.</p>
 <!-- body -->
 <section id="overview">
-<p>The regional settings of a computer define the decimal and thousands separators, the order of day, month and year, the names of months and weekdays, and the currency. In UBE, functions that format values for people use these settings. Functions that convert values for programs do not, so their results are the same on every computer.</p>
+<p>The regional settings of a computer define the decimal and thousands separators, the order of day, month and year, the names of months and weekdays, and the currency. In UBE-Basic, functions that format values for people use these settings. Functions that convert values for programs do not, so their results are the same on every computer.</p>
 <table>
 <tr><th>Depends on the regional settings</th><th>Same result on every computer</th></tr>
 <tr><td><a href="../reference/format.html">Format</a>, <a href="../reference/formatnumber.html">FormatNumber</a>, <a href="../reference/formatcurrency.html">FormatCurrency</a>, <a href="../reference/formatpercent.html">FormatPercent</a>, <a href="../reference/formatdatetime.html">FormatDateTime</a></td><td><a href="../reference/cstr.html">CStr</a>, <a href="../reference/str.html">Str</a> and concatenation with <code>&amp;</code></td></tr>
@@ -52,9 +52,9 @@ For programs: 1234.5   2026-12-31</code></pre>
 </section>
 <section><h2 id="where">Source of the settings</h2>
 <h3>Windows</h3>
-<p>UBE uses the region in the Windows settings of the user, including all changes that the user has made to its formats. A change takes effect immediately, even in a program that is already running.</p>
+<p>UBE-Basic uses the region in the Windows settings of the user, including all changes that the user has made to its formats. A change takes effect immediately, even in a program that is already running.</p>
 <h3>Linux</h3>
-<p>UBE reads the settings from <a href="../about/glossary.html#environment-variable">environment variables</a>. <code>LANG=da_DK.UTF-8</code> selects all settings. The following variables override <code>LANG</code> for one group of settings, and <code>LC_ALL</code> overrides all of them:</p>
+<p>UBE-Basic reads the settings from <a href="../about/glossary.html#environment-variable">environment variables</a>. <code>LANG=da_DK.UTF-8</code> selects all settings. The following variables override <code>LANG</code> for one group of settings, and <code>LC_ALL</code> overrides all of them:</p>
 <table>
 <tr><th>Variable</th><th>Settings</th></tr>
 <tr><td><code>LC_NUMERIC</code></td><td>Decimal and thousands separators</td></tr>
@@ -62,7 +62,7 @@ For programs: 1234.5   2026-12-31</code></pre>
 <tr><td><code>LC_TIME</code></td><td>Dates, times, names of months and weekdays</td></tr>
 <tr><td><code>LC_COLLATE</code></td><td>Sort order of strings</td></tr>
 </table>
-<p>UBE contains a table of 275 languages and regions with the values that Windows uses, so a program with Danish settings produces the same output on both systems. For an unknown name, and for <code>C</code>, UBE uses the settings for American English.</p>
+<p>UBE-Basic contains a table of 275 languages and regions with the values that Windows uses, so a program with Danish settings produces the same output on both systems. For an unknown name, and for <code>C</code>, UBE-Basic uses the settings for American English.</p>
 <p>To test a program with other settings on Linux, set the variable when you start it: <code>LANG=de_DE.UTF-8 ./Shop</code>.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../library/formatting.html">Formatting values</a><a href="../language/values-as-text.html">Conversion to strings</a><a href="../language/text-comparison.html">Comparing and sorting strings</a><a href="../language/unicode.html">Characters and bytes</a></div></section>

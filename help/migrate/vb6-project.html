@@ -6,17 +6,17 @@
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../migrate/index.html">Coming from another BASIC</a> / Coming from VB6</p>
 <header class="page-head"><h1>Moving a VB6 project</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
-<p class="lede">Build an existing .vbp project with UBE, step by step.</p>
+<p class="lede">Build an existing .vbp project with UBE-Basic, step by step.</p>
 <!-- body -->
 <section id="overview">
-<p>UBE can build a VB6 project directly: the compiler reads the <code>.vbp</code> file and the <code>.bas</code>, <code>.cls</code>, <code>.frm</code> and <code>.frx</code> files. This page describes how to build an existing project for the first time and check the result. The features that UBE does not support are listed at <a href="#missing">the end of the page</a>.</p>
+<p>UBE-Basic can build a VB6 project directly: the compiler reads the <code>.vbp</code> file and the <code>.bas</code>, <code>.cls</code>, <code>.frm</code> and <code>.frx</code> files. This page describes how to build an existing project for the first time and check the result. The features that UBE-Basic does not support are listed at <a href="#missing">the end of the page</a>.</p>
 </section>
 <section id="copy"><h2>Step 1: Copy the project</h2>
 <p>Copy the whole project folder and work with the copy. Keep the original, so that you can compare the results of both programs in step 6.</p>
 <p>You can also continue to use the same files with VB6. Enclose code that is meant for only one of the compilers in <a href="../reference/conditional-if.html">#If UBE Then</a> and <code>#Else</code>.</p>
 </section>
 <section id="main"><h2>Step 2: Add Sub Main</h2>
-<p>A UBE program starts in <code>Sub Main</code>. A form cannot be the startup object. If the project starts with a form, the compiler reports this error:</p>
+<p>A UBE-Basic program starts in <code>Sub Main</code>. A form cannot be the startup object. If the project starts with a form, the compiler reports this error:</p>
 <pre class="plain"><code>Tax.vbp(6): error: a program starts in Sub Main, not in Form1: write
 Startup="Sub Main" and, in a module, Sub Main with the lines Form1.Show
 and End Sub</code></pre>
@@ -51,7 +51,7 @@ Startup="Sub Main"</code></pre></li>
 <tr><td><code>Designer files are not supported yet</code></td><td>Remove this part of the project.</td></tr>
 <tr><td><code>x is not declared</code> (a warning)</td><td>Declare the variable. Check the spelling first, because the name may be a typing error that VB6 never reported.</td></tr>
 </table>
-<p>The following program works in VB6, but causes the first of these errors in UBE:</p>
+<p>The following program works in VB6, but causes the first of these errors in UBE-Basic:</p>
 <pre data-example="main" data-fails="AddressOf for a Long"><code>Option Explicit
 
 Private Declare Function EnumWindows Lib "user32" _
@@ -85,20 +85,20 @@ End Sub</code></pre>
 </section>
 <section id="compare"><h2>Step 6: Compare the results</h2>
 <h3 id="look">Look of the controls</h3>
-<p>The controls of the UBE program have the look of current Windows programs, not the classic look of VB6. Sizes, positions and fonts remain as specified in the form files. To keep the classic look, add this line. In a <code>.vbp</code> file that you also use with VB6, write it in the section <code>[UBE]</code> at the end of the file:</p>
+<p>The controls of the UBE-Basic program have the look of current Windows programs, not the classic look of VB6. Sizes, positions and fonts remain as specified in the form files. To keep the classic look, add this line. In a <code>.vbp</code> file that you also use with VB6, write it in the section <code>[UBE]</code> at the end of the file:</p>
 <pre class="plain"><code>[UBE]
 VisualStyles=0</code></pre>
-<p>If the resource file of the project contains a <a href="../compiler/manifest.html#own">manifest</a>, UBE uses that manifest, and the program has the same look as the VB6 program. See <a href="../forms/visual-styles.html">Visual styles</a>.</p>
+<p>If the resource file of the project contains a <a href="../compiler/manifest.html#own">manifest</a>, UBE-Basic uses that manifest, and the program has the same look as the VB6 program. See <a href="../forms/visual-styles.html">Visual styles</a>.</p>
 <h3>Calculated results</h3>
 <ol>
-<li>Run the VB6 program and the UBE program with the same data.</li>
+<li>Run the VB6 program and the UBE-Basic program with the same data.</li>
 <li>Let both programs write their results to files.</li>
 <li>Compare the files.</li>
 </ol>
 <p>Start with the parts of the program that perform calculations, because their results are the easiest to compare. To see the output of <code>Debug.Print</code>, create a <a href="../compiler/debug-builds.html">debug build</a>.</p>
 </section>
 <section id="ube"><h2>Step 7: Create a .ube project file</h2>
-<p>This step is optional, because UBE can continue to use the <code>.vbp</code> file. A <code>.ube</code> file has the same format and can also contain lines that VB6 does not support, such as <code>Console=Yes</code>. See <a href="../compiler/project-files.html">Project files</a>.</p>
+<p>This step is optional, because UBE-Basic can continue to use the <code>.vbp</code> file. A <code>.ube</code> file has the same format and can also contain lines that VB6 does not support, such as <code>Console=Yes</code>. See <a href="../compiler/project-files.html">Project files</a>.</p>
 </section>
 <section id="missing"><h2>Not supported</h2>
 <ul>

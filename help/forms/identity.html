@@ -26,7 +26,7 @@ object.hWnd</code></pre>
 <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
 <tbody>
 <tr><td><code>Name</code></td><td><code>String</code></td><td>The name from the form file. Read-only (error 382).</td></tr>
-<tr><td><code>Tag</code></td><td><code>String</code></td><td>Available for any purpose; UBE does not use it. It is empty until you set it in the form file or in code.</td></tr>
+<tr><td><code>Tag</code></td><td><code>String</code></td><td>Available for any purpose; UBE-Basic does not use it. It is empty until you set it in the form file or in code.</td></tr>
 <tr><td><code>Parent</code></td><td><code>Object</code></td><td>The form that contains the control. Read-only.</td></tr>
 <tr><td><code>Container</code></td><td><code>Object</code></td><td>The object that directly contains the control: the form, a <code>Frame</code> or a <code>PictureBox</code>. Can be set.</td></tr>
 <tr><td><code>hWnd</code></td><td><code>LongPtr</code></td><td>The <a href="../about/glossary.html#handle">handle</a> of the window of the form or control, for <a href="../learn/system-calls.html">calls to the Windows API</a>. <code>Label</code>, <code>Image</code>, <code>Shape</code>, <code>Line</code>, <code>Timer</code> and <code>Menu</code> have no window and therefore no <code>hWnd</code>. <code>Data</code> does not have this property either. Read-only.</td></tr>

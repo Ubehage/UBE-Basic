@@ -82,7 +82,7 @@
 </section>
 <section id="details"><h2>Details</h2>
 <h3>Requirements</h3>
-<p>The control uses DAO, a database engine for Windows. A 64-bit program requires the 64-bit version of the Access Database Engine, which is included in 64-bit Office and is also available separately from Microsoft. No other feature of UBE depends on it. If it is not installed, opening the database raises <a href="../tables/error-numbers.html">error 429</a>, which is reported by the <code>Error</code> event like other errors.</p>
+<p>The control uses DAO, a database engine for Windows. A 64-bit program requires the 64-bit version of the Access Database Engine, which is included in 64-bit Office and is also available separately from Microsoft. No other feature of UBE-Basic depends on it. If it is not installed, opening the database raises <a href="../tables/error-numbers.html">error 429</a>, which is reported by the <code>Error</code> event like other errors.</p>
 <p>On Linux, the control is displayed and its properties can be set, but opening a database always raises error 429.</p>
 <h3>Opening the database</h3>
 <p>The control opens the database automatically, immediately after <code>Form_Load</code>. During <code>Form_Load</code>, its <code>Recordset</code> is still <a href="../about/glossary.html#nothing">Nothing</a>. Set <code>DatabaseName</code> in this procedure, for example to a file in the folder of the program:</p>

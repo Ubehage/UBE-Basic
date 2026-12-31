@@ -38,7 +38,7 @@
 <li>The file remains open until it is closed with <a href="../reference/close.html">Close</a> or the program terminates.</li>
 </ul>
 <h3>Sharing with other programs</h3>
-<p>If <code>lock</code> is omitted or <code>Shared</code>, other programs can read and write the file while it is open. <code>Lock Read</code> prevents them from reading it, <code>Lock Write</code> from writing to it, and <code>Lock Read Write</code> from both. If the file cannot be opened because of a conflicting lock, <code>Open</code> raises <a href="../tables/error-numbers.html">error 70</a> (Permission denied). On Windows, the locks apply to all programs. Linux has no such locks, so there they apply only between programs built with UBE.</p>
+<p>If <code>lock</code> is omitted or <code>Shared</code>, other programs can read and write the file while it is open. <code>Lock Read</code> prevents them from reading it, <code>Lock Write</code> from writing to it, and <code>Lock Read Write</code> from both. If the file cannot be opened because of a conflicting lock, <code>Open</code> raises <a href="../tables/error-numbers.html">error 70</a> (Permission denied). On Windows, the locks apply to all programs. Linux has no such locks, so there they apply only between programs built with UBE-Basic.</p>
 <p>To lock only a part of the file, use <a href="../reference/lock-unlock.html">Lock and Unlock</a>.</p>
 <h3>Errors</h3>
 <table>

@@ -23,7 +23,7 @@ CLngPtr(value)</code></pre>
 <li>A result outside the range raises <a href="../tables/error-numbers.html">error 6</a> (Overflow). A string that does not represent a number raises error 13 (Type mismatch). Null raises error 94 (Invalid use of Null).</li>
 <li>A hexadecimal string can have up to 16 digits. It is interpreted as a 64-bit value: <code>CLngLng("&amp;HFFFFFFFF")</code> returns 4294967295, whereas <a href="../reference/clng.html">CLng</a> returns -1.</li>
 <li><code>CLngLng</code> converts strings with many digits exactly. <a href="../reference/val.html">Val</a> and <a href="../reference/cdbl.html">CDbl</a> retain only 15 to 17 significant digits.</li>
-<li>Whole numbers do not have to be converted before they are added or multiplied, because UBE calculates with 64 bits. See <a href="../language/arithmetic.html">Numeric calculations</a>.</li>
+<li>Whole numbers do not have to be converted before they are added or multiplied, because UBE-Basic calculates with 64 bits. See <a href="../language/arithmetic.html">Numeric calculations</a>.</li>
 </ul>
 <h3>Differences from VB6</h3>
 <p>VB6 does not have these functions. Newer versions of Office (VBA) have functions with the same names.</p>

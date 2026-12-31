@@ -9,7 +9,7 @@
 <p class="lede">Unicode, and conversions that do not depend on the regional settings.</p>
 <!-- body -->
 <section id="overview">
-<p>In VB6, many conversions depend on the regional settings of the computer. The same program can write "1,5" on one computer and "1.5" on another, and can read the same date as April 3 or as March 4. In UBE, conversions for data that <strong>programs</strong> read return the same result on every computer. Only functions that format values for <strong>people</strong> use the regional settings.</p>
+<p>In VB6, many conversions depend on the regional settings of the computer. The same program can write "1,5" on one computer and "1.5" on another, and can read the same date as April 3 or as March 4. In UBE-Basic, conversions for data that <strong>programs</strong> read return the same result on every computer. Only functions that format values for <strong>people</strong> use the regional settings.</p>
 </section>
 <section id="which"><h2>Functions and regional settings</h2>
 <table>
@@ -75,7 +75,7 @@ End Sub</code></pre>
 <p>The string for <code>True</code> is "True" on every computer. <code>Format</code> also returns English words for the formats "Yes/No", "True/False" and "On/Off". <code>CBool</code> accepts "True" and "False"; it is case-insensitive and ignores leading and trailing spaces.</p>
 </section>
 <section id="characters"><h2>Characters</h2>
-<p>VB6 stored strings as <a href="../about/glossary.html#unicode">Unicode</a>, but most of its functions, files and controls converted them to the <a href="../about/glossary.html#code-page">code page</a> of the computer. Characters that the code page did not contain became question marks. UBE uses Unicode everywhere: in the console, file names, <a href="../reference/command.html">Command</a>, <a href="../reference/environ.html">Environ</a>, windows and text files.</p>
+<p>VB6 stored strings as <a href="../about/glossary.html#unicode">Unicode</a>, but most of its functions, files and controls converted them to the <a href="../about/glossary.html#code-page">code page</a> of the computer. Characters that the code page did not contain became question marks. UBE-Basic uses Unicode everywhere: in the console, file names, <a href="../reference/command.html">Command</a>, <a href="../reference/environ.html">Environ</a>, windows and text files.</p>
 <ul>
 <li><a href="../reference/chr.html">Chr</a> and <a href="../reference/asc.html">Asc</a> use Unicode character codes from 0 to 65535. On a computer with a Western code page, the codes of the first 128 characters and the codes 160 to 255 are unchanged. <code>Asc</code> returns 8364 for the euro sign, not 128.</li>
 <li><a href="../reference/chr.html">ChrA</a> and <a href="../reference/asc.html">AscA</a> use the Windows-1252 code page on every computer. Replace <code>Chr(128)</code> to <code>Chr(159)</code> with <code>ChrA</code>.</li>

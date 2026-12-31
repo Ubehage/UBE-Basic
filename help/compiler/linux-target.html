@@ -21,7 +21,7 @@ ubec Hello.bas Hello.exe -target windows   on Linux: a Windows program</code></p
 <li>Mark the file as executable, because this permission is lost when a file is copied from Windows. In a terminal, run <code>chmod +x Hello</code>. This is necessary only once.</li>
 <li>Start the program with <code>./Hello</code>. The prefix <code>./</code> is required because Linux does not search the current folder for programs.</li>
 </ol>
-<p>The computer must have an x86-64 processor and glibc 2.34 or later, which distributions have included since about 2021. See <a href="../platforms/linux.html">UBE on Linux</a>.</p>
+<p>The computer must have an x86-64 processor and glibc 2.34 or later, which distributions have included since about 2021. See <a href="../platforms/linux.html">UBE-Basic on Linux</a>.</p>
 </section>
 <section><h2 id="differ">Conditional compilation for each system</h2>
 <p>Most programs can be built for both systems without changes. Where the systems differ, use <a href="../reference/conditional-if.html">#If</a>: the compiler constant <code>Linux</code> is True when the target is Linux, and <code>Win64</code> is True when the target is Windows. The constants depend on the target system, not on the system on which you build.</p>
@@ -48,7 +48,7 @@ End Sub</code></pre>
 <li>ActiveX DLL and OCX projects become <a href="../about/glossary.html#shared-library">shared libraries</a> with the extension <code>.so</code>. ActiveX EXE projects become ordinary programs.</li>
 <li><a href="../reference/declare.html">Declare</a> statements for Windows DLLs. Exclude them with <code>#If</code>.</li>
 </ul>
-<p>For more information, see <a href="../platforms/linux.html">UBE on Linux</a>.</p>
+<p>For more information, see <a href="../platforms/linux.html">UBE-Basic on Linux</a>.</p>
 </section>
 <section><h2 id="test">Testing on Linux</h2>
 <p>A successful build does not prove that the program works on Linux. Run it there before you distribute it, especially if it works with <a href="../platforms/paths.html">files and folders</a>. A virtual machine is sufficient.</p>

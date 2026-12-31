@@ -90,8 +90,8 @@
 <h2>Other lines and syntax</h2>
 <ul>
 <li>All other lines are ignored, for example the settings that VB6 writes for its development environment and its native-code options. Misspelled names are therefore also ignored: <code>Modul=</code> does not cause a message.</li>
-<li id="ube">The settings end at the first line that starts with <code>[</code>. Of the sections that follow, UBE reads only <code>[UBE]</code>. The lines in it have the same effect as above the sections, and take precedence over a line with the same name there. VB6 ignores this section, so a <code>.vbp</code> file can contain lines such as <code>Console=Yes</code> in it. An unknown line in the section causes a warning.</li>
-<li>Paths use <code>\</code> as the separator and are relative to the folder of the project file. On Linux, UBE converts the separator to <code>/</code>.</li>
+<li id="ube">The settings end at the first line that starts with <code>[</code>. Of the sections that follow, UBE-Basic reads only <code>[UBE]</code>. The lines in it have the same effect as above the sections, and take precedence over a line with the same name there. VB6 ignores this section, so a <code>.vbp</code> file can contain lines such as <code>Console=Yes</code> in it. An unknown line in the section causes a warning.</li>
+<li>Paths use <code>\</code> as the separator and are relative to the folder of the project file. On Linux, UBE-Basic converts the separator to <code>/</code>.</li>
 </ul>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/project-files.html">Project files</a><a href="../compiler/command-line.html">Command line</a><a href="../reference/app.html">App object</a><a href="../reference/set-directive.html">#Set</a></div></section>

@@ -111,7 +111,7 @@ End of Main
 <p><strong>Use an event.</strong> The child raises an event, and the parent handles it. Because an event source has no counted reference to its listeners, there is no circular reference. See <a href="../objects/event-patterns.html">Event patterns</a>.</p>
 </section>
 <section><h2 id="copy">Copying an object</h2>
-<p>UBE has no statement that copies an object, because only the class can define what a copy must contain. A copied order, for example, can refer to the same customer or to a copy of the customer. Write a method that creates the copy:</p>
+<p>UBE-Basic has no statement that copies an object, because only the class can define what a copy must contain. A copied order, for example, can refer to the same customer or to a copy of the customer. Write a method that creates the copy:</p>
 <pre><code>Public Function Copy() As Order
     Set Copy = New Order
     Copy.Number = Number                ' a value is copied
