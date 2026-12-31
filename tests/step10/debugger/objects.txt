@@ -1,0 +1,105 @@
+# classes that are changed while objects of them exist; the program is made with -edit
+start $prog
+# new variables of every kind, in the object that exists and in new ones
+insert Vessel.cls 13 Private mSum As Double, mText As String, mCoin As New Coin, mCoins(1 To 3) As Coin, mList() As String, mAny As Variant, mPair As Pair, mFix As String * 4
+insert Vessel.cls 25     Set mCoins(2) = New Coin: ReDim Preserve mList(0 To mCount): mList(mCount) = "l" & K: mAny = mAny & "v": mPair.Size = mPair.Size + 2: mPair.Name = "p" & K: mFix = "f" & K
+insert Vessel.cls 26     mSum = mSum + mCoin.Worth: mText = mText & "t"
+change Vessel.cls 29     Work = mName & " " & mSum & mText & mCoins(2).Worth & UBound(mList) & mList(mCount) & mAny & mPair.Name & mPair.Size & "[" & mFix & "]"
+patch $make $hereObjects.ube $prog -library $lib -edit e
+go
+do ? Alive
+break Vessel 29
+go
+stack
+value mSum
+value mText
+value mPair.Name
+value mCoin.Worth
+value mList(2)
+open Me
+do mText = "mine"
+clear Vessel 29
+go
+# some of them gone, one of another type under its name, and Static ones
+remove Vessel.cls 26
+change Vessel.cls 13 Private mSum As Double, mCoin As New Coin, mList() As String, mPair As Pair
+change Vessel.cls 25     Static calls As Long, all As String: calls = calls + 1: all = all & calls
+change Vessel.cls 28     Work = mName & " " & mSum & mPair.Name & mPair.Size & " " & calls & all
+patch $make $hereObjects.ube $prog -library $lib -edit e
+go
+go
+change Vessel.cls 13 Private mSum As Double, mCoin As New Coin, mList() As String, mPair As Pair, mText As Long
+change Vessel.cls 28     mText = mText + 1: Work = mName & " " & mSum & mPair.Name & mPair.Size & " " & calls & all & " " & mText
+patch $make $hereObjects.ube $prog -library $lib -edit e
+go
+# Class_Initialize and Class_Terminate
+insert Vessel.cls 30 Private Sub Class_Initialize()
+insert Vessel.cls 31     mName = "born ": mText = 40
+insert Vessel.cls 32 End Sub
+insert Vessel.cls 33 Private Sub Class_Terminate()
+insert Vessel.cls 34     Debug.Print "gone " & mName
+insert Vessel.cls 35 End Sub
+patch $make $hereObjects.ube $prog -library $lib -edit e
+go
+break Vessel 31
+break Vessel 34
+go
+stack
+go
+stack
+clear Vessel 31
+clear Vessel 34
+go
+remove Vessel.cls 30
+remove Vessel.cls 30
+remove Vessel.cls 30
+patch $make $hereObjects.ube $prog -library $lib -edit e
+go
+# handlers of a WithEvents variable
+insert Vessel.cls 33 Private Sub mBell_Rang(ByVal Times As Long)
+insert Vessel.cls 34     Debug.Print "rang " & Times & mName
+insert Vessel.cls 35 End Sub
+patch $make $hereObjects.ube $prog -library $lib -edit e
+go
+change Vessel.cls 34     Debug.Print "rang again " & Times
+insert Vessel.cls 36 Private Sub mBell_Broke(ByVal Why As String)
+insert Vessel.cls 37     Debug.Print "broke: " & Why
+insert Vessel.cls 38 End Sub
+patch $make $hereObjects.ube $prog -library $lib -edit e
+go
+remove Vessel.cls 33
+remove Vessel.cls 33
+remove Vessel.cls 33
+patch $make $hereObjects.ube $prog -library $lib -edit e
+go
+# new Public members, called as they are declared and by name; and one that is gone
+insert Vessel.cls 16 Public Label As String, Other As Variant, Pot As Coin
+insert Vessel.cls 17 Public Function Twice(ByVal N As Long) As Long: Twice = 2 * N: End Function
+insert Objects.bas 29     V.Label = V.Label & "x": V.Other = V.Other + 1: Set V.Pot = New Coin: V.Pot.Worth = K: Debug.Print V.Label & V.Other & V.Pot.Worth & " " & V.Twice(K)
+change Objects.bas 34     Debug.Print "late " & What.Count & " " & What.Twice(4) & What.Label & What.Other: What.Label = "late": What.Other = 7
+patch $make $hereObjects.ube $prog -library $lib -edit e
+go
+go
+change Vessel.cls 17 Public Function Thrice(ByVal N As Long, Optional ByVal M As Long = 3) As Long: Thrice = M * N: End Function
+change Objects.bas 29     Debug.Print V.Thrice(K) & fresh.Thrice(K, 1)
+change Objects.bas 34     On Error Resume Next: Debug.Print "late " & What.Thrice(5): Debug.Print What.Twice(4): Debug.Print Err.Number
+patch $make $hereObjects.ube $prog -library $lib -edit e
+go
+# what needs a new start
+change Vessel.cls 14 Private mName As String, WithEvents mMore As Bell
+patch $make $hereObjects.ube $prog -library $lib -edit e
+change Vessel.cls 14 Private mName As Variant
+patch $make $hereObjects.ube $prog -library $lib -edit e
+change Vessel.cls 14 Private mName As String
+change Vessel.cls 27     Static calls As Long, all As Variant: calls = calls + 1: all = all & calls
+patch $make $hereObjects.ube $prog -library $lib -edit e
+change Vessel.cls 27     Static calls As Long, all As String: calls = calls + 1: all = all & calls
+change Bell.cls 13 Public Event Broke(ByVal Why As String): Public Event More()
+patch $make $hereObjects.ube $prog -library $lib -edit e
+change Bell.cls 13 Public Event Broke(ByVal Why As String)
+insert Vessel.cls 12 Implements Bell: Private Sub Bell_Ring(ByVal Times As Long): End Sub
+patch $make $hereObjects.ube $prog -library $lib -edit e
+remove Vessel.cls 12
+do k = 20
+go
+end

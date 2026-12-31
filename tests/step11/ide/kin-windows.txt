@@ -1,0 +1,75 @@
+== run
+click 620 15
+wait 8000
+key F5
+wait 40000
+== stop
+click 600 300
+wheel 880 150 10
+wheel 880 150 -1
+wheel 880 150 -1
+wait 300
+click 891 133 2
+wait 1200
+click 600 400
+key C-HOME DOWN DOWN DOWN F9
+wait 500
+click 253 744
+wait 800
+type  
+wait 3000
+click 97 543
+wait 200
+click 668 543
+wait 600
+== two
+click 600 400
+key C-HOME DOWN DOWN DOWN END
+type 00
+key DOWN
+wait 500
+wheel 880 150 -1
+wait 300
+click 891 172 2
+wait 1200
+click 600 400
+key C-HOME DOWN DOWN DOWN RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT
+type Sum 
+wait 500
+key F5
+wait 22000
+click 253 744
+wait 1000
+== ask
+type  
+wait 2500
+wheel 880 150 10
+wheel 880 150 -1
+wheel 880 150 -1
+wait 300
+click 857 172 2
+wait 1200
+click 600 400
+key C-END
+type public sub extra()
+key ENTER
+wait 2000
+key F5
+wait 14000
+== without
+key A-g
+wait 2500
+== restart
+click 253 744
+wait 600
+type  
+wait 2500
+click 857 172 2
+wait 800
+click 600 400
+key C-z
+wait 1500
+key F5
+wait 14000
+key ENTER
+wait 28000

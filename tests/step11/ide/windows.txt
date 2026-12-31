@@ -63,7 +63,7 @@ wait 6000
 == split
 key C-z
 wait 200
-click 463 66
+click 489 66
 wait 2500
 == make
 key A-f

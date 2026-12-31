@@ -1197,6 +1197,7 @@ Private WithEvents mLiveSays As LiveDesk ' the one of the project that is worked
 Private mSay As String
 Private mEditNo As Long, mEditAt As Double
 Private mChecked As Long, mCheckedFor As ProjectDoc
+Private mPartsSeen As String             ' the components of the group that the toolbox knows
 Private mCheckNo As Long
 Private mHeadsLate As Boolean, mTabsLate As Boolean, mListLate As Boolean
 Private mKeepAt As Double
@@ -2264,7 +2265,7 @@ Private Sub AskRestart(ByVal Index As Integer, ByVal First As Long, ByVal Last A
     Set d = mShown(Index)
     If mAsked Or Not mDesk.IsOf(d) Then Exit Sub
     If Not d.Buffer.IsOther Then Exit Sub
-    why = ChangeProblem(d.Buffer, d.Kind, First, Last, mDesk.RunningIn(d.Name))
+    why = ChangeProblem(d.Buffer, d.Kind, First, Last, mDesk.RunningIn(d))
     If why = "" Then Exit Sub
     mAsked = True
     mHeldBack = True
@@ -2762,6 +2763,7 @@ Private Sub Ticker_Timer()
             Next
             If mForm(mNow) Then mPropsLate = True
         End If
+        If PartsKnown() <> mPartsSeen Then mPartsSeen = PartsKnown(): If mForm(mNow) Then FillTools mShown(mNow)
         If mark = mCheckNo Then
             If mDesk.State <> dskCompiling Then If TakeMessages(said, False) = 0 And Left$(mSay, 12) = "Not compiled" Then Say ""
             mHeadsLate = True
@@ -3132,7 +3134,12 @@ Public Function AskChange(ByVal Reason As String) As Long
 End Function
 
 Public Sub TextsPutBack()
+    Dim h As Long
     Edited1
+    ' (the cursor may have been in a line that is gone)
+    For h = 0 To 1
+        If Not mShown(h) Is Nothing And Not mForm(h) Then Code(h).Hold: Code(h).Release
+    Next
     If Not mRunDoc Is Nothing Then PlaceRunning
 End Sub
 

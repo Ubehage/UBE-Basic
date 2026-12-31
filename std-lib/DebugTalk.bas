@@ -210,6 +210,52 @@ Public Sub DebugLeave(ByVal F As LongLong, ByVal Failed As Long)
     End If
 End Sub
 
+#If EditBuild Then
+' A class that got variables after objects of it were made (compiler/DESIGN.md "Changing code in break mode"): At is where the object has the first of
+' these, 0 none. Each: +0 the next one, +8 Which it is (+0 its size, +8 what gives back what it holds, or 0), +16 it.
+' The address of the variable; it is made, all zeros, at its first use.
+Public Function DebugPart(ByVal At As LongLong, ByVal Which As LongLong) As LongLong
+    Dim p As LongLong, first As LongLong, made As LongLong
+    On Error GoTo Full
+    Do
+        first = AtomicAdd(MemLongLong(At), 0)
+        p = first
+        Do While p <> 0
+            If MemLongLong(p + 8) = Which Then Exit Do
+            p = MemLongLong(p)
+        Loop
+        If p <> 0 Then Exit Do
+        ' (another thread may be making it too: then the first one is taken)
+        If made = 0 Then
+            made = MemAlloc(MemLongLong(Which) + 16)
+            MemLongLong(made + 8) = Which
+        End If
+        MemLongLong(made) = first
+        If AtomicCompareExchange(MemLongLong(At), made, first) = first Then DebugPart = made + 16: Exit Function
+    Loop
+    If made <> 0 Then MemFree made
+    DebugPart = p + 16
+    Exit Function
+Full:
+    ' (whoever asks cannot go on without it)
+    TerminateEnd 1, 0
+End Function
+
+' The object ends.
+Public Sub DebugPartsGone(ByVal At As LongLong)
+    Dim p As LongLong, n As LongLong, f As LongLong, k As Long
+    p = MemLongLong(At)
+    MemLongLong(At) = 0
+    Do While p <> 0
+        n = MemLongLong(p)
+        f = MemLongLong(MemLongLong(p + 8) + 8)
+        If f <> 0 Then k = ComCall(f, -1, ThreadBlock, p + 16)
+        MemFree p
+        p = n
+    Loop
+End Sub
+#End If
+
 Private Function Statement(ByVal F As LongLong, ByVal At As Long) As LongLong
     Statement = MemLongLong(MemLongLong(F + 8) + DP_STATEMENTS) + 12 * CLngLng(At)
 End Function
@@ -269,6 +315,7 @@ End Function
 
 Public Function DebugLine(ByVal F As LongLong) As Long
 #If EditBuild Then
+    If F = 0 Then Exit Function
     DebugLine = MemLong(AtNow(F))
 #Else
     DebugLine = MemLong(Statement(F, MemLong(F + DF_AT)))
@@ -470,7 +517,8 @@ End Function
 ' Debug.Print: False when there is no debugger to show it.
 Public Function DebugShown(ByVal Text As String) As Boolean
     If State <> 2 Then Exit Function
-    DebugShown = Tell("print" & vbTab & DebugField(Text))
+    ' (when: every part has its own pipe, and the debugger shows them in this order)
+    DebugShown = Tell("print" & vbTab & DebugField(Text) & vbTab & CStr(SysDebugClock()))
 End Function
 
 ' The thread stops at F, and does what the debugger says until it shall go on. What: 0 before a statement, 1 an error, 2 in a Stop, 3 while it
@@ -529,6 +577,7 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
 #If EditBuild Then
         Case "base": Tell "ok" & vbTab & CStr(Program)
         Case "patch": Tell Patched(PlainText(w(1)), F, What)
+        Case "at": Pass CLngLng(w(1)), Mid$(cmd, 5 + Len(w(1)))
 #End If
         Case Else: Tell "no" & vbTab & "unknown: " & DebugField(w(0))
         End Select
@@ -612,12 +661,13 @@ End Function
 
 #If EditBuild Then
 ' ---------------------------------------------------------------- changed code (compiler/DESIGN.md "Changing code in break mode")
-' File is a library that the compiler made (PatchMaker.bas). Its UbePatch has three lists, each as its length and its address:
+' File is a library that the compiler made (PatchMaker.bas). Its UbePatch has four lists, each as its length and its address:
 ' - procedures that are others: +0 where each begins in the program, +8 its new version, +16 the table of the version that is in use, +24 the new
 '   table, +32 what a running one needs to go on. A procedure of the program begins with two bytes that do nothing, and has 16 free ones before it: there goes
 '   a jump, and the two become one to that. Whoever has the procedure's address gets the new version so.
 ' - tables of procedures whose code stays, but not its lines or names: where it is, and what is written over it.
 ' - the same for the tables of modules.
+' - single addresses in tables of the program, of handlers for example: where, and what is written there.
 
 Private Function Patched(ByVal File As String, ByVal F As LongLong, ByVal What As Long) As String
     Dim h As LongLong, t As LongLong, e As LongLong, k As LongLong, why As String, first As Integer, jump As LongLong, all As LongLong, isHere As Boolean
@@ -658,6 +708,11 @@ Private Function Patched(ByVal File As String, ByVal F As LongLong, ByVal What A
     all = MemLongLong(t + 40)
     For k = 0 To MemLongLong(t + 32) - 1
         If Not SysDebugWrite(MemLongLong(all + 16 * k), MemLongLong(all + 16 * k + 8), DM_BYTES) Then why = "x"
+    Next
+    ' (the handlers of events, and what a class has for calls by name, for Class_Initialize and Class_Terminate)
+    h = MemLongLong(t + 56)
+    For k = 0 To MemLongLong(t + 48) - 1
+        If Not SysDebugWrite(MemLongLong(h + 16 * k), h + 16 * k + 8, 8) Then why = "x"
     Next
     ' (where it stands now, and for the debugger the lines of these modules)
     Patched = "ok" & vbTab & CStr(t) & vbTab & CStr(IIf(F = 0, 0, DebugLine(F))) & vbTab & CStr(DebugColumn(F))
@@ -1133,8 +1188,24 @@ Private Sub Answer(ByVal F As LongLong, ByVal Cmd As String)
     Case "open": Tell EvalOpen(F, PlainText(w(2)), CLngLng(w(3)))
     Case "value": Tell EvalValue(F, PlainText(w(2)))
     Case "do": Tell EvalDo(F, PlainText(w(2)))
+#If EditBuild Then
+    Case "base": Tell "ok" & vbTab & CStr(Program)
+    Case "patch"
+        ' (all its procedures that run wait for the one that stopped, in another part; those that are others now change over at their next statement)
+        Tell Patched(PlainText(w(1)), 0, 3)
+        If LookOnce <> 0 Then LookOnce = 0: MemByte(Map + MAP_LOOK) = 1
+#End If
     End Select
 End Sub
+
+#If EditBuild Then
+' "base" and "patch" for the part with this Card, which says the answer to the debugger itself.
+Private Sub Pass(ByVal Which As LongLong, ByVal Cmd As String)
+    Dim done As Long
+    done = ComCall(MemLongLong(Which + 32), -1, 0^, MemLongLong(VarPtr(Cmd)))
+    If done = 0 Then Tell "no" & vbTab & "that part of the program has no debugger"
+End Sub
+#End If
 
 ' The same for another part, on whose behalf this thread is stopped. Cmd: its string. (Called by address, as a C function.)
 Public Function DebugRelay(ByVal F As LongLong, ByVal Cmd As LongLong) As Long
@@ -1179,6 +1250,18 @@ Private Function ThreadText() As String
 End Function
 
 ' ---------------------------------------------------------------- the conversation
+
+' The IDE runs the components of a group with the program, each in its own folder: where the one is that programs know as File. "": it is not one of them.
+' (UBE_PARTS has a line for each: the name, a tab, the file)
+Public Function DebugPartAt(ByVal File As String) As String
+    Dim t As String, p As LongLong, q As LongLong
+    t = vbLf & Environ$("UBE_PARTS") & vbLf
+    p = InStr(1, t, vbLf & File & vbTab, vbTextCompare)
+    If p = 0 Then Exit Function
+    p = p + Len(File) + 2
+    q = InStr(p, t, vbLf)
+    DebugPartAt = Mid$(t, p, q - p)
+End Function
 
 ' A text as one field of a message, and back.
 Public Function DebugField(ByVal Text As String) As String

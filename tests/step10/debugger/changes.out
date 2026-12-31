@@ -88,5 +88,15 @@
 > go
   Debug.Print: round 8 -8  5  7  9  8000  8000  16  longer 8KEPT-4- 36  8 
   [stop] Changes.Main, line 26
+> change Changes.bas 14 Public TOTAL As Long
+> change Changes.bas 16 Private mLIST(1 To 3) As Long
+> change Changes.bas 41 Function NUMBER(ByVal N As Long) As Long
+> change Changes.bas 42     Static CALLS As Long
+> change Changes.bas 46     Number = N * 100 + calls
+> patch $make $hereChanges.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: round 9  909  5  7  9  9000  9000  18  longer 9KEPT-4- 45  9 
+  [stop] Changes.Main, line 26
 > end
   [ended] exit code 0

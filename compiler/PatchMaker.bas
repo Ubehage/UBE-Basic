@@ -10,6 +10,7 @@ Private Type LlFile
     Moves As String                 ' how its lines moved, "from-to>new ..." (the option -moved); "": not known
     Same As Boolean                 ' both texts are the same
     IsRead As Boolean               ' its definitions are noted
+    IsOld As Boolean                ' (and as those of the old text too)
     At As Long                      ' a module of the project's own: where the text says that its lines are in the debugger's map, and how many bytes; 0: it is none
     Lines As Long
     Place As Long                   ' and where they are to be
@@ -74,6 +75,11 @@ Private mFreeEnd As Long
 Private mImports As String          ' what the changed program calls of the system: lines "library|name"
 Private mNeeds As String            ' and what of that the patch calls
 Private mIsData As Boolean          ' a table is written, not a procedure
+Private mSpots() As String          ' addresses in tables of the program that get another value: the table's name,
+Private mSpotAt() As Long           ' how far in it,
+Private mSpotTo() As String         ' the name of what stands there then ("": nothing),
+Private mSpotFile() As Long         ' and the text that names it
+Private mSpotCount As Long
 
 ' What the text of a procedure tells about how it can go on in another version of it: side 0 the old one, 1 the new one
 Private Type LlProc
@@ -115,7 +121,7 @@ Private Const IS_HEADER As Long = &H40000000     ' in the map of the statements:
 Public Function MakePatch(ByVal Names As String, ByVal Places As String, ByVal Moved As String, ByVal OldFolder As String, ByVal NewFolder As String, ByVal Maps As String, ByVal Anchors As String, _
     ByVal Linux As Boolean, ByRef Imports As String, ByRef Files() As String, ByRef Count As Long) As String
     Dim w() As String, a() As String, k As Long, n As Long, table As String, extern As String, entries As Long, before As LongLong, was As LongLong, s As String
-    Dim tables As String, tableCount As Long, mods As String, modCount As Long, more As Boolean
+    Dim tables As String, tableCount As Long, mods As String, modCount As Long, more As Boolean, spots As String, seen As String
     Forget
     Count = 0
     mImports = vbLf & Imports: Imports = ""
@@ -167,6 +173,22 @@ Public Function MakePatch(ByVal Names As String, ByVal Places As String, ByVal M
             ReadMap w(k), IIf(k = 0, "dbg.program", "UbePatch"), CLngLng(a(k)), Linux
         Next
     End If
+    ' what the tables of events and the like name now
+    For k = 0 To mSpotCount - 1
+        If mWhy = "" Then
+            was = AddressOfName(mSpots(k), False)
+            If was = 0 Then mWhy = Reason(mSpots(k), -1): Exit For
+            s = "null"
+            If mSpotTo(k) <> "" Then
+                mIsData = True
+                s = RefText(mSpotFile(k), mSpotTo(k), True)
+                If Left$(s, 1) = "@" And InStr(seen, vbLf & s & " ") = 0 Then seen = seen & vbLf & s & " = external global i8"
+            End If
+            If spots <> "" Then spots = spots & ", "
+            spots = spots & "{ i64, ptr } { i64 " & (was + mSpotAt(k)) & ", ptr " & s & " }"
+        End If
+    Next
+    If seen <> "" Then seen = Mid$(seen, 2) & vbLf
     ' the procedures, and all that they need and the program has not
     Do
         more = False
@@ -210,7 +232,7 @@ Public Function MakePatch(ByVal Names As String, ByVal Places As String, ByVal M
             modCount = modCount + 1
         End If
     Next
-    If entries + tableCount + modCount > 0 Then
+    If entries + tableCount + modCount + mSpotCount > 0 Then
         For k = 0 To mFileCount - 1
             If mFiles(k).Queued > 0 Then
                 Files(Count) = NewFolder & "patch-" & mFiles(k).Name
@@ -225,8 +247,9 @@ Public Function MakePatch(ByVal Names As String, ByVal Places As String, ByVal M
             "@UbeProcs = internal constant [" & entries & " x " & FOUR & "] " & IIf(entries = 0, "zeroinitializer", "[" & table & "]") & ", align 8" & vbLf & _
             "@UbeTables = internal constant [" & tableCount & " x { i64, ptr }] " & IIf(tableCount = 0, "zeroinitializer", "[" & tables & "]") & ", align 8" & vbLf & _
             "@UbeModules = internal constant [" & modCount & " x { i64, ptr }] " & IIf(modCount = 0, "zeroinitializer", "[" & mods & "]") & ", align 8" & vbLf & _
-            "@UbePatch = " & IIf(Linux, "", "dllexport ") & "constant { i64, ptr, i64, ptr, i64, ptr } { i64 " & entries & ", ptr @UbeProcs, i64 " & tableCount & ", ptr @UbeTables, i64 " & _
-            modCount & ", ptr @UbeModules }, align 8" & vbLf & _
+            seen & "@UbeSpots = internal constant [" & mSpotCount & " x { i64, ptr }] " & IIf(mSpotCount = 0, "zeroinitializer", "[" & spots & "]") & ", align 8" & vbLf & _
+            "@UbePatch = " & IIf(Linux, "", "dllexport ") & "constant { i64, ptr, i64, ptr, i64, ptr, i64, ptr } { i64 " & entries & ", ptr @UbeProcs, i64 " & tableCount & ", ptr @UbeTables, i64 " & _
+            modCount & ", ptr @UbeModules, i64 " & mSpotCount & ", ptr @UbeSpots }, align 8" & vbLf & _
             IIf(Linux, "", Mover("memset", "i32") & Mover("memcpy", "ptr") & Mover("memmove", "ptr") & Prober() & "@_fltused = constant i32 39029, align 4" & vbLf)
         Count = Count + 1
     End If
@@ -235,6 +258,8 @@ End Function
 
 Private Sub Forget()
     Erase mFiles: Erase mTexts: Erase mDefs: Erase mBook: Erase mBookName: Erase mBookNext
+    ReDim mSpots(0 To 15): ReDim mSpotAt(0 To 15): ReDim mSpotTo(0 To 15): ReDim mSpotFile(0 To 15)
+    mSpotCount = 0
     mFileCount = 0: mDefCount = 0: mBookCount = 0: mWhy = "": mLlvm = "|": mNeeds = "": mImports = ""
     ReDim mFirst(0 To BUCKETS - 1): ReDim mBookFirst(0 To BUCKETS - 1)
     ReDim mDefs(0 To 1023): ReDim mBook(0 To 4095): ReDim mBookName(0 To 4095): ReDim mBookNext(0 To 4095)
@@ -422,12 +447,19 @@ Private Sub Look(ByVal D As Long)
     s = mDefs(D).Name
     If IsNumbered(s) Or Left$(s, 4) = "dbg." Then Exit Sub
     o = FindDef(s, mDefs(D).File, 0)
+    If Right$(s, 6) = ".$late" Then
+        ' (when nothing was called by name yet, another text has the empty one)
+        If o >= 0 Then If SameDef(o, D) Then Exit Sub
+        AddSpot Left$(s, Len(s) - 6) & ".$ci", 56, s, mDefs(D).File
+        Exit Sub
+    End If
     If o < 0 Then
         If IsProc(D) Then Take D: Take FindDef("dbg.p." & s, mDefs(D).File, 1)
         Exit Sub
     End If
     If Not SameDef(o, D) Then
-        If Not (IsProc(D) And IsProc(o)) Then mWhy = Reason(s): Exit Sub
+        If InStr(s, ".$ev.") > 0 Or Right$(s, 7) = ".$hooks" Then If LookPointers(o, D) Then Exit Sub
+        If Not (IsProc(D) And IsProc(o)) Then mWhy = Reason(s, mDefs(D).File): Exit Sub
         Take D
         Take FindDef("dbg.p." & s, mDefs(D).File, 1)
     ElseIf IsProc(D) Then
@@ -440,21 +472,90 @@ Private Sub Look(ByVal D As Long)
     End If
 End Sub
 
+Private Sub AddSpot(ByVal Table As String, ByVal At As Long, ByVal Now As String, ByVal F As Long)
+    If mSpotCount > UBound(mSpots) Then
+        ReDim Preserve mSpots(0 To 2 * mSpotCount): ReDim Preserve mSpotAt(0 To 2 * mSpotCount)
+        ReDim Preserve mSpotTo(0 To 2 * mSpotCount): ReDim Preserve mSpotFile(0 To 2 * mSpotCount)
+    End If
+    mSpots(mSpotCount) = Table: mSpotAt(mSpotCount) = At: mSpotTo(mSpotCount) = Now: mSpotFile(mSpotCount) = F
+    mSpotCount = mSpotCount + 1
+End Sub
+
+' O and D are a table of handlers, or the $hooks of a class: are they the same but for which procedures they name? Then these are written into the table.
+Private Function LookPointers(ByVal O As Long, ByVal D As Long) As Boolean
+    Dim a() As String, b() As String, k As Long, at As Long, now As String
+    a = Split(DefText(O), "ptr "): b = Split(DefText(D), "ptr ")
+    If UBound(a) <> UBound(b) Or a(0) <> b(0) Then Exit Function
+    For k = 1 To UBound(a)
+        If Tail(a(k)) <> Tail(b(k)) Then Exit Function
+    Next
+    ' ($ev: their number is before them)
+    If InStr(mDefs(D).Name, ".$ev.") > 0 Then at = 8
+    For k = 1 To UBound(a)
+        If a(k) <> b(k) Then
+            now = ""
+            If Left$(b(k), 2) = "@""" Then
+                now = Mid$(b(k), 3, InStr(3, b(k), """") - 3)
+            ElseIf Left$(b(k), 4) <> "null" Then
+                Exit Function
+            End If
+            AddSpot mDefs(D).Name, at + 8 * (k - 1), now, mDefs(D).File
+        End If
+    Next
+    LookPointers = True
+End Function
+
+Private Function DefText(ByVal D As Long) As String
+    Dim s As String, p As Long
+    s = Piece(mTexts(2 * mDefs(D).File + mDefs(D).Side).B, mDefs(D).At, mDefs(D).Size)
+    p = InStr(s, "} {")                  ' (after the type)
+    If p > 0 Then s = Mid$(s, p)
+    DefText = s
+End Function
+
+' What follows the name in a list.
+Private Function Tail(ByVal S As String) As String
+    Dim p As Long
+    p = 1
+    If Left$(S, 2) = "@""" Then p = InStr(3, S, """") + 1
+    If Left$(S, 4) = "null" Then p = 5
+    Tail = Mid$(S, p)
+End Function
+
 ' Why a difference in the definition Name of the text needs a new start.
-Private Function Reason(ByVal Name As String) As String
+Private Function Reason(ByVal Name As String, ByVal F As Long) As String
     Dim p As Long
     p = InStr(Name, ".$")
-    If Name = "ube.threadvars" Then
+    If Name = "UbeTypeLibrary" Then
+        Reason = "what other programs see of it, or its resources, have changed"
+    ElseIf Name = "ube.threadvars" Then
         Reason = "its PerThread variables have changed"
     ElseIf Left$(Name, 4) = "std~" Then
         Reason = "it needs " & PlainName(Mid$(Name, 5)) & " of the library, which it was not made for"
+    ElseIf InStr(Name, ".@props") > 1 Then
+        Reason = "the design of " & PlainName(Left$(Name, InStr(Name, ".@props") - 1)) & " has changed"
     ElseIf p > 1 Then
         Reason = "the members or variables of " & PlainName(Left$(Name, p - 1)) & " have changed"
     ElseIf Left$(Name, 4) = "udt." Or Left$(Name, 5) = "udtn." Then
         Reason = "the Type " & PlainName(Mid$(Name, InStr(Name, ".") + 1)) & " has changed"
     Else
-        Reason = PlainName(Name) & " has changed"
+        Reason = Written(Name, F) & " has changed"
     End If
+End Function
+
+' The name behind the last point of a symbol, as text F's module writes it (Compilation.EditSymbol has it in small letters).
+Private Function Written(ByVal Name As String, ByVal F As Long) As String
+    Dim at() As Long, past() As Long, key() As String, shown() As String, d As Long, k As Long, turn As Long
+    Written = PlainName(Mid$(Name, InStrRev(Name, ".") + 1))
+    If F < 0 Or InStr(Name, ".") < 2 Then Exit Function
+    For turn = 0 To 1
+        d = FindDef("dbg.m." & Left$(Name, InStr(Name, ".") - 1) & IIf(turn = 0, ".p", ".v"), F, 1)
+        If d >= 0 Then
+            For k = 0 To Records(d, IIf(turn = 0, PROC_ENTRY, TABLE_ENTRY), at, past, key, shown) - 1
+                If LCase$(shown(k)) = Written Then Written = shown(k): Exit Function
+            Next
+        End If
+    Next
 End Function
 
 Private Function SameTable(ByVal D As Long, ByVal Part As String) As Boolean
@@ -468,52 +569,51 @@ Private Sub LookModule(ByVal D As Long)
     s = Mid$(mDefs(D).Name, 7)
     If FindDef(mDefs(D).Name, f, 0) < 0 Then mWhy = "the module " & PlainName(s) & " is new": Exit Sub
     isClass = FindDef(s & ".$ci", f, 1) >= 0
-    LookList mDefs(D).Name & ".v", f, TABLE_ENTRY, isClass
-    LookList mDefs(D).Name & ".p", f, PROC_ENTRY, False
-    LookList mDefs(D).Name & ".t", f, TYPE_ENTRY, False
+    LookList mDefs(D).Name & ".v", f, TABLE_ENTRY
+    LookList mDefs(D).Name & ".p", f, PROC_ENTRY
+    LookList mDefs(D).Name & ".t", f, TYPE_ENTRY
+    If isClass Then LookList mDefs(D).Name & ".w", f, TABLE_ENTRY
     If mWhy = "" Then Take D
 End Sub
 
-' The records of a table: what is in both must be the same; IsFixed: and nothing new or gone, but constants.
-Private Sub LookList(ByVal Name As String, ByVal F As Long, ByVal Kind As String, ByVal IsFixed As Boolean)
-    Dim o As Long, d As Long, oldAt() As Long, newAt() As Long, oldEnd() As Long, newEnd() As Long, oldKey() As String, newKey() As String, n As Long, m As Long, j As Long, k As Long, isConst As Boolean, seen() As Boolean, same As Boolean
+' The records of a table: what is in both must be the same. (What is new or gone in a class is Compilation's to judge: FitFields.)
+Private Sub LookList(ByVal Name As String, ByVal F As Long, ByVal Kind As String)
+    Dim o As Long, d As Long, oldAt() As Long, newAt() As Long, oldEnd() As Long, newEnd() As Long, oldKey() As String, newKey() As String, shown() As String, n As Long, m As Long, j As Long, k As Long, isConst As Boolean, same As Boolean, s As String
     If mWhy <> "" Then Exit Sub
     o = FindDef(Name, F, 0): d = FindDef(Name, F, 1)
     If o < 0 Or d < 0 Then mWhy = "a table of " & PlainName(Name) & " is missing": Exit Sub
-    n = Records(o, Kind, oldAt, oldEnd, oldKey)
-    m = Records(d, Kind, newAt, newEnd, newKey)
-    ReDim seen(0 To n)
+    n = Records(o, Kind, oldAt, oldEnd, oldKey, shown)
+    m = Records(d, Kind, newAt, newEnd, newKey, shown)
     For k = 0 To m - 1
         isConst = HasText(2 * F + 1, newAt(k), newEnd(k), "@dbg.c.")
         For j = 0 To n - 1
             If oldKey(j) = newKey(k) Then Exit For
         Next
-        If j = n Then
-            If IsFixed And Not isConst Then mWhy = "the variable " & KeyName(newKey(k)) & " is new, and objects of the class may exist": Exit Sub
-        Else
-            seen(j) = True
+        If j < n Then
             If Not (isConst And HasText(2 * F, oldAt(j), oldEnd(j), "@dbg.c.")) Then
                 If Kind = TYPE_ENTRY Then
                     same = SameDef(FindDef(LastName(2 * F, oldAt(j), oldEnd(j)), F, 0), FindDef(LastName(2 * F + 1, newAt(k), newEnd(k)), F, 1))
                 Else
                     same = SameText(2 * F, oldAt(j), oldEnd(j), 2 * F + 1, newAt(k), newEnd(k), F, False)
                 End If
-                If Not same Then mWhy = "the declaration of " & KeyName(newKey(k)) & " has changed": Exit Sub
+                If Not same Then
+                    s = shown(k)
+                    If Right$(Name, 2) = ".w" Then s = Mid$(s, InStrRev(s, ".") + 1)          ' (Compilation.FieldKey)
+                    mWhy = "the declaration of " & s & " has changed"
+                    Exit Sub
+                End If
             End If
         End If
     Next
-    If Not IsFixed Then Exit Sub
-    For j = 0 To n - 1
-        If Not seen(j) Then If Not HasText(2 * F, oldAt(j), oldEnd(j), "@dbg.c.") Then mWhy = "the variable " & KeyName(oldKey(j)) & " is gone, and objects of the class may exist": Exit Sub
-    Next
 End Sub
 
-' Where each record of table D begins and ends, and what is to be the same in both: the text that is its name, and of a procedure its kind.
-Private Function Records(ByVal D As Long, ByVal Kind As String, ByRef At() As Long, ByRef Past() As Long, ByRef Key() As String) As Long
+' Where each record of table D goes on after its name and ends, that name as it is written (Shown), and what is to be the same in both: the name in small letters,
+' and of a procedure its kind.
+Private Function Records(ByVal D As Long, ByVal Kind As String, ByRef At() As Long, ByRef Past() As Long, ByRef Key() As String, ByRef Shown() As String) As Long
     Dim t As Long, depth As Long, i As Long, e As Long, n As Long, p As Long, q As Boolean, s As String, k As Long
     t = 2 * mDefs(D).File + mDefs(D).Side
     e = mDefs(D).At + mDefs(D).Size
-    ReDim At(0 To 15): ReDim Past(0 To 15): ReDim Key(0 To 15)
+    ReDim At(0 To 15): ReDim Past(0 To 15): ReDim Key(0 To 15): ReDim Shown(0 To 15)
     i = mDefs(D).At
     Do While mTexts(t).B(i) <> 93 And i < e          ' (the type: [n x { ... }])
         i = i + 1
@@ -522,8 +622,7 @@ Private Function Records(ByVal D As Long, ByVal Kind As String, ByRef At() As Lo
         If mTexts(t).B(i) = 123 Then
             If mTexts(t).B(i - 1) = 91 Or mTexts(t).B(i - 2) = 44 Then
                 If Starts(mTexts(t).B, i, Kind & "{ ") Then
-                    If n > UBound(At) Then ReDim Preserve At(0 To 2 * n): ReDim Preserve Past(0 To 2 * n): ReDim Preserve Key(0 To 2 * n)
-                    At(n) = i
+                    If n > UBound(At) Then ReDim Preserve At(0 To 2 * n): ReDim Preserve Past(0 To 2 * n): ReDim Preserve Key(0 To 2 * n): ReDim Preserve Shown(0 To 2 * n)
                     p = i + Len(Kind)
                     depth = 0
                     Do
@@ -537,7 +636,9 @@ Private Function Records(ByVal D As Long, ByVal Kind As String, ByRef At() As Lo
                     Loop
                     k = FindDef(NameAt(mTexts(t).B, p, p, q), mDefs(D).File, mDefs(D).Side)
                     s = Piece(mTexts(t).B, mDefs(k).At, mDefs(k).Size)
-                    Key(n) = Mid$(s, InStr(s, " = "))
+                    At(n) = p
+                    Shown(n) = KeyName(s)
+                    Key(n) = LCase$(Shown(n))
                     If Kind = PROC_ENTRY Then
                         Do Until Starts(mTexts(t).B, p, "), i64 ")
                             p = p + 1
@@ -640,7 +741,7 @@ Private Function SameText(ByVal T As Long, ByVal I As Long, ByVal IEnd As Long, 
                     If q1 Or q2 Then
                         If a <> b Then Exit Function
                     ElseIf IsNumbered(a) And IsNumbered(b) Then
-                        If Not SameConst(a, b, F) Then Exit Function
+                        If Not SameConst(a, b, T \ 2, F) Then Exit Function
                     ElseIf a <> b Then
                         Exit Function
                     End If
@@ -661,7 +762,7 @@ Private Function SameText(ByVal T As Long, ByVal I As Long, ByVal IEnd As Long, 
     SameText = (I = IEnd And J = JEnd)
 End Function
 
-Private Function SameConst(ByVal A As String, ByVal B As String, ByVal F As Long) As Boolean
+Private Function SameConst(ByVal A As String, ByVal B As String, ByVal Was As Long, ByVal F As Long) As Boolean
     Dim names() As String, shifts() As Long, n As Long, k As Long
     ' (what SameText knows of the procedure around it is kept)
     n = mShifts
@@ -669,7 +770,7 @@ Private Function SameConst(ByVal A As String, ByVal B As String, ByVal F As Long
     For k = 0 To n - 1
         names(k) = mPrefix(k): shifts(k) = mShift(k)
     Next
-    SameConst = SameDef(FindDef(A, F, 0), FindDef(B, F, 1))
+    SameConst = SameDef(FindDef(A, Was, 0), FindDef(B, F, 1))
     For k = 0 To n - 1
         mPrefix(k) = names(k): mShift(k) = shifts(k)
     Next
@@ -867,7 +968,7 @@ Private Sub WriteOver(ByVal O As Long, ByVal D As Long)
     Dim n As Long, w As String, hands As String, sites As String, names As Variant, cells(0 To 1) As String, side As Long, rec As String, blocks() As Long, why As String, plain As String
     f = mDefs(D).File
     s = mDefs(D).Name
-    plain = PlainName(Mid$(s, InStrRev(s, ".") + 1))
+    plain = Written(s, f)
     If mFiles(f).Moves = "" Then mDefs(D).WhyNot = plain & " is running": Exit Sub
     ReadMoves mFiles(f).Moves, moves
     If ParamsOf(O) <> ParamsOf(D) Then mDefs(D).WhyNot = "the parameters of " & plain & " have changed, and it is running": Exit Sub
@@ -1134,10 +1235,10 @@ End Function
 ' For each variable in the new frame where it is: From, the number in the old one; else a new one: Holds, a variable outside the frame, or Size, how
 ' large it is. From below -1: the same as number -2 - From of the new one. Gives why it cannot be: one that was there is declared in another way.
 Private Function VariableMates(ByRef O As LlProc, ByRef N As LlProc, ByRef Mate() As Long, ByRef From() As Long, ByRef Holds() As String, ByRef Size() As String) As String
-    Dim f As Long, oldAt() As Long, newAt() As Long, oldEnd() As Long, newEnd() As Long, oldKey() As String, newKey() As String, a As Long, b As Long, k As Long, j As Long, r As Long, q As Long, same As Boolean, s As String
+    Dim f As Long, oldAt() As Long, newAt() As Long, oldEnd() As Long, newEnd() As Long, oldKey() As String, newKey() As String, shown() As String, a As Long, b As Long, k As Long, j As Long, r As Long, q As Long, same As Boolean, s As String
     f = mDefs(N.Def).File
-    a = Records(FindDef("dbg.p." & mDefs(O.Def).Name & ".l", f, 0), TABLE_ENTRY, oldAt, oldEnd, oldKey)
-    b = Records(FindDef("dbg.p." & mDefs(N.Def).Name & ".l", f, 1), TABLE_ENTRY, newAt, newEnd, newKey)
+    a = Records(FindDef("dbg.p." & mDefs(O.Def).Name & ".l", f, 0), TABLE_ENTRY, oldAt, oldEnd, oldKey, shown)
+    b = Records(FindDef("dbg.p." & mDefs(N.Def).Name & ".l", f, 1), TABLE_ENTRY, newAt, newEnd, newKey, shown)
     For k = 0 To N.Slots - 1
         From(k) = -1
     Next
@@ -1167,7 +1268,7 @@ Private Function VariableMates(ByRef O As LlProc, ByRef N As LlProc, ByRef Mate(
     For k = 0 To N.Slots - 1
         s = N.Slot(k)
         If k < b And s <> "" Then
-            If Left$(KeyName(newKey(k)), 1) = "." Then
+            If Left$(newKey(k), 1) = "." Then
                 ' a With block: its hidden variable is in the frame twice
                 For j = b To N.Slots - 1
                     If N.Slot(j) = s Then From(k) = -2 - j
@@ -1178,11 +1279,11 @@ Private Function VariableMates(ByRef O As LlProc, ByRef N As LlProc, ByRef Mate(
                 Next
                 If j < a Then
                     If Not SameText(2 * f, oldAt(j), oldEnd(j), 2 * f + 1, newAt(k), newEnd(k), f, False) Or (Left$(s, 1) = "@") <> (Left$(O.Slot(j), 1) = "@") Then
-                        VariableMates = "the declaration of " & KeyName(newKey(k)) & " has changed": Exit Function
+                        VariableMates = "the declaration of " & shown(k) & " has changed": Exit Function
                     End If
                     From(k) = j
                 ElseIf Left$(s, 2) = "%p" Or Left$(s, 5) = "%""st." Then
-                    VariableMates = "the declaration of " & KeyName(newKey(k)) & " has changed": Exit Function
+                    VariableMates = "the declaration of " & shown(k) & " has changed": Exit Function
                 End If
             End If
         End If
@@ -1483,6 +1584,8 @@ Private Function RefText(ByVal F As Long, ByVal Name As String, ByVal Quoted As 
         End If
     ElseIf Left$(Name, 6) = "dbg.m." And d >= 0 Then
         brings = mDefs(d).IsHere
+    ElseIf Right$(Name, 6) = ".$late" And d >= 0 Then
+        brings = True                   ' (it is asked for only when it is another: Look)
     ElseIf d >= 0 Then
         ' (LLVM may give a function that only its module sees other parameters: its address is not used, unless a table has it)
         If mDefs(d).IsFunc And Not mIsData Then brings = Starts(mTexts(2 * F + 1).B, mDefs(d).At, "define internal")
@@ -1493,6 +1596,7 @@ Private Function RefText(ByVal F As Long, ByVal Name As String, ByVal Quoted As 
         If h < 0 Then h = FindOutside(Name, False)
         If h >= 0 Then
             If Not mFiles(mDefs(h).File).Same And Not IsProc(h) And Left$(Name, 4) <> "dbg." Then isNew = FindDef(Name, mDefs(h).File, 0) < 0
+            If isNew And Left$(Name, 4) = "udt." Then isNew = Not IsTypeThere(h)
             If isNew Then d = h
         End If
         ' (a procedure's first address leads to the newest version; all else that a patch brought is there once, or once more after it was taken out)
@@ -1531,6 +1635,19 @@ Private Function FindOutside(ByVal Name As String, ByVal InAll As Boolean) As Lo
         k = mDefs(k - 1).NextOne
     Loop
     FindOutside = k - 1
+End Function
+
+' What std-lib knows a Type by: every text that uses the Type has it, but there is one in the program. D, in a text that did not use it before, is that one.
+Private Function IsTypeThere(ByVal D As Long) As Boolean
+    Dim k As Long
+    For k = 0 To mFileCount - 1
+        If mFiles(k).Same And Not mFiles(k).IsOld Then ReadDefs k, 0: mFiles(k).IsOld = True
+    Next
+    k = mFirst(HashOf(mDefs(D).Name))
+    Do While k > 0
+        If mDefs(k - 1).Side = 0 Then If mDefs(k - 1).Name = mDefs(D).Name Then IsTypeThere = SameDef(k - 1, D): Exit Function
+        k = mDefs(k - 1).NextOne
+    Loop
 End Function
 
 Private Sub AddOutside(ByVal F As Long, ByVal Name As String)

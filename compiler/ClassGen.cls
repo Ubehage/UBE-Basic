@@ -58,7 +58,7 @@ Public Function Generate(ByVal Gen As CodeGen, ByVal Comp As Compilation, ByVal 
     ' ---- class info
     n = c.ClassIfaceCount(M)
     total = n
-    hasTerm = term >= 0
+    hasTerm = (term >= 0 Or c.MoreAt(M) > 0)
     ' what users of the component call it by (first: SysCom.HandOut looks there)
     If c.FaceOf(M) >= 0 Then
         cg.NeedClassInfo c.FaceOf(M)
@@ -104,6 +104,12 @@ Public Function Generate(ByVal Gen As CodeGen, ByVal Comp As Compilation, ByVal 
     t.AppendLine Sym(mSym & ".$late") & " = external constant i8"
     If c.IsComponent Then t.AppendLine "@ube.objects = external global i64"
 
+    If c.MoreAt(M) > 0 Then
+        ' (-edit: they may come or go later)
+        t.AppendLine Sym(mSym & ".$hooks") & " = global { ptr, ptr } { ptr " & HookOf(init) & ", ptr " & HookOf(term) & " }, align 8"
+        WriteParts
+    End If
+
     ' ---- vtables
     For k = 0 To n - 1
         WriteIfaceVtable k
@@ -121,6 +127,40 @@ Public Function Generate(ByVal Gen As CodeGen, ByVal Comp As Compilation, ByVal 
     If dflt >= 0 Then WriteDefault dflt
     WriteAccessors
     Generate = t.ToText()
+End Function
+
+Private Function HookOf(ByVal Pi As Long) As String
+    If Pi >= 0 Then HookOf = cg.ProcRef(Pi) Else HookOf = "null"
+End Function
+
+' The variables that came with a patch, after the objects were made: for each its size, and the function that gives back what it holds (std-lib's
+' DebugTalk.DebugPart gives an object the room for one when it is first used).
+Private Sub WriteParts()
+    Dim k As Long, kind As String, frees As String
+    For k = 0 To c.ClassFieldCount(M) - 1
+        If c.PartSymbol(M, k) <> "" Then
+            kind = c.HeldKind(mm.TypeId(c.FieldNode(M, k)))
+            frees = "null"
+            If kind <> "-" Then
+                frees = Sym(Replace(c.PartSymbol(M, k), ".$part", ".$free", , 1))
+                t.AppendLine "define void " & frees & "(ptr %tb, ptr %me) #0 {"
+                t.AppendLine "entry:"
+                WriteFreeField 0, 0, kind
+                t.AppendLine "  ret void"
+                t.AppendLine "}"
+            End If
+            t.AppendLine Sym(c.PartSymbol(M, k)) & " = constant { i64, ptr } { i64 " & c.FieldSize(M, k) & ", ptr " & frees & " }, align 8"
+        End If
+    Next
+End Sub
+
+' The instruction that gives the address of variable k in the object %me.
+Private Function FieldPlace(ByVal k As Long) As String
+    If c.PartSymbol(M, k) = "" Then
+        FieldPlace = "getelementptr inbounds i8, ptr %me, i64 " & c.FieldOffset(M, k)
+    Else
+        FieldPlace = cg.PartPlace(M, k)
+    End If
 End Function
 
 ' A class of a type library.
@@ -220,14 +260,16 @@ End Sub
 
 ' The symbol behind slot j of class Cm.
 Private Function SlotSymbol(ByVal Cm As Long, ByVal j As Long) As String
-    If c.SlotProc(Cm, j) >= 0 Then
+    If c.SlotGone(Cm, j) <> "" Then
+        SlotSymbol = c.SlotGone(Cm, j)
+    ElseIf c.SlotProc(Cm, j) >= 0 Then
         SlotSymbol = c.ProcSymbol(c.SlotProc(Cm, j))
         cg.ProcRef c.SlotProc(Cm, j)
     Else
         Select Case c.SlotKind(Cm, j)
-        Case PK_GET: SlotSymbol = c.Module(Cm).SymbolName & ".get." & c.Module(Cm).Text(c.FieldNode(Cm, c.SlotField(Cm, j)))
-        Case PK_LET: SlotSymbol = c.Module(Cm).SymbolName & ".let." & c.Module(Cm).Text(c.FieldNode(Cm, c.SlotField(Cm, j)))
-        Case PK_SET: SlotSymbol = c.Module(Cm).SymbolName & ".set." & c.Module(Cm).Text(c.FieldNode(Cm, c.SlotField(Cm, j)))
+        Case PK_GET: SlotSymbol = c.Module(Cm).SymbolName & ".get." & c.FieldText(Cm, c.SlotField(Cm, j))
+        Case PK_LET: SlotSymbol = c.Module(Cm).SymbolName & ".let." & c.FieldText(Cm, c.SlotField(Cm, j))
+        Case PK_SET: SlotSymbol = c.Module(Cm).SymbolName & ".set." & c.FieldText(Cm, c.SlotField(Cm, j))
         End Select
     End If
 End Function
@@ -325,7 +367,7 @@ End Sub
 
 Private Sub WriteOwnVtable()
     Dim j As Long, n As Long, s As String
-    n = c.ClassSlotCount(M)
+    n = c.VtableSlots(M)
     s = ComSlots()
     If c.ClassBase(M) >= 0 And mm.IsLibrary Then
         For j = 0 To c.ClassSlotCount(c.ClassBase(M)) - 1
@@ -435,7 +477,11 @@ Private Sub WriteNew(ByVal HasTerm As Boolean)
     ReDim inits(0 To c.ModuleCount)
     b = M
     Do While b >= 0
-        If c.ClassEvent(b, "Class_Initialize") >= 0 Then inits(n) = c.ClassEvent(b, "Class_Initialize"): n = n + 1
+        If b = M And c.MoreAt(M) > 0 Then
+            inits(n) = -1: n = n + 1              ' (the one that $hooks has)
+        ElseIf c.ClassEvent(b, "Class_Initialize") >= 0 Then
+            inits(n) = c.ClassEvent(b, "Class_Initialize"): n = n + 1
+        End If
         b = c.ClassBase(b)
     Loop
     t.AppendLine "define i32 " & Sym(mSym & ".$new") & "(ptr %tb, ptr %result) #0 {"
@@ -474,7 +520,16 @@ Private Sub WriteNew(ByVal HasTerm As Boolean)
     If n > 0 Then
         before = "ok"
         For k = n - 1 To 0 Step -1
-            t.AppendLine "  %si" & k & " = call i32 " & cg.ProcRef(inits(k)) & "(ptr %tb, ptr %o)"
+            If inits(k) < 0 Then
+                t.AppendLine "  %hook = load ptr, ptr " & Sym(mSym & ".$hooks") & ", align 8"
+                t.AppendLine "  %nohook = icmp eq ptr %hook, null"
+                t.AppendLine "  br i1 %nohook, label %done, label %hooked"
+                t.AppendLine "hooked:"
+                before = "hooked"
+                t.AppendLine "  %si" & k & " = call i32 %hook(ptr %tb, ptr %o)"
+            Else
+                t.AppendLine "  %si" & k & " = call i32 " & cg.ProcRef(inits(k)) & "(ptr %tb, ptr %o)"
+            End If
             t.AppendLine "  %ibad" & k & " = icmp ne i32 %si" & k & ", 0"
             t.AppendLine "  br i1 %ibad" & k & ", label %ifail, label %" & IIfS(k = 0, "done", "init" & (k - 1))
             If ways <> "" Then ways = ways & ", "
@@ -542,7 +597,19 @@ Private Sub WriteTerminate()
     ' its own, then those of what it extends (not inlined: the limit of the stack is another one there)
     b = M
     Do While b >= 0
-        If c.ClassEvent(b, "Class_Terminate") >= 0 Then
+        If b = M And c.MoreAt(M) > 0 Then
+            t.AppendLine "  %hp = getelementptr inbounds i8, ptr " & Sym(mSym & ".$hooks") & ", i64 8"
+            t.AppendLine "  %hook = load ptr, ptr %hp, align 8"
+            t.AppendLine "  %nohook = icmp eq ptr %hook, null"
+            t.AppendLine "  br i1 %nohook, label %unhooked, label %hooked"
+            t.AppendLine "hooked:"
+            t.AppendLine "  %s" & k & " = call i32 " & cg.RuntimeSymbol("ErrSave") & "(ptr %tb, i64 %svi)"
+            t.AppendLine "  %st" & k & " = call i32 %hook(ptr %tb, ptr %me) noinline"
+            t.AppendLine "  %se" & k & " = call i32 " & cg.RuntimeSymbol("TerminateEnd") & "(ptr %tb, i32 %st" & k & ", i64 %svi)"
+            t.AppendLine "  br label %unhooked"
+            t.AppendLine "unhooked:"
+            k = k + 1
+        ElseIf c.ClassEvent(b, "Class_Terminate") >= 0 Then
             t.AppendLine "  %s" & k & " = call i32 " & cg.RuntimeSymbol("ErrSave") & "(ptr %tb, i64 %svi)"
             t.AppendLine "  %st" & k & " = call i32 " & cg.ProcRef(c.ClassEvent(b, "Class_Terminate")) & "(ptr %tb, ptr %me) noinline"
             t.AppendLine "  %se" & k & " = call i32 " & cg.RuntimeSymbol("TerminateEnd") & "(ptr %tb, i32 %st" & k & ", i64 %svi)"
@@ -622,42 +689,30 @@ End Sub
 
 ' What the fields hold is given back; the fields of what the class extends last.
 Private Sub WriteFreeFields()
-    Dim k As Long, fn As Long, fty As Long, off As Long
-    For k = 0 To c.ClassFieldCount(M) - 1
-        fn = c.FieldNode(M, k)
-        fty = mm.TypeId(fn)
-        off = c.FieldOffset(M, k)
-        If fty = TY_STRING Or IsObj(fty) Then
-            t.AppendLine "  %fp" & k & " = getelementptr inbounds i8, ptr %me, i64 " & off
-            t.AppendLine "  %fv" & k & " = load ptr, ptr %fp" & k & ", align 8"
-            t.AppendLine "  store ptr null, ptr %fp" & k & ", align 8"
-            If fty = TY_STRING Then
-                t.AppendLine "  %fi" & k & " = ptrtoint ptr %fv" & k & " to i64"
-                t.AppendLine "  %fs" & k & " = call i32 " & cg.RuntimeSymbol("StrFree") & "(ptr %tb, i64 %fi" & k & ")"
-            Else
-                t.AppendLine "  call void @ube.release(ptr %tb, ptr %fv" & k & ")"
-                cg.NeedObjHelpers
-            End If
-        ElseIf c.IsArrayType(fty) Then
-            t.AppendLine "  %fp" & k & " = getelementptr inbounds i8, ptr %me, i64 " & off
-            t.AppendLine "  %fv" & k & " = load ptr, ptr %fp" & k & ", align 8"
-            t.AppendLine "  store ptr null, ptr %fp" & k & ", align 8"
-            t.AppendLine "  %fi" & k & " = ptrtoint ptr %fv" & k & " to i64"
-            t.AppendLine "  %fs" & k & " = call i32 " & cg.RuntimeSymbol("ArrFree") & "(ptr %tb, i64 %fi" & k & ")"
-        ElseIf fty = TY_VARIANT Then
-            t.AppendLine "  %fp" & k & " = getelementptr inbounds i8, ptr %me, i64 " & off
-            t.AppendLine "  %fi" & k & " = ptrtoint ptr %fp" & k & " to i64"
-            t.AppendLine "  %fs" & k & " = call i32 " & cg.RuntimeSymbol("VarFree") & "(ptr %tb, i64 %fi" & k & ")"
-        ElseIf c.IsUdtType(fty) Then
-            ' a user-defined type: what it holds
-            If c.UdtHolds(fty - TY_UDT, 3) Then
-                t.AppendLine "  %fp" & k & " = getelementptr inbounds i8, ptr %me, i64 " & off
-                t.AppendLine "  %fi" & k & " = ptrtoint ptr %fp" & k & " to i64"
-                t.AppendLine "  %fu" & k & " = ptrtoint ptr " & cg.UdtInfoSymbolOf(fty - TY_UDT) & " to i64"
-                t.AppendLine "  %fs" & k & " = call i32 " & cg.RuntimeSymbol("UdtFree") & "(ptr %tb, i64 %fi" & k & ", i64 %fu" & k & ")"
-            End If
-        End If
-    Next
+    Dim k As Long, w() As String, x() As String
+    If c.HeldList(M) = "" Then
+        For k = 0 To c.ClassFieldCount(M) - 1
+            WriteFreeField k, c.FieldOffset(M, k), c.HeldKind(mm.TypeId(c.FieldNode(M, k)))
+        Next
+    Else
+        ' (a patch: what every object has, whatever the text has now)
+        w = Split(c.HeldList(M), "|")
+        For k = 0 To UBound(w)
+            x = Split(w(k), " ")
+            If UBound(x) = 1 Then WriteFreeField k, CLng(x(0)), x(1)
+        Next
+    End If
+    If c.MoreAt(M) > 0 Then
+        t.AppendLine "  %mop = getelementptr inbounds i8, ptr %me, i64 " & c.MoreAt(M)
+        t.AppendLine "  %mov = load i64, ptr %mop, align 8"
+        t.AppendLine "  %moz = icmp eq i64 %mov, 0"
+        t.AppendLine "  br i1 %moz, label %nomore, label %more"
+        t.AppendLine "more:"
+        t.AppendLine "  %moi = ptrtoint ptr %mop to i64"
+        t.AppendLine "  %mos = call i32 " & cg.ProcRef(c.NeedRuntime("DebugTalk", "DebugPartsGone")) & "(ptr %tb, i64 %moi)"
+        t.AppendLine "  br label %nomore"
+        t.AppendLine "nomore:"
+    End If
     If c.OwnsEventList(M) Then
         ' a source: its list of connections
         t.AppendLine "  %evme = ptrtoint ptr %me to i64"
@@ -666,20 +721,49 @@ Private Sub WriteFreeFields()
     If c.ClassBase(M) >= 0 Then t.AppendLine "  call void " & cg.BaseFunction(c.ClassBase(M), ".$fields") & "(ptr %tb, ptr %me)"
 End Sub
 
+' What the variable at place off of the object holds is given back; Kind: Compilation.HeldKind. K makes the names unique.
+Private Sub WriteFreeField(ByVal k As Long, ByVal off As Long, ByVal Kind As String)
+    Dim u As Long, info As String
+    If Kind = "-" Then Exit Sub
+    t.AppendLine "  %fp" & k & " = getelementptr inbounds i8, ptr %me, i64 " & off
+    Select Case Left$(Kind, 1)
+    Case "s", "o", "a"
+        t.AppendLine "  %fv" & k & " = load ptr, ptr %fp" & k & ", align 8"
+        t.AppendLine "  store ptr null, ptr %fp" & k & ", align 8"
+        If Kind = "o" Then
+            t.AppendLine "  call void @ube.release(ptr %tb, ptr %fv" & k & ")"
+            cg.NeedObjHelpers
+        Else
+            t.AppendLine "  %fi" & k & " = ptrtoint ptr %fv" & k & " to i64"
+            t.AppendLine "  %fs" & k & " = call i32 " & cg.RuntimeSymbol(IIfS(Kind = "s", "StrFree", "ArrFree")) & "(ptr %tb, i64 %fi" & k & ")"
+        End If
+    Case "v"
+        t.AppendLine "  %fi" & k & " = ptrtoint ptr %fp" & k & " to i64"
+        t.AppendLine "  %fs" & k & " = call i32 " & cg.RuntimeSymbol("VarFree") & "(ptr %tb, i64 %fi" & k & ")"
+    Case "u"
+        ' a user-defined type: what it holds
+        u = c.UdtNamed(Mid$(Kind, 2))
+        If u >= 0 Then info = cg.UdtInfoSymbolOf(u) Else info = "null"
+        t.AppendLine "  %fi" & k & " = ptrtoint ptr %fp" & k & " to i64"
+        t.AppendLine "  %fu" & k & " = ptrtoint ptr " & info & " to i64"
+        t.AppendLine "  %fs" & k & " = call i32 " & cg.RuntimeSymbol("UdtFree") & "(ptr %tb, i64 %fi" & k & ", i64 %fu" & k & ")"
+    End Select
+End Sub
+
 ' Get, Let and Set of every Public variable (vb6-lang/02-mechanisms.md "Public variables of classes"):
 ' Get copies out (a String copied, an object with AddRef); Let and Set take a value they own.
 Private Sub WriteAccessors()
-    Dim k As Long, fn As Long, fty As Long, off As Long, nm As String
+    Dim k As Long, fn As Long, fty As Long, off As String, nm As String
     For k = 0 To c.ClassFieldCount(M) - 1
         If c.FieldPublic(M, k) Then
             fn = c.FieldNode(M, k)
             fty = mm.TypeId(fn)
-            off = c.FieldOffset(M, k)
-            nm = mm.Text(fn)
+            off = FieldPlace(k)
+            nm = c.FieldText(M, k)
             ' ---- Get
             t.AppendLine "define i32 " & Sym(mSym & ".get." & nm) & "(ptr %tb, ptr %me, ptr %result) #0 {"
             t.AppendLine "entry:"
-            t.AppendLine "  %fp = getelementptr inbounds i8, ptr %me, i64 " & off
+            t.AppendLine "  %fp = " & off
             If IsObj(fty) And (mm.Flags(fn) And DF_NEW) <> 0 Then
                 ' As New: the object is made on first use, also when read from outside (other
                 ' threads may read it at once: a compare-exchange, the loser's object is released)
@@ -760,10 +844,10 @@ NextField:
 End Sub
 
 ' The Let or Set of a Public Variant variable: it takes over what the Variant at %v holds.
-Private Sub WriteVariantStore(ByVal Kind As String, ByVal off As Long, ByVal nm As String)
+Private Sub WriteVariantStore(ByVal Kind As String, ByVal off As String, ByVal nm As String)
     t.AppendLine "define i32 " & Sym(mSym & Kind & nm) & "(ptr %tb, ptr %me, ptr %v) #0 {"
     t.AppendLine "entry:"
-    t.AppendLine "  %fp = getelementptr inbounds i8, ptr %me, i64 " & off
+    t.AppendLine "  %fp = " & off
     t.AppendLine "  %fi = ptrtoint ptr %fp to i64"
     t.AppendLine "  %vi = ptrtoint ptr %v to i64"
     t.AppendLine "  %s = call i32 " & cg.RuntimeSymbol("VarMove") & "(ptr %tb, i64 %fi, i64 %vi)"
@@ -772,14 +856,14 @@ Private Sub WriteVariantStore(ByVal Kind As String, ByVal off As Long, ByVal nm 
 End Sub
 
 ' The Let (Set for an object) of a Public variable: it takes a value it owns.
-Private Sub WriteLetSet(ByVal fty As Long, ByVal off As Long, ByVal nm As String)
+Private Sub WriteLetSet(ByVal fty As Long, ByVal off As String, ByVal nm As String)
     If IsObj(fty) Then
         t.AppendLine "define i32 " & Sym(mSym & ".set." & nm) & "(ptr %tb, ptr %me, ptr %v) #0 {"
     Else
         t.AppendLine "define i32 " & Sym(mSym & ".let." & nm) & "(ptr %tb, ptr %me, " & IrT(fty) & " %v) #0 {"
     End If
     t.AppendLine "entry:"
-    t.AppendLine "  %fp = getelementptr inbounds i8, ptr %me, i64 " & off
+    t.AppendLine "  %fp = " & off
     If fty = TY_STRING Then
         ' vbNullString given to a Public String variable is stored as "", as in VB6
         t.AppendLine "  %isnull = icmp eq ptr %v, null"
@@ -910,7 +994,8 @@ Private Sub WriteHandlerTable(ByVal Name As String, ByVal Sc As Long, ByVal Pref
             s = s & "ptr null"
         End If
     Next
-    t.AppendLine Name & " = internal constant { i64, [" & n & " x ptr] } { i64 " & n & ", [" & n & " x ptr] [" & s & "] }, align 8"
+    ' (-edit: a handler that comes later is written into it)
+    t.AppendLine Name & IIfS(c.MoreAt(M) > 0, " = constant", " = internal constant") & " { i64, [" & n & " x ptr] } { i64 " & n & ", [" & n & " x ptr] [" & s & "] }, align 8"
 End Sub
 
 ' An event that VB6 does not have: a program of VB6 may have a procedure of that name for something else.
@@ -1030,7 +1115,7 @@ Private Sub WriteAdapter(ByVal Name As String, ByVal Pi As Long, ByVal sm As Sou
         End If
         a = mm.NextNode(a): b = sm.NextNode(b)
     Loop
-    t.AppendLine "define internal i32 " & Name & "(ptr %tb, ptr %me" & params & ") #0 {"
+    t.AppendLine IIfS(c.MoreAt(M) > 0, "define i32 ", "define internal i32 ") & Name & "(ptr %tb, ptr %me" & params & ") #0 {"
     t.AppendLine "entry:"
     t.Append before.ToText()
     t.AppendLine "  %s = call i32 " & cg.ProcRef(Pi) & "(ptr %tb, ptr " & obj & args & ")"
@@ -1049,12 +1134,13 @@ End Sub
 ' In $destroy: every connected WithEvents variable is disconnected (it keeps its object, which the
 ' fields part releases). Pre makes the labels unique.
 Private Sub WriteDetachAll(ByVal Pre As String)
-    Dim k As Long, sc As Long, x As String
+    Dim k As Long, sc As Long, x As String, n As Long
     For k = 0 To c.ClassFieldCount(M) - 1
         If IsWithEvents(k) And IsObj(mm.TypeId(c.FieldNode(M, k))) Then
             sc = SourceOf(k)
             If c.EventCount(sc) > 0 Then
-                x = Pre & "w" & k
+                ' (not k: a patch has other variables, and this must be as it was)
+                x = Pre & "w" & n: n = n + 1
                 t.AppendLine "  %" & x & "p = getelementptr inbounds i8, ptr %me, i64 " & c.FieldOffset(M, k)
                 t.AppendLine "  %" & x & "v = load ptr, ptr %" & x & "p, align 8"
                 t.AppendLine "  %" & x & "z = icmp eq ptr %" & x & "v, null"

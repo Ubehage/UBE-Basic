@@ -1,0 +1,33 @@
+# a program and a DLL that it uses, both made with -edit (into e and ep), are changed: each by a patch of its own
+start $prog
+# the DLL, while the program is stopped
+change part/Adder.cls 14     mSum = mSum + N * 10
+patchof part/Adder.cls $make $herepart/DebugPart.ube part.x -library $lib -edit ep
+break Adder 14
+go
+stack
+# the program, while a procedure of the DLL is stopped: the caller changes over at its next line
+change HalvesMain.bas 10         Debug.Print "sum, changed"; a.Sum; k
+patchof HalvesMain.bas $make $hereHalves.ube $prog -library $lib -edit e
+# and the DLL with a new variable, in the procedure that is stopped
+change part/Adder.cls 10 Private mSum As Long, mTimes As Long
+change part/Adder.cls 15     mTimes = mTimes + 1: mSum = mSum + mTimes
+patch $make $herepart/DebugPart.ube part.x -library $lib -edit ep
+value mTimes
+clear Adder 14
+go
+go
+# one more change of each
+change HalvesMain.bas 10         Debug.Print "again"; a.Sum
+patch $make $hereHalves.ube $prog -library $lib -edit e
+change part/Adder.cls 14     mSum = mSum - 1
+patchof part/Adder.cls $make $herepart/DebugPart.ube part.x -library $lib -edit ep
+go
+# what others see of the DLL needs a new start
+change part/Adder.cls 19 Public Property Get Sum() As Double
+patchof part/Adder.cls $make $herepart/DebugPart.ube part.x -library $lib -edit ep
+change part/Adder.cls 19 Public Sub Extra(): End Sub: Public Property Get Sum() As Long
+patchof part/Adder.cls $make $herepart/DebugPart.ube part.x -library $lib -edit ep
+do k = 8
+go
+end

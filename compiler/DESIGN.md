@@ -2638,7 +2638,7 @@ debugger's map (`places.txt`). `n/` is the same for patch n, with `patch.dll` or
 can be overlooked. Two definitions are the same when they differ only in running numbers (`%t17`, `@str.4`), each kind moved by the same amount, and what a
 numbered constant holds is the same; and in the place of a line in the map (CodeGen marks it with `;@`). A procedure of the project's own that differs goes
 into the patch. **Any other difference is refused with its reason** (exit code 4): a class's table, a procedure of the library, a resource. The debugger's
-tables tell what the code does not show: a variable, a Type or a procedure that is in both must be declared alike, and a class must have the same variables.
+tables tell what the code does not show: a variable, a Type or a procedure that is in both must be declared alike.
 
 **What is new** (a procedure, variable, constant, Static, Type or Declare; a procedure of std-lib that the program did not have) needs no check: only new code knows
 it. It goes into the patch when something refers to it, and later patches find it there by its address. A variable that was taken out and is there again is a new one.
@@ -2655,6 +2655,14 @@ The answer to `patch` tells the debugger where the program stands now, and for e
 **In the program, at a stop** (`DebugTalk.Patched`): it loads the library, asks for each old procedure that is on a thread's call stack whether it can go on in the new
 version (below), and only when all can, writes the jump into the free bytes, then the two bytes at the entry in one write. Whoever has the address of a procedure, AddressOf, an event or a class, gets
 the new version. A second change leads from the same first entry to the newest one. The commands of the conversation are `base` (where `dbg.program` is) and `patch file`.
+
+**A DLL or control that the program uses** is made with `-edit` into a folder of its own and gets patches of its own; it has its own library, map and `DebugTalk`.
+The IDE makes the components of a group anew and leaves them in their own folders (ide/DESIGN.md "The components of the group"). `-parts file` tells the compiler where
+they are: a line for each, the name of the file that programs know, a tab, the file, a tab, its project. A `Reference=` or `Object=` line finds its type library there first,
+by its GUID, by the name of the file or by `*\AParts.vbp`. (Without `-parts` such a line means the file that this project makes.) The program that runs gets the first
+two fields in `UBE_PARTS`; only a debug build looks at it (`DebugTalk.DebugPartAt`, asked by `OleAut.OleOpen`).
+`Debugger.PatchBases` and `ApplyPatch` take the file of one of its modules. The part of the program that has stopped passes the command on (`at card command`), as it does for the
+variables of another part's procedures; all procedures of the part that run change over at their next statement. What others see of it, its type library, cannot change.
 
 **A procedure that is running** goes on in its new version, with its variables. The patch has two versions of its code: the usual one, and a *form*, a function
 `form(table, old frame, result)`, which uses the variables of the old frame where they lie and starts at a given statement, as Set Next Statement does. The old
@@ -2683,7 +2691,23 @@ variables that a thread releases when it ends. A patch is made for the same (`Fi
 twice for COM gets a patch that is made once. When the changed code needs one that the program does not have, it is refused with that reason. A build with
 `-edit` for Windows always expects that a variable may hold an object of another program (`ComLevel` 1), so that a Declare `As Any` can be added.
 
-**Not yet**: a new variable in a class, a new module. They are refused.
+**A class or form that is changed.** The objects that exist keep their shape, and new ones get the same, so a patch lays the class out as the program has it.
+`shapes.txt` in the folders says how (`Compilation.ShapeText`): the place of each variable, the members and their places in the vtable, the event procedures.
+
+- *New variables* (Public, Private, Static; `Compilation.FitFields`). With `-edit` an object of the project's own classes has 8 more bytes before its variables, the address of the first of
+  its *parts*, 0 as long as there are none. The first use of a new variable makes its part (`DebugTalk.DebugPart`), also when several threads do it at once; the object's
+  end releases them (`DebugPartsGone`). Each variable of a patch has a constant that names it, `Class.$part<patch>.<name>`, with its size and the function that releases what it holds.
+- *Variables that are gone* stay in the objects unused, and are released with them. One of that name that comes back later is a new one.
+- *Members* (`FitSlots`): a Public member that is gone keeps its place in the vtable. New ones are not in it: they are called directly, which is right because no other class
+  implements the class (else it is refused). Calls by name use the table `$late` of the class; a changed one is made anew and its address written into the class info.
+- *Handlers*: a class's tables of handlers (`$ev`) are visible with `-edit`, and `UbePatch` has a list of single addresses to write into them. So a handler may come, go
+  or change for the objects that exist. `Class_Initialize` and `Class_Terminate` (of forms too) are called through such a table, `$hooks`.
+- *Events that std-lib does more for* than call a handler, `[@Handled]`: a debug build made with `-edit` is made as if every event had a handler, but for those of `SysInfo` and of
+  controls from other files, touch, `DataReceived` and `DpiChanged` (`ChangesMuch`), where that would change what the program does. A first handler for one of these is refused.
+- *Refused with its reason*: a new WithEvents variable, or one that is gone (the objects have no place for the connection); another type of a variable; other events, another
+  Implements; other Public members of a class that another one implements; controls.
+
+**Not yet**: a new module. It is refused.
 
 ## The standard library
 

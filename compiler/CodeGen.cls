@@ -44,6 +44,7 @@ Private mItemHold As String        ' the last VariantItem: its place for what an
 Private mInCopy As String          ' the last VariantHolder: an i1, "what it found is inside a temporary" ("" never)
 Private mGiven As String           ' an adapter being written: the slots whose contents its call hands over
 Private mNeedObjHelpers As Boolean ' the module uses @ube.addref, @ube.release, @ube.ident
+Private mNeedPart As Boolean       ' and @ube.part
 
 ' ---- the procedure being written
 Private mBody As TextBuilder
@@ -307,13 +308,13 @@ Public Sub Start(ByVal Comp As Compilation, ByVal ModuleIndex As Long, ByVal Dia
             If (m.Flags(n) And DF_PUBLIC) <> 0 Or isOpen Then linkage = "" Else linkage = "internal "
             If c.Bare Then CheckBareVar n
             If IsBareArray(m, n) Then
-                mOut.AppendLine SymRef(m.SymbolName & "." & m.Text(n)) & " = " & linkage & "global " & BareStorage(m, n, False)
+                mOut.AppendLine SymRef(c.EditSymbol(m, m.SymbolName & "." & m.Text(n))) & " = " & linkage & "global " & BareStorage(m, n, False)
             ElseIf IsInline(m.TypeId(n)) Then
                 ' a user-defined type or String * n: the variable is its storage
-                mOut.AppendLine SymRef(m.SymbolName & "." & m.Text(n)) & " = " & linkage & "global " & _
+                mOut.AppendLine SymRef(c.EditSymbol(m, m.SymbolName & "." & m.Text(n))) & " = " & linkage & "global " & _
                     StorageType(m.TypeId(n)) & " zeroinitializer, align " & c.StoreAlign(m.TypeId(n))
             Else
-                mOut.AppendLine SymRef(m.SymbolName & "." & m.Text(n)) & " = " & linkage & "global " & _
+                mOut.AppendLine SymRef(c.EditSymbol(m, m.SymbolName & "." & m.Text(n))) & " = " & linkage & "global " & _
                     IrType(m.TypeId(n)) & " " & ZeroOf(m.TypeId(n)) & ", align " & VarAlign(m.TypeId(n))
             End If
             mDeclared = mDeclared & m.SymbolName & "." & LCase$(m.Text(n)) & "|"
@@ -393,6 +394,7 @@ Public Function Finish() As String
     mOut.Append mFuncs.ToText()
     mOut.Append mConsts.ToText()
     If mNeedObjHelpers Then mOut.Append ObjHelpers()
+    If mNeedPart Then WritePartHelper
     Finish = mOut.ToText()
 End Function
 
@@ -506,6 +508,28 @@ End Function
 Friend Function NewSymbolOf(ByVal K As Long) As String
     NewSymbolOf = NewSymbol(K)
 End Function
+
+' The instruction that gives the address of variable k of class K, which came with a patch, in the object %me.
+Friend Function PartPlace(ByVal K As Long, ByVal N As Long) As String
+    If Not mNeedPart Then NeedDeclare c.NeedRuntime("DebugTalk", "DebugPart"): mNeedPart = True
+    PartPlace = "call ptr @ube.part(ptr %tb, ptr %me, i64 " & c.MoreAt(K) & ", ptr " & SymRef(c.PartSymbol(K, N)) & ")"
+End Function
+
+Private Sub WritePartHelper()
+    Dim pi As Long
+    pi = c.NeedRuntime("DebugTalk", "DebugPart")
+    mOut.AppendLine "define internal ptr @ube.part(ptr %tb, ptr %me, i64 %at, ptr %part) #0 {"
+    mOut.AppendLine "entry:"
+    mOut.AppendLine "  %r = alloca i64, align 8"
+    mOut.AppendLine "  %p = getelementptr inbounds i8, ptr %me, i64 %at"
+    mOut.AppendLine "  %pi = ptrtoint ptr %p to i64"
+    mOut.AppendLine "  %di = ptrtoint ptr %part to i64"
+    mOut.AppendLine "  %s = call i32 " & SymRef(c.ProcSymbol(pi)) & "(ptr %tb, i64 %pi, i64 %di, ptr %r)"
+    mOut.AppendLine "  %a = load i64, ptr %r, align 8"
+    mOut.AppendLine "  %v = inttoptr i64 %a to ptr"
+    mOut.AppendLine "  ret ptr %v"
+    mOut.AppendLine "}"
+End Sub
 
 Friend Sub NeedObjHelpers()
     mNeedObjHelpers = True
@@ -2446,7 +2470,8 @@ End Function
 
 ' The record of a variable (DEBUG_ENTRY) of type Ty, declared by node Decl of module Cm (0: without bounds of its own); it is at Place + At.
 ' Flags: 1 At is in the thread's block, 2 a constant, 4 Private, 8 an array whose elements are there themselves, 16 As New (then what makes the object
-' stands where else n of a String * n does), 32 Static, 64 a control, 128 the address is not here but there.
+' stands where else n of a String * n does), 32 Static, 64 a control, 128 the address is not here but there, 256 a variable that a patch brought to a class:
+' At is where the object has those, and Place says which (std-lib's DebugTalk.DebugPart).
 Private Function DebugEntry(ByVal Name As String, ByVal Ty As Long, ByVal Cm As SourceModule, ByVal Decl As Long, ByVal Place As String, ByVal At As Long, ByVal Flags As Long) As String
     Dim ety As Long, dims As Long, bounds As String, info As String, fixed As Long, maker As String, word As Long, lo() As String, cn() As String, k As Long, t As String, kind As String
     kind = TypeName2(Ty)
@@ -2532,7 +2557,7 @@ End Function
 ' What the debugger knows of the module: its variables, constants, procedures, and the fields of its Types and of the class.
 Private Sub WriteDebugModule()
     Dim i As Long, n As Long, k As Long, vars As String, nv As Long, procs As String, np As Long, types As String, nt As Long, list As String, f As Long
-    Dim sym As String, flags As Long, use As String, place As String, slot As Long, ci As String, own As String, maker As String, nm As String
+    Dim sym As String, flags As Long, use As String, place As String, slot As Long, ci As String, own As String, maker As String, nm As String, ns As Long, statics As String
     sym = "dbg.m." & m.SymbolName
     ci = "null": own = "null": maker = "null"
     If m.IsClass Then
@@ -2545,9 +2570,17 @@ Private Sub WriteDebugModule()
             n = c.FieldNode(mIdx, k)
             If (m.Flags(n) And DF_STATIC) = 0 Then
                 f = IIfL((m.Flags(n) And DF_PUBLIC) = 0, 4, 0) Or IIfL((m.Flags(n) And DF_NEW) <> 0, 16, 0) Or IIfL((m.Flags(n) And DF_CONTROL) <> 0, 64, 0)
-                AddEntry vars, nv, DebugEntry(m.Text(n), m.TypeId(n), m, n, "null", c.FieldOffset(mIdx, k), f)
+                If c.PartSymbol(mIdx, k) <> "" Then
+                    AddEntry vars, nv, DebugEntry(m.Text(n), m.TypeId(n), m, n, SymRef(c.PartSymbol(mIdx, k)), c.MoreAt(mIdx), f Or 256)
+                Else
+                    AddEntry vars, nv, DebugEntry(m.Text(n), m.TypeId(n), m, n, "null", c.FieldOffset(mIdx, k), f)
+                End If
+            ElseIf c.Edits Then
+                AddEntry statics, ns, DebugEntry(c.FieldKey(mIdx, k, True), m.TypeId(n), m, n, "null", c.FieldOffset(mIdx, k), 32 + IIfL((m.Flags(n) And DF_NEW) <> 0, 16, 0))
             End If
         Next
+        ' (nothing uses it: PatchMaker sees in it whether a Static local is another now)
+        If c.Edits Then use = DebugTable(sym & ".w", ns, DEBUG_ENTRY, statics)
     End If
     For i = 0 To c.VarCount - 1
         If c.VarModule(i) = mIdx Then
@@ -2873,7 +2906,7 @@ Private Sub WriteLateTable(ByVal K As Long, ByVal Names As String)
         want = (w = dflt Or w = itemsOf Or all Or InStr(Names, "|" & w & "|") > 0)
         If others Then If Not c.SlotOfLibrary(K, j) Or m.ModuleName = "Collection" Then want = True
         If c.SlotFriend(K, j) Then want = False
-        If Not c.SlotSeen(K, j, -1) Then want = False
+        If Not c.SlotSeen(K, j, -1) Or c.SlotGone(K, j) <> "" Then want = False
         ' (the controls on a component's document are its own, as its type library says)
         If c.IsComponent And c.IsDocClass(K) And c.SlotField(K, j) >= 0 Then If (m.Flags(c.FieldNode(K, c.SlotField(K, j))) And DF_CONTROL) <> 0 Then want = False
         If want Then
@@ -3121,9 +3154,9 @@ Private Function LateAdapter(ByVal K As Long, ByVal j As Long) As String
         rty = m.TypeId(pn)
         decl = "(ptr, ptr, " & IIfS(c.SlotKind(K, j) = PK_GET, "ptr", IrType(rty)) & ")"
         Select Case c.SlotKind(K, j)
-        Case PK_GET: fn = SymRef(m.SymbolName & ".get." & m.Text(pn))
-        Case PK_LET: fn = SymRef(m.SymbolName & ".let." & m.Text(pn))
-        Case PK_SET: fn = SymRef(m.SymbolName & ".set." & m.Text(pn))
+        Case PK_GET: fn = SymRef(m.SymbolName & ".get." & c.FieldText(K, c.SlotField(K, j)))
+        Case PK_LET: fn = SymRef(m.SymbolName & ".let." & c.FieldText(K, c.SlotField(K, j)))
+        Case PK_SET: fn = SymRef(m.SymbolName & ".set." & c.FieldText(K, c.SlotField(K, j)))
         End Select
         mOut.AppendLine "declare i32 " & fn & decl
         If c.SlotKind(K, j) <> PK_GET Then
@@ -5380,7 +5413,11 @@ Private Sub GenStaticDim(ByVal Node As Long)
         k = c.FindFieldIn(mIdx, c.StaticName(mProc, m.Text(Node)))
         If k < 0 Then Err1 Node, "the Static local " & m.Text(Node) & " has no storage": Exit Sub
         slot = Replace(LocalSlot(m.Text(Node)), "%""v.", "%""st.")
-        mInit.AppendLine "  " & slot & " = getelementptr inbounds i8, ptr %me, i64 " & c.FieldOffset(mIdx, k)
+        If c.PartSymbol(mIdx, k) <> "" Then
+            mInit.AppendLine "  " & slot & " = " & PartPlace(mIdx, k)
+        Else
+            mInit.AppendLine "  " & slot & " = getelementptr inbounds i8, ptr %me, i64 " & c.FieldOffset(mIdx, k)
+        End If
     Else
         k = c.FindStaticVar(mIdx, mProc, m.Text(Node))
         If k < 0 Then Err1 Node, "the Static local " & m.Text(Node) & " has no storage": Exit Sub
@@ -8742,7 +8779,11 @@ End Function
 Private Function FieldAddr(ByVal k As Long) As String
     Dim p As String
     p = "%f" & Mid$(NewTmp(), 2)          ' (%ft...: SharedAccess knows a field by it)
-    Emit p & " = getelementptr inbounds i8, ptr %me, i64 " & c.FieldOffset(mIdx, k)
+    If c.PartSymbol(mIdx, k) <> "" Then
+        Emit p & " = " & PartPlace(mIdx, k)
+    Else
+        Emit p & " = getelementptr inbounds i8, ptr %me, i64 " & c.FieldOffset(mIdx, k)
+    End If
     FieldAddr = p
 End Function
 
@@ -9438,7 +9479,13 @@ End Function
 ' when nothing implements K: the object can only be of K itself, and its procedure is called directly.
 Private Sub FindMember(ByVal K As Long, ByVal j As Long, ByVal P As String, ByRef Fn As String, ByRef Mv As String)
     Dim vt As String, fp As String
-    If c.SlotProc(K, j) >= 0 And (Not c.ClassImplemented(K) Or c.IsComClass(K)) Then Fn = "": Mv = P: Exit Sub
+    If c.SlotProc(K, j) >= 0 And (Not c.ClassImplemented(K) Or c.IsComClass(K) Or c.SlotAdded(K, j)) Then Fn = "": Mv = P: Exit Sub
+    If c.SlotAdded(K, j) Then
+        ' (a Public variable that a patch brought: PatchMaker finds its Get, Let or Set, there is no declaration)
+        Fn = SymRef(c.Module(K).SymbolName & Choose(c.SlotKind(K, j), ".get.", ".let.", ".set.") & c.FieldText(K, c.SlotField(K, j)))
+        Mv = P
+        Exit Sub
+    End If
     If Not mSeenSlot(c.SlotIndex(K, j)) Then
         mSeenSlot(c.SlotIndex(K, j)) = True
         Want WANT_SLOT, c.SlotIndex(K, j)

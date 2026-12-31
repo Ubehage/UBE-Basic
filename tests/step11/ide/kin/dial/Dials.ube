@@ -1,0 +1,6 @@
+Type=Control
+UserControl=Dial.ctl
+Module=Module1; Module1.bas
+Startup="(None)"
+ExeName32="Dials.ocx"
+Name="Dials"

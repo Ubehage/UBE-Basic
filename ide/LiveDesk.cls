@@ -165,6 +165,16 @@ Private Sub Made(ByVal Text As String, ByVal Code As Long)
     RaiseEvent Said("The controls are shown as boxes: " & mProblem)
 End Sub
 
+' The components of the group that the project uses and that have not been made. (F5 needs no made file, the host of the controls does.)
+Private Function Unmade() As String
+    Dim q As ProjectDoc, f As String
+    For Each q In ComponentsOf(mProject)
+        f = ComponentFile(q)
+        If PathSeparator() = "/" Then f = Left$(f, Len(f) - 4) & ".so"
+        If Not FileExists(JoinPath(q.Folder, f)) Then Unmade = Unmade & IIf(Unmade = "", "", ", ") & q.Name
+    Next
+End Function
+
 Private Sub StartIt()
     Dim s As String, k As Long, f As String, names As Collection, n As Variant
     If Not mLink Is Nothing Then mLink.Finish
@@ -174,7 +184,11 @@ Private Sub StartIt()
     s = mLink.Begin(mFile, mProject.Folder)
     If s <> "" Then mTriedStamp = mStamp: RaiseEvent Said("The controls are shown as boxes: " & s): Exit Sub
     If mLevel = 2 And mProblem <> "" Then
-        RaiseEvent Said("The project's own controls are shown as boxes: " & mProblem)
+        If Unmade() <> "" Then
+            RaiseEvent Said("The controls are shown as boxes until these projects of the group are made (Make on the File menu): " & Unmade())
+        Else
+            RaiseEvent Said("The project's own controls are shown as boxes: " & mProblem)
+        End If
     Else
         RaiseEvent Said(mNote)
     End If
