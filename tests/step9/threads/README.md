@@ -34,6 +34,14 @@ error 364 is right there.
 | `unload` | the event of a carried call unloads the form | 0 |
 | `error`, `alone` | an error that nobody handles, in an event of a carried call and of Main's own: the same message | 1 |
 
+## A control whose form closes
+
+    ubec Inner.vbp Inner.exe
+
+Five threads use a UserControl in five ways while Main closes its form again and again. A use gives a value, or error 364 when the form was closed in between, and never something else; no
+UserControl is used after its Terminate, and all of them end. `Inner.txt` must say `wrong 0`. To see the fault that it is for, put a pause between reading the address of the UserControl and
+counting it (`Runtime.ObjInsideCounted`): with the lock there nothing changes.
+
 ## Objects of other components
 
     ubec many/UbeMany.vbp UbeMany.ocx

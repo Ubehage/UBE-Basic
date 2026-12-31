@@ -3,6 +3,12 @@ Attribute VB_Name = "TEnd"
 Option Explicit
 Private Declare Function memcpy Lib "libc.so.6" (ByVal A As LongPtr, ByVal B As LongPtr, ByVal N As LongPtr) As LongPtr
 
+Public Sub Say(ByVal What As String)
+    Open "/dev/stdout" For Append As #1
+    Print #1, What
+    Close #1
+End Sub
+
 Private Sub Does(ByVal What As String)
     Dim n As Long
     If InStr(What, "hidden") > 0 Then Load FEnd Else If InStr(What, "none") = 0 Then FEnd.Show

@@ -254,6 +254,7 @@ Public Sub LateCall(ByVal Obj As LongLong, ByVal Site As LongLong, ByVal Kind As
     If r = 0 Then
         q = p
         r = Find(p, MemLongLong(Site), MemLongLong(Site + 8))
+        If ProjectCarried Then If r = 0 Then InsideDone
         If ProjectCarried Then If r = 0 Then CallControl ControlOf(q), MemLongLong(Site + 24), Kind, Args, Count, Names + 8 * NameCount, NameCount, Out: Exit Sub
         If r = 0 Then SysComCall ControlOf(q), MemLongLong(Site + 24), Kind, Args, Count, Names + 8 * NameCount, NameCount, Out: Exit Sub
         If p <> q Then InvokeInside p, r, Kind, Args, Count, Names, NameCount, Out, 0: Exit Sub
@@ -563,6 +564,7 @@ Private Sub UseDefault(ByVal Obj As LongLong, ByVal Kind As Long, ByVal Args As 
         q = p
         p = ObjInside(p)
         If p <> 0 Then r = MemLongLong(TableOf(p) + LT_DEFAULT)
+        If ProjectCarried Then If r = 0 Then InsideDone
         If ProjectCarried Then If r = 0 Then CallControl ControlOf(q), 0, Kind, Args, Count, 0, NameCount, Out: Exit Sub
         If r = 0 Then SysComDefault ControlOf(q), Kind, Args, Count, NameCount, Out: Exit Sub
         InvokeInside p, r, Kind, Args, Count, Names, NameCount, Out, Depth
@@ -956,14 +958,14 @@ Public Function EachOver(ByVal Obj As LongLong) As CollectionEnum
     If r = 0 Then
         p = ObjInside(p)
         If p <> 0 Then r = MemLongLong(TableOf(p) + LT_ENUM)
+        If ProjectCarried Then If r = 0 Then InsideDone
         If r = 0 Then
             Set EachOver = New CollectionEnum
             If ProjectCarried Then EachOver.AttachForeign EachControl(ControlOf(StartOf(Obj))) Else EachOver.AttachForeign SysComEach(ControlOf(StartOf(Obj)))
             Exit Function
         End If
     End If
-    Invoke p, r, LK_READ, 0, 0, 0, 0, VarPtr(v), 0
-    If ProjectCarried Then InsideDone
+    If ProjectCarried Then InvokeInside p, r, LK_READ, 0, 0, 0, 0, VarPtr(v), 0 Else Invoke p, r, LK_READ, 0, 0, 0, 0, VarPtr(v), 0
     If Not IsObject(v) Then RaiseNumber 451
     p = MemLongLong(VarPtr(v) + 8)
     If p = 0 Then RaiseNumber 91
@@ -1026,6 +1028,12 @@ Public Sub LateByName(ByVal Obj As LongLong, ByVal Name As LongLong, ByVal Writt
             If ProjectCarried Then r = -1                                   ' (to be given back)
         End If
     End If
+    If ProjectCarried Then
+        ' (the value of a Let may have such an object in it too, so this one is held here)
+        If Kind <> LK_METHOD And Kind <> LK_GET And Kind <> LK_READ And Kind <> LK_LET And Kind <> LK_SET Then InsideDone: RaiseNumber 438
+        If p <> 0 Then ObjAddRef p
+        InsideDone
+    End If
     If Kind <> LK_METHOD And Kind <> LK_GET And Kind <> LK_READ And Kind <> LK_LET And Kind <> LK_SET Then RaiseNumber 438
     at = VarPtr(s)
     On Error GoTo Failed
@@ -1058,8 +1066,10 @@ Public Sub LateByName(ByVal Obj As LongLong, ByVal Name As LongLong, ByVal Writt
     End If
     VarFree VarPtr(t)
     If big <> 0 Then MemFree big
+    If ProjectCarried Then If p <> 0 Then ObjRelease p
     Exit Sub
 Failed:
+    If ProjectCarried Then If p <> 0 Then ObjRelease p
     VarFree VarPtr(t)
     If big <> 0 Then MemFree big
     RaisePending

@@ -5,12 +5,12 @@ Attribute VB_Name = "MInner"
 Option Explicit
 Public Begun As Long, Ended As Long, Dead As Long, Made As Long
 Private Going As Long, Uses As Long, Gone As Long, Wrong As Long
-Private Const TIMES As Long = 400
+Private Times As Long
 
 Public Sub UsesIt(ByVal How As Long)
-    Dim i As Long, g As Gauge, o As Object, v As Variant, n As Long, k As Long
+    Dim i As Long, g As Gauge, o As Object, v As Variant, n As Long, k As Long, s As Single
     On Error GoTo Oops
-    For i = 1 To TIMES
+    For i = 1 To Times
         Select Case How
         Case 1: FInner.Gauge1.Value = i
         Case 2: n = FInner.Gauge1.Value
@@ -19,6 +19,11 @@ Public Sub UsesIt(ByVal How As Long)
         Case 5: Set v = FInner.Gauge1: Set g = v: n = g.Value: Set g = Nothing: Set v = Nothing
         End Select
         k = AtomicAdd(Uses, 1)
+        ' (else they keep Main in its DoEvents)
+        s = Timer
+        If i Mod 4 = 0 Then
+            Do While Timer = s: Loop
+        End If
 NextOne:
     Next
     k = AtomicAdd(Going, -1)
@@ -45,10 +50,18 @@ Private Function FileGate() As Collection
 End Function
 
 Sub Main()
-    Dim t(1 To 5) As Thread, i As Long, closed As Long
+    Dim t(1 To 5) As Thread, i As Long, closed As Long, c As Object
     Open "Inner.txt" For Output As #1
+    ' one thread: late binding to the control of a closed form loads it again
+    Load FInner
+    Set c = FInner.Gauge1
+    Unload FInner
+    c.Value = 5
+    If c.Value <> 5 Or Forms.Count <> 1 Then Wrong = Wrong + 1: Say "late binding after the end of the form"
+    Set c = Nothing
     FInner.Show
     Going = 5
+    Times = IIf(Val(Command$) > 0, Val(Command$), 400)
     For i = 1 To 5: Set t(i) = CallNew UsesIt(i): Next
     Do While AtomicAdd(Going, 0) > 0
         DoEvents
@@ -60,7 +73,7 @@ Sub Main()
     Say "UserControls begun and not ended: " & (Begun - Ended) & ", used after the end: " & Dead
     If Begun <> Ended Then Wrong = Wrong + 1
     If Dead > 0 Then Wrong = Wrong + 1
-    If closed < 50 Then Wrong = Wrong + 1
+    If closed < 50 And Times >= 400 Then Wrong = Wrong + 1
     Say "wrong " & Wrong
     Close #1
 End Sub

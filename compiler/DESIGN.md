@@ -1361,6 +1361,8 @@ Carrying is the same in all three; only the answer to "whose is it" differs.
   forms' thread's own meanwhile. The same holds for the locks that the forms' thread had when it began to wait.
 - **`Show vbModal` on a worker** stops that worker. The loop of the modal form runs on the forms' thread and goes on working for others.
 - **In (b)** two threads can use each other's forms at the same moment, so a thread that has forms must also work for others while it waits for a carried call. The trial did not have this.
+- **A UserControl ends when its form closes,** also while another thread is about to use it. So that thread counts it under a lock, together with reading its address
+  (`Runtime.ObjInsideCounted`; for late binding and casts `ObjInside` and `InsideDone`). When the form is closed after that, the use gives error 364. Test: `tests/step9/threads/Inner`.
 - **What remains:** the forms' thread computes and does not call DoEvents. Then its windows are dead, as in VB6, and who uses them waits.
 - The wait must be woken by a message, not look now and then: looking every millisecond made each carried call 1.2 ms on Linux and about 15 ms on Windows (one tick of its clock; reckoned
   from a run that did not end in its time).
@@ -2025,6 +2027,11 @@ parameters and meaning of Windows' functions. Behind it stand these parts, each 
 - **Activation** uses the X server's own time (`ServerTime`), else window managers refuse the focus to a window opened by a program.
 - **Signals:** SIGTERM and SIGHUP ask the forms to close (`QueryUnload` with vbAppWindows). When they agree, they are unloaded and the program's code goes on, but not after an open
   MsgBox or InputBox: that has no answer then, and the program ends there as with End (`Runtime.BoxOver`; the same on Windows, which ends the program a moment later anyway).
+  A `DoEvents` loop takes messages too, so its forms are asked. The program is ended with the signal (143 in a shell) when it does not come to asking within 2 seconds (it computes or
+  waits), and when it still runs 2 seconds after its forms are gone (the loop goes on, or another thread computes or has a box open). What the forms' events do meanwhile has no limit: a
+  `QueryUnload` may show a box, an `Unload` may write files. `Cancel = True` keeps the program alive, and the next signal asks again. A signal that comes before that is decided ends the
+  program at once, and so does the first one when it has no window. `SysLin.EndState` says how far it is, `SysEndIn` sets a timer of the system that sends the signal again, and
+  `XEvents.OnSignal` wakes every thread with windows: the one that has the forms asks. Test: `tests/step9/linux/threadend`.
 - **Only what is used:** a program carries a control's code only when it has the control: the shared code asks `Win32.EditClass()` and so on for the
   name of the class, which on Linux makes the class known on the way.
 - **Tests:** what is compared on Windows runs there with the control's or drawing's own test program (`tests/step9/linux/`); the forms' tests run on Linux in

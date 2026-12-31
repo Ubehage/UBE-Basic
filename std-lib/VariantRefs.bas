@@ -120,6 +120,7 @@ Public Sub VarDefaultLet(ByVal Obj As LongLong, ByVal Src As LongLong)
         p = ObjInside(p)
         If p = 0 Then RaiseNumber 438
         fn = MemLongLong(MemLongLong(MemLongLong(p) - 16) + CI_DEFAULTLET)
+        If ProjectCarried Then If fn = 0 Then InsideDone
         If fn = 0 Then RaiseNumber 438
         If ProjectCarried Then
             ' (the value may have such an object in it too, so this one is held here)

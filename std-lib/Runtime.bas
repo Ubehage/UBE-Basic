@@ -268,7 +268,7 @@ End Function
 Public AppExitCode As Long       ' App.ExitCode
 Public FormLoop As LongLong      ' as FilesAtEnd: runs the program after Main, while a form is loaded
 Public InsideGate As LongLong    ' in a program with a home: of the addresses that ObjInside reads
-Private PerThread mInsideHeld As Object      ' the last one that ObjInside gave another thread than the home: it cannot go before the caller has counted it
+Private mInsideHeld(0 To 511) As LongLong    ' what ObjInside gave threads that are not the home: the thread's block (0: a free place) and the object, counted
 Public MakeInside As LongLong    ' as FilesAtEnd: loads the form of the control whose address is its first argument (ObjInside)
 Public FormMessage As LongLong   ' what DoEvents gives each message to, once there are forms
 Public SessionOver As Boolean    ' the system ended the session (or a signal the program) and the forms are unloaded: see BoxOver
@@ -2156,10 +2156,8 @@ Public Function ObjInside(ByVal Obj As LongLong) As LongLong
     If at >= 0 Then Exit Function
     If ProjectCarried Then
         If AtomicAdd(GuiBlock, 0) <> ThreadBlock Then
-            at = ObjInsideCounted(Obj - at, Obj)
-            Set mInsideHeld = Nothing
-            MemLongLong(VarPtr(mInsideHeld)) = at
-            ObjInside = at
+            ObjInside = ObjInsideCounted(Obj - at, Obj)
+            If ObjInside <> 0 Then InsideHold ObjInside
             Exit Function
         End If
     End If
@@ -2185,9 +2183,29 @@ Public Function ObjInsideCounted(ByVal Place As LongLong, ByVal Obj As LongLong)
     RaiseNumber 364
 End Function
 
-' The caller of ObjInside has counted the object or is done with it.
+' The object, counted, cannot go before the caller of ObjInside has counted it itself or is done with it (InsideDone).
+Private Sub InsideHold(ByVal Obj As LongLong)
+    Dim i As Long, k As Long
+    InsideDone
+    Do
+        SysLockEnter InsideGate
+        For i = 0 To 510 Step 2
+            If mInsideHeld(i) = 0 Then mInsideHeld(i) = ThreadBlock: mInsideHeld(i + 1) = Obj: k = 1: Exit For
+        Next
+        SysLockLeave InsideGate
+        If k <> 0 Then Exit Sub
+        SysWaitWhile VarPtr(k), 0, 1                 ' (more than 256 threads are in the middle of one)
+    Loop
+End Sub
+
 Public Sub InsideDone()
-    Set mInsideHeld = Nothing
+    Dim i As Long, p As LongLong
+    SysLockEnter InsideGate
+    For i = 0 To 510 Step 2
+        If mInsideHeld(i) = ThreadBlock Then mInsideHeld(i) = 0: p = mInsideHeld(i + 1): Exit For
+    Next
+    SysLockLeave InsideGate
+    If p <> 0 Then ObjRelease p
 End Sub
 
 ' ObjCast of an object whose count goes along with its address: of another object (ObjInside) one is taken, and that of Obj given back.

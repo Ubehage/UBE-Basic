@@ -17,7 +17,7 @@ Attribute VB_Exposed = False
 Option Explicit
 
 Private Sub Form_QueryUnload(Cancel As Integer, UnloadMode As Integer)
-    Debug.Print "asked " & UnloadMode
+    Say "asked " & UnloadMode
     If InStr(Command$, "stay") > 0 Then Cancel = 1
     If InStr(Command$, "asks") > 0 Then MsgBox "Save the changes?"
 End Sub
@@ -28,5 +28,5 @@ Private Sub Form_Unload(Cancel As Integer)
     If InStr(Command$, "slow") > 0 Then
         Do While Timer >= t And Timer < t + 3: Loop
     End If
-    Debug.Print "gone"
+    Say "gone"
 End Sub

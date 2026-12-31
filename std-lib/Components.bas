@@ -4,7 +4,7 @@ Attribute VB_Name = "Components"
 Option Explicit
 
 ' Something inside the UserControl that the VBControlExtender at Address stands for is wanted, and its form is not loaded.
-Public Function InsideNeeded(ByVal Address As LongLong, ByVal Unused As LongLong) As Long
+Public Function InsideNeeded(ByVal Block As LongLong, ByVal Address As LongLong, ByVal Unused As LongLong) As Long
     ControlAt(Address).Ready
 End Function
 

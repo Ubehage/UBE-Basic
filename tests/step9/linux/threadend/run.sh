@@ -8,7 +8,7 @@ one() { want=$1; least=$2; most=$3; n=$4; shift 4; "$p" "$@" > end.tmp 2>&1 < /d
   for i in $(seq 1 200); do kill -0 $pid 2>/dev/null || break; [ $(( ($(now) - from) / 100000000 )) -ge 40 ] && break; sleep 0.05; done
   t=$(( ($(now) - from) / 100000000 ))
   if kill -0 $pid 2>/dev/null; then got=lives; [ $n = 3 ] && { kill -TERM $pid; sleep 0.5; kill -0 $pid 2>/dev/null && got="lives after the second"; }; kill -KILL $pid 2>/dev/null; wait $pid 2>/dev/null; else wait $pid 2>/dev/null; got=$?; fi
-  said=$(tr '\n' ';' < end.tmp); m=ok; { [ "$got" = "$want" ] && [ $t -ge $least ] && [ $t -le $most ]; } || m=WRONG
+  said=$(tr -d '\r' < end.tmp | tr '\n' ';'); m=ok; { [ "$got" = "$want" ] && [ $t -ge $least ] && [ $t -le $most ]; } || m=WRONG
   case "$*" in *slow*) case "$said" in *"gone;"*) ;; *) m=WRONG;; esac;; esac
   [ $m = ok ] || bad=$((bad+1)); echo "$m $*: $got after 0.1*$t | $said"; }
 for who in one own main; do
@@ -22,7 +22,8 @@ for who in one own main; do
   one 143 0 25 1 $who none box
   # boxes: one thread's box closes with the forms; another thread's stays, and the program ends 2 seconds later
   if [ $who = one ]; then one 0 0 10 1 $who show box; one 1 0 10 1 $who show error; one 1 0 10 1 $who show fault
-  else one 143 19 25 1 $who show box; one 143 19 25 1 $who show error; one 143 19 25 1 $who show fault; fi
+  # (an error that a worker does not handle comes to Main, which waits for it: its box)
+  else one 143 19 25 1 $who show box; if [ $who = main ]; then one 1 0 10 1 main show error; else one 143 19 25 1 own show error; fi; one 143 19 25 1 $who show fault; fi
   # the form says no, or has not answered yet: it lives. The second signal asks again, or ends it
   one lives 39 45 1 $who show events stay
   one lives 39 45 3 $who show asks

@@ -254,6 +254,7 @@ Public Sub VarDefault(ByVal V As LongLong, ByVal Out As LongLong)
     VarMove Out, VarPtr(t)
     Exit Sub
 Failed:
+    If ProjectCarried Then InsideDone
     VarFree VarPtr(t)
     RaisePending
 End Sub
@@ -590,7 +591,13 @@ Public Function VarTypeNumber(ByVal V As LongLong) As Long
     End If
     p = p - MemLongLong(MemLongLong(p) - 8)
     If MemLongLong(MemLongLong(MemLongLong(p) - 16) + CI_DEFAULT) = 0 Then p = ObjInside(p): If p = 0 Then Exit Function
-    If MemLongLong(MemLongLong(MemLongLong(p) - 16) + CI_DEFAULT) <= 1 Then Exit Function
+    If ProjectCarried Then
+        p = MemLongLong(MemLongLong(MemLongLong(p) - 16) + CI_DEFAULT)
+        InsideDone
+        If p <= 1 Then Exit Function
+    Else
+        If MemLongLong(MemLongLong(MemLongLong(p) - 16) + CI_DEFAULT) <= 1 Then Exit Function
+    End If
     VarDefault V, VarPtr(t)
     VarTypeNumber = VtOf(VarPtr(t))
     VarFree VarPtr(t)
