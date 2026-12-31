@@ -18,7 +18,8 @@ here is a script, the `.out` beside it is what must be printed. The programs are
 | `watches.txt` | Steps | watch expressions, break when true, break when changed |
 | `threads.txt` | Threads | several threads: a step stays on its thread, the others wait, Break in a loop |
 | `held.txt` | Held | while one thread is stopped (a breakpoint, a Stop, an error, a stop inside a procedure called from the Immediate window) no other one runs on |
-| `heldform.txt` | HeldForm, `FBusy.frm` | the Immediate window works with a form of another thread that is held (it shows a window; Windows only: on Linux a thread does not read the controls of another one yet) |
+| `heldform.txt` | HeldForm, `FBusy.frm` | the Immediate window works with a form of another thread that is held (it shows a window) |
+| `carried.txt` | Carried | a thread uses the form of Main's thread: the event that it causes stands above it on the call stack; steps, questions and a breakpoint in it, also from the Immediate window |
 | `parts.txt` | Parts, `part/DebugPart` | a DLL made with `-debug`: one call stack over both, steps into and out of it, events; a form with a Timer |
 | `idle.txt` | Idle | Break while the program waits for an event |
 | `names.txt` | Names | several statements on one line, `New`, `TypeOf`, `As New` variables, `.Name` and `!Name` in With blocks, Declares |

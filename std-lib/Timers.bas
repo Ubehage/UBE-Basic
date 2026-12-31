@@ -29,5 +29,7 @@ Private Sub TimerProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal Id As Long
     Dim c As Control
     If Id < 1 Or Id > mCount Then Exit Sub
     Set c = ControlAt(mBox(Id))
+    If ProjectCarried Then CarryInside 1
     If Not c Is Nothing Then c.Tick
+    If ProjectCarried Then CarryInside -1
 End Sub

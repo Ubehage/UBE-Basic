@@ -8,6 +8,9 @@ Public ErrorBox As LongLong        ' Boxes.ShowErrorBox once the program has win
 Public BeforeExit As LongLong      ' called once when the program ends, 0 for nothing (SysKeys)
 Public EndCatcher As LongLong      ' SysEvents.EndCame once SysInfo catches SIGHUP and SIGTERM, else 0
 Public EndNext As LongLong         ' what asks the forms then (XEvents.OnSignal)
+Public EndState As Long            ' a signal asked the program to end: 1 nobody has been asked yet, 2 forms or SysInfo's events are asked now, 3 all agreed; 0 none did
+Private mEndTimer As LongLong      ' SysEndIn's timer of the system
+Private mEndTimed As Boolean
 Private Declare Function isatty Lib "libc.so.6" (ByVal Fd As Long) As Long
 Private Declare Function fstat Lib "libc.so.6" (ByVal Fd As Long, ByVal Buffer As LongPtr) As Long
 
@@ -485,6 +488,20 @@ Public Sub SysAbandon()
     SysExit 1
 End Sub
 
+' The signal Number comes in so many milliseconds; 0: not at all. The program has to be gone by then, for a signal that comes while EndState is not 0
+' ends it. In a signal's handler too: nothing here may take a lock or memory.
+Public Sub SysEndIn(ByVal Number As Long, ByVal Milliseconds As Long)
+    Dim e(0 To 7) As LongLong, t(0 To 3) As LongLong, rc As LongLong
+    If Not mEndTimed Then
+        If Milliseconds = 0 Then Exit Sub
+        e(1) = Number                                       ' struct sigevent: the signal, and SIGEV_SIGNAL (0)
+        If syscall(222, CLOCK_MONOTONIC, VarPtr(e(0)), VarPtr(mEndTimer), 0) <> 0 Then Exit Sub       ' timer_create
+        mEndTimed = True
+    End If
+    t(2) = Milliseconds \ 1000: t(3) = (Milliseconds Mod 1000) * 1000000
+    rc = syscall(223, mEndTimer, 0, VarPtr(t(0)), 0)        ' timer_settime
+End Sub
+
 Public Sub SysPause()
     Dim rc As Long
     rc = CPause()
@@ -533,6 +550,11 @@ Public Sub SysLockEnter(ByRef LockVar As LongLong)
         rc = sched_yield()
     Loop
 End Sub
+
+' True: this thread has it now; it does not wait.
+Public Function SysLockTry(ByRef LockVar As LongLong) As Boolean
+    SysLockTry = (AtomicCompareExchange(LockVar, 1, 0) = 0)
+End Function
 
 Public Sub SysLockLeave(ByRef LockVar As LongLong)
     Dim old As LongLong

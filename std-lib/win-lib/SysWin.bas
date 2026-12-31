@@ -27,6 +27,7 @@ Private Declare Function CreateThread Lib "kernel32" (ByVal lpThreadAttributes A
     ByVal lpThreadId As LongPtr) As LongPtr
 Private Declare Function WaitForSingleObject Lib "kernel32" (ByVal hHandle As LongPtr, ByVal dwMilliseconds As Long) As Long
 Private Declare Function CloseHandle Lib "kernel32" (ByVal hObject As LongPtr) As Long
+Private Declare Function TryAcquireSRWLockExclusive Lib "kernel32" (ByVal SRWLock As LongPtr) As Long
 Private Declare Sub AcquireSRWLockExclusive Lib "kernel32" (ByVal SRWLock As LongPtr)
 Private Declare Sub ReleaseSRWLockExclusive Lib "kernel32" (ByVal SRWLock As LongPtr)
 Private Declare Function LoadLibraryW Lib "kernel32" (ByVal lpLibFileName As LongPtr) As LongPtr
@@ -483,6 +484,11 @@ End Function
 Public Sub SysLockEnter(ByRef LockVar As LongLong)
     AcquireSRWLockExclusive VarPtr(LockVar)
 End Sub
+
+' True: this thread has it now; it does not wait.
+Public Function SysLockTry(ByRef LockVar As LongLong) As Boolean
+    SysLockTry = (TryAcquireSRWLockExclusive(VarPtr(LockVar)) And 255) <> 0
+End Function
 
 Public Sub SysLockLeave(ByRef LockVar As LongLong)
     ReleaseSRWLockExclusive VarPtr(LockVar)

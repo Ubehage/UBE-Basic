@@ -159,7 +159,7 @@ Private Sub Pump()
         If Not mSpots(i) Is Nothing Then If mSpots(i).IsOld Then some = True: Exit For
     Next
     If Not some Then Win32.WaitMessage: Exit Sub
-    If Abs(Timer - mLooked) < 0.1 Then SysDebugWait 2: Exit Sub
+    If Abs(Timer - mLooked) < 0.1 Then SysDebugWait: Exit Sub
     For i = 1 To mLast
         If Not mSpots(i) Is Nothing Then If mSpots(i).IsOld Then Busy i: Answer mSpots(i), "look", False
     Next

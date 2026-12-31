@@ -1,0 +1,5 @@
+Type=Exe
+Module=MFair; MFair.bas
+Form=FFair.frm
+Startup="Sub Main"
+Name="Fair"

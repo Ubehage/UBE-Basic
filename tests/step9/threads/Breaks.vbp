@@ -1,0 +1,8 @@
+Type=Exe
+Form=FBreak.frm
+Form=FSmall.frm
+UserControl=Meter.ctl
+Module=MBreaks; MBreaks.bas
+Startup="Sub Main"
+Name="BreaksIt"
+Title="Breaks"

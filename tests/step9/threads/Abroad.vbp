@@ -1,0 +1,6 @@
+Type=Exe
+Object={00000000-0000-0000-0000-000000000000}#1.0#0; UbeMany.ocx
+Module=MAbroad; MAbroad.bas
+Form=FAbroad.frm
+Startup="Sub Main"
+Name="Abroad"

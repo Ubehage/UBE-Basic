@@ -94,6 +94,7 @@ Private mFixBack As String          ' the call being made: "address,length,slot|
 ' when the procedure starts, before anything else, and freed on both ways out.
 Private Const HEAP_LOCAL As Long = 65536
 Private Const SMALL_LOCAL As Long = 256
+Private mObjects As String         ' its arguments that may be or hold objects of other programs: number:kind:type;... (NoteObject)
 Private mFrameBytes As Long         ' the storage in the frame so far: beyond HEAP_LOCAL only what is smaller than SMALL_LOCAL goes there
 Private Const TA_ARGS As Long = 32     ' the first argument in CallNew's block, 24 bytes each (Runtime.ThreadArgs)
 Private Const TR_RESULT As Long = 32   ' the result in a thread's record (Runtime.ThreadStart)
@@ -1985,6 +1986,7 @@ Private Sub ResetProc()
     mGoSubList = ""
     mHeapCount = 0: ReDim mHeapName(0 To 3): ReDim mHeapSize(0 To 3)
     mFrameBytes = 0
+    mObjects = ""
     mHasHandler = False
     mLine = "0"
     mHasLines = False
@@ -2010,6 +2012,7 @@ Private Sub GenParam(ByVal p As Long, ByRef i As Long, ByRef s As String)
         If c.Bare Then BareType p, m.TypeId(p), True
         If (m.Flags(p) And PM_BESIDE) <> 0 Then nm = nm & STD_MARK
         i = i + 1
+        If c.Carries Then NoteObject UBound(Split(s, ", ")) + 1, m.TypeId(p), IIfL((m.Flags(p) And PM_BYVAL) <> 0, 0, 2)
         If (m.Flags(p) And PM_BYVAL) <> 0 And m.TypeId(p) = TY_VARIANT Then
             ' the caller's temporary itself: what it holds belongs to this procedure, which leaves it Empty
             s = s & ", ptr %p" & i
@@ -2030,6 +2033,7 @@ End Sub
 Private Sub GenProcBody(ByVal Node As Long, ByVal sym As String, ByVal linkage As String, ByVal s As String)
     If mIsFunction And c.Bare Then BareType Node, mResultType, False
     If mIsFunction Then
+        If c.Carries Then NoteObject UBound(Split(s, ", ")) + 1, mResultType, 4
         s = s & ", ptr %result"
         AddLocal m.Text(Node), mResultType, "%""fn.result""", Owns(mResultType), 0
         If c.IsUdtType(mResultType) Or mResultType = TY_VARIANT Then
@@ -2140,15 +2144,142 @@ Private Sub GenProcBody(ByVal Node As Long, ByVal sym As String, ByVal linkage A
     If Not m.IsLibrary And Not c.Bare Then
         If LCase$(m.Text(Node)) = "class_terminate" Then enter = StackCheck() Else If CallsOut(bodyText) Then enter = StackCheck()
     End If
+    Dim away As String, carrier As String
+    If m.IsLibrary Then If c.Carries Then CarryAway Node, sym, s, away, carrier
     mOut.AppendLine "define " & linkage & "i32 " & SymRef(sym) & "(" & s & ") #" & at & plain & " {"
     mOut.AppendLine "entry:"
     mOut.Append mAlloca.ToText()
+    mOut.Append away
     mOut.Append heapText
     mOut.Append mInit.ToText()
     mOut.AppendLine enter
     mOut.Append bodyText
     mOut.AppendLine "}"
+    mOut.Append carrier
 End Sub
+
+' A member of a window's class (Compilation.DoorOf) that is called on another thread than the windows' (std-lib's Runtime.GuiBlock). Away: at its start, the
+' arguments are put into a frame and Carry.CarryCall has Carrier called on that thread, which calls the member with them. S: its parameters.
+Private Sub CarryAway(ByVal Node As Long, ByVal Sym As String, ByVal S As String, ByRef Away As String, ByRef Carrier As String)
+    Dim p() As String, i As Long, n As Long, ty As String, frame As String, args As String, door As String, needs As Boolean
+    Dim w As TextBuilder, t As TextBuilder, home As String, shape As String
+    door = c.DoorOf(mIdx, Node, needs)
+    If door = "" Then Exit Sub
+    p = Split(S, ", ")
+    n = UBound(p)
+    Set w = New TextBuilder
+    Set t = New TextBuilder
+    t.AppendLine "define internal i32 " & SymRef(Sym & ".carry") & "(i64 %tbi, i64 %fi) #0 {"
+    t.AppendLine "  %tb = inttoptr i64 %tbi to ptr"
+    t.AppendLine "  %f = inttoptr i64 %fi to ptr"
+    args = "ptr %tb"
+    For i = 1 To n
+        frame = frame & IIfS(i > 1, ", ", "") & Left$(p(i), InStr(p(i), " ") - 1)
+    Next
+    frame = "{ " & frame & " }"
+    w.AppendLine "  %cq.f = alloca " & frame & ", align 16"
+    w.AppendLine "  %cq.r = alloca i32, align 4"
+    w.AppendLine "  %cq.g = load atomic i64, ptr " & ModuleVarRef(c.FindVarQualified(c.FindModule("Runtime", -1), "GuiBlock", mIdx)) & " monotonic, align 8"
+    w.AppendLine "  %cq.t = ptrtoint ptr %tb to i64"
+    w.AppendLine "  %cq.e = icmp eq i64 %cq.g, %cq.t"
+    w.AppendLine "  br i1 %cq.e, label %cq.here, label %cq.away, !prof !{!""branch_weights"", i32 1000, i32 1}"
+    w.AppendLine "cq.away:"
+    For i = 1 To n
+        ty = Left$(p(i), InStr(p(i), " ") - 1)
+        w.AppendLine "  %cq.a" & i & " = getelementptr inbounds " & frame & ", ptr %cq.f, i32 0, i32 " & (i - 1)
+        w.AppendLine "  store " & p(i) & ", ptr %cq.a" & i
+        t.AppendLine "  %a" & i & " = getelementptr inbounds " & frame & ", ptr %f, i32 0, i32 " & (i - 1)
+        t.AppendLine "  %v" & i & " = load " & ty & ", ptr %a" & i
+        args = args & ", " & ty & " %v" & i
+    Next
+    shape = "0"
+    home = CrossShape(p)
+    If home <> "" Then
+        shape = "ptrtoint (ptr " & SymRef(Sym & ".shape") & " to i64)"
+        mOut.AppendLine SymRef(Sym & ".shape") & " = internal constant " & home
+    End If
+    home = "0"
+    If needs Then home = "ptrtoint (ptr " & ThunkOf(c.NeedRuntime(Split(door, ".")(0), Split(door, ".")(1))) & " to i64)"
+    w.AppendLine "  %cq.fi = ptrtoint ptr %cq.f to i64"
+    w.AppendLine "  %cq.s = call i32 " & ProcRef(c.NeedRuntime("Carry", "CarryCall")) & "(ptr %tb, i64 ptrtoint (ptr " & SymRef(Sym & ".carry") & " to i64), i64 %cq.fi, i64 " & _
+        home & ", i64 " & shape & ", ptr %cq.r)"
+    w.AppendLine "  %cq.v = load i32, ptr %cq.r, align 4"
+    w.AppendLine "  %cq.h = icmp eq i32 %cq.v, -1"
+    w.AppendLine "  br i1 %cq.h, label %cq.here, label %cq.done"
+    w.AppendLine "cq.done:"
+    w.AppendLine "  ret i32 %cq.v"
+    w.AppendLine "cq.here:"
+    t.AppendLine "  %r = call i32 " & SymRef(Sym) & "(" & args & ")"
+    t.AppendLine "  ret i32 %r"
+    t.AppendLine "}"
+    Away = w.ToText(): Carrier = t.ToText()
+End Sub
+
+' Argument Number of a member of the library, of type Ty, may be or hold objects of other programs. Way: 0 by value, 2 by reference, 4 the result. The kinds are Carry's CROSS_ constants.
+' (Strings and the program's own objects by value too: they are freed when the member cannot be called.)
+Private Sub NoteObject(ByVal Number As Long, ByVal Ty As Long, ByVal Way As Long)
+    Dim kind As Long, el As Long
+    kind = -1
+    If Ty = TY_VARIANT Then
+        kind = 1
+    ElseIf c.IsClassType(Ty) Then
+        If Way = 0 Or Travels(Ty) Then kind = 0
+    ElseIf Ty = TY_STRING Then
+        If Way = 0 Then kind = 32
+    ElseIf c.IsArrayType(Ty) Then
+        el = c.ElemType(Ty)
+        If Travels(el) Then kind = 8
+    ElseIf c.IsUdtType(Ty) Then
+        If Travels(Ty) Then kind = 16: If Way = 0 Then Way = 2
+    End If
+    If kind >= 0 Then mObjects = mObjects & Number & ":" & (kind + Way) & ":" & Ty & ";"
+End Sub
+
+' A variable of type Ty can be or hold an object of another program.
+Private Function Travels(ByVal Ty As Long) As Boolean
+    If Ty = TY_VARIANT Or Ty = ObjectType() Then
+        Travels = True
+    ElseIf c.IsClassType(Ty) Then
+        Travels = (c.Module(Ty - TY_CLASS).ComKind = 2 Or c.Module(Ty - TY_CLASS).ComKind = 3)
+    ElseIf c.IsUdtType(Ty) Then
+        Travels = c.UdtHolds(Ty - TY_UDT, 3)
+    End If
+End Function
+
+' Which of the parameters P may be objects of other programs or hold them (mObjects), as SysCross.CrossObjects wants it: a constant of LongLongs with their number, then for each
+' its place in the frame, its kind and the info of its class (of a type library) or Type. "": none.
+Private Function CrossShape(P() As String) As String
+    Dim i As Long, at As Long, size As Long, k As Long, n As Long, ty As String, list As String, note() As String, info As String, id As Long, may As Boolean
+    If mObjects <> "" And c.ComLevel = 2 And Not c.TargetLinux Then
+        For i = 1 To UBound(P)
+            ty = Left$(P(i), InStr(P(i), " ") - 1)
+            Select Case ty
+            Case "i8", "i1": size = 1
+            Case "i16": size = 2
+            Case "i32", "float": size = 4
+            Case "i128": size = 16
+            Case Else: size = 8
+            End Select
+            at = ((at + size - 1) \ size) * size
+            k = InStr(";" & mObjects, ";" & i & ":")
+            If k > 0 Then
+                note = Split(Mid$(mObjects, k, InStr(k, mObjects, ";") - k), ":")
+                id = CLng(note(2))
+                info = "0"
+                If c.IsUdtType(id) Then
+                    info = "ptrtoint (ptr " & UdtInfoSym(id - TY_UDT) & " to i64)"
+                ElseIf c.IsClassType(id) And id <> ObjectType() Then
+                    If Travels(id) Then NeedClassInfo id - TY_CLASS: info = "ptrtoint (ptr " & SymRef(c.Module(id - TY_CLASS).SymbolName & ".$ci") & " to i64)"
+                End If
+                If id < 0 Then may = True Else If Travels(id) Then may = True
+                list = list & ", i64 " & at & ", i64 " & note(1) & ", i64 " & info
+                n = n + 1
+            End If
+            at = at + size
+        Next
+    End If
+    If may Then CrossShape = "[" & 3 * n + 1 & " x i64] [i64 " & n & list & "], align 8"
+End Function
 
 ' ================================================================ the debugger (compiler/DESIGN.md "The debugger")
 ' Only in a debug build, and only in the procedures of the program's own modules.
@@ -5653,6 +5784,10 @@ Private Sub GenIf(ByVal Node As Long)
             Exit Sub
         End If
     End If
+    If m.IsLibrary Then
+        ' (as well: what only programs with windows and threads need)
+        If m.Kind(m.A(Node)) = ND_NAME Then If LCase$(m.Text(m.A(Node))) = "projectcarried" Then GenBlock IIf(c.Carries, m.B(Node), m.C(Node)): Exit Sub
+    End If
     If m.IsLibrary And c.ComLevel = 0 Then
         ' (no object is of another program: neither is what would only be done with one)
         k = m.A(Node)
@@ -9109,6 +9244,7 @@ Private Function HeldObject(ByVal V As String, ByVal VTy As Long, ByVal TempSlot
     AddRefValue r
     Hold = NewTempSlot(SK_OBJECT)
     Emit "store ptr " & r & ", ptr " & Hold & ", align 8"
+    If c.Carries And c.HasControls Then CheckStatus RuntimeCallRaw("InsideDone", "", "")
 End Function
 
 ' ---- UserControls of the program (compiler/DESIGN.md "UserControls")
@@ -9141,6 +9277,13 @@ Private Function InnerObject(ByVal P As String, ByVal K As Long) As String
     Dim fp As String, v As String, z As String, s As String, mk As String, ok As String, t As String, b As Long, pi As Long
     b = c.ClassBase(K)
     fp = NewTmp(): Emit fp & " = getelementptr inbounds i8, ptr " & P & ", i64 " & c.InnerPlace(K)
+    If c.Carries Then
+        ' (the home may close the form in between)
+        t = NewTempSlot(SK_OBJECT)
+        CheckStatus RuntimeCallRaw("ObjInsideCounted", "i64 " & PtrToInt(fp) & ", i64 " & PtrToInt(P), t)
+        InnerObject = LoadPtr(t)
+        Exit Function
+    End If
     v = NewTmp(): Emit v & " = load ptr, ptr " & fp & ", align 8"
     z = NewTmp(): Emit z & " = icmp eq ptr " & v & ", null"
     mk = NewLabel(): ok = NewLabel()
@@ -10587,6 +10730,8 @@ Private Function UdtInfoSym(ByVal U As Long) As String
                 kind = 1
             ElseIf IsObj(ty) Then
                 kind = 2
+                ' (its class matters when it goes to another thread: SysCross)
+                If c.Carries And ty <> ObjectType() Then If Travels(ty) Then NeedClassInfo ty - TY_CLASS: nested = SymRef(c.Module(ty - TY_CLASS).SymbolName & ".$ci")
             ElseIf ty = TY_VARIANT Then
                 kind = 5
             ElseIf c.IsUdtType(ty) Then

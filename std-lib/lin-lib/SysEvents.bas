@@ -50,6 +50,7 @@ Private mEndLock As LongLong
 Private mEndWakes As LongLong                       ' the eventfds of those threads, each + 1; 0: a free place
 Private mEndSignal As Long                          ' the signal, until all have answered
 Private mEndTurn As Long                            ' counts the signals
+Private mEndBusy As Long                            ' how many are in the event now
 Private mEndAsked As Long                           ' how many threads have not answered yet
 Private mEndStays As Long                           ' 1: one of them said Cancel
 Private PerThread mEndSeen As Long                  ' the last mEndTurn that this thread answered
@@ -543,18 +544,20 @@ End Function
 ' the first when no thread is left that could be asked.
 Private Sub EndCame(ByVal Number As Long)
     Dim a(0 To 18) As LongLong, i As Long, n As Long, one As LongLong, fd As Long
-    If mEndSignal = 0 Then
+    If EndState = 0 Then
         For i = 0 To END_THREADS - 1
             If MemLong(mEndWakes + i * 4) <> 0 Then n = n + 1
         Next
     End If
     If n = 0 Then
-        If mEndSignal = 0 And EndNext <> 0 Then CallEnd Number: Exit Sub
+        If EndState = 0 And EndNext <> 0 Then CallEnd Number: Exit Sub
         sigaction Number, VarPtr(a(0)), 0
         CRaise Number
         Exit Sub
     End If
+    EndState = 1
     mEndSignal = Number: mEndStays = 0: mEndAsked = n
+    SysEndIn Number, 2000                           ' (as XEvents.OnSignal)
     mEndTurn = mEndTurn + 1
     one = 1
     For i = 0 To END_THREADS - 1
@@ -569,10 +572,15 @@ Private Sub AnswerEnd()
     If mEndSeen = mEndTurn Then Exit Sub
     mEndSeen = mEndTurn
     number = mEndSignal
+    EndState = 2
+    If AtomicAdd(mEndBusy, 1) > 0 Then SysEndIn 0, 0
     Announce TellSessionEnding, IIf(number = 1, 1, 2), Cancel:=cancel
     If cancel Then mEndStays = 1
-    If AtomicAdd(mEndAsked, -1) > 1 Then Exit Sub
+    If AtomicAdd(mEndBusy, -1) = 0 Then SysEndIn number, 2000      ' (for those that have not answered)
+    If AtomicAdd(mEndAsked, -1) > 0 Then Exit Sub
     mEndSignal = 0
+    SysEndIn 0, 0
+    EndState = 0
     If mEndStays = 0 Then EndIsNear number
 End Sub
 

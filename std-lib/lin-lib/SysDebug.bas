@@ -12,7 +12,6 @@ Private Declare Function mmap Lib "libc.so.6" (ByVal Address As LongPtr, ByVal L
     ByVal Fd As Long, ByVal Offset As LongPtr) As LongPtr
 Private Declare Function getpid Lib "libc.so.6" () As Long
 Private Declare Function usleep Lib "libc.so.6" (ByVal Microseconds As Long) As Long
-Private Declare Function sched_yield Lib "libc.so.6" () As Long
 Private Declare Function clock_gettime Lib "libc.so.6" (ByVal Clock As Long, ByVal Ts As LongPtr) As Long
 Private Declare Function ErrnoAt Lib "libc.so.6" Alias "__errno_location" () As LongPtr
 
@@ -148,15 +147,8 @@ Public Function SysDebugWrite(ByVal At As LongLong, ByVal From As LongLong, ByVa
 End Function
 #End If
 
-' A short wait of a thread while another one is stopped; 0: only the others get their turn.
-Public Sub SysDebugWait(ByVal Milliseconds As Long)
+' A short wait of a thread while another one is stopped.
+Public Sub SysDebugWait()
     Dim rc As Long
-    If Milliseconds = 0 Then rc = sched_yield() Else rc = usleep(1000 * Milliseconds)
+    rc = usleep(2000)
 End Sub
-
-' (what one thread asks of another one's windows needs nothing of that one here)
-Public Sub SysDebugServe()
-End Sub
-
-Public Function SysDebugServes() As Boolean
-End Function

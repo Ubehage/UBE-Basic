@@ -21,9 +21,6 @@ Private Declare Function MapViewOfFile Lib "kernel32" (ByVal hMap As LongPtr, By
 Private Declare Function GetCurrentProcessId Lib "kernel32" () As Long
 Private Declare Function WaitNamedPipeW Lib "kernel32" (ByVal lpName As LongPtr, ByVal nTimeOut As Long) As Long
 Private Declare Function AllowSetForegroundWindow Lib "user32" (ByVal dwProcessId As Long) As Long
-Private Declare Function PeekMessageW Lib "user32" (ByVal lpMsg As LongPtr, ByVal hWnd As LongPtr, ByVal wMsgFilterMin As Long, _
-    ByVal wMsgFilterMax As Long, ByVal wRemoveMsg As Long) As Long
-Private Declare Function InSendMessage Lib "user32" () As Long
 Private Declare Sub Sleep Lib "kernel32" (ByVal dwMilliseconds As Long)
 Private Declare Function QueryPerformanceCounter Lib "kernel32" (ByVal lpCount As LongPtr) As Long
 
@@ -139,18 +136,7 @@ Public Function SysDebugWrite(ByVal At As LongLong, ByVal From As LongLong, ByVa
 End Function
 #End If
 
-' A short wait of a thread while another one is stopped; 0: only the others get their turn.
-Public Sub SysDebugWait(ByVal Milliseconds As Long)
-    Sleep Milliseconds
+' A short wait of a thread while another one is stopped.
+Public Sub SysDebugWait()
+    Sleep 2
 End Sub
-
-' Does what other threads have sent to windows of this one and wait for; what is only posted stays.
-Public Sub SysDebugServe()
-    Dim msg(0 To 5) As LongLong, rc As Long
-    rc = PeekMessageW(VarPtr(msg(0)), 0, 0, 0, &H400000)            ' PM_QS_SENDMESSAGE, PM_NOREMOVE
-End Sub
-
-' Does this thread do that now?
-Public Function SysDebugServes() As Boolean
-    SysDebugServes = (InSendMessage() <> 0)
-End Function

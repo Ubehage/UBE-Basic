@@ -317,3 +317,5 @@ Internal=ClipFormats
 Internal=OleCarry
 Module=DesktopData; DesktopData.bas
 Internal=DesktopData
+Module=Carry; Carry.bas
+Internal=Carry

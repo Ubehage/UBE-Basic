@@ -1,0 +1,6 @@
+Type=Exe
+Module=MInner; MInner.bas
+Form=FInner.frm
+UserControl=Gauge.ctl
+Startup="Sub Main"
+Name="Inner"

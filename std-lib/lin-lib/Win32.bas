@@ -298,6 +298,12 @@ Public Function WaitMessage() As Long
     WaitMessage = 1
 End Function
 
+' (without handles: until something comes in, or the time is over)
+Public Function MsgWaitForMultipleObjects(ByVal nCount As Long, ByVal pHandles As LongPtr, ByVal bWaitAll As Long, ByVal dwMilliseconds As Long, _
+    ByVal dwWakeMask As Long) As Long
+    WaitForNew dwMilliseconds, (dwWakeMask And 7) <> 0                    ' QS_INPUT
+End Function
+
 Public Function TranslateMessage(ByVal lpMsg As LongPtr) As Long
     TranslateMessage = -Characters(lpMsg)
 End Function

@@ -12,6 +12,8 @@ Private Declare Function XTestFakeButtonEvent Lib "libXtst.so.6" (ByVal d As Lon
 Private Declare Function XTestFakeKeyEvent Lib "libXtst.so.6" (ByVal d As LongPtr, ByVal b As Long, ByVal p As Long, ByVal t As LongPtr) As Long
 Private Declare Function memcpy Lib "libc.so.6" (ByVal a As LongPtr, ByVal b As LongPtr, ByVal n As LongPtr) As LongPtr
 Private mDpy As LongPtr
+Private mResult As LongPtr       ' of a call that the windows' thread did for another one (Far)
+Private mText As String
 
 Private Function D() As LongPtr
     If mDpy = 0 Then mDpy = XOpenDisplay(0)
@@ -91,36 +93,90 @@ Private Function SymOf(ByVal vk As Long) As Long
     End Select
 End Function
 
+' Windows' own functions work on every thread; those of the library that stand for them know only the windows of their thread. So a call from another
+' thread than that of the forms goes there. False: this one is it. (One such thread at a time.)
+Private Function Far(ByVal What As Long, Optional ByVal A As LongPtr, Optional ByVal B As LongPtr, Optional ByVal C As LongPtr, Optional ByVal D As LongPtr, _
+    Optional ByVal E As LongPtr, Optional ByVal F As LongPtr, Optional ByVal G As LongPtr, Optional ByVal H As LongPtr, Optional ByVal I As LongPtr, Optional ByVal Text As String) As Boolean
+    Dim v(0 To 9) As LongLong
+    v(0) = What: v(1) = A: v(2) = B: v(3) = C: v(4) = D: v(5) = E: v(6) = F: v(7) = G: v(8) = H: v(9) = I
+    mText = Text
+    Far = Carry.CarryCall(AddressOf AtHome, VarPtr(v(0)), 0, 0) <> -1
+End Function
+
+
+Private Function AtHome(ByVal Block As LongLong, ByVal Frame As LongLong) As Long
+    Dim a(0 To 9) As LongLong, r As LongLong
+    On Error Resume Next
+    memcpy VarPtr(a(0)), Frame, 80
+    Select Case a(0)
+    Case 1: r = LnClientToScreen(a(1), a(2))
+    Case 2: r = LnScreenToClient(a(1), a(2))
+    Case 3: r = LnGetCursorPos(a(1))
+    Case 4: r = LnGetWindowRect(a(1), a(2))
+    Case 5: r = LnGetWindowLongPtr(a(1), a(2))
+    Case 6: r = LnGetWindowLong(a(1), a(2))
+    Case 7: r = LnGetForegroundWindow()
+    Case 8: r = LnGetFocus()
+    Case 9: r = LnGetWindow(a(1), a(2))
+    Case 10: r = LnGetWindowText(a(1), mText, a(2))
+    Case 11: r = LnSendMessage(a(1), a(2), a(3), a(4))
+    Case 12: r = LnPostMessage(a(1), a(2), a(3), a(4))
+    Case 13: r = LnGetDC(a(1))
+    Case 14: r = LnReleaseDC(a(1), a(2))
+    Case 15: r = LnBitBlt(a(1), a(2), a(3), a(4), a(5), a(6), a(7), a(8), a(9))
+    Case 16: r = LnGetPixel(a(1), a(2), a(3))
+    Case 17: r = LnGetMenu(a(1))
+    Case 18: r = LnGetSubMenu(a(1), a(2))
+    Case 19: r = LnGetMenuItemCount(a(1))
+    Case 20: r = LnGetMenuState(a(1), a(2), a(3))
+    Case 21: r = LnGetMenuItemID(a(1), a(2))
+    Case 22: r = LnGetMenuString(a(1), a(2), mText, a(3), a(4))
+    Case 23: r = LnGetClassName(a(1), mText, a(2))
+    Case 24: r = LnGetScrollInfo(a(1), a(2), a(3))
+    End Select
+    mResult = r
+End Function
+
 Public Function LnClientToScreen(ByVal h As LongPtr, ByVal p As LongPtr) As Long
+    If Far(1, h, p) Then LnClientToScreen = mResult: Exit Function
     LnClientToScreen = Win32.ClientToScreen(h, p)
 End Function
 Public Function LnScreenToClient(ByVal h As LongPtr, ByVal p As LongPtr) As Long
+    If Far(2, h, p) Then LnScreenToClient = mResult: Exit Function
     LnScreenToClient = Win32.ScreenToClient(h, p)
 End Function
 Public Function LnGetCursorPos(ByVal p As LongPtr) As Long
+    If Far(3, p) Then LnGetCursorPos = mResult: Exit Function
     LnGetCursorPos = Win32.GetCursorPos(p)
 End Function
 Public Function LnGetWindowRect(ByVal h As LongPtr, ByVal p As LongPtr) As Long
+    If Far(4, h, p) Then LnGetWindowRect = mResult: Exit Function
     LnGetWindowRect = Win32.GetWindowRect(h, p)
 End Function
 Public Function LnGetWindowLongPtr(ByVal h As LongPtr, ByVal n As Long) As LongPtr
+    If Far(5, h, n) Then LnGetWindowLongPtr = mResult: Exit Function
     LnGetWindowLongPtr = Win32.GetWindowLongPtrW(h, n)
 End Function
 Public Function LnGetWindowLong(ByVal h As LongPtr, ByVal n As Long) As Long
+    If Far(6, h, n) Then LnGetWindowLong = mResult: Exit Function
     Dim v As LongLong
     v = Win32.GetWindowLongPtrW(h, n)
     memcpy VarPtr(LnGetWindowLong), VarPtr(v), 4
 End Function
 Public Function LnGetForegroundWindow() As LongPtr
+    If Far(7) Then LnGetForegroundWindow = mResult: Exit Function
     LnGetForegroundWindow = Win32.GetActiveWindow()
 End Function
 Public Function LnGetFocus() As LongPtr
+    If Far(8) Then LnGetFocus = mResult: Exit Function
     LnGetFocus = Win32.GetFocus()
 End Function
 Public Function LnGetWindow(ByVal h As LongPtr, ByVal n As Long) As LongPtr
+    If Far(9, h, n) Then LnGetWindow = mResult: Exit Function
     LnGetWindow = Win32.GetWindow(h, n)
 End Function
 Public Function LnGetWindowText(ByVal h As LongPtr, ByRef s As String, ByVal n As Long) As Long
+    If Far(10, h, n, Text:=s) Then LnGetWindowText = mResult: s = mText: Exit Function
     Dim t As String
     t = Space$(Win32.GetWindowTextLengthW(h) + 1)
     n = Win32.GetWindowTextW(h, StrPtr(t), Len(t))
@@ -131,23 +187,29 @@ Public Function LnIsWindowEnabled(ByVal h As LongPtr) As Long
     LnIsWindowEnabled = IIf((LnGetWindowLong(h, -16) And &H8000000) = 0, 1, 0)
 End Function
 Public Function LnSendMessage(ByVal h As LongPtr, ByVal m As Long, ByVal w As LongPtr, ByVal l As LongPtr) As LongPtr
+    If Far(11, h, m, w, l) Then LnSendMessage = mResult: Exit Function
     LnSendMessage = Win32.SendMessageW(h, m, w, l)
 End Function
 Public Function LnPostMessage(ByVal h As LongPtr, ByVal m As Long, ByVal w As LongPtr, ByVal l As LongPtr) As Long
+    If Far(12, h, m, w, l) Then LnPostMessage = mResult: Exit Function
     LnPostMessage = Win32.PostMessageW(h, m, w, l)
 End Function
 Public Function LnGetDC(ByVal h As LongPtr) As LongPtr
+    If Far(13, h) Then LnGetDC = mResult: Exit Function
     If h = 0 Then LnGetDC = -5 Else LnGetDC = Win32.GetDC(h)
 End Function
 Public Function LnReleaseDC(ByVal h As LongPtr, ByVal dc As LongPtr) As Long
+    If Far(14, h, dc) Then LnReleaseDC = mResult: Exit Function
     If h <> 0 Then LnReleaseDC = Win32.ReleaseDC(h, dc)
 End Function
 Public Function LnBitBlt(ByVal hDestDC As LongPtr, ByVal X As Long, ByVal Y As Long, ByVal nWidth As Long, ByVal nHeight As Long, ByVal hSrcDC As LongPtr, _
     ByVal xSrc As Long, ByVal ySrc As Long, ByVal dwRop As Long) As Long
+    If Far(15, hDestDC, X, Y, nWidth, nHeight, hSrcDC, xSrc, ySrc, dwRop) Then LnBitBlt = mResult: Exit Function
     If hSrcDC = -5 Then FromScreen hDestDC, X, Y, nWidth, nHeight, xSrc, ySrc: Exit Function
     LnBitBlt = Win32.BitBlt(hDestDC, X, Y, nWidth, nHeight, hSrcDC, xSrc, ySrc, dwRop)
 End Function
 Public Function LnGetPixel(ByVal hdc As LongPtr, ByVal X As Long, ByVal Y As Long) As Long
+    If Far(16, hdc, X, Y) Then LnGetPixel = mResult: Exit Function
     LnGetPixel = Win32.GetPixel(hdc, X, Y)
 End Function
 Public Sub LnCopyMemory(ByVal a As LongPtr, ByVal b As LongPtr, ByVal n As LongPtr)
@@ -157,23 +219,29 @@ Public Function LnGetUserDefaultLCID() As Long
     LnGetUserDefaultLCID = 1033
 End Function
 Public Function LnGetMenu(ByVal h As LongPtr) As LongPtr
+    If Far(17, h) Then LnGetMenu = mResult: Exit Function
     LnGetMenu = MenuBars.GetMenu(h)
 End Function
 Public Function LnGetSubMenu(ByVal h As LongPtr, ByVal n As Long) As LongPtr
+    If Far(18, h, n) Then LnGetSubMenu = mResult: Exit Function
     LnGetSubMenu = MenuBars.GetSubMenu(h, n)
 End Function
 Public Function LnGetMenuItemCount(ByVal h As LongPtr) As Long
+    If Far(19, h) Then LnGetMenuItemCount = mResult: Exit Function
     LnGetMenuItemCount = MenuBars.GetMenuItemCount(h)
 End Function
 Public Function LnGetMenuState(ByVal h As LongPtr, ByVal n As Long, ByVal f As Long) As Long
+    If Far(20, h, n, f) Then LnGetMenuState = mResult: Exit Function
     LnGetMenuState = MenuBars.GetMenuState(h, n, f)
 End Function
 Public Function LnGetMenuItemID(ByVal h As LongPtr, ByVal n As Long) As Long
+    If Far(21, h, n) Then LnGetMenuItemID = mResult: Exit Function
     Dim m(0 To 9) As LongLong
     m(0) = 80 + 2 * 4294967296^
     If MenuBars.GetMenuItemInfoW(h, n, 1, VarPtr(m(0))) <> 0 Then LnGetMenuItemID = m(2) And 65535
 End Function
 Public Function LnGetMenuString(ByVal h As LongPtr, ByVal n As Long, ByRef s As String, ByVal c As Long, ByVal f As Long) As Long
+    If Far(22, h, n, c, f, Text:=s) Then LnGetMenuString = mResult: s = mText: Exit Function
     Dim m(0 To 9) As LongLong, t As String
     t = Space$(300)
     m(0) = 80 + 64 * 4294967296^: m(7) = StrPtr(t): m(8) = 300
@@ -184,6 +252,7 @@ Public Function LnGetMenuString(ByVal h As LongPtr, ByVal n As Long, ByRef s As 
     LnGetMenuString = Len(t)
 End Function
 Public Function LnGetClassName(ByVal h As LongPtr, ByRef s As String, ByVal n As Long) As Long
+    If Far(23, h, n, Text:=s) Then LnGetClassName = mResult: s = mText: Exit Function
     Dim w As WinData
     Set w = WinOf(h)
     If w Is Nothing Then Exit Function
@@ -191,6 +260,7 @@ Public Function LnGetClassName(ByVal h As LongPtr, ByRef s As String, ByVal n As
     LnGetClassName = Len(w.Kind.Name)
 End Function
 Public Function LnGetScrollInfo(ByVal h As LongPtr, ByVal n As Long, ByVal p As LongPtr) As Long
+    If Far(24, h, n, p) Then LnGetScrollInfo = mResult: Exit Function
     LnGetScrollInfo = Win32.GetScrollInfo(h, n, p)
 End Function
 Private Sub FromScreen(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Long, ByVal SX As Long, ByVal SY As Long)
