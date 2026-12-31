@@ -47,7 +47,7 @@
 <section id="names"><h2>Capitalization of names</h2>
 <p>When the cursor leaves a line, the IDE gives each name in it the capitalization of its declaration, as in VB6. This applies to variables, constants, procedures, controls, members after a period and event procedures: <code>form_click</code> becomes <code>Form_Click</code>.</p>
 <ul>
-<li>If you change the capitalization in the declaration, all uses of the name in the project are changed, also in files that are not open. Undo reverses them in the active module only.</li>
+<li>If you change the capitalization in the declaration, all uses of the name in the project are changed, also in files that are not open. One Undo in any of these modules reverses your input and the capitalization in all of them, except in a module that was changed since. If you rename a control in the Properties window, Undo in the form designer restores only the name of the control. The capitalization in the code is a separate step in each module.</li>
 <li>The scope determines which uses belong to a declaration: a local variable only in its procedure, a private name in its module, and a public name in the whole project, except where a local or private name hides it. In VB6, a name has the same capitalization in the whole project, even if it is declared several times.</li>
 <li>A name whose declaration cannot be determined remains unchanged.</li>
 <li>In break mode, a different capitalization does not count as a change of the program.</li>
