@@ -383,6 +383,7 @@ window.UBE_PAGES = [
 "threads/index.html",
 "threads/starting.html",
 "threads/sharing.html",
+"threads/forms.html",
 "reference/callnew.html",
 "reference/thread.html",
 "reference/synclock.html",

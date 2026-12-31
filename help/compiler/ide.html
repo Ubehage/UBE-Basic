@@ -44,6 +44,15 @@
 <p>The files with copied procedures are listed under "Library Copies" in the project list, and are saved with the project. The IDE writes the lines <code>LibraryCopy=</code> and <code>Library=</code>, which are described in <a href="../compiler/changing-library.html">Changing the standard library</a>.</p>
 <p>If a new version of UBE-Basic contains a changed version of a copied procedure, the IDE reports this when it opens the project. Project &gt; Compare with the Library displays both versions side by side, with the different lines highlighted. There you can keep your copy, or delete it and use the procedure of the library again.</p>
 </section>
+<section id="names"><h2>Capitalization of names</h2>
+<p>When the cursor leaves a line, the IDE gives each name in it the capitalization of its declaration, as in VB6. This applies to variables, constants, procedures, controls, members after a period and event procedures: <code>form_click</code> becomes <code>Form_Click</code>.</p>
+<ul>
+<li>If you change the capitalization in the declaration, all uses of the name in the project are changed, also in files that are not open. One Undo reverses all these changes.</li>
+<li>The scope determines which uses belong to a declaration: a local variable only in its procedure, a private name in its module, and a public name in the whole project, except where a local or private name hides it. In VB6, a name has the same capitalization in the whole project, even if it is declared several times.</li>
+<li>A name whose declaration cannot be determined remains unchanged.</li>
+<li>In break mode, a different capitalization does not count as a change of the program.</li>
+</ul>
+</section>
 <section id="designer"><h2>Form designer</h2>
 <h3 id="colors">Custom colors</h3>
 <p>The color list of the Properties window contains 48 colors, and below them 16 boxes for custom colors. Right-click one of these boxes to define its color, by hue, saturation and luminance or by red, green and blue. The custom colors are available in all projects.</p>
@@ -62,6 +71,8 @@
 </section>
 <section id="debugging"><h2>Running and debugging</h2>
 <ul>
+<li>While the program is stopped, the command Start (F5) in the Run menu is called Continue.</li>
+<li>If the program has several <a href="../threads/index.html">threads</a>, all of them wait while one is stopped, each at its next statement. The windows do not respond during this time. The Immediate window can nevertheless use the forms and controls.</li>
 <li>While the program is stopped, its code can be changed, and it goes on with the changes. See <a href="../compiler/change-code.html">Changing code in break mode</a>.</li>
 <li>The program runs in a process of its own, but it terminates with the IDE. This also applies if the IDE is ended with the Task Manager.</li>
 <li>A program that <a href="../compiler/manifest.html#administrator">requires administrator rights</a> has the rights of the IDE when it is started from the IDE, and Windows does not ask for permission. To test it with administrator rights, start the IDE as administrator.</li>

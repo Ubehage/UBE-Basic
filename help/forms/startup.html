@@ -34,8 +34,8 @@ ExeName32="MyProgram.exe"</code></pre>
 <p>Any event can occur during <code>DoEvents</code>: the user can click the same button again, or close the form. Disable the button during the operation, and check that the form is still loaded before you use it, because using a control of an unloaded form loads the form again.</p>
 </section>
 <section id="threads"><h2>Forms and threads</h2>
-<p>Forms and controls belong to the thread that loaded the first form, normally the thread that runs <code>Main</code>. If another <a href="../threads/index.html">thread</a> loads or shows a form, error 5 (Invalid procedure call or argument) is raised. Do not access loaded forms from other threads either.</p>
-<p>Use other threads for calculations and the main thread for display. A thread stores its result in a variable that is protected with <code>SyncLock</code>, and the main thread reads it. See <a href="../threads/sharing.html">Sharing data between threads</a>.</p>
+<p>All forms belong to one thread, normally the thread that runs <code>Main</code>, and their event procedures run there. Other <a href="../threads/index.html">threads</a> can nevertheless load, show, read and change forms and controls: their calls are transferred to the forms' thread.</p>
+<p>Perform long operations on another thread, so that the windows continue to respond. The thread can write its progress directly into a control. See <a href="../threads/forms.html">Forms and threads</a>.</p>
 </section>
 <section id="start"><h2>Executing code after the window appears</h2>
 <p><code>Form_Load</code> runs before the window is visible. If the user must see the window while an operation runs, start the operation in <code>Main</code> after <code>Show</code>, as in the example.</p>
