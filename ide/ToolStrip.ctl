@@ -5,6 +5,7 @@ Begin VB.UserControl ToolStrip
    ClientLeft      =   0
    ClientTop       =   0
    ClientWidth     =   4800
+   MousePointer    =   1  'Arrow
    ScaleHeight     =   30
    ScaleMode       =   3  'Pixel
    ScaleWidth      =   320
@@ -94,6 +95,7 @@ End Sub
 Private Sub UserControl_MouseLeave()
     On Error GoTo Fault
     mHot = -1
+    Extender.ToolTipText = ""
     Draw
     Exit Sub
 Fault:

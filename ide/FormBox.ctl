@@ -5,6 +5,7 @@ Begin VB.UserControl FormBox
    ClientTop       =   0
    ClientWidth     =   6000
    KeyPreview      =   -1  'True
+   MousePointer    =   1  'Arrow
    ScaleHeight     =   300
    ScaleMode       =   3  'Pixel
    ScaleWidth      =   400
@@ -338,7 +339,7 @@ End Property
 Public Sub UseTool(ByVal Class As String, ByVal Keep As Boolean)
     mTool = Class: mKeepTool = Keep
     If Class <> "" And mTabs Then mTabs = False: ShowGrips
-    MousePointer = IIf(Class = "", vbDefault, vbCrosshair)
+    MousePointer = IIf(Class = "", vbArrow, vbCrosshair)
 End Sub
 
 ' After another theme or other options.
@@ -1399,7 +1400,7 @@ Private Sub PutGrip(ByVal It As FormItem, ByVal Side As Long, ByVal X As Double,
     mGripSide(k) = IIf(IsOn, Side, -1)
     With Grip(k)
         .BackColor = IIf(Not IsOn And Side < 8, cThumb, IIf(Leading, cNavy, cSoft))
-        .MousePointer = IIf(IsOn, Choose(Side + 1, 8, 7, 6, 9, 8, 7, 6, 9, 5, 5), vbDefault)
+        .MousePointer = IIf(IsOn, Choose(Side + 1, 8, 7, 6, 9, 8, 7, 6, 9, 5, 5), vbArrow)
         .Move X - s \ 2, Y - s \ 2, s, s
         .Visible = True
     End With
