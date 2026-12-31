@@ -1982,6 +1982,10 @@ program can catch. When GTK is there but does not load, the text names the file 
   of the other set. GDK empties the thread's queue while it works; keys and the mouse that are for other windows are kept and posted again.
 - *Linux* (`GtkSysLin.bas`): GTK is one more partner in the list of `Partners.bas`, which all loops of lin-lib serve. An epoll descriptor stands for all that GLib waits for.
 - A modal form of either set, and MsgBox, hold the forms of both.
+- *Events wait for the end of a frame* (`GtkData.GtkCatch`). GDK collects the moves of the mouse and gives them to a window while it makes the next frame, before it draws, and there is no other
+  frame until that one is done. A program that waited in MouseMove or Scroll (DoEvents, MsgBox, a drag) saw its form stand still. So GTK's own handler of a form's surface is
+  blocked, and gets every event a moment later, from the loop, in the same order. `Waits.vbp` measures it. What still runs inside a frame is Resize, when the user changes the size of
+  the form: a loop there shows the form again only after it.
 
 **Places and sizes** are the program's, in twips, to the pixel. GTK's layout is not used: each control is a widget in a cell with a layout of its own (`gtk_custom_layout_new`). The style
 sheet of the library takes the theme's smallest sizes away (`min-height: 0`); what still does not fit is cut off at the cell's edge. GTK 4 has no function for the
@@ -2015,6 +2019,9 @@ An item that is chosen again gives Click too; the second press of a double click
 the next one a single character. A character that the program changes is put into the text by the control (`TakeCharacter`). Without a control that can have the focus the keys are
 the form's.
 
+**Selected text on Linux** is X's PRIMARY too. When code takes one selection away and makes another at the same time of X, GDK hears late that the first is gone and believes it of the second, and
+GTK takes that away. `GtkSys.KeepChoice` remembers what code selected; when GDK says that PRIMARY is another program's while X says that it is this one's, it is selected again.
+
 **Data binding** is the library's: `GtkBinding` inherits DataBinding and says how the value of one of these controls is read and set. There is no Data control in this set: a source is an object
 that the program gives (an ADO Recordset, a class or a UserControl that is a data source). A DataSource named in the .frm is kept, but has nobody to answer.
 
@@ -2026,7 +2033,7 @@ effects and automatic modes are the same, in the program and between programs. A
 later, while VB's program reads it in the event. On Windows the form's window is registered in the place of GDK's; on Linux it says that UBE's window hears for it (XdndProxy), and a
 control that is dragged has no capture: GDK holds the mouse, `OleDrag.FromGtk` asks X where that is. What another program drags over a form is for the window that its messages name (`GtkOffered`):
 the topmost window there may be that program's picture of the data. GTK counts the presses of a double click on through a drag, so `OnButton` counts them itself from the last drag on. A bar shows where text would go, a frame the picture box that would take a picture
-(`GtkPutMark`). A press on something that can be dragged waits until the mouse moves or the button goes up. The place in a line of text needs GTK 4.4 (`gtk_text_compute_cursor_extents`).
+(`GtkPutMark`); on Windows the loop of the drag is OLE's, so `OleDrag.SourceFeed` gives GTK its turn. A press on something that can be dragged waits until the mouse moves or the button goes up. The place in a line of text needs GTK 4.4 (`gtk_text_compute_cursor_extents`).
 
 **IntegralHeight:** the height of a list becomes that of whole rows, as in VB6 (`GtkListBase.FitRows`), also in GtkDirListBox and GtkFileListBox. How high a row is is the theme's: a
 list that is empty gets a row for a moment, to be asked. With Columns GTK gives the rows all of the height, so none is cut off.
