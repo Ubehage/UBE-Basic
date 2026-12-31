@@ -1268,14 +1268,18 @@ question is which thread that is.
 - **`Printer`** is carried like `Screen`, not locked: its fonts, pictures and drawing are those of the forms. Several threads may print on the one document; what belongs together
   (`CurrentX`, then `Print`) needs a `SyncLock`, as with every object.
 - **Objects of other programs in a carried call** (`SysCross`, Windows only). COM wants an object to be used in its apartment: Main and the home are one each, all other threads share one. DAO crashed
-  when a worker gave its recordset to a control. So `CarryAway` passes `Shape`, which arguments and results may be objects (only in programs that use COM), and `CarryCall` asks
-  `CrossProc` to send the foreign ones as COM does, four steps: SEND and HAVE on the caller, TAKE and RETURN on the home. The first six such arguments count; objects inside arrays do not.
-  While the home waits it also does the calls that COM brings it (`CROSS_WAIT`), and a worker that calls a foreign object lends its locks (`CarryAbroad`), as that object may live on the home.
+  when a worker gave its recordset to a control. So `CarryAway` passes `Shape`, a table of the arguments and results that may be or hold objects (`CodeGen.CrossShape`; only in programs that use COM),
+  and `CarryCall` asks `CrossProc` to send the foreign ones as COM does, four steps: SEND and HAVE on the caller, TAKE and RETURN on the home. Any number of them, also inside arrays, Variants and
+  Types (`SysCross.Walk`), each by the interface that its variable has. What the member leaves as it was gets the caller's own reference back. An object that cannot travel (its class has an interface of its
+  own, and its type library is not registered) gives error 430 and the member is not called: a reference of the wrong thread is never handed over. Objects of the program's own go as they are, also a
+  Collection with foreign ones in it.
+  While the home waits it also does the calls that COM brings it (`CROSS_WAIT`), and a worker that calls a foreign object lends its locks (`CarryAbroad`), as that object may live on the home: late-bound
+  calls (`SysCom.Invoke`), members of a class of a type library (`ComTypes.WriteBody`) and `For Each` (`SysComNext`).
 - **Members of an ActiveX control that only the running program knows** (`Controls.Add`) are called through what COM gives the calling thread for it (`Hosts.InsideOfHost`, `Late.CallControl`); those that
   the compiler knows are members of a class of its own and are carried like others.
 - **Records shown in controls:** `DoEvents` of another thread lets the Data controls look at their records too (`FormData.DataLook`). An ADO Recordset tells the home of what another
   thread did by a message, so after the move, and what a control had changed would go into the wrong record. So the home remembers where the records stood when it showed them (their `Bookmark`,
-  `Feeds.MarkNow`). Before each carried call, and at such a message (`FormData.ByMessage`), it looks whether they still stand there (`Feed.CatchUp`): if not, a clone writes the
+  `Feeds.MarkNow`). Before each carried call it takes ADO's messages that have come (`CROSS_NOW`), so an update that was cancelled does not undo later what the call sets. Then, and at such a message (`FormData.ByMessage`), it looks whether they still stand there (`Feed.CatchUp`): if not, a clone writes the
   change where they stood, then the controls show the record of now. So a thread that moves the records and then reads a control sees the right one. Such a move cannot be stopped any more: a value that
   the field refuses is lost.
 - **In a debug build** the home has the call stack of who waits while it works for that thread (`DebugTalk.DebugLend`): an event that a worker caused stands above the worker's procedures, and

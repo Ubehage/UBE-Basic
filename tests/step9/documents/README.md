@@ -14,7 +14,8 @@ a test machine: leave its mouse and keyboard alone, and let no other window be i
     ubec OnlyDocs.vbp OnlyDocs.dll
     ubec UseDocs.bas UseDocs.exe
 
-On Linux: `-target linux`, with `UbeKnobs.so` and `Papers.so`. The components lie beside the programs. Each program writes what it found to a text file
+On Linux: `-target linux`, with `UbeKnobs.so` and `Papers.so`. `Papers.exe` is for Windows only: on Linux an ActiveX EXE is made as an ordinary program (the compiler says so), and this one has no `Sub Main`, which is an error then.
+The components lie beside the programs. Each program writes what it found to a text file
 with its name, and its documents leave their `.vbd` files there.
 
 | Program | What it does | Expected |

@@ -663,7 +663,9 @@ Private Sub Invoke(ByVal Disp As LongLong, ByVal Id As Long, ByVal Kind As Long,
     If ProjectCarried Then CarryBack away
     If hr = DISP_E_MEMBERNOTFOUND And (Kind And LK_BYNAME) <> 0 And resAt <> 0 Then
         ' some objects refuse a place for the result of what gives none
+        If ProjectCarried Then away = CarryAbroad()
         hr = ComCall(Disp, 6, Id, VarPtr(g), SysTextLcid(), flags, VarPtr(p), 0, VarPtr(e), VarPtr(argAt))
+        If ProjectCarried Then CarryBack away
     End If
     If hr < 0 Then
         If flags = LK_LET And (Kind And LK_BYNAME) = 0 And Count > 0 And (hr = DISP_E_MEMBERNOTFOUND Or hr = DISP_E_BADPARAMCOUNT) Then
@@ -1223,8 +1225,10 @@ End Function
 
 ' The next item of the enumerator E, into Out (which holds nothing): False when there is none.
 Public Function SysComNext(ByVal E As LongLong, ByVal Out As LongLong) As Boolean
-    Dim v As Box, got As LongLong, hr As Long
+    Dim v As Box, got As LongLong, hr As Long, away As Long
+    If ProjectCarried Then away = CarryAbroad()
     hr = ComCall(E, 3, 1, VarPtr(v), VarPtr(got))
+    If ProjectCarried Then CarryBack away
     If hr < 0 Then Fail hr, 0
     If hr <> 0 Then Exit Function
     On Error GoTo Failed

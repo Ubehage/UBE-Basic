@@ -237,8 +237,12 @@ End Sub
 
 ' (Carry.BeforeCall) A thread sets or reads controls: those that show records show the ones of now first.
 Public Function CatchUpAll() As Long
-    Dim i As Long, f As Feed
+    Dim i As Long, k As Long, f As Feed
     On Error GoTo Done
+    ' (first what ADO's messages say, an update that was cancelled for example: later it would undo what the call sets)
+    If ProjectCarried Then
+        If CrossProc <> 0 And Not ByMessage Then k = ComCall(CrossProc, -1, CROSS_NOW, 0, VarPtr(ByMessage), 0)
+    End If
     For i = mKeptCount - 1 To 0 Step -1
         If i < mKeptCount Then Set f = FeedAt(mKept(i)): f.CatchUp: Set f = Nothing
     Next

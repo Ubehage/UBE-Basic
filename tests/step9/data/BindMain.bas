@@ -139,6 +139,12 @@ Private Sub Ado()
         Check "AddNew", .Text, ""
         rs.CancelUpdate
         Check "CancelUpdate", .Text, "fromcode"
+        rs.Fields("Name").Value = "undone"
+        rs.CancelUpdate
+        .Text = "at once"
+        Settle
+        Check "changed right after CancelUpdate", .Text & " " & .DataChanged & " " & rs.Fields("Name").Value, "at once True fromcode"
+        .DataChanged = False
         rs.MoveLast: rs.MoveNext
         Check "past the end", .Text & " " & rs.EOF, " True"
         rs.MoveFirst

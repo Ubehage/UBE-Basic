@@ -34,6 +34,15 @@ error 364 is right there.
 | `unload` | the event of a carried call unloads the form | 0 |
 | `error`, `alone` | an error that nobody handles, in an event of a carried call and of Main's own: the same message | 1 |
 
+## Objects of other components
+
+    ubec many/UbeMany.vbp UbeMany.ocx
+    ubec Abroad.vbp Abroad.exe
+
+Windows only. `UbeMany.ocx` must lie in this folder and beside the program. A worker gives a control its own objects, and takes the control's: eight arguments, in Variants, in arrays, by
+reference, as results, with a class; every object must run on the thread that it belongs to. And it holds a lock while an object of the windows' thread raises an event that wants the lock.
+`Abroad.txt` must say `good 10, wrong 0`. Then `regsvr32 /s /n /i:user UbeMany.ocx`, and `Abroad registered` and `Abroad main registered` must say `good 12, wrong 0`. Give each run a time limit.
+
 ## MDI
 
     ubec Lanes.vbp Lanes.exe

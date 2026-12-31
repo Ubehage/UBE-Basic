@@ -15,89 +15,333 @@ Private Declare Function DispatchMessageW Lib "user32" (ByVal lpMsg As LongPtr) 
 
 Private Const IID_TAIL As LongLong = &H46000000000000C0^
 
-' A record for each argument that may be an object: what the caller had there (0: nothing to do), the stream it travels in, what the other side got.
-Private Const RE_WAS As Long = 0
-Private Const RE_STREAM As Long = 8
-Private Const RE_THERE As Long = 16
-Private Const RE_SIZE As Long = 24
+' What is on its way, a block of its own (a call without such objects has none): how many, room for how many, where the next one that comes back is expected; then
+' for each: where its address is, what the caller had there (0: it has it again), the stream it travels in, what the other side got (held by the block too), what
+' it is there (0 IDispatch, 1 IUnknown, else the address of its GUID), where it was given back, whether the caller's own variable has it.
+Private Const BL_COUNT As Long = 0
+Private Const BL_ROOM As Long = 8
+Private Const BL_NEXT As Long = 16
+Private Const BL_FIRST As Long = 24
+Private Const RE_SLOT As Long = 0
+Private Const RE_WAS As Long = 8
+Private Const RE_STREAM As Long = 16
+Private Const RE_THERE As Long = 24
+Private Const RE_KIND As Long = 32
+Private Const RE_BACK As Long = 40
+Private Const RE_SHARED As Long = 48
+Private Const RE_SIZE As Long = 56
+
+' Of an array's descriptor and a Type's info (Runtime).
+Private Const AD_EKIND As Long = 32
+Private Const AD_ESIZE As Long = 24
+Private Const AD_INFO As Long = 40
+Private Const AD_DATA As Long = 48
 
 Private mCalls As LongLong               ' the hidden window where COM's calls for the windows' thread arrive
 Private mCallsOf As Long                 ' that thread
 
-' (Carry.CrossProc) What: CROSS_ a step of a call, for the frame At. Shape: a byte for each such argument, its place in the frame / 8 and * 32 its kind (Compilation's
-' CR_ constants). CROSS_WAIT: the windows' thread waits, and does a call of COM that has come; 1: it did.
+' (Carry.CrossProc) What: CROSS_ a step of a call, for the frame At. Shape: how many arguments may be or hold such objects, then for each its place in the frame,
+' its kind (CROSS_ too) and the info of its class or Type or 0, 8 bytes each (CodeGen.CrossShape). Records: where the block's address is. The result: 0, or the
+' error. An object that cannot travel is an error, never handed over as it is.
+' CROSS_WAIT: the windows' thread waits, and does a call of COM that has come; 1: it did.
 Public Function CrossObjects(ByVal What As Long, ByVal Shape As LongLong, ByVal At As LongLong, ByVal Records As LongLong) As Long
-    Dim k As Long, r As LongLong, s As LongLong, p As LongLong, kind As Long
-    If What = CROSS_WAIT Then CrossObjects = OneCall(): Exit Function
-    If What = CROSS_TELLS Then CrossObjects = Tells(At): Exit Function
-    r = Records
-    Do While Shape <> 0
-        k = Shape And 255
-        Shape = Shape \ 256
-        kind = k \ 32
-        s = At + 8 * (k And 31)
-        ' (where the object's address is: in the frame itself, or where the frame says)
-        If kind <> CROSS_VALUE Then s = MemLongLong(s)
-        If kind = CROSS_VARIANT Or kind = CROSS_REFVARIANT Or kind = CROSS_RESULTVARIANT Then s = InVariant(s)
-        p = 0
-        If s <> 0 Then p = MemLongLong(s)
-        Select Case What
-        Case CROSS_SEND
-            MemLongLong(r + RE_WAS) = 0: MemLongLong(r + RE_STREAM) = 0: MemLongLong(r + RE_THERE) = 0
-            If kind < CROSS_RESULT Then If p <> 0 Then If ObjForeign(p) Then MemLongLong(r + RE_STREAM) = Sent(p): If MemLongLong(r + RE_STREAM) <> 0 Then MemLongLong(r + RE_WAS) = p
-        Case CROSS_TAKE
-            If MemLongLong(r + RE_STREAM) <> 0 Then
-                p = Taken(MemLongLong(r + RE_STREAM))
-                MemLongLong(r + RE_STREAM) = 0
-                MemLongLong(r + RE_THERE) = p
-                MemLongLong(s) = p
+    Dim k As LongLong, e As LongLong, b As LongLong, p As LongLong
+    Select Case What
+    Case CROSS_WAIT
+        CrossObjects = OneCall()
+    Case CROSS_TELLS
+        CrossObjects = Tells(At)
+    Case CROSS_NOW
+        TellsNow At
+    Case CROSS_SEND
+        MemLongLong(Records) = 0
+        CrossObjects = Walk(What, Shape, At, Records)
+        If CrossObjects = 0 Then Exit Function
+        ' (what was sent comes back, and the member that is not called does not free its arguments)
+        b = MemLongLong(Records)
+        If b <> 0 Then
+            For k = 0 To MemLongLong(b + BL_COUNT) - 1
+                p = Taken(b + BL_FIRST + RE_SIZE * k)
+                If p <> 0 Then ObjRelease p
+            Next
+            MemFree b
+            MemLongLong(Records) = 0
+        End If
+        Drop Shape, At
+    Case CROSS_TAKE
+        b = MemLongLong(Records)
+        If b = 0 Then Exit Function
+        For k = 0 To MemLongLong(b + BL_COUNT) - 1
+            e = b + BL_FIRST + RE_SIZE * k
+            p = Taken(e)
+            If p <> 0 Then
+                ' (held here too: else another object may get its address meanwhile)
+                ObjAddRef p
+                MemLongLong(e + RE_THERE) = p
+                MemLongLong(MemLongLong(e + RE_SLOT)) = p
+            Else
+                CrossObjects = 430
+                If MemLongLong(e + RE_SHARED) <> 0 Then MemLongLong(e + RE_WAS) = 0 Else MemLongLong(MemLongLong(e + RE_SLOT)) = 0
             End If
-        Case CROSS_RETURN
-            If kind = CROSS_REF Or kind = CROSS_REFVARIANT Or kind >= CROSS_RESULT Then
-                If p <> 0 And p = MemLongLong(r + RE_THERE) Then
-                    ' (it is still the same one: the caller keeps its own)
-                    ObjRelease p
-                    MemLongLong(s) = MemLongLong(r + RE_WAS)
-                    MemLongLong(r + RE_WAS) = 0
-                ElseIf p <> 0 Then
-                    If ObjForeign(p) Then
-                        MemLongLong(r + RE_STREAM) = Sent(p)
-                        If MemLongLong(r + RE_STREAM) <> 0 Then ObjRelease p: MemLongLong(s) = 0
-                    End If
-                End If
+        Next
+        If CrossObjects <> 0 Then Drop Shape, At
+    Case CROSS_RETURN, CROSS_BACK
+        CrossObjects = Walk(What, Shape, At, Records)
+        LetThere MemLongLong(Records)
+    Case CROSS_HAVE
+        b = MemLongLong(Records)
+        If b = 0 Then Exit Function
+        LetThere b
+        For k = 0 To MemLongLong(b + BL_COUNT) - 1
+            e = b + BL_FIRST + RE_SIZE * k
+            If MemLongLong(e + RE_WAS) <> 0 Then ObjRelease MemLongLong(e + RE_WAS)
+            If MemLongLong(e + RE_STREAM) <> 0 Then
+                p = Taken(e)
+                If p = 0 Then CrossObjects = 430
+                MemLongLong(MemLongLong(e + RE_SLOT)) = p
             End If
-        Case CROSS_HAVE
-            If MemLongLong(r + RE_WAS) <> 0 Then ObjRelease MemLongLong(r + RE_WAS)
-            If MemLongLong(r + RE_STREAM) <> 0 Then If s <> 0 Then MemLongLong(s) = Taken(MemLongLong(r + RE_STREAM))
-        End Select
-        r = r + RE_SIZE
-    Loop
-End Function
-
-' Where the Variant at V has the address of an object, 0: it has none.
-Private Function InVariant(ByVal V As LongLong) As LongLong
-    Select Case MemInteger(V)
-    Case 9, 13: InVariant = V + 8
-    Case &H4009, &H400D: InVariant = MemLongLong(V + 8)
+        Next
+        MemFree b
+        MemLongLong(Records) = 0
     End Select
 End Function
 
-' The stream in which P goes to another apartment; 0: it cannot (it is used as it is then).
-Private Function Sent(ByVal P As LongLong) As LongLong
+' The other side no longer holds what it got.
+Private Sub LetThere(ByVal B As LongLong)
+    Dim k As LongLong, e As LongLong
+    If B = 0 Then Exit Sub
+    For k = 0 To MemLongLong(B + BL_COUNT) - 1
+        e = B + BL_FIRST + RE_SIZE * k
+        If MemLongLong(e + RE_THERE) <> 0 Then ObjRelease MemLongLong(e + RE_THERE): MemLongLong(e + RE_THERE) = 0
+    Next
+End Sub
+
+' The step What for all arguments. When a call ends, only what the caller sees counts, and the result only when there is one.
+Private Function Walk(ByVal What As Long, ByVal Shape As LongLong, ByVal At As LongLong, ByVal Records As LongLong) As Long
+    Dim k As LongLong, s As LongLong, kind As Long, info As LongLong, r As Long, shared As Boolean, skip As Long, only As Long
+    skip = CROSS_TEXT
+    If What <> CROSS_RETURN Then skip = skip Or CROSS_RESULT
+    If What <> CROSS_SEND Then only = CROSS_REF Or CROSS_RESULT
+    For k = 0 To MemLongLong(Shape) - 1
+        s = At + MemLongLong(Shape + 8 + 24 * k)
+        kind = MemLongLong(Shape + 16 + 24 * k)
+        info = MemLongLong(Shape + 24 + 24 * k)
+        If (kind And skip) = 0 And (only = 0 Or (kind And only) <> 0) Then
+            shared = (kind And (CROSS_REF Or CROSS_RESULT)) <> 0
+            ' (where the object's address is: in the frame itself, or where the frame says)
+            If shared Or (kind And CROSS_VARIANT) <> 0 Then s = MemLongLong(s)
+            If s <> 0 Then
+                If (kind And CROSS_ARRAY) <> 0 Then
+                    r = OfArray(What, MemLongLong(s), shared, Records)
+                ElseIf (kind And CROSS_VARIANT) <> 0 Then
+                    r = OfVariant(What, s, shared, Records)
+                ElseIf (kind And CROSS_RECORD) <> 0 Then
+                    r = OfRecord(What, s, info, shared, Records)
+                Else
+                    r = OfObject(What, s, info, shared, Records)
+                End If
+                If r <> 0 Then Walk = r: If What = CROSS_SEND Then Exit Function
+            End If
+        End If
+    Next
+End Function
+
+' The arguments that would belong to the member, which is not called, are freed.
+Private Sub Drop(ByVal Shape As LongLong, ByVal At As LongLong)
+    Dim k As LongLong, s As LongLong, kind As Long
+    For k = 0 To MemLongLong(Shape) - 1
+        s = At + MemLongLong(Shape + 8 + 24 * k)
+        kind = MemLongLong(Shape + 16 + 24 * k)
+        If kind = CROSS_VARIANT Then
+            VarFree MemLongLong(s)
+        ElseIf kind = CROSS_TEXT Then
+            StrFree MemLongLong(s)
+        ElseIf kind = CROSS_VALUE Then
+            If MemLongLong(s) <> 0 Then ObjRelease MemLongLong(s)
+        End If
+    Next
+End Sub
+
+' The Variant at V. A reference to a variable is only in an argument by reference.
+Private Function OfVariant(ByVal What As Long, ByVal V As LongLong, ByVal Shared As Boolean, ByVal Records As LongLong) As Long
+    Dim w As Long, at As LongLong
+    w = MemInteger(V)
+    at = MemLongLong(V + 8)
+    If (w And &H2000&) <> 0 Then
+        If (w And &H4000&) <> 0 Then at = MemLongLong(at): Shared = True
+        OfVariant = OfArray(What, at, Shared, Records)
+        Exit Function
+    End If
+    Select Case w
+    Case 9, 13: OfVariant = OfObject(What, V + 8, 0, Shared, Records)
+    Case &H4009&, &H400D&: OfVariant = OfObject(What, at, MemLongLong(V + 16), True, Records)
+    Case &H400C&: OfVariant = OfVariant(What, at, True, Records)
+    Case 36: If at <> 0 Then OfVariant = OfRecord(What, at, MemLongLong(V + 16), Shared, Records)
+    Case &H4024&: OfVariant = OfRecord(What, at, MemLongLong(V + 16), True, Records)
+    End Select
+End Function
+
+' The array with the descriptor D.
+Private Function OfArray(ByVal What As Long, ByVal D As LongLong, ByVal Shared As Boolean, ByVal Records As LongLong) As Long
+    Dim k As LongLong, n As LongLong, at As LongLong, kind As LongLong, info As LongLong, r As Long
+    If D = 0 Then Exit Function
+    kind = MemLongLong(D + AD_EKIND)
+    If kind <> 2 And kind <> 3 And kind <> 5 Then Exit Function
+    info = MemLongLong(D + AD_INFO)
+    at = MemLongLong(D + AD_DATA)
+    If at = 0 Then Exit Function
+    n = ArrTotal(D)
+    For k = 1 To n
+        If kind = 2 Then
+            r = OfObject(What, at, info, Shared, Records)
+        ElseIf kind = 5 Then
+            r = OfVariant(What, at, Shared, Records)
+        Else
+            r = OfRecord(What, at, info, Shared, Records)
+        End If
+        If r <> 0 Then OfArray = r: If What = CROSS_SEND Then Exit Function
+        at = at + MemLongLong(D + AD_ESIZE)
+    Next
+End Function
+
+' The Type at P, described by Info (Runtime "user-defined types"; for an object the info of its class, when that is of a type library).
+Private Function OfRecord(ByVal What As Long, ByVal P As LongLong, ByVal Info As LongLong, ByVal Shared As Boolean, ByVal Records As LongLong) As Long
+    Dim k As LongLong, j As LongLong, e As LongLong, at As LongLong, r As Long
+    For k = 0 To MemLongLong(Info + 8) - 1
+        e = Info + 32 + 40 * k
+        at = P + MemLongLong(e)
+        For j = 1 To MemLongLong(e + 16)
+            r = 0
+            Select Case MemLong(e + 8)
+            Case 2: r = OfObject(What, at, MemLongLong(e + 32), Shared, Records)
+            Case 3: r = OfRecord(What, at, MemLongLong(e + 32), Shared, Records)
+            Case 4: r = OfArray(What, MemLongLong(at), Shared, Records)
+            Case 5: r = OfVariant(What, at, Shared, Records)
+            End Select
+            If r <> 0 Then OfRecord = r: If What = CROSS_SEND Then Exit Function
+            at = at + MemLongLong(e + 24)
+        Next
+    Next
+End Function
+
+' The object whose address is at S. Info: its variable's class, or 0.
+Private Function OfObject(ByVal What As Long, ByVal S As LongLong, ByVal Info As LongLong, ByVal Shared As Boolean, ByVal Records As LongLong) As Long
+    Dim p As LongLong, b As LongLong, e As LongLong, k As LongLong, n As LongLong, found As LongLong, stream As LongLong, kind As LongLong, iid As LongLong
+    p = MemLongLong(S)
+    If p = 0 Then Exit Function
+    If Not ObjForeign(p) Then Exit Function
+    b = MemLongLong(Records)
+    If b <> 0 Then n = MemLongLong(b + BL_COUNT)
+    iid = IidOf(Info)
+    If What = CROSS_SEND Then
+        ' (the same variable twice goes once)
+        If Shared Then
+            For k = 0 To n - 1
+                If MemLongLong(b + BL_FIRST + RE_SIZE * k + RE_SLOT) = S Then Exit Function
+            Next
+        End If
+        stream = Sent(p, iid, kind)
+        If stream = 0 Then OfObject = 430: Exit Function
+        e = Another(Records)
+        MemLongLong(e + RE_WAS) = p
+    Else
+        If n > 0 Then
+            e = b + BL_FIRST + RE_SIZE * MemLongLong(b + BL_NEXT)
+            If MemLongLong(b + BL_NEXT) < n Then If MemLongLong(e + RE_SLOT) = S Then If Fits(e, p, iid) Then found = e
+            If found = 0 Then
+                For k = 0 To n - 1
+                    e = b + BL_FIRST + RE_SIZE * k
+                    If MemLongLong(e + RE_BACK) = S Then Exit Function
+                    If found = 0 Then If Fits(e, p, iid) Then found = e
+                Next
+            End If
+        End If
+        If found <> 0 Then
+            ' (it is one that the caller sent: that has its own again)
+            ObjRelease p
+            MemLongLong(S) = MemLongLong(found + RE_WAS)
+            MemLongLong(found + RE_WAS) = 0
+            MemLongLong(found + RE_BACK) = S
+            MemLongLong(b + BL_NEXT) = (found - b - BL_FIRST) \ RE_SIZE + 1
+            Exit Function
+        End If
+        stream = Sent(p, iid, kind)
+        ObjRelease p
+        MemLongLong(S) = 0
+        If stream = 0 Then OfObject = 430: Exit Function
+        e = Another(Records)
+    End If
+    MemLongLong(e + RE_SLOT) = S
+    MemLongLong(e + RE_STREAM) = stream
+    MemLongLong(e + RE_KIND) = kind
+    If Shared Then MemLongLong(e + RE_SHARED) = 1
+End Function
+
+' The record E is of P, seen through the interface Iid, and not given back yet.
+Private Function Fits(ByVal E As LongLong, ByVal P As LongLong, ByVal Iid As LongLong) As Boolean
+    Dim kind As LongLong
+    If MemLongLong(E + RE_THERE) <> P Or MemLongLong(E + RE_WAS) = 0 Then Exit Function
+    kind = MemLongLong(E + RE_KIND)
+    If Iid = 0 Or kind < 2 Then Fits = (Iid = 0 And kind < 2): Exit Function
+    Fits = MemLongLong(kind) = MemLongLong(Iid) And MemLongLong(kind + 8) = MemLongLong(Iid + 8)
+End Function
+
+' A new record, all 0.
+Private Function Another(ByVal Records As LongLong) As LongLong
+    Dim b As LongLong, n As LongLong, room As LongLong, more As LongLong
+    b = MemLongLong(Records)
+    If b <> 0 Then n = MemLongLong(b + BL_COUNT): room = MemLongLong(b + BL_ROOM)
+    If n = room Then
+        room = 2 * room + 8
+        more = MemAlloc(BL_FIRST + RE_SIZE * room)
+        MemZero more, BL_FIRST + RE_SIZE * room
+        If b <> 0 Then MemCopy more, b, BL_FIRST + RE_SIZE * n: MemFree b
+        MemLongLong(more + BL_ROOM) = room
+        MemLongLong(Records) = more
+        b = more
+    End If
+    MemLongLong(b + BL_COUNT) = n + 1
+    Another = b + BL_FIRST + RE_SIZE * n
+End Function
+
+' The GUID of the interface that a variable with the class info Info holds, when the class is of a type library; else 0.
+Private Function IidOf(ByVal Info As LongLong) As LongLong
+    If Info = 0 Then Exit Function
+    If MemLongLong(Info + 8) <> -2 And MemLongLong(Info + 8) <> -3 Then Exit Function
+    If MemLongLong(Info + 64) <> 0 Or MemLongLong(Info + 72) <> 0 Then IidOf = Info + 64
+End Function
+
+' The stream in which P goes to another apartment, as Kind; 0: it cannot. With an interface of its own it can when COM knows how to carry that: its type library
+' is registered, or the object does it itself.
+Private Function Sent(ByVal P As LongLong, ByVal Iid As LongLong, ByRef Kind As LongLong) As LongLong
     Dim id As Guid
     OleStart
+    Kind = Iid
+    If Iid <> 0 Then
+        If CoMarshalInterThreadInterfaceInStream(Iid, P, VarPtr(Sent)) < 0 Then Sent = 0
+        Exit Function
+    End If
     id.Lo = &H20400: id.Hi = IID_TAIL                                       ' IDispatch
     If CoMarshalInterThreadInterfaceInStream(VarPtr(id), P, VarPtr(Sent)) >= 0 Then Exit Function
+    Kind = 1
     id.Lo = 0
     If CoMarshalInterThreadInterfaceInStream(VarPtr(id), P, VarPtr(Sent)) < 0 Then Sent = 0
 End Function
 
-Private Function Taken(ByVal Stream As LongLong) As LongLong
-    Dim id As Guid
+' What the stream of record E brings; 0: nothing.
+Private Function Taken(ByVal E As LongLong) As LongLong
+    Dim id As Guid, iid As LongLong, stream As LongLong
     OleStart
-    ' (it was sent as IDispatch where it has that)
-    id.Lo = &H20400: id.Hi = IID_TAIL
-    If CoGetInterfaceAndReleaseStream(Stream, VarPtr(id), VarPtr(Taken)) < 0 Then Taken = 0
+    stream = MemLongLong(E + RE_STREAM)
+    MemLongLong(E + RE_STREAM) = 0
+    If stream = 0 Then Exit Function
+    iid = MemLongLong(E + RE_KIND)
+    If iid < 2 Then
+        If iid = 0 Then id.Lo = &H20400
+        id.Hi = IID_TAIL
+        iid = VarPtr(id)
+    End If
+    If CoGetInterfaceAndReleaseStream(stream, iid, VarPtr(Taken)) < 0 Then Taken = 0
 End Function
 
 ' The window through which ADO tells a thread of what others did with its Recordset.
@@ -107,6 +351,27 @@ Private Function Tells(ByVal hWnd As LongLong) As Long
     n = GetClassNameW(hWnd, StrPtr(s), 40)
     If LCase$(Left$(s, 3)) = "ado" Then Tells = 1
 End Function
+
+' What waits there for this thread is told.
+Private Sub TellsNow(ByVal Flag As LongLong)
+    Dim h As LongLong, at As LongLong, msg(0 To 5) As LongLong, r As LongLong, name As String
+    name = "ADODB.AsyncEventMessenger"
+    at = -3                                                                 ' HWND_MESSAGE, then the others
+    Do
+        h = FindWindowExW(at, h, StrPtr(name), 0)
+        If h = 0 Then
+            If at = 0 Then Exit Do
+            at = 0
+        ElseIf GetWindowThreadProcessId(h, 0) = SysThreadId() Then
+            Do While PeekMessageW(VarPtr(msg(0)), h, 0, 0, 1) <> 0
+                If MemLong(VarPtr(msg(1))) = 18 Then Exit Do
+                MemInteger(Flag) = -1
+                r = DispatchMessageW(VarPtr(msg(0)))
+                MemInteger(Flag) = 0
+            Loop
+        End If
+    Loop
+End Sub
 
 ' A call of COM for this thread is done, when one waits.
 Private Function OneCall() As Long
