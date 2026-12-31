@@ -2415,8 +2415,8 @@ Every procedure of the program's own modules (not std-lib's, not what the compil
 - **A look in the error block** (`DebugFault`), before the error goes to a handler or the caller.
 - Its code is not optimized (`noinline optnone`): the time to compile stays small, and every variable is where its record says.
 
-**The map** is a piece of memory the debugger shares with the program: +0 "look at every statement" (the program's: a step or a watch is on), +1 a wish to
-break (Ctrl+Break), +2 the error mode, +3 to +15 what the parts of a program need of each other, then from +16 a byte for each line of each module: 1 a breakpoint, 2 Run To Cursor. So breakpoints can be
+**The map** is a piece of memory the debugger shares with the program: +0 "look at every statement" (the program's: a step or a watch is on, or a thread is stopped), +1 a wish to
+break (Ctrl+Break), +2 the error mode (+ 128: the debugger works something out), +3 to +15 what the parts of a program need of each other, then from +16 a byte for each line of each module: 1 a breakpoint, 2 Run To Cursor. So breakpoints can be
 set and Break pressed while the program runs, with no thread of the debugger's in it. Until a debugger is there it is a constant piece
 of the program, whose first byte makes the first statement look for one.
 
@@ -2429,8 +2429,11 @@ an active handler; one inside a class stops at the line that called into the cla
 Break on All Errors: every one. After it Continue runs the statement again (VB6), Step the same, and "pass" gives the error to the program
 (VB6's Alt+F5).
 
-**Threads.** One thread talks at a time, under a lock. While it is stopped every other thread waits at its next statement. A step
-belongs to its thread; when it leaves the thread's last procedure, the next statement on that thread stops (the next event, as VB6).
+**Threads.** One thread talks at a time, under a lock. While it is stopped every other thread waits at its next statement: the map's first byte is set
+as long, so that each asks there. A step belongs to its thread; when it leaves the thread's last procedure, the next statement on that thread stops (the next event, as VB6).
+On Windows a property of a form may need the thread that the form belongs to, and that one may be waiting. So while the debugger works something out (the map's third byte),
+a waiting thread does what others have sent to its windows (`SysDebugServe`), and the code of events that comes from that neither waits nor stops (`IsServing`). At other times nothing
+of the program runs. The pipe is opened for both directions at once (overlapped): a line that is just being printed when another thread stops is shown then, not at the next command.
 
 **Break while no code runs.** In a `-debug` program with a debugger the forms' loop looks at the map instead of only waiting (`DebugIdle`; std-lib sees the
 constant `DebugBuild`). It stops there with no statement: the Immediate window works on what modules and forms hold, as in VB6.

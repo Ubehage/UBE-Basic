@@ -1,0 +1,5 @@
+Type=Exe
+Module=HeldForm; HeldForm.bas
+Form=FBusy.frm
+Startup="Sub Main"
+Name="HeldForm"

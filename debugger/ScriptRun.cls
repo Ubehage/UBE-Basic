@@ -123,7 +123,7 @@ Private Sub Perform(ByVal Text As String)
             WriteOut "  (running)"
         End If
     Case "pause": mDbg.Break
-    Case "sleep": mDbg.Wait Val(w(1))
+    Case "sleep": If mDbg.State = dbgBreak Then PortSleep Val(w(1)) Else mDbg.Wait Val(w(1))
     Case "limit": mLimit = Val(w(1))
     Case "runto"
         If mDbg.RunTo(w(1), Val(w(2))) Then WaitNow Else WriteOut "  that line is no statement"

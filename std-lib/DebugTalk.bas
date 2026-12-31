@@ -92,6 +92,7 @@ Private Const DM_LINES As Long = 96
 Private Const MAP_LOOK As Long = 0
 Private Const MAP_BREAK As Long = 1
 Private Const MAP_ERRORS As Long = 2
+Private Const IS_ASKED As Long = 128         ' + in the byte MAP_ERRORS: the debugger works something out, see Serve
 Private Const MAP_OVER As Long = 3            ' another part has stopped: a step of this one is over
 Private Const MAP_THREAD As Long = 4          ' for the two wishes below, and
 Private Const MAP_FRAME As Long = 8           ' the frame a step began in
@@ -353,22 +354,45 @@ End Function
 ' ---------------------------------------------------------------- the lock
 
 Private Sub Enter()
-    Dim id As Long
+    Dim id As Long, k As Long
     id = SysThreadId()
     If Owner = id Then Held = Held + 1: Exit Sub
-    Do While Halted <> 0
-        SysDebugWait
+    ' (whoever is stopped has it all the time)
+    Do Until AtomicCompareExchange(TalkLock, 1, 0) = 0
+        Serve
+        If k < 1000 And Halted = 0 Then k = k + 1: SysDebugWait 0 Else SysDebugWait 2
     Loop
-    SysLockEnter TalkLock
     Owner = id
     Held = 1
 End Sub
 
 Private Sub Leave()
+    Dim k As LongLong
     Held = Held - 1
     If Held > 0 Then Exit Sub
     Owner = 0
-    SysLockLeave TalkLock
+    k = AtomicExchange(TalkLock, 0)
+End Sub
+
+' The thread waits because another one is stopped or is asked about: what that one needs of a window of this thread is done meanwhile.
+Private Sub Serve()
+    If Map <> 0 Then If (MemByte(Map + MAP_ERRORS) And IS_ASKED) <> 0 Then SysDebugServe
+End Sub
+
+' The code runs on this thread because the one that is asked about needs it: it must not wait for that one, nor stop.
+Private Function IsServing() As Boolean
+    If (MemByte(Map + MAP_ERRORS) And IS_ASKED) = 0 Then Exit Function
+    If Owner <> SysThreadId() Then IsServing = SysDebugServes()
+End Function
+
+' The debugger begins (IS_ASKED) or ends (0) to work something out: every part is told.
+Private Sub TellAsked(ByVal What As Long)
+    Dim k As Long, p As LongLong
+    MemByte(Map + MAP_ERRORS) = MemByte(Map + MAP_ERRORS) And 127 Or What
+    For k = 0 To CardCount - 1
+        p = MemLongLong(MemLongLong(Cards(k) + 24)) + MAP_ERRORS
+        MemByte(p) = MemByte(p) And 127 Or What
+    Next
 End Sub
 
 ' ---------------------------------------------------------------- stops
@@ -380,9 +404,11 @@ Public Function DebugStep(ByVal F As LongLong, ByVal P As LongLong) As Long
     If DebugQuiet <> 0 Then Exit Function
     If State = 0 Then Connect P
     If State = 1 Then MemByte(MemLongLong(P)) = 0: Exit Function
+    If IsServing() Then Exit Function
     Do While MemByte(Map + MAP_BREAK) = WISH_HOLD
         If MemLong(Map + MAP_THREAD) = SysThreadId() Then Exit Do
-        SysDebugWait
+        Serve
+        SysDebugWait 2
     Loop
     If MemByte(Map + MAP_BREAK) = WISH_QUIET Then Exit Function
     Enter
@@ -431,11 +457,15 @@ Public Function DebugStep(ByVal F As LongLong, ByVal P As LongLong) As Long
         End If
     End If
     ' (every watch is looked at, so that "changed" means since the last statement)
-    If WatchCount > 0 Then more = Watched(F)
+    If WatchCount > 0 Then
+        MemByte(Map + MAP_ERRORS) = MemByte(Map + MAP_ERRORS) Or IS_ASKED
+        more = Watched(F)
+        MemByte(Map + MAP_ERRORS) = MemByte(Map + MAP_ERRORS) And 127
+    End If
     If why = "" And more <> "" Then why = "watch"
 #If EditBuild Then
     ' (it was asked only because of a change, IsOld: from now on not at every statement)
-    If why = "" And StepMode = 0 And WatchCount = 0 And SkipFrame = 0 Then MemByte(Map + MAP_LOOK) = 0
+    If why = "" And StepMode = 0 And WatchCount = 0 And SkipFrame = 0 And Halted = 0 Then MemByte(Map + MAP_LOOK) = 0
 #End If
     If why <> "" Then DebugStep = Stopped(F, why, 0, more, 0)
     Leave
@@ -453,7 +483,7 @@ Public Function DebugIdle() As Boolean
         Leave
         If r = -1 Then End
     End If
-    SysDebugWait
+    SysDebugWait 2
 End Function
 
 ' An error on its way out of a statement: 0 it goes to the handler or the caller, else as DebugStep.
@@ -461,8 +491,9 @@ Public Function DebugFault(ByVal F As LongLong, ByVal P As LongLong, ByVal Statu
     Dim mode As Long, e As ErrBox, n As Long, text As String, was As LongLong
     If Status <> 1 Or State <> 2 Or DebugQuiet <> 0 Then Exit Function
     If MemByte(Map + MAP_BREAK) = WISH_QUIET Then Exit Function
+    If IsServing() Then Exit Function
     If MemLong(F + DF_LEFT) = 1 Then MemLongLong(F + DF_TELL) = 1: Exit Function
-    mode = MemByte(Map + MAP_ERRORS)
+    mode = MemByte(Map + MAP_ERRORS) And 127
     MemLongLong(F + DF_TELL) = 1
     If mode < 2 Then If IsHandled(F) Then Exit Function
     If mode = 0 Then
@@ -509,6 +540,7 @@ Public Function DebugHalt(ByVal F As LongLong, ByVal P As LongLong, ByVal Why As
     If State <> 2 Then Exit Function
     DebugHalt = -2
     If DebugQuiet <> 0 Or MemByte(Map + MAP_BREAK) = WISH_QUIET Then Exit Function
+    If IsServing() Then Exit Function
     Enter
     If State = 2 Then DebugHalt = Stopped(F, IIf(Why = 0, "stop", "assert"), 0, "", 2)
     Leave
@@ -524,7 +556,7 @@ End Function
 ' The thread stops at F, and does what the debugger says until it shall go on. What: 0 before a statement, 1 an error, 2 in a Stop, 3 while it
 ' waits for an event (F may be 0).
 Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number As Long, ByVal Text As String, ByVal What As Long) As Long
-    Dim cmd As String, w() As String, was As Long, target As Long, n As Long
+    Dim cmd As String, w() As String, was As Long, target As Long, n As Long, asked As Long
 #If EditBuild Then
     Dim up As LongLong
     up = Top
@@ -534,9 +566,13 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
     Loop
 #End If
     MemByte(Map + MAP_BREAK) = 0
+    ' (in the middle of something that was asked: only its answer is that)
+    asked = MemByte(Map + MAP_ERRORS) And IS_ASKED
+    If asked <> 0 Then TellAsked 0
     CardCount = 0
     was = Halted
     Halted = 1
+    MemByte(Map + MAP_LOOK) = 1              ' (every other thread comes to Enter at its next statement, and waits there)
     StepMode = 0
     SkipFrame = 0
     If What = 2 Then Stopped = -2
@@ -603,12 +639,13 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
         End If
     End If
 #If EditBuild Then
-    MemByte(Map + MAP_LOOK) = IIf(StepMode <> 0 Or WatchCount > 0 Or SkipFrame <> 0 Or LookOnce <> 0, 1, 0)
+    MemByte(Map + MAP_LOOK) = IIf(StepMode <> 0 Or WatchCount > 0 Or SkipFrame <> 0 Or LookOnce <> 0 Or was <> 0, 1, 0)
     LookOnce = 0
 #Else
-    MemByte(Map + MAP_LOOK) = IIf(StepMode <> 0 Or WatchCount > 0 Or SkipFrame <> 0, 1, 0)
+    MemByte(Map + MAP_LOOK) = IIf(StepMode <> 0 Or WatchCount > 0 Or SkipFrame <> 0 Or was <> 0, 1, 0)
 #End If
     Tell "run"
+    If asked <> 0 Then TellAsked asked
     Halted = was
     Exit Function
 Gone:
@@ -1174,10 +1211,17 @@ End Function
 Private Sub AskFrame(ByVal K As String, ByVal Cmd As String)
     Dim at() As LongLong, owned() As LongLong, n As Long, i As Long, done As Long
     n = AllFrames(Owner, at, owned)
-    If n = 0 Then Answer 0, Cmd: Exit Sub
+    TellAsked IS_ASKED
     i = Val(K)
     If i >= n Then i = n - 1
-    If owned(i) = VarPtr(Card(0)) Then Answer at(i), Cmd Else done = ComCall(MemLongLong(owned(i) + 32), -1, at(i), MemLongLong(VarPtr(Cmd)))
+    If n = 0 Then
+        Answer 0, Cmd
+    ElseIf owned(i) = VarPtr(Card(0)) Then
+        Answer at(i), Cmd
+    Else
+        done = ComCall(MemLongLong(owned(i) + 32), -1, at(i), MemLongLong(VarPtr(Cmd)))
+    End If
+    TellAsked 0
 End Sub
 
 Private Sub Answer(ByVal F As LongLong, ByVal Cmd As String)

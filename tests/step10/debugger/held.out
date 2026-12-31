@@ -1,0 +1,50 @@
+> break Held 13
+> errors all
+> start $prog
+  [breakpoint] Held.Main, line 13
+> sleep 50
+> do Seen = Rounds
+> sleep 200
+> ? Rounds = Seen
+  = True
+> ? Twice(4)
+  =  8 
+> sleep 200
+> ? Rounds = Seen
+  = True
+> break Held 37
+> do Seen = Twice(Rounds)
+  [breakpoint] Held.Twice, line 37
+  (held up)
+> stack
+  Held | Twice | 37
+  Held | Main | 13
+> do Seen = Rounds
+> sleep 200
+> ? Rounds = Seen
+  = True
+> go
+  (the held up statement is finished; it stands at Held.Main, line 13)
+> sleep 200
+> ? Seen = 2 * Rounds
+  = True
+> clearall
+> go
+  Debug.Print: a breakpoint
+  [stop] Held.Main, line 15
+> sleep 50
+> do Seen = Rounds
+> sleep 200
+> ? Rounds = Seen
+  = True
+> go
+  [error] Held.Main, line 18: error 5, Invalid procedure call or argument
+> sleep 50
+> do Seen = Rounds
+> sleep 200
+> ? Rounds = Seen
+  = True
+> pass
+  Debug.Print: again
+  Debug.Print: ended
+  [ended] exit code 0

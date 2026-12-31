@@ -1,0 +1,22 @@
+> break HeldForm 16
+> start $prog
+  [breakpoint] HeldForm.Main, line 16
+> sleep 100
+> ? F.Caption
+  = Busy
+> ? F.Text1.Text
+  = text
+> do F.Caption = "Other"
+> ? F.Caption
+  = Other
+> do F.Move 1000, 1000
+> ? F.Left > 900 And F.Left < 1100
+  = True
+> do F.Text1.Text = "new"
+> ? F.Text1.Text; Changes
+  = new 1 
+> go
+  Debug.Print: here
+  Debug.Print: Other new 1 
+  Debug.Print: ended
+  [ended] exit code 0
