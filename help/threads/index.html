@@ -14,6 +14,7 @@
 <ul class="topic-list">
 <li><a href="../threads/starting.html">Starting threads and waiting for them</a><small>Start threads, retrieve their results and handle their errors.</small></li>
 <li><a href="../threads/sharing.html">Sharing data between threads</a><small>Shared variables, race conditions and locks.</small></li>
+<li><a href="../threads/forms.html">Forms and threads</a><small>Load, show and change forms and controls from every thread.</small></li>
 <li><a href="../reference/callnew.html">CallNew</a><small>Calls a procedure on a new thread.</small></li>
 <li><a href="../reference/thread.html">Thread object</a><small>Represents a thread: waits for it and returns its result.</small></li>
 <li><a href="../reference/synclock.html">SyncLock</a><small>Executes a block that only one thread at a time can enter.</small></li>
@@ -27,7 +28,7 @@
 <ul>
 <li><strong>Long calculations that can be divided.</strong> Four threads that each perform a quarter of the calculation can finish in about a quarter of the time.</li>
 <li><strong>Operations that wait.</strong> While one thread waits for a slow disk or another program, the other threads continue.</li>
-<li><strong>Programs that must remain responsive.</strong> The long operation runs on a separate thread, while the first thread remains available.</li>
+<li><strong>Programs that must remain responsive.</strong> The long operation runs on a separate thread, which can display its progress in a <a href="../threads/forms.html">form</a>, while the first thread remains available for the events of the windows.</li>
 </ul>
 <p>Threads do not help if every step depends on the result of the previous one. They also do not help with very short operations, because starting a thread takes time.</p>
 </section>

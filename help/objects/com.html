@@ -102,6 +102,7 @@ Set Stream = Disk.OpenTextFile("log.txt", FOR_APPENDING, True)</code></pre>
 </section>
 <section><h2 id="threads">Threads</h2>
 <p>Use a COM object only on the thread that created it. A thread that is started with <a href="../reference/callnew.html">CallNew</a> can create its own COM objects.</p>
+<p>COM objects that a thread passes to a control, for example a recordset, and those that it receives from a control are transferred between the threads automatically. If an object does not support this, <a href="../threads/forms.html#errors">error 430</a> is raised.</p>
 </section>
 <section><h2 id="linux">Linux</h2>
 <p>COM is not available on Linux. There, <code>CreateObject</code> raises error 429 for all classes except those of your own program. In place of <code>Scripting.Dictionary</code>, use a <a href="../reference/collection.html">Collection</a> with keys.</p>
