@@ -44,7 +44,7 @@ and to UBE's, and the answers and all pixels are compared. Each folder has a REA
 | `dialogs` | MsgBox, InputBox, SendKeys, AppActivate, the error box |
 | `activate` | AppActivate with the program's own captions right after Show (`Activate`, part of `run.sh`; `expected.txt` is VB6's output, UBE on Windows gives the same) |
 | `back` | the keyboard after a window was minimised and came back: start `Back`, type `a`, click its button in the taskbar twice, type `b`; the last line must be `state 0, active form FBack, text /ab` when the second box had the focus, `ab/` for the first (until 2027-01-01 the `b` never arrived) |
-| `threadend` | SIGTERM, with one thread, with a worker's forms and with a worker that uses Main's: `bash run.sh ./ThreadEnd` after `ubec threadend/ThreadEnd.vbp ThreadEnd -target linux`. `run.sh` says how each case must end; the last line must be `wrong 0` |
+| `threadend` | SIGTERM and SIGHUP, with one thread, with a worker's forms and with a worker that uses Main's: `bash run.sh ./ThreadEnd` after `ubec threadend/ThreadEnd.vbp ThreadEnd -target linux`. `run.sh` says how each case must end; the last line must be `wrong 0` |
 | `menuend` | an open menu, MsgBox or InputBox when a signal ends the program, its form is unloaded or another program is used; on Windows `MenuEnd end ask` (`input`, `box`) ends the session for the program: "the program is gone", and no "went on" (`MenuEnd`, part of `run.sh`; its `results.txt` must be `expected.txt`) |
 | `printer` | printing through CUPS |
 | `text` | fonts, metrics, layout of text |

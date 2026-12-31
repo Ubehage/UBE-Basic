@@ -79,6 +79,7 @@ Private PerThread mHoverTime As Long
 Private PerThread mHoverX As Long
 Private PerThread mHoverY As Long
 Private mEnding As Boolean        ' a signal asked the program to end, and the thread that has the forms has not seen it yet
+Private mSignal As Long           ' which signal it was
 Private mEndFds(0 To 255) As Long ' the mWakers for the signal, which can take no lock
 Private PerThread mPartnersAt As LongLong   ' when the components had their turn last (Partners)
 Private PerThread mHeld() As LongLong      ' the windows that Turn disabled, in groups with a 0 before each
@@ -110,7 +111,7 @@ End Sub
 
 ' What the other modules of the process ask of this one (Partners): 0 to do what waits; 1 how many milliseconds it can wait (-1: no limit), with
 ' the four descriptors for poll at Place; 2 its windows cannot be used for a while, 3 they can again; 4 its active window, to Place; 5 its window that can
-' be used gets the keys (1: it has one); 6 whether the program may end (1: yes), 7 it ends; 8 one of Embeds' questions.
+' be used gets the keys (1: it has one); 6 whether the program may end (1: yes; Place: the signal), 7 it ends; 8 one of Embeds' questions.
 Private Function Turn(ByVal What As Long, ByVal Place As LongLong) As Long
     Dim n As LongLong, w As WinData
     If Dpy = 0 Then Turn = -1: Exit Function
@@ -151,7 +152,7 @@ Private Function Turn(ByVal What As Long, ByVal Place As LongLong) As Long
         If w Is Nothing Then Set w = EnabledTop()
         If Not w Is Nothing Then Activate w, False, True: XActivate w: Turn = 1
     Case 6
-        If TellTops(17, 0, 0) Then Turn = 1
+        If TellTops(17, Place, 0) Then Turn = 1
     Case 7
         TellTops 22, 1, 0
     Case 8
@@ -188,7 +189,7 @@ End Function
 
 ' ---------------------------------------------------------------- the end that the system wishes
 
-' SIGTERM and SIGHUP ask the forms first (Form_QueryUnload with vbAppWindows), unless the program ignores the signal.
+' SIGTERM and SIGHUP ask the forms first (Form_QueryUnload with vbAppTaskManager and vbAppWindows), unless the program ignores the signal.
 Private Sub Catch(ByVal Number As Long)
     Dim a(0 To 18) As LongLong                                            ' struct sigaction: the handler, 128 bytes of mask, the flags
     If sigaction(Number, 0, VarPtr(a(0))) <> 0 Then Exit Sub
@@ -207,6 +208,7 @@ Private Sub OnSignal(ByVal Number As Long)
         CRaise Number
     End If
     EndState = 1
+    mSignal = Number
     mEnding = True
     SysEndIn Number, END_WAIT
     one = 1
@@ -226,10 +228,10 @@ Private Sub AskEnd()
     mEnding = False
     EndState = 2
     SysEndIn 0, 0
-    If Not TellTops(17, 0, 0) Then EndState = 0: Exit Sub                 ' WM_QUERYENDSESSION
+    If Not TellTops(17, mSignal, 0) Then EndState = 0: Exit Sub           ' WM_QUERYENDSESSION
     p = NextPartner(0)
     Do While p <> 0
-        If AskPartner(p, 6, 0) = 0 Then EndState = 0: Exit Sub
+        If AskPartner(p, 6, mSignal) = 0 Then EndState = 0: Exit Sub
         p = NextPartner(p)
     Loop
     EndState = 3
@@ -239,7 +241,7 @@ Private Sub AskEnd()
         p = NextPartner(p)
     Loop
     TellTops 22, 1, 0                                                     ' WM_ENDSESSION
-    SysEndIn 15, END_WAIT
+    SysEndIn mSignal, END_WAIT
 End Sub
 
 ' False when one of the top windows answers 0.
