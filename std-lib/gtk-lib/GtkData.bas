@@ -216,8 +216,9 @@ End Sub
 ' ---- events wait for the end of a frame. GDK gives a form the moves of the mouse while it makes a frame, before it draws, and there is no other frame until
 ' that one is done: a program that waits in MouseMove or Scroll (DoEvents, MsgBox, a drag) would see its form stand still. So GTK's own handler of a form's
 ' surface is blocked, and gets each event a moment later, from the loop.
-' What a menu that opens or closes takes from the form does not wait (keyboard focus, crossings by a grab): the surface of the menu, which may be one of GTK's own (a
+' What a menu that opens or closes takes from the form does not wait (the keyboard, crossings by a grab): the surface of the menu, which may be one of GTK's own (a
 ' text's menu), gets the other half at once, and GTK would hear of both in the wrong order.
+' (A crossing stays behind a press that waits, which may have caused it.)
 
 Public Sub GtkCatch(ByVal Window As LongLong)
     Dim s As LongLong, id As LongLong
@@ -236,7 +237,8 @@ Private Function OnSurface(ByVal Surface As LongPtr, ByVal Ev As LongPtr, ByVal 
     If Ev = mGiven Or Surface = mOpen Then Exit Function     ' (GTK had it and did nothing with it)
     Select Case gdk_event_get_event_type(Ev)
     Case 8, 16: OnSurface = GiveEvent(Surface, Ev): Exit Function                      ' GDK_FOCUS_CHANGE, GDK_GRAB_BROKEN
-    Case 6, 7: If gdk_crossing_event_get_mode(Ev) <> 0 Then OnSurface = GiveEvent(Surface, Ev): Exit Function          ' GDK_ENTER_NOTIFY, GDK_LEAVE_NOTIFY
+    Case 6, 7                                                                          ' GDK_ENTER_NOTIFY, GDK_LEAVE_NOTIFY
+        If mEventCount = 0 Then If gdk_crossing_event_get_mode(Ev) <> 0 Then OnSurface = GiveEvent(Surface, Ev): Exit Function
     End Select
     If mEventCount = 0 Then
         ReDim Preserve mEvents(0 To 15)
