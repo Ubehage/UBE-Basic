@@ -38,7 +38,70 @@
 <tr><td></td><td>writes 6</td><td>6</td></tr>
 </table>
 <p>Both threads have incremented the counter, but its value has increased by only 1. This is a <a href="../about/glossary.html#race-condition">race condition</a>. It can occur as rarely as once in a million executions, or only on another computer, so a test that finds no error proves nothing. Write the program so that a race condition cannot occur.</p>
-<p>With a string, an array or an object, the consequences can be worse than a wrong number: if one thread reads a string while another thread frees its memory, the program crashes.</p>
+<p>With strings, arrays, Variants and objects, the consequences can be worse than a wrong number.</p>
+</section>
+<section><h2 id="data">Strings, arrays, Variants and objects</h2>
+<p>A variable of these types refers to memory that is released when the variable receives a new value. If one thread assigns a value while another thread uses the variable, the second thread can access memory that no longer belongs to it. UBE-Basic does not lock such variables automatically. Possible results are:</p>
+<ul>
+<li>a wrong value, such as a string that consists partly of other text;</li>
+<li><a href="../tables/error-numbers.html">error 9</a> (Subscript out of range) for an array, because it has no elements while <a href="../reference/redim.html"><code>ReDim</code></a> is being executed;</li>
+<li>error 14 (Out of string space), because the length of a string was read from released memory;</li>
+<li>the message "Fatal error at address ..." and the end of the program. <a href="../reference/on-error.html"><code>On Error</code></a> cannot handle it.</li>
+</ul>
+<p>This applies to variables of the types String, Variant and <code>Object</code>, to variables of a class, to arrays whose size changes, to elements and <a href="../reference/type.html">Type</a> members of these types, and to the variables of an object that several threads use. Protect every access with the same lock, including those that only read:</p>
+<pre class="plain"><code>SyncLock mGate
+    Text = mStatus          ' copy the shared string
+End SyncLock
+Print #1, Text              ' the copy needs no lock</code></pre>
+<p>If the variable is <code>Private</code> and only properties access it, no access can be forgotten. In this program, two threads change a string while <code>Main</code> reads it:</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="status"><code>Option Console
+Option Explicit
+
+Private mGate As New Mutex
+Private mStatus As String               ' protected by mGate
+
+Private Property Get Status() As String
+    SyncLock mGate
+        Status = mStatus                ' a copy of the string
+    End SyncLock
+End Property
+
+Private Property Let Status(ByVal NewStatus As String)
+    SyncLock mGate
+        mStatus = NewStatus
+    End SyncLock
+End Property
+
+Sub Report(ByVal Letter As String)
+    Dim i As Long
+
+    For i = 1 To 200000
+        Status = String(i Mod 50 + 1, Letter)
+    Next i
+End Sub
+
+Sub Main()
+    Dim A As Thread, B As Thread, Text As String, Reads As Long, Mixed As Long
+
+    Console.Show
+    Status = "a"
+    Set A = CallNew Report("a")
+    Set B = CallNew Report("b")
+    Do While A.Running Or B.Running
+        Text = Status
+        Reads = Reads + 1
+        If Text &lt;&gt; String(Len(Text), Left(Text, 1)) Then Mixed = Mixed + 1
+    Loop
+    A.Wait
+    B.Wait
+    Console.WriteLine "Read more than 1000 times: " &amp; (Reads &gt; 1000)
+    Console.WriteLine "Strings with mixed letters: " &amp; Mixed
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="status"><code>Read more than 1000 times: True
+Strings with mixed letters: 0</code></pre>
+<p>Without the lock, the program ends with error 5, error 14 or a fatal error, and not every time with the same one.</p>
 </section>
 <section><h2 id="lock">Protecting shared data with a lock</h2>
 <p>This program counts votes on four threads. Because two threads must not change a <a href="../reference/collection.html">Collection</a> at the same time, each thread locks it first. <code>SyncLock</code> allows one thread to enter the block; the other threads wait at that line until the lock is released.</p>
@@ -100,8 +163,11 @@ End Sub</code></pre>
 <section><h2 id="files">Files and threads</h2>
 <p>File numbers are shared by the whole program. Two threads that both call <a href="../reference/freefile.html">FreeFile</a> can receive the same number before either has opened its file. The second <a href="../reference/open.html">Open</a> statement then raises error 55 (File already open). Protect <code>FreeFile</code> and <code>Open</code> together with one lock, or open the files before you start the threads.</p>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../threads/starting.html">Starting threads and waiting for them</a><a href="../reference/synclock.html">SyncLock</a><a href="../reference/mutex.html">Mutex</a><a href="../reference/perthread.html">PerThread</a><a href="../reference/atomic.html">Atomic functions</a></div></section>
+<section><h2 id="forms">Forms</h2>
+<p>Every thread can use forms and controls. A single property or method needs no lock; statements that depend on each other do. See <a href="../threads/forms.html#together">Forms and threads</a>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../threads/forms.html">Forms and threads</a><a href="../threads/starting.html">Starting threads and waiting for them</a><a href="../reference/synclock.html">SyncLock</a><a href="../reference/mutex.html">Mutex</a><a href="../reference/perthread.html">PerThread</a><a href="../reference/atomic.html">Atomic functions</a></div></section>
 <!-- /body -->
-<nav class="article-nav" aria-label="Previous and next page"><a href="../threads/starting.html">&larr; Starting threads and waiting for them</a><a class="next" href="../reference/callnew.html">CallNew &rarr;</a></nav>
+<nav class="article-nav" aria-label="Previous and next page"><a href="../threads/starting.html">&larr; Starting threads and waiting for them</a><a class="next" href="../threads/forms.html">Forms and threads &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>
 </main></body></html>

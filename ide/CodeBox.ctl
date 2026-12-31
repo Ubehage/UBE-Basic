@@ -32,6 +32,8 @@ Option Explicit
 
 Public Event CaretMoved()
 Public Event Edited()
+' Undo (Back) or Redo has done a step that other texts have too.
+Public Event Repeated(ByVal Back As Boolean, ByVal Link As Long)
 ' The cursor left lines that were changed: First to Last are to be tidied.
 Public Event LinesDone(ByVal First As Long, ByVal Last As Long)
 ' A letter was typed (after it is in the text).
@@ -1086,14 +1088,16 @@ Public Sub RedoNext()
 End Sub
 
 Private Sub Repeat(ByVal Back As Boolean)
-    Dim ok As Boolean
+    Dim ok As Boolean, link As Long
     CloseList
     mSettling = True
+    link = mBuffer.NextLink(Back)
     If Back Then ok = mBuffer.Undo(mL, mC) Else ok = mBuffer.Redo(mL, mC)
     mSettling = False
     mAL = mL: mAC = mC
     mFirstEdit = -1
     mWish = -1
+    If ok And link <> 0 Then RaiseEvent Repeated(Back, link)
     RaiseEvent Edited
     Settle
 End Sub

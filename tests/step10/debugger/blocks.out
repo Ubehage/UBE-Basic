@@ -1,0 +1,101 @@
+> break Blocks 17
+> start $prog
+  [breakpoint] Blocks.Main, line 17
+> change Blocks.bas 8 Public Gate As Long: Private PerThread mNew As Long
+> change Blocks.bas 16         Count k: mNew = mNew + k: Debug.Print "new"; mNew
+> patch $make $hereBlocks.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: its PerThread variables have changed
+> change Blocks.bas 8 Public Gate As Long: Private PerThread mNew As String
+> change Blocks.bas 16         Count k: mNew = mNew & k: Debug.Print "new " & mNew
+> patch $make $hereBlocks.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: its PerThread variables have changed
+> change Blocks.bas 8 Public Gate As Long: Private PerThread mNew As Collection
+> change Blocks.bas 16         Count k: Set mNew = New Collection: Debug.Print "new"; mNew.Count
+> patch $make $hereBlocks.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: its PerThread variables have changed
+> change Blocks.bas 8 Public Gate As Long: Private PerThread mNew() As Long
+> change Blocks.bas 16         Count k: ReDim mNew(0 To k): Debug.Print "new"; UBound(mNew)
+> patch $make $hereBlocks.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: its PerThread variables have changed
+> change Blocks.bas 16         Count k
+> patch $make $hereBlocks.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: its PerThread variables have changed
+> change Blocks.bas 8 Public Gate As Long
+> change Blocks.bas 7 Private PerThread mLast As Double
+> patch $make $hereBlocks.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: the declaration of mLast has changed
+> change Blocks.bas 7 Private PerThread mLast As Integer
+> patch $make $hereBlocks.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: the declaration of mLast has changed
+> change Blocks.bas 7 Private PerThread mLast As LongLong
+> change Blocks.bas 6 Private PerThread mName As String, mPair(1 To 3) As Long
+> patch $make $hereBlocks.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: the declaration of mPair has changed
+> change Blocks.bas 6 Private PerThread mName As String, mPair(0 To 1) As Long
+> patch $make $hereBlocks.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: the declaration of mPair has changed
+> change Blocks.bas 6 Private PerThread mName As String, mPair(1 To 2) As Long
+> change Blocks.bas 7 Private PerThread mText As String
+> change Blocks.bas 13     mText = "text"
+> change Blocks.bas 17         Debug.Print mName; k; mSum; mPair(1); mText
+> change Blocks.bas 21     Debug.Print mName; mSum; mPair(1); mText
+> change Blocks.bas 31     Debug.Print mName; mSum; mPair(1); mText
+> change Blocks.bas 37     mText = mText & "."
+> patch $make $hereBlocks.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: its PerThread variables have changed
+> change Blocks.bas 7 Private PerThread mLast As LongLong
+> change Blocks.bas 13     mLast = 1000
+> change Blocks.bas 17         Debug.Print mName; k; mPair(1); mLast
+> change Blocks.bas 21     Debug.Print mName; mPair(1); mLast
+> change Blocks.bas 31     Debug.Print mName; mPair(1); mLast
+> change Blocks.bas 37     mLast = mLast + 1
+> change Blocks.bas 5
+> change Blocks.bas 35
+> patch $make $hereBlocks.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: main 1  1  1001 
+  [breakpoint] Blocks.Main, line 17
+> change Blocks.bas 6 Private PerThread mPair(1 To 2) As Long
+> change Blocks.bas 12
+> change Blocks.bas 17         Debug.Print "no name"; k; mPair(1); mLast
+> change Blocks.bas 21     Debug.Print "no name"; mPair(1); mLast
+> change Blocks.bas 25
+> change Blocks.bas 31     Debug.Print "no name"; mPair(1); mLast
+> patch $make $hereBlocks.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: no name 2  2  1002 
+  [breakpoint] Blocks.Main, line 17
+> value mLast
+    mLast = 1003 : LongLong
+> change Blocks.bas 6 Private PerThread mPair(1 To 2) As Long, mName As LongLong
+> change Blocks.bas 17         Debug.Print mName; k; mPair(1); mLast
+> patch $make $hereBlocks.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: the declaration of mName has changed
+> change Blocks.bas 6 Private PerThread mPair(1 To 2) As Long, mName As String
+> patch $make $hereBlocks.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: main 3  3  1003 
+  [breakpoint] Blocks.Main, line 17
+> change Blocks.bas 8 Public Gate As Long: Private mShared As Long, mWords As String
+> change Blocks.bas 37     mLast = mLast + 1: Static calls As Long, words As String: calls = calls + 1: words = words & "+": mShared = calls: mWords = words
+> change Blocks.bas 31     Debug.Print mName; mPair(1); mShared; mWords
+> patch $make $hereBlocks.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: main 4  4  1004 
+  [breakpoint] Blocks.Main, line 17
+> value mName
+    mName = "main" : String
+> value mShared
+    mShared = 1 : Long
+> clear Blocks 17
+> go
+  Debug.Print: main 5  5  1005 
+  Debug.Print: main 6  6  1006 
+  Debug.Print: lane 200  3 +++
+  Debug.Print: no name 6  1006 
+  [ended] exit code 0
+> end

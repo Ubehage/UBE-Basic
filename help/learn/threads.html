@@ -91,7 +91,7 @@ End Sub</code></pre>
 <ul>
 <li>If an unhandled error occurs in a thread, <code>Wait</code> raises the same error in the thread that calls it. You can handle it there with <a href="../reference/on-error.html">On Error</a>.</li>
 <li>A program does not terminate until all its threads have finished.</li>
-<li>Only the thread that runs <code>Main</code> may use forms and controls.</li>
+<li>Every thread can use forms and controls. A thread that calculates can, for example, write its progress into a label. See <a href="../threads/forms.html">Forms and threads</a>.</li>
 </ul>
 </section>
 <section><h2 id="try">Try it yourself</h2>

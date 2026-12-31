@@ -453,6 +453,8 @@ Private Sub Look(ByVal D As Long)
     Dim o As Long, s As String
     s = mDefs(D).Name
     If IsNumbered(s) Or Left$(s, 4) = "dbg." Then Exit Sub
+    ' (what the PerThread variables hold is freed as the threads have them: Compilation.FitThreadVars)
+    If Right$(s, 12) = ".$threadvars" Then Exit Sub
     o = FindDef(s, mDefs(D).File, 0)
     If Right$(s, 6) = ".$late" Then
         ' (when nothing was called by name yet, another text has the empty one)

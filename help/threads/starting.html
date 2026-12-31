@@ -123,7 +123,7 @@ End Sub</code></pre>
 </section>
 <section><h2 id="end">Ending threads and the program</h2>
 <ul>
-<li>When <code>Main</code> returns, the program waits until all threads have ended. Running threads are not interrupted.</li>
+<li>When <code>Main</code> returns, the program waits until all threads have ended. Running threads are not interrupted. If the program has forms, they must be <a href="../threads/forms.html#closing">unloaded</a> too.</li>
 <li>An <a href="../reference/end.html">End</a> statement in any thread terminates the whole program immediately.</li>
 <li>A thread cannot be terminated from another thread. Signal it to end itself, as in the following program.</li>
 </ul>
@@ -162,7 +162,7 @@ End Sub</code></pre>
 <li>Its own <a href="../reference/dir.html">Dir</a> search.</li>
 <li>Its own copy of each variable declared <a href="../reference/perthread.html">PerThread</a>.</li>
 </ul>
-<p>Forms and controls belong to the thread that showed the first form, normally the thread that runs <code>Main</code>. If another thread creates a form, error 5 is raised. Perform the calculations in other threads and display the results in the main thread.</p>
+<p>Forms, controls and the objects <code>App</code>, <code>Screen</code> and <code>Printer</code> are shared: every thread can use them. See <a href="../threads/forms.html">Forms and threads</a>.</p>
 </section>
 <section><h2 id="try">Try it yourself</h2>
 <ul>
