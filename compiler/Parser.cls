@@ -526,10 +526,12 @@ Private Function TokText2(ByVal Word As String) As String
     TokText2 = UCase$(Left$(Word, 1)) & Mid$(Word, 2)
 End Function
 
-' What an attribute at Name.VB_... = value tells the users of a component about a member.
+' What an attribute at Name.VB_... = value tells the users of a component about a member; in the library also CodeGen.AddRefusals.
 Private Sub ReadNote()
-    If Not m.Exposed Then Exit Sub
+    If Not m.Exposed And Not m.IsLibrary Then Exit Sub
     If Kind() <> TK_IDENT Or LowAt(1) <> "." Or LowAt(3) <> "=" Then Exit Sub
+    If m.IsLibrary And LowAt(2) = "vb_ext_key" Then m.AddNote m.TokText(P), LCase$(m.TokText(P + 4)), m.TokText(P + 6)
+    If Not m.Exposed Then Exit Sub
     Select Case LowAt(2)
     Case "vb_description", "vb_vardescription": m.AddNote m.TokText(P), "vb_description", m.TokText(P + 4)
     Case "vb_usermemid", "vb_varusermemid": If LowAt(4) = "-" And KindAt(5) = TK_INTEGER Then m.AddNote m.TokText(P), "vb_usermemid", "-" & m.TokText(P + 5)

@@ -232,6 +232,10 @@ Public Function OleOpen(ByVal File As String) As LongLong
     If [@Others](0) Then Exit Function
     Dim folder As String, nm As String, list As LongLong, attr As Long, k As Long, found As String, share As LongLong
     If InStr(File, "/") > 0 Then Exit Function
+#If DebugBuild Then
+    Dim part As String
+    part = DebugPartAt(File)
+#End If
     Select Case LCase$(Right$(File, 4))
     Case ".dll", ".ocx": File = Left$(File, Len(File) - 4) & ".so"
     Case Else: If LCase$(Right$(File, 3)) <> ".so" Then Exit Function
@@ -248,6 +252,9 @@ Public Function OleOpen(ByVal File As String) As LongLong
         SysListEnd list
     End If
     If found <> "" Then found = folder & found Else found = File
+#If DebugBuild Then
+    If part <> "" Then found = part
+#End If
     If SysLoadLibrary(found, OleOpen) <> 0 Then OleOpen = 0: Exit Function
     SysLockEnterAt VarPtr(OpenLock)
     For k = 0 To OpenCount - 1

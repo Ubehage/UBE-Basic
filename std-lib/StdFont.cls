@@ -7,6 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = True
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Index", "1"
 Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
 Attribute VB_Ext_KEY = "Carried", "?"
 ' A font (vb6-lang/20-forms.md "Font, FontName, ..."). Forms and controls may share one: whoever has it hears of a change.

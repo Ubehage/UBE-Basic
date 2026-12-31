@@ -7,6 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Fixed", "-"
 ' The system's clipboard (vb6-lang/24-app-and-globals.md "Clipboard"). It may hold a thing in several formats at once: what the program
 ' puts there stands beside what it put there before, until it clears the clipboard or another program writes to it.
 Option Explicit

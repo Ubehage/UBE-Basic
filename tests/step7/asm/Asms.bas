@@ -85,6 +85,124 @@ Private Function Everything() As Long
     Next
     Everything = s + i
 End Function
+' Machine code that changes every register that must be kept, as a procedure that a block calls could: the block does not name them.
+' B, Mine and Gl stay in reach after it.
+Private Sub Wreck(ByRef B As Long, ByRef Text As Long)
+    Dim k As LongLong
+    k = 4
+    Asm SaveAll
+        .byte &H48, &HC7, &HC3, &HFF, &HFF, &HFF, &HFF      ' mov rbx, -1; rsi, rdi, r12 to r15
+        .byte &H48, &HC7, &HC6, &HFF, &HFF, &HFF, &HFF
+        .byte &H48, &HC7, &HC7, &HFF, &HFF, &HFF, &HFF
+        .byte &H49, &HC7, &HC4, &HFF, &HFF, &HFF, &HFF
+        .byte &H49, &HC7, &HC5, &HFF, &HFF, &HFF, &HFF
+        .byte &H49, &HC7, &HC6, &HFF, &HFF, &HFF, &HFF
+        .byte &H49, &HC7, &HC7, &HFF, &HFF, &HFF, &HFF
+        .byte &H66, &H0F, &HEF, &HF6                        ' pxor xmm6, xmm6; xmm7 to xmm15
+        .byte &H66, &H0F, &HEF, &HFF
+        .byte &H66, &H45, &H0F, &HEF, &HC0
+        .byte &H66, &H45, &H0F, &HEF, &HC9
+        .byte &H66, &H45, &H0F, &HEF, &HD2
+        .byte &H66, &H45, &H0F, &HEF, &HDB
+        .byte &H66, &H45, &H0F, &HEF, &HE4
+        .byte &H66, &H45, &H0F, &HEF, &HED
+        .byte &H66, &H45, &H0F, &HEF, &HF6
+        .byte &H66, &H45, &H0F, &HEF, &HFF
+        mov ecx, 3
+    Again: add B, 2
+        dec ecx
+        mov eax, Text           ' (the flags of dec stay)
+        jnz Again
+        mov Text, 7
+        inc Mine
+        mov rax, k
+        mov dword ptr [Gl + rax], 55
+    End Asm
+End Sub
+' Calls Wreck by its address with known values in the registers: how many are not the same after it.
+Private Function Changed(ByVal Proc As LongPtr) As Long
+    Dim b As Long, t As Long, n As Long, pb As LongPtr, pt As LongPtr
+    b = 10: t = 1: pb = VarPtr(b): pt = VarPtr(t)
+    Mine = 0: Gl = 3
+    Asm Uses rbx, rsi, rdi, r12, r13, r14, r15, xmm6, xmm10, xmm15
+        mov ebx, 11
+        mov esi, 12
+        mov edi, 13
+        mov r12d, 14
+        mov r13d, 15
+        mov r14d, 16
+        mov r15d, 17
+        movd xmm6, ebx
+        movd xmm10, ebx
+        movd xmm15, ebx
+        #If Win64 Then
+        mov rcx, pb
+        mov rdx, pt
+        #Else
+        mov rdi, pb
+        mov rsi, pt
+        #End If
+        mov rax, Proc
+        sub rsp, 32
+        call rax
+        add rsp, 32
+        xor eax, eax
+        cmp ebx, 11
+        setne cl
+        add al, cl
+        #If Win64 Then
+        cmp esi, 12
+        setne cl
+        add al, cl
+        cmp edi, 13
+        setne cl
+        add al, cl
+        movd edx, xmm6
+        cmp edx, 11
+        setne cl
+        add al, cl
+        movd edx, xmm10
+        cmp edx, 11
+        setne cl
+        add al, cl
+        movd edx, xmm15
+        cmp edx, 11
+        setne cl
+        add al, cl
+        #End If
+        cmp r12d, 14
+        setne cl
+        add al, cl
+        cmp r13d, 15
+        setne cl
+        add al, cl
+        cmp r14d, 16
+        setne cl
+        add al, cl
+        cmp r15d, 17
+        setne cl
+        add al, cl
+        mov n, eax
+    End Asm
+    Changed = n
+    Check "the block's variables " & b & " " & t & " " & Mine & " " & Gl, b = 16 And t = 7 And Mine = 1 And Gl = 236223201283
+End Function
+' More variables than registers: the block names all seven that are kept.
+Private Sub Crowded(ByRef A As Long, ByRef B As Long, ByRef C As Long)
+    Asm Uses rbx, rsi, rdi, r12, r13, r14, r15
+        mov ebx, A
+        mov esi, B
+        mov edi, C
+        lea r12, [rbx + rsi]
+        lea r13, [r12 + rdi]
+        mov r14d, r13d
+        mov r15d, r14d
+        mov A, r15d
+        lock add dword ptr B, 1
+        lea rax, C
+        mov dword ptr [rax], 9
+    End Asm
+End Sub
 Sub Main()
     Dim n As Long, rest As LongLong, q As LongLong, b As Byte, i As Integer, l As LongLong, a(0 To 1) As LongLong
     Dim Asm As Long         ' a name elsewhere
@@ -140,5 +258,11 @@ Sub Main()
         cpuid
     End Asm
     Check "Double in a module " & Dbl, Dbl = 2.25
+    i = Changed(AddressOf Wreck)
+    Check "SaveAll keeps all registers, changed: " & i, i = 0
+    Dim x As Long, y As Long, z As Long
+    x = 1: y = 2: z = 3
+    Crowded x, y, z
+    Check "crowded " & x & " " & y & " " & z, x = 6 And y = 3 And z = 9
     Console.WriteLine "failed: " & Fails
 End Sub

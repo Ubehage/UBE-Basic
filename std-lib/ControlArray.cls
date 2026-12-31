@@ -7,6 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Index", "450"
 Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
 Attribute VB_Ext_KEY = "Carried", "All"
 ' A control array (vb6-lang/20-forms.md "Control arrays"): the controls of one name on a form, each with an Index. The form has one

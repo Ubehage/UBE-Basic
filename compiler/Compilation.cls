@@ -43,6 +43,9 @@ Public DebugBytes As Long             ' the size of the debugger's map
 Private mDebugAt() As Long            ' and where the lines of each module start in it
 Public DebugBuild As Boolean           ' the option -debug: Debug.Print writes and Debug.Assert looks
 Public Edits As Boolean                ' the option -edit: its code can be changed while it runs (compiler/DESIGN.md "Changing code in break mode")
+Public Shapes As String                ' of a patch: the classes of the program as it runs (ShapeText), "" else; and which patch it is
+Public PatchNumber As Long
+Public ShapeFault As String            ' why the changed classes do not fit the objects that exist
 Public Places As String                ' for that: "|number of the module:place:bytes|..." in the debugger's map
 Public Moved As String                 ' (the option -moved: lines "source file<tab>from-to>new ...") and how the lines moved since, "|number of the module=from-to>new ...|..."
 Public ThreadFrees As String           ' ",procedure,...": those that free the PerThread variables of the modules in the program (CodeGen),
@@ -160,6 +163,13 @@ Private mIfaceNode() As Long
 Private mIfaceCount As Long
 Private mFieldOffset() As Long         ' per field (global index): its offset in the object
 Private mClassSize() As Long
+Private mMoreAt() As Long              ' -edit (see "a class that is changed"): per class, where an object keeps the variables that it got later; 0: it cannot get any,
+Private mHeld() As String              ' the variables that every object has, "place kind|place kind|"; "": those of the text,
+Private mVtSlots() As Long             ' and how many members its vtable has
+Private mOldProcs() As String          ' the event procedures that it had, "|name|name|"
+Private mFieldPart() As String         ' per field: the patch that brought it, or ""
+Private mSlotGone() As String          ' per slot: the symbol of a member that the class no longer has, or ""
+Private mSlotAdded() As Boolean        ' and it is not in the vtable
 Private mClassFirstEvent() As Long     ' events (compiler/DESIGN.md "Events"): per class, its first in mEventNode
 Private mClassEventCount() As Long
 Private mEventListOffset() As Long     ' per class with events: where the address of its list of connections is
@@ -1263,18 +1273,11 @@ Private Sub AddEnum(ByVal mm As SourceModule, ByVal M As Long, ByVal Node As Lon
     Loop
 End Sub
 
-' Every member's value must be a constant whole number in the Long range. An Enum may not have the name
-' of a module of the same level (both the program's, or both std-lib's): Name.Member would mean either.
+' Every member's value must be a constant whole number in the Long range.
 Private Sub CheckEnums(ByVal Diag As Diagnostics)
-    Dim e As Long, mm As SourceModule, mem As Long, mi As Long, v As String, ty As Long
+    Dim e As Long, mm As SourceModule, mem As Long, v As String, ty As Long
     For e = 0 To mEnumCount - 1
         Set mm = mMod(mEnumModule(e))
-        mi = FindModule(mEnumName(e), mEnumModule(e))
-        If mi >= 0 Then
-            If mMod(mi).IsLibrary = mm.IsLibrary Then
-                Diag.Add mm.FileName, mm.NodeLine(mEnumNode(e)), "the name " & mm.Text(mEnumNode(e)) & " is given to a module and an Enum"
-            End If
-        End If
         mem = mm.A(mEnumNode(e))
         Do While mem <> 0
             If Not ConstValue(mm, mem, v, ty, 0) Then
@@ -1357,12 +1360,15 @@ Private Function FindEnumMember(ByVal E As Long, ByVal Name As String) As Long
     FindEnumMember = -1
 End Function
 
-' Name is both a module that code in FromModule sees and an Enum, a variable, a constant or a Function, and this is the one meant: the
-' program's names hide a std-lib module (CheckEnums refuses an Enum and a module at one level).
+' Name is both a module that code in FromModule sees and an Enum, a variable, a constant or a Function, and this is the one meant: what
+' FromModule declares itself hides every module, as in VB6, also its own; what other modules of the program declare hides only a module of std-lib.
 Public Function NameHidesModule(ByVal Name As String, ByVal FromModule As Long) As Boolean
     Dim i As Long, mi As Long, amb As Boolean
     mi = FindModule(Name, FromModule)
     If mi < 0 Then Exit Function
+    If FindVarInModule(Name, FromModule) >= 0 Or FindEnumInModule(Name, FromModule) >= 0 Then NameHidesModule = True: Exit Function
+    i = FindProcInModule(Name, FromModule)
+    If i >= 0 Then If mProcKind(i) = PK_GET Or (mMod(FromModule).Flags(mProcNode(i)) And PF_FUNCTION) <> 0 Then NameHidesModule = True: Exit Function
     If Not mMod(mi).IsLibrary Then Exit Function
     i = FindEnum(Name, FromModule, amb)
     If i >= 0 Then If Not mMod(mEnumModule(i)).IsLibrary Then NameHidesModule = True: Exit Function
@@ -1864,14 +1870,22 @@ Public Function ProcSymbol(ByVal i As Long) As String
         If HasCopies Then
             If i <= UBound(mCopyMark) Then If mCopyMark(i) <> 0 Then ProcSymbol = ProcSymbol & IIf(mCopyMark(i) = 1, ".copy", ".version")
         End If
+        ProcSymbol = EditSymbol(mm, ProcSymbol)
     End If
+End Function
+
+' With -edit a name that is only spelled in another way now, total for Total, is still that of the same thing.
+Public Function EditSymbol(ByVal mm As SourceModule, ByVal Symbol As String) As String
+    EditSymbol = Symbol
+    If Edits And Not mm.IsLibrary Then EditSymbol = mm.SymbolName & LCase$(Mid$(Symbol, Len(mm.SymbolName) + 1))
 End Function
 
 Public Function VarSymbol(ByVal i As Long) As String
     Dim mm As SourceModule
     Set mm = mMod(mVarModule(i))
-    If mVarSym(i) <> "" Then VarSymbol = mVarSym(i): Exit Function
-    VarSymbol = mm.SymbolName & "." & mm.Text(mVarNode(i))
+    VarSymbol = mVarSym(i)
+    If VarSymbol = "" Then VarSymbol = mm.SymbolName & "." & mm.Text(mVarNode(i))
+    VarSymbol = EditSymbol(mm, VarSymbol)
 End Function
 
 ' ---------------------------------------------------------------- Static locals
@@ -2115,7 +2129,8 @@ Private Sub EnsureClassArrays()
     ReDim mClassEnum(0 To mModCount)
     ReDim mClassDefault(0 To mModCount): ReDim mClassLet(0 To mModCount): ReDim mClassImplemented(0 To mModCount)
     ReDim mClassBase(0 To mModCount): ReDim mClassExtended(0 To mModCount): ReDim mClassBuilt(0 To mModCount): ReDim mIfaceStart(0 To mModCount)
-    ReDim mSlotFriend(0 To 63)
+    ReDim mSlotFriend(0 To 63): ReDim mSlotGone(0 To 63): ReDim mSlotAdded(0 To 63)
+    ReDim mMoreAt(0 To mModCount): ReDim mHeld(0 To mModCount): ReDim mVtSlots(0 To mModCount): ReDim mOldProcs(0 To mModCount)
     Dim i As Long
     ReDim mInner(0 To mModCount)
     For i = 0 To mModCount: mClassBase(i) = -1: mInner(i) = -1: Next
@@ -2190,6 +2205,10 @@ Private Sub LayoutFields(ByVal M As Long, ByVal Diag As Diagnostics)
     If mClassEventCount(M) > 0 Then
         If OwnsEventList(M) Then mEventListOffset(M) = off: off = off + 8 Else mEventListOffset(M) = mEventListOffset(mClassBase(M))
     End If
+    If HasShape(M) Then
+        mMoreAt(M) = off: off = off + 8
+        If FitFields(M) Then Exit Sub
+    End If
     For k = 0 To mClassFieldCount(M) - 1
         fn = mFieldNode(mClassFirstField(M) + k)
         If IsUdtType(mm.TypeId(fn)) Or IsFixStr(mm.TypeId(fn)) Or StoreSize(mm.TypeId(fn)) > 8 Then
@@ -2209,6 +2228,251 @@ Private Sub LayoutFields(ByVal M As Long, ByVal Diag As Diagnostics)
     End If
     mClassSize(M) = off
 End Sub
+
+' ---- a class that is changed while the program runs (compiler/DESIGN.md "Changing code in break mode")
+' With -edit every class of the project's own can get variables and members later. The objects that exist keep their shape, so a patch lays the class out
+' as the program has it: ShapeText is written beside the program's texts, and the next patch reads it (Shapes).
+
+Private Function HasShape(ByVal M As Long) As Boolean
+    HasShape = Edits And Not mMod(M).IsLibrary And mMod(M).ComKind = 0
+End Function
+
+' The names of class M that a patch knows its fields by: a Static local has its procedure's too. Spelled: its own name as it is written.
+Public Function FieldKey(ByVal M As Long, ByVal K As Long, Optional ByVal Spelled As Boolean = False) As String
+    Dim w() As String, n As Long
+    FieldKey = mFieldName(mClassFirstField(M) + K)
+    If InStr(FieldKey, "|") = 0 Then Exit Function
+    w = Split(FieldKey, "|")
+    n = CLng(w(1))
+    FieldKey = LCase$(mMod(M).Text(n)) & "." & ProcKindOf(mMod(M), n) & "." & IIf(Spelled, mMod(M).Text(FieldNode(M, K)), w(2))
+End Function
+
+' W: WithEvents, C: a control, else a dash.
+Private Function FieldSort(ByVal M As Long, ByVal K As Long) As String
+    Dim f As Long
+    f = mMod(M).Flags(FieldNode(M, K))
+    FieldSort = "-"
+    If (f And DF_WITHEVENTS) <> 0 Then FieldSort = "W"
+    If (f And DF_CONTROL) <> 0 Then FieldSort = "C"
+End Function
+
+Private Function EventText(ByVal M As Long) As String
+    Dim k As Long
+    For k = 0 To mClassEventCount(M) - 1
+        EventText = EventText & LCase$(mMod(mEventModule(mClassFirstEvent(M) + k)).Text(mEventNode(mClassFirstEvent(M) + k))) & "|"
+    Next
+End Function
+
+Private Function FaceText(ByVal M As Long) As String
+    Dim k As Long
+    For k = 0 To mClassIfaceCount(M) - 1
+        FaceText = FaceText & mMod(mIfaceModule(mClassFirstIface(M) + k)).SymbolName & "|"
+    Next
+End Function
+
+' The line of class M in Shapes: 1 its size, 2 where the variables are that came later, 3 its events, 4 its interfaces, 5 its variables "name>place>sort"
+' (a place that begins with p: patch), 6 those that every object has, 7 its members "name>kind>symbol", 8 its event procedures.
+Private Function ShapeOf(ByVal M As Long, ByRef W() As String) As Boolean
+    Dim p As Long, e As Long
+    If Shapes = "" Then Exit Function
+    p = InStr(vbLf & Shapes, vbLf & mMod(M).SymbolName & vbTab)
+    If p = 0 Then Exit Function
+    e = InStr(p, Shapes, vbLf)
+    W = Split(Mid$(Shapes, p, e - p), vbTab)
+    ShapeOf = (UBound(W) = 8)
+End Function
+
+' Every field of class M gets the place that it has in the program; one that is new is no part of the object (FieldPart).
+Private Function FitFields(ByVal M As Long) As Boolean
+    Dim w() As String, k As Long, key As String, p As Long, x() As String, i As Long
+    If Not ShapeOf(M, w) Then Exit Function
+    FitFields = True
+    mClassSize(M) = CLng(w(1))
+    mHeld(M) = w(6)
+    mOldProcs(M) = "|" & w(8)
+    If CLng(w(2)) <> mMoreAt(M) Or w(3) <> EventText(M) Then ShapeFault = "the events of " & mMod(M).ModuleName & " have changed"
+    If w(4) <> FaceText(M) Then ShapeFault = "what " & mMod(M).ModuleName & " implements has changed"
+    For k = 0 To mClassFieldCount(M) - 1
+        i = mClassFirstField(M) + k
+        key = FieldKey(M, k)
+        p = InStr("|" & w(5), "|" & key & ">")
+        If p > 0 Then
+            x = Split(Mid$(w(5), p, InStr(p, w(5), "|") - p), ">")
+            If x(2) <> FieldSort(M, k) Then ShapeFault = "the declaration of " & mMod(M).Text(mFieldNode(i)) & " has changed"
+            If Left$(x(1), 1) = "p" Then mFieldPart(i) = Mid$(x(1), 2): mFieldOffset(i) = mMoreAt(M) Else mFieldOffset(i) = CLng(x(1))
+            w(5) = Left$(w(5), p - 1) & Mid$(w(5), InStr(p, w(5), "|") + 1)
+        Else
+            If FieldSort(M, k) = "W" Then ShapeFault = mMod(M).Text(mFieldNode(i)) & " is new, and WithEvents: the objects that exist have no place for its events"
+            If FieldSort(M, k) = "C" Then ShapeFault = "the design of " & mMod(M).ModuleName & " has changed"
+            mFieldPart(i) = CStr(PatchNumber)
+            mFieldOffset(i) = mMoreAt(M)
+        End If
+    Next
+    ' (what is left is gone from the text)
+    x = Split(w(5), "|")
+    For k = 0 To UBound(x)
+        If InStr(x(k), ">W>") > 0 Then ShapeFault = Mid$(x(k), InStrRev(x(k), ">") + 1) & " is WithEvents and is gone: the objects that exist still get its events"
+        If InStr(x(k), ">C>") > 0 Then ShapeFault = "the design of " & mMod(M).ModuleName & " has changed"
+    Next
+End Function
+
+' The members of class M get the places that they have in its vtable: one that is gone keeps its own, new ones come after them.
+Private Sub FitSlots(ByVal M As Long)
+    Dim w() As String, x() As String, y() As String, first As Long, n As Long, k As Long, j As Long, i As Long
+    Dim nm() As String, kd() As Long, pr() As Long, fl() As Long, fr() As Boolean, same As Boolean
+    mVtSlots(M) = mClassSlotCount(M)
+    If Not HasShape(M) Then Exit Sub
+    If Not ShapeOf(M, w) Then Exit Sub
+    n = 0
+    If mClassBase(M) >= 0 Then n = mClassSlotCount(mClassBase(M))
+    first = mClassFirstSlot(M) + n
+    n = mClassSlotCount(M) - n
+    x = Split(w(7), "|")                 ' (one more than there are)
+    same = (UBound(x) = n Or (n = 0 And w(7) = ""))
+    ReDim nm(0 To n): ReDim kd(0 To n): ReDim pr(0 To n): ReDim fl(0 To n): ReDim fr(0 To n)
+    For k = 0 To n - 1
+        i = first + k
+        nm(k) = mSlotName(i): kd(k) = mSlotKind(i): pr(k) = mSlotProc(i): fl(k) = mSlotField(i): fr(k) = mSlotFriend(i)
+        If same Then y = Split(x(k), ">"): If y(0) <> LCase$(nm(k)) Or CLng(y(1)) <> kd(k) Then same = False
+    Next
+    If same Then Exit Sub
+
+    mSlotCount = first
+    mClassSlotCount(M) = mClassSlotCount(M) - n
+    For j = 0 To UBound(x)
+        If x(j) <> "" Then
+            y = Split(x(j), ">")
+            For k = 0 To n - 1
+                If kd(k) = CLng(y(1)) Then If LCase$(nm(k)) = y(0) Then Exit For
+            Next
+            If k < n Then
+                AddSlot M, nm(k), kd(k), pr(k), fl(k)
+                mSlotFriend(mSlotCount - 1) = fr(k)
+                kd(k) = -1
+            Else
+                AddSlot M, "$gone", CLng(y(1)), -1, -1
+                mSlotGone(mSlotCount - 1) = y(2)
+            End If
+        End If
+    Next
+    mVtSlots(M) = mClassSlotCount(M)
+    For k = 0 To n - 1
+        If kd(k) >= 0 Then
+            AddSlot M, nm(k), kd(k), pr(k), fl(k)
+            mSlotFriend(mSlotCount - 1) = fr(k)
+            mSlotAdded(mSlotCount - 1) = True
+        End If
+    Next
+End Sub
+
+' The symbol of slot j of class M: that of its procedure, or of the Get, Let or Set of a Public variable.
+Private Function SlotSym(ByVal M As Long, ByVal j As Long) As String
+    Dim i As Long
+    i = mClassFirstSlot(M) + j
+    If mSlotGone(i) <> "" Then SlotSym = mSlotGone(i): Exit Function
+    If mSlotProc(i) >= 0 Then SlotSym = ProcSymbol(mSlotProc(i)): Exit Function
+    SlotSym = mMod(M).SymbolName & Choose(mSlotKind(i), ".get.", ".let.", ".set.") & FieldText(M, mSlotField(i))
+End Function
+
+' What the next patch must know of the project's classes.
+Public Function ShapeText() As String
+    Dim i As Long, k As Long, s As String, held As String, slots As String, procs As String, p As Long, v As String
+    For i = 0 To mModCount - 1
+        If mMod(i).IsClass Then
+            If HasShape(i) Then
+                s = "": held = mHeld(i): slots = "": procs = Mid$(mOldProcs(i), 2)
+                For k = 0 To mClassFieldCount(i) - 1
+                    v = FieldPart(i, k)
+                    s = s & FieldKey(i, k) & ">" & IIf(v = "", CStr(FieldOffset(i, k)), "p" & v) & ">" & FieldSort(i, k) & ">" & mMod(i).Text(FieldNode(i, k)) & "|"
+                    If mHeld(i) = "" Then held = held & FieldOffset(i, k) & " " & HeldKind(mMod(i).TypeId(FieldNode(i, k))) & "|"
+                Next
+                p = 0
+                If mClassBase(i) >= 0 Then p = mClassSlotCount(mClassBase(i))
+                For k = p To mVtSlots(i) - 1
+                    v = LCase$(SlotName(i, k))
+                    slots = slots & v & ">" & SlotKind(i, k) & ">" & SlotSym(i, k) & "|"
+                Next
+                For k = 0 To mProcCount - 1
+                    If mProcModule(k) = i Then If InStr(mProcName(k), "_") > 0 Then If InStr("|" & procs, "|" & LCase$(mProcName(k)) & "|") = 0 Then procs = procs & LCase$(mProcName(k)) & "|"
+                Next
+                If held = "" Then held = "-"
+                ShapeText = ShapeText & mMod(i).SymbolName & vbTab & mClassSize(i) & vbTab & mMoreAt(i) & vbTab & EventText(i) & vbTab & FaceText(i) & vbTab & s & vbTab & held & vbTab & slots & vbTab & procs & vbLf
+            End If
+        End If
+    Next
+End Function
+
+' How a variable of type Ty is given back: s a String, o an object, a an array, v a Variant, u and the Type's symbol; "-": there is nothing to give back.
+Public Function HeldKind(ByVal Ty As Long) As String
+    HeldKind = "-"
+    If Ty = TY_STRING Then
+        HeldKind = "s"
+    ElseIf IsClassType(Ty) Then
+        HeldKind = "o"
+    ElseIf IsArrayType(Ty) Then
+        HeldKind = "a"
+    ElseIf Ty = TY_VARIANT Then
+        HeldKind = "v"
+    ElseIf IsUdtType(Ty) Then
+        If UdtHolds(Ty - TY_UDT, 3) Then HeldKind = "u" & mMod(mUdtModule(Ty - TY_UDT)).SymbolName & "." & mUdtName(Ty - TY_UDT)
+    End If
+End Function
+
+' The variables that every object of class M has, when the text may have others: "place kind|place kind|".
+Public Property Get HeldList(ByVal M As Long) As String
+    If mClassReady Then HeldList = mHeld(M)
+End Property
+
+' The Type of module and name Name ("Module.name"), or -1.
+Public Function UdtNamed(ByVal Name As String) As Long
+    Dim i As Long
+    UdtNamed = -1
+    For i = 0 To mUdtCount - 1
+        If mMod(mUdtModule(i)).SymbolName & "." & mUdtName(i) = Name Then UdtNamed = i: Exit Function
+    Next
+End Function
+
+' Where an object of class M has the address of the variables that it got later, or 0.
+Public Property Get MoreAt(ByVal M As Long) As Long
+    If mClassReady Then MoreAt = mMoreAt(M)
+End Property
+
+' The symbol for a variable that came with a patch, by which its place is found (std-lib's DebugTalk.DebugPart); "": the object has it as always.
+Public Function PartSymbol(ByVal M As Long, ByVal K As Long) As String
+    If FieldPart(M, K) <> "" Then PartSymbol = mMod(M).SymbolName & ".$part" & FieldPart(M, K) & "." & FieldKey(M, K)
+End Function
+
+Private Function FieldPart(ByVal M As Long, ByVal K As Long) As String
+    FieldPart = mFieldPart(mClassFirstField(M) + K)
+End Function
+
+' How many bytes field k of class M takes.
+Public Function FieldSize(ByVal M As Long, ByVal K As Long) As Long
+    Dim ty As Long
+    ty = mMod(M).TypeId(FieldNode(M, K))
+    FieldSize = 8
+    If IsUdtType(ty) Or IsFixStr(ty) Or StoreSize(ty) > 8 Then FieldSize = StoreSize(ty)
+End Function
+
+' Field k of class M in the names of its Get, Let and Set: one that a patch brought is not one of that name that was there before.
+Public Function FieldText(ByVal M As Long, ByVal K As Long) As String
+    FieldText = mMod(M).Text(FieldNode(M, K))
+    If FieldPart(M, K) <> "" Then FieldText = "$" & FieldPart(M, K) & "." & FieldText
+End Function
+
+' Slot j of class M is not in the vtable of the objects that exist: its procedure is called directly.
+Public Property Get SlotAdded(ByVal M As Long, ByVal j As Long) As Boolean
+    SlotAdded = mSlotAdded(mClassFirstSlot(M) + j)
+End Property
+
+Public Property Get SlotGone(ByVal M As Long, ByVal j As Long) As String
+    SlotGone = mSlotGone(mClassFirstSlot(M) + j)
+End Property
+
+' How many members the vtable of class M has.
+Public Property Get VtableSlots(ByVal M As Long) As Long
+    VtableSlots = mVtSlots(M)
+End Property
 
 ' PerThread variables have their place in the thread's block, after what Runtime keeps there (vb6-lang/03-threads.md "PerThread").
 Public Sub PlaceThreadVars(ByVal Diag As Diagnostics)
@@ -2776,7 +3040,7 @@ Public Sub ResolveTypes(ByVal Diag As Diagnostics)
     Next
     If Diag.Count > 0 Then Exit Sub
     WorkOutHolds
-    ReDim mFieldOffset(0 To mFieldCount): ReDim mClassSize(0 To mModCount)
+    ReDim mFieldOffset(0 To mFieldCount): ReDim mFieldPart(0 To mFieldCount): ReDim mClassSize(0 To mModCount)
     ReDim mClassFirstEvent(0 To mModCount): ReDim mClassEventCount(0 To mModCount)
     ReDim mEventListOffset(0 To mModCount): ReDim mEventNode(0 To 15): ReDim mEventModule(0 To 15): ReDim mEventHidden(0 To 15): mEventCount = 0
     For i = 0 To mModCount - 1
@@ -3278,6 +3542,7 @@ Private Sub BuildClass(ByVal M As Long, ByVal Diag As Diagnostics)
     If mClassLet(M) >= 0 Then
         If Not DefaultLetFits(M, dn) Then mm.B(mProcNode(mClassLet(M))) = 0: mClassLet(M) = -1
     End If
+    FitSlots M
     LayoutFields M, Diag
 End Sub
 
@@ -3392,6 +3657,7 @@ Public Function EventHandled(ByVal ClassName As String, ByVal Name As String) As
         Next
         Exit Function
     End If
+    If Edits Then If Not ChangesMuch(ClassName, Name) Then Exit Function               ' (a handler may come later)
     sc = FindModule(ClassName, -1)
     For i = 0 To mModCount - 1
         If mMod(i).FormKind <> "" Then
@@ -3418,8 +3684,19 @@ Public Function EventHandled(ByVal ClassName As String, ByVal Name As String) As
     EventHandled = False
 End Function
 
+' What std-lib does for the event Name when a program has a handler for it changes more than that a handler is called: a debug build
+' does not do it for a handler that may come later.
+Private Function ChangesMuch(ByVal ClassName As String, ByVal Name As String) As Boolean
+    If ClassName = "SysInfo" Or ClassName = "VBControlExtender" Then ChangesMuch = True: Exit Function
+    ChangesMuch = InStr("|TouchDown|TouchMove|TouchUp|TouchCancel|Zoom|Rotate|DataReceived|DpiChanged|", "|" & Name & "|") > 0
+End Function
+
 Private Function HasHandler(ByVal M As Long, ByVal Source As String, ByVal Name As String) As Boolean
     Dim i As Long
+    If Shapes <> "" Then
+        ' (the program was made for these)
+        If InStr(mOldProcs(M), "|" & LCase$(Source & "_" & IIf(Name = "*", "", Name & "|"))) > 0 Then HasHandler = True: Exit Function
+    End If
     If Name <> "*" Then HasHandler = FindProcKind(Source & "_" & Name, M, PK_PLAIN) >= 0: Exit Function
     Source = LCase$(Source) & "_"
     For i = 0 To mProcCount - 1
@@ -3453,12 +3730,14 @@ Private Sub AddSlot(ByVal M As Long, ByVal Name As String, ByVal Kind As Long, B
         k = mSlotCount * 2 + 1
         ReDim Preserve mSlotName(0 To k): ReDim Preserve mSlotKind(0 To k)
         ReDim Preserve mSlotProc(0 To k): ReDim Preserve mSlotField(0 To k): ReDim Preserve mSlotFriend(0 To k)
+        ReDim Preserve mSlotGone(0 To k): ReDim Preserve mSlotAdded(0 To k)
     End If
     mSlotName(mSlotCount) = Name   ' as written (messages show it); FindSlot ignores case
     mSlotKind(mSlotCount) = Kind
     mSlotProc(mSlotCount) = Proc
     mSlotField(mSlotCount) = Field
     mSlotFriend(mSlotCount) = False
+    mSlotGone(mSlotCount) = "": mSlotAdded(mSlotCount) = False
     mSlotCount = mSlotCount + 1
     mClassSlotCount(M) = mClassSlotCount(M) + 1
 End Sub
@@ -3578,7 +3857,7 @@ End Function
 
 ' What an object of class M says when its property Name (in lower case) is used in a way that it has not (compiler/DESIGN.md "Late binding"): -1 the
 ' class is none of those that stand for VB6's own forms, controls and objects, 0 an ordinary read-only property, 2 one that only the design sets
-' (Attribute VB_Ext_KEY = "Fixed", "Name Name ..." of the class), 3 one that cannot be read either ("Unread"). "": whether it is such a class.
+' (Attribute VB_Ext_KEY = "Fixed", "Name Name ..." of the class; "-": none), 3 one that cannot be read either ("Unread"). "": whether it is such a class.
 Public Function Refuses(ByVal M As Long, ByVal Name As String) As Long
     Dim fixed As String, unread As String
     Refuses = -1
@@ -3817,12 +4096,22 @@ Private Function IfaceListed(ByVal M As Long, ByVal IfaceModule As Long) As Bool
 End Function
 
 Private Sub AddIface(ByVal M As Long, ByVal IfaceModule As Long, ByVal Node As Long)
+    Dim k As Long
     If mIfaceCount > UBound(mIfaceModule) Then
         ReDim Preserve mIfaceModule(0 To mIfaceCount * 2 + 1)
         ReDim Preserve mIfaceNode(0 To mIfaceCount * 2 + 1)
     End If
     mIfaceModule(mIfaceCount) = IfaceModule
     mClassImplemented(IfaceModule) = True
+    If Shapes <> "" Then
+        For k = mClassFirstSlot(IfaceModule) To mClassFirstSlot(IfaceModule) + mClassSlotCount(IfaceModule) - 1
+            If mSlotGone(k) <> "" Or mSlotAdded(k) Then
+                ShapeFault = "the Public members of " & mMod(IfaceModule).ModuleName & " have changed, and " & mMod(M).ModuleName & " implements it"
+                ' (a class that others see: what stands between them is made of its members)
+                If mMod(M).ComKind <> 0 Or mMod(M).ComOwn Then ShapeFault = "the Public members of " & mMod(IfaceModule).ModuleName & " have changed, and other programs see it"
+            End If
+        Next
+    End If
     mIfaceNode(mIfaceCount) = Node
     mIfaceCount = mIfaceCount + 1
     mClassIfaceCount(M) = mClassIfaceCount(M) + 1

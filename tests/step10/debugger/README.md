@@ -39,7 +39,18 @@ Declare, and uses functions of the library that the program did not have; breakp
 `running.txt` (program Running, with `Counted.cls`) changes procedures while they run: variables, the current line, For, For Each, With, handlers, GoSub, recursion,
 callers, an error in the new version; objects are counted, so none is lost or released twice. `running-lanes.txt` (Lanes, with `Worker.cls`) changes a procedure that
 four threads are in the middle of. `running-twofold.txt` (Twofold) does it in a program whose code the compiler makes twice, because it needs COM; the only line that needs it goes and
-comes back. `needs.txt` (Needs, Windows only) makes changes that need what the running program was made without. All are run like `changes.txt`; `DebugScript` writes the file for `-moved` from the script's `change`, `insert` and `remove` lines.
+comes back. `needs.txt` (Needs, Windows only) makes changes that need what the running program was made without.
+
+`objects.txt` (program Objects, with `Vessel.cls`, `Bell.cls`, `Coin.cls`) changes classes while objects of them exist: variables of every kind come and go,
+Static ones, `Class_Initialize` and `Class_Terminate`, handlers, Public members called directly and by name; coins are counted, so nothing is lost. `objects-crowd.txt` (Crowd, `Target.cls`):
+eight threads use a new variable of the same objects. `objects-form.txt` (Forms, `FShape.frm`) does it with a form that is shown. All are run like `changes.txt`; `DebugScript` writes the file for `-moved` from the script's `change`, `insert` and `remove` lines.
+
+`halves.txt` (Halves, with `part/DebugPart.ube`) changes a program and its DLL, also from inside each other. Both are made with `-edit`, the DLL first, in the folder of the copies:
+
+    ubec folder/part/DebugPart.ube part/DebugPart.dll -library std-lib -edit ep
+    ubec folder/Halves.ube Halves.com -library std-lib -edit e
+
+(and the DLL is copied beside the program; on Linux it is `part/DebugPart.so`).
 
 When `DebugScript` is ended by force, at a break or not, the program that it started must end too.
 

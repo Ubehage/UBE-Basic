@@ -7,6 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Index", "450"
 Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
 Attribute VB_Ext_KEY = "Carried", "All"
 ' What Forms gives a program: items by number from 0.
@@ -27,6 +28,7 @@ Attribute Item.VB_UserMemId = 0
 End Property
 
 Public Property Get Count() As Long
+Attribute Count.VB_Ext_KEY = "Let", "380"
     Count = mItems.Count
 End Property
 

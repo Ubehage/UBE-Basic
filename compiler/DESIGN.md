@@ -461,7 +461,13 @@ The rules are in `vb6-lang/03-threads.md`. How they are built:
 
 One block is one LLVM inline assembly statement in Intel's form (`GenAsm`). Every variable is a memory operand (`*m`), so LLVM writes
 its address; an address that is only known at run time takes one of the registers the block leaves free. The registers the block
-names go into the list of what it changes: LLVM saves those that must be kept, also without `Uses`. `# line` marks between the
+names go into the list of what it changes: LLVM saves those that must be kept, also without `Uses`.
+`SaveAll` lists all registers that the system keeps (rbx, rsi, rdi, r12 to r15, xmm6 to xmm15), since the code that a block calls may change them
+without the block naming them. No register is then left for an address that is only known at run time: these addresses wait in the frame, and one
+register that the block does not name gets the address anew in front of each instruction that needs it (`AsmThroughFrame`; a `mov`, so the flags
+stay). A block that names so many registers that too few are left goes the same way; the error comes only when it names all of rbx, rsi, rdi and
+r8 to r15. rsp and rbp must be the same after a call as before it.
+`# line` marks between the
 instructions give the assembler's messages the user's file and line. A procedure with Asm is not inlined and has no red zone.
 Tested in `tests/step7/asm`, on Linux Mint too.
 
@@ -994,8 +1000,23 @@ m132), in std-lib's `Late.bas`.
   what extends it as such a class. `CodeGen.AddRefusals` puts one record per error and name (`Refusal`, without an adapter) where the use would be, only for the
   names that the program calls late. Differs from VB6 on purpose: `LinkMode` of a form and `Shortcut` of a menu can be set.
   The record of such a use holds the property's name, for VB6's message ("'hWnd' property is read-only"); CallByName gives the general text, as VB6.
-  Not the same: `Forms.Count = 1` is 438 (380), `Err.LastDllError = 1` 438 (450), `Controls(1, 2)` 450 (344), `Text1(1)` of a control that is in no array
-  385 (344), `Forms.Item = 1` 438 (450), an index for a property of Forms, Controls or a picture 451 (450), `x.Icon(1) = 1` 438 (385), `x.Index(1)` 343 (385).
+- **Errors of single members** (m186): two more notes, of a class or, as `Attribute Count.VB_Ext_KEY = ...`, of one member. `"Index"`: the error of an index too many
+  (`CodeGen.TooMany`; in the flags of the use, times `LF_TOOMANY`): 450 for Forms, Printers, control arrays and pictures, 344 for `Controls(1, 2)`, 1 where it
+  counts for nothing (the properties of a font, read). Without the note it is 385 for a property of VB6's own objects, unless that gives an object, which gets the
+  index; and 344 instead of 385 where the property is used as the default one (`Text1(1)`, `o(1)`). `"Let"`: the error of a Let of just this property (380
+  `Forms.Count = 1`, 450 `Err.LastDllError = 1`). A Sub of those objects has no value: `v = F.Hide` is 438 (`LF_NOTHING`). An object that is no picture is 481 for a property
+  that takes one (`LateObjectOr`), an unknown name of Ambient 445. All of it stands in the tables of late members, so a program without late calls holds nothing of it.
+  `Screen.ActiveControl` is Nothing while the form is minimized. A program with late calls grew by 2 KB for all this.
+  Left as they are, because VB6 has no rule there or the answer is worse:
+  - `Printers`: VB6 lets every use of its Item but `Printers(n)` fail in another way than those of `Forms` (450, 383); here they are as for `Forms` (438).
+  - CallByName with VbLet, an index and a property of a UserControl of the program without a Let: 451, as for every other class of the program (VB6 450 for this one).
+    The same with more arguments than a control array or Licenses take: 450 (438).
+  - `F.Controls.Item` alone on a line 438 (450, but 438 with arguments and for Forms), `Set F.Controls.Item = x` 438 (13), `col.Count 1, 2` 451 (450), `Set Text1(1) = x`
+    385 (344): VB6 answers these differently from object to object.
+  - `col.Add x, 2` with a number as the key: 13, as VB6 gives it early bound (late 457, which means something else).
+  - `hPal` of a picture is 0 and takes any number (VB6: automation error for a picture without a palette, which all are here).
+  - `Shortcut` of a menu can be read and set, on purpose; so can `LinkMode` of a form.
+  - Texts: 343 and 387 by CallByName and `Err.Number = 1` have the text of the error, not "Application-defined or object-defined error".
 - **A Let of an object by name** gives the member the object when its Let takes one (`LF_OBJECT`: `Image1.Picture = p`, a Variant of a class of the
   program), and else the value of its default member (`LetsObject`, `InvokeValue`). Another program's object gets the object, as from VB6.
 - **Not yet:** `CallNew` of a member found by name.
@@ -2553,7 +2574,7 @@ debugger's map (`places.txt`). `n/` is the same for patch n, with `patch.dll` or
 can be overlooked. Two definitions are the same when they differ only in running numbers (`%t17`, `@str.4`), each kind moved by the same amount, and what a
 numbered constant holds is the same; and in the place of a line in the map (CodeGen marks it with `;@`). A procedure of the project's own that differs goes
 into the patch. **Any other difference is refused with its reason** (exit code 4): a class's table, a procedure of the library, a resource. The debugger's
-tables tell what the code does not show: a variable, a Type or a procedure that is in both must be declared alike, and a class must have the same variables.
+tables tell what the code does not show: a variable, a Type or a procedure that is in both must be declared alike.
 
 **What is new** (a procedure, variable, constant, Static, Type or Declare; a procedure of std-lib that the program did not have) needs no check: only new code knows
 it. It goes into the patch when something refers to it, and later patches find it there by its address. A variable that was taken out and is there again is a new one.
@@ -2570,6 +2591,14 @@ The answer to `patch` tells the debugger where the program stands now, and for e
 **In the program, at a stop** (`DebugTalk.Patched`): it loads the library, asks for each old procedure that is on a thread's call stack whether it can go on in the new
 version (below), and only when all can, writes the jump into the free bytes, then the two bytes at the entry in one write. Whoever has the address of a procedure, AddressOf, an event or a class, gets
 the new version. A second change leads from the same first entry to the newest one. The commands of the conversation are `base` (where `dbg.program` is) and `patch file`.
+
+**A DLL or control that the program uses** is made with `-edit` into a folder of its own and gets patches of its own; it has its own library, map and `DebugTalk`.
+The IDE makes the components of a group anew and leaves them in their own folders (ide/DESIGN.md "The components of the group"). `-parts file` tells the compiler where
+they are: a line for each, the name of the file that programs know, a tab, the file, a tab, its project. A `Reference=` or `Object=` line finds its type library there first,
+by its GUID, by the name of the file or by `*\AParts.vbp`. (Without `-parts` such a line means the file that this project makes.) The program that runs gets the first
+two fields in `UBE_PARTS`; only a debug build looks at it (`DebugTalk.DebugPartAt`, asked by `OleAut.OleOpen`).
+`Debugger.PatchBases` and `ApplyPatch` take the file of one of its modules. The part of the program that has stopped passes the command on (`at card command`), as it does for the
+variables of another part's procedures; all procedures of the part that run change over at their next statement. What others see of it, its type library, cannot change.
 
 **A procedure that is running** goes on in its new version, with its variables. The patch has two versions of its code: the usual one, and a *form*, a function
 `form(table, old frame, result)`, which uses the variables of the old frame where they lie and starts at a given statement, as Set Next Statement does. The old
@@ -2598,7 +2627,23 @@ variables that a thread releases when it ends. A patch is made for the same (`Fi
 twice for COM gets a patch that is made once. When the changed code needs one that the program does not have, it is refused with that reason. A build with
 `-edit` for Windows always expects that a variable may hold an object of another program (`ComLevel` 1), so that a Declare `As Any` can be added.
 
-**Not yet**: a new variable in a class, a new module. They are refused.
+**A class or form that is changed.** The objects that exist keep their shape, and new ones get the same, so a patch lays the class out as the program has it.
+`shapes.txt` in the folders says how (`Compilation.ShapeText`): the place of each variable, the members and their places in the vtable, the event procedures.
+
+- *New variables* (Public, Private, Static; `Compilation.FitFields`). With `-edit` an object of the project's own classes has 8 more bytes before its variables, the address of the first of
+  its *parts*, 0 as long as there are none. The first use of a new variable makes its part (`DebugTalk.DebugPart`), also when several threads do it at once; the object's
+  end releases them (`DebugPartsGone`). Each variable of a patch has a constant that names it, `Class.$part<patch>.<name>`, with its size and the function that releases what it holds.
+- *Variables that are gone* stay in the objects unused, and are released with them. One of that name that comes back later is a new one.
+- *Members* (`FitSlots`): a Public member that is gone keeps its place in the vtable. New ones are not in it: they are called directly, which is right because no other class
+  implements the class (else it is refused). Calls by name use the table `$late` of the class; a changed one is made anew and its address written into the class info.
+- *Handlers*: a class's tables of handlers (`$ev`) are visible with `-edit`, and `UbePatch` has a list of single addresses to write into them. So a handler may come, go
+  or change for the objects that exist. `Class_Initialize` and `Class_Terminate` (of forms too) are called through such a table, `$hooks`.
+- *Events that std-lib does more for* than call a handler, `[@Handled]`: a debug build made with `-edit` is made as if every event had a handler, but for those of `SysInfo` and of
+  controls from other files, touch, `DataReceived` and `DpiChanged` (`ChangesMuch`), where that would change what the program does. A first handler for one of these is refused.
+- *Refused with its reason*: a new WithEvents variable, or one that is gone (the objects have no place for the connection); another type of a variable; other events, another
+  Implements; other Public members of a class that another one implements; controls.
+
+**Not yet**: a new module. It is refused.
 
 ## The standard library
 

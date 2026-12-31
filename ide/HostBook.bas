@@ -17,19 +17,21 @@ Public Function HostTools(ByVal Project As ProjectDoc) As String
 End Function
 
 Private Function ToolsOf(ByVal Project As ProjectDoc, ByVal Line As String) As String
-    Dim k As Long, t As ComTypes
+    Dim k As Long, t As ComTypes, key As String
+    key = Project.Folder & "|" & Line & "|" & PartsKnown()
     For k = 0 To mCount - 1
-        If mLine(k) = Project.Folder & "|" & Line Then ToolsOf = mTools(k): Exit Function
+        If mLine(k) = key Then ToolsOf = mTools(k): Exit Function
     Next
     On Error Resume Next
     Set t = New ComTypes
     t.Folder = Project.Folder
+    t.Parts = PartsKnown()
     t.ForLinux = (PathSeparator() = "/")
     t.AddHost Line, ""
     ToolsOf = t.HostClasses()
     On Error GoTo 0
     ReDim Preserve mLine(0 To mCount): ReDim Preserve mTools(0 To mCount)
-    mLine(mCount) = Project.Folder & "|" & Line: mTools(mCount) = ToolsOf
+    mLine(mCount) = key: mTools(mCount) = ToolsOf
     mCount = mCount + 1
 End Function
 

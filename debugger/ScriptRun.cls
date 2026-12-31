@@ -19,6 +19,7 @@ Attribute VB_Exposed = False
 '   change file N text: line N of a source file counts as text (the file stays as it is)
 '   insert file N text: a new line before line N   remove file N   (for all three: only the text that the compiler gets)
 '   patch compiler arguments: compiles with the changed lines, and the program takes what has changed (it is made with -edit)
+'   patchof file compiler arguments: the same for the DLL or control that has this source file
 '   say text   # a remark
 Option Explicit
 
@@ -161,7 +162,8 @@ Private Sub Perform(ByVal Text As String)
     Case "change": ChangeLine w(1), Val(w(2)), Mid$(Text, Len(w(0)) + Len(w(1)) + Len(w(2)) + 4)
     Case "insert": ChangeLine w(1), Val(w(2)), Mid$(Text, Len(w(0)) + Len(w(1)) + Len(w(2)) + 4), 1
     Case "remove": ChangeLine w(1), Val(w(2)), "", -1
-    Case "patch": PatchNow w(1), Trim$(Mid$(rest, Len(w(1)) + 1))
+    Case "patch": PatchNow w(1), Trim$(Mid$(rest, Len(w(1)) + 1)), ""
+    Case "patchof": PatchNow w(2), Trim$(Mid$(rest, Len(w(1)) + Len(w(2)) + 2)), HereFolder() & w(1)
     Case "say": WriteOut "  " & rest
     Case Else: WriteOut "  unknown command"
     End Select
@@ -239,7 +241,7 @@ Private Function MovedLines(ByVal K As Long) As String
     Loop
 End Function
 
-Private Sub PatchNow(ByVal Compiler As String, ByVal Arguments As String)
+Private Sub PatchNow(ByVal Compiler As String, ByVal Arguments As String, ByVal Source As String)
     Dim here As String, list As String, moved As String, isTaken As Boolean, n As Integer, k As Long, id As Long, p As LongPtr, code As Long, said() As String, s As String
     here = HereFolder()
     For k = 0 To UBound(mFiles)
@@ -261,19 +263,20 @@ Private Sub PatchNow(ByVal Compiler As String, ByVal Arguments As String)
     Print #n, list;
     Close #n
     If Dir$(here & "patch.log") <> "" Then Kill here & "patch.log"
-    p = PortStart(Compiler, Arguments & " -patch " & mDbg.PatchBases() & " -texts """ & here & "changed.txt"" -moved """ & here & "moved.txt"" -log """ & here & "patch.log""", "", "", id, True)
+    p = PortStart(Compiler, Arguments & " -patch " & mDbg.PatchBases(Source) & " -texts """ & here & "changed.txt"" -moved """ & here & "moved.txt"" -log """ & here & "patch.log""", "", "", id, True)
     If p = 0 Then WriteOut "  cannot start " & Compiler: mOver = True: Exit Sub
     Do Until PortEnded(p, code)
         PortSleep 5
     Loop
     PortClose p
     said = Split(Replace(TextOf(here & "patch.log"), vbCr, ""), vbLf)
+    If code <> 0 And UBound(said) < 1 Then WriteOut "  the compiler ended with " & code & " and said nothing"
     For k = 0 To UBound(said)
         If said(k) = "patch none" Then
             WriteOut "  nothing has changed"
             isTaken = True
         ElseIf Left$(said(k), 6) = "patch " Then
-            s = mDbg.ApplyPatch(Mid$(said(k), 7))
+            s = mDbg.ApplyPatch(Mid$(said(k), 7), Source)
             WriteOut IIf(s = "", "  changed", "  no: " & s)
             If s = "" Then isTaken = True
         ElseIf said(k) <> "" And Left$(said(k), 5) <> "work " Then

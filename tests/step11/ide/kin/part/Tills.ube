@@ -1,0 +1,6 @@
+Type=OleDll
+Class=Till; Till.cls
+Module=Module1; Module1.bas
+Startup="(None)"
+ExeName32="Tills.dll"
+Name="Tills"

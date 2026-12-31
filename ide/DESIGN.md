@@ -282,7 +282,7 @@ The IDE is built with the manifest that UBE gives every program: Windows, and on
 A program that is stopped takes no messages. The IDE must therefore never wait for one of its windows. When it stops, the program allows the debugger to
 come to the front (`SysDebugYield`), and `AppActivate` joins the input of another program only when that one answers.
 
-## Changing code in break mode (stages 1 to 4 are built)
+## Changing code in break mode (stages 1 to 5 are built)
 
 Code can be changed while the program is stopped, and it goes on with the changed code, as in VB6. The patch is made by the compiler and taken by the library and the
 debugger's engine (`compiler/DESIGN.md` "Changing code in break mode"); what the IDE does is in "In the IDE" below. The rest is the plan, which rests on trials.
@@ -303,7 +303,7 @@ F5 compiles with `-edit` into the folder `edit-<process>-<n>` beside the other w
   and carries out the command when the patch is in. Ctrl+Break cancels, the program stays stopped. Mistakes are listed and the program stays stopped.
 - **The Immediate window** makes the patch only for a line that names a procedure of the project; when it cannot be made, the line runs the code as it was, and says so.
 - **Leaving a line** (`ChangeCheck`): the declarations of the line are compared, by their text, with what the program has. Only what is certain asks here, as in VB6: a variable or a
-  member of a Type with another type, a new variable of a class or form, and in a procedure on a call stack another type of a local, a parameter or the result.
+  member of a Type with another type, a new WithEvents variable of a class or form, and in a procedure on a call stack another type of a local, a parameter or the result.
   OK ends the program and keeps the change; Cancel takes back what was changed in the line (`CodeBox.TakeBack`). The key that left the line is not carried out then.
 - **All else** is found by the compiler when the program goes on. `ChangeBox` says why, and has Restart, Go On without the Changes (every module gets the text that the program has,
   as one step for Undo), and Cancel.
@@ -355,10 +355,11 @@ marked (1) or (2); "not known" means that neither says it.
 | A Type or an Enum | asks (1) | a Type asks: variables of the old shape exist. An Enum is taken |
 | A new Static local | Microsoft names adding one as an example that asks (for VBA) | in a module taken, in a class as a new field |
 | A Static local gets another type | not known | asks |
-| A new Private variable in a class or form (objects exist) | not known for classes | taken (stage 5), until then asks |
+| A new Private variable in a class or form (objects exist) | not known for classes | taken; it starts at zero in every object. So is a Public one, and one that is gone |
 | Declare | not known | taken: a Declare is code of its module |
-| Implements, Event, WithEvents, a Public member of a class | Public ones ask (1) | asks |
-| A new handler for an event | not known | taken when the event can reach it (stage 5), until then asks |
+| A new Public member of a class, or one that is gone | asks (1) | taken; asks when another class implements the class |
+| Implements, Event, a new WithEvents variable, or one that is gone | asks (1) | asks |
+| A new handler for an event, Class_Initialize or Class_Terminate; one that is gone | not known | taken: the objects that exist call it from then on. A few events that a program must be started for ask (`compiler/DESIGN.md`) |
 | Option Base, Compare, Explicit; `#Const` | not known | taken when only code changes by it, else asks |
 | Project properties, references, a new module, a form's design | the designer is locked | asks; the designer stays locked |
 
@@ -420,7 +421,7 @@ In a debug build an object therefore has one more hidden field, the address of i
 the object's end frees them. This costs 8 bytes for each object of a debug build.
 
 Handlers: std-lib leaves out the code for events that nobody handles (`[@Handled]`), and a class's table of handlers is constant. For a new handler the entry is written
-like a jump. For an event that std-lib left out there is no caller. Choice for stage 5, after measuring: a debug build contains them all, or such a handler asks.
+like a jump. For an event that std-lib left out there is no caller: the build of F5 therefore contains them, except a few that change what a program does.
 
 ### Threads and parts
 
@@ -429,6 +430,27 @@ like a jump. For an event that std-lib left out there is no caller. Choice for s
 - Each thread's frames are looked through, not only the one that stopped: the question about running procedures is about all of them.
 - New PerThread variables: asks. Their block is laid out when a thread starts.
 - A DLL or control in the project group has its own map and `DebugTalk`: it gets its own patch. One that was built before and is not in the group cannot be changed.
+
+### The components of the group
+
+VB6 runs the DLLs and controls of a group inside itself, so F5 always runs their present code, and one can step from the program into them. UBE does the same with files
+(`RunDesk`, `RunPart`):
+
+- F5 looks which components of the group the program uses: those that a `Reference=` or `Object=` line names, by the name of their file or, as VB6 writes it for a group,
+  by their project (`*\AParts.vbp`), and those whose name stands in a text as for `CreateObject("Parts.Thing")`. The same for each component. Then it compiles them,
+  each after those that it uses itself, and the program last.
+- They are made for debugging, as `Parts.debug.dll` in the folder of their own project, where `App.Path` is as in VB6. The user's own `Parts.dll` is not touched. The compiler
+  finds them through the option `-parts`, the running program through `UBE_PARTS` (`compiler/DESIGN.md`).
+- A component that has not changed since the last run serves again. What it was made of is compared: the project's lines, the texts, the ages of other files, and the
+  components that it uses. One that was changed while it ran is made anew. They are deleted when the IDE ends.
+- Breakpoints, the call stack and changed code go by a module's file, not only by its name: every project may have a `Module1`.
+- Changed code: one patch after the other, for each project that has changes. A component that the program has not loaded yet has no address. The compiler first makes the patch
+  for any address, only to learn whether the programs that use the component could go on with it, and then the whole component anew.
+- An ActiveX EXE of the group has to be made before, as it always had to: it is a program of its own.
+- The check while the user writes needs no made file either: on its own thread it first describes the components of the group whose texts have changed, as type libraries in
+  the IDE's folder (`Driver.DescribeComponent`), and reads those. So a new member of a DLL is known in the program's project a moment later, and its controls stand in the toolbox.
+  The designer shows such a control alive only when the component was made with Make; else it has the frame with its name.
+- What the parts print has one order: each has its own pipe, so a print has its time with it (`Debugger.HearAll`).
 
 ### While typing
 
@@ -464,14 +486,22 @@ Each is finished, tested on both systems and committed before the next. The test
 After stage 3 it is known whether the hard part holds: it does, on both systems (`tests/step10/debugger/running.txt`, `running-lanes.txt`). For stage 4 the editor
 must keep, from one patch to the next, how the lines of each file moved, and give it with `-moved` (`compiler/DESIGN.md`); without it a running procedure asks.
 
-**Where the work stands (2026-12-30).** Stages 1 to 4 are done; 5 and 6 are not begun. Left from stage 4: the part `restart` of `tests/step11/ide/windows.txt` and `linux.txt`
-was changed (the program is ended with Run > End) and has not been run since. Known limits:
+**Where the work stands (2026-12-30).** Stages 1 to 5 are done and seen on both systems. What they take: in classes and forms new and removed variables
+(objects that exist get the new ones with their first value), Public and Private members and handlers of events; changes while several threads run; and
+the DLL and control projects of the group, each with the changes of its own (above, "The components of the group"). What still asks for a restart, because
+objects, programs or threads that exist would be wrong: another type of a variable, a WithEvents variable that is new or gone, other events of a class,
+another Implements or other members of a class that is implemented, the design of a form, a new module, a changed Type, PerThread variables, and what other
+programs see of a component. Known limits:
 
 - A caller, or another thread, that stands at the end of a Then part may miss lines newly added there.
 - A loop with no counterpart in the new text goes on, and its Next gives error 92.
 - A line in the Immediate window makes the patch only when it names a procedure of the project; otherwise it runs the code as it was.
 - On Windows a form first shown after going on from break mode can open behind the IDE.
 - The Run menu says "Start" in break mode, where VB6 says "Continue".
+- The designer shows a control of the group alive only after its project was made; F5 does not need that.
+- An ActiveX EXE of the group is not run with it: it must be made before, as in VB6 where it runs in a program of its own.
+- When the IDE is ended by force, `<Name>.debug.*` stays in the project folders until the next F5 writes over it; the folders in the temporary folder are
+  removed by the next start of the IDE or the debugger.
 
 ### Recommendation
 

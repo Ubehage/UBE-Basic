@@ -107,6 +107,11 @@ Public Sub PortForget(ByVal Address As LongPtr, ByVal Bytes As Long, ByVal Name 
     mMaps.Remove CStr(Address)
 End Sub
 
+' What the programs that are started from now on find with Environ$(Name); Value "": nothing.
+Public Sub PortSetting(ByVal Name As String, ByVal Value As String)
+    If Value = "" Then SetEnvironmentVariableW StrPtr(Name), 0 Else SetEnvironmentVariableW StrPtr(Name), StrPtr(Value)
+End Sub
+
 ' Starts the program with UBE_DEBUG = Name: its handle, and Id. It ends when this process does; Whole: what it starts itself too.
 Public Function PortStart(ByVal File As String, ByVal Arguments As String, ByVal Folder As String, ByVal Name As String, Id As Long, Optional ByVal Whole As Boolean) As LongPtr
     Dim start(0 To 12) As LongLong, info(0 To 2) As LongLong, cmd As String, ok As Long, layer As String, flags As Long
@@ -226,6 +231,8 @@ End Function
 Public Function PortName() As String
     Dim b() As Byte, k As Long
     If mFolder = "" Then
+        ' (whoever uses the engine: a debugger without windows that was ended by force left its folder too)
+        PortSweep
         b = CText("/tmp/ube-debug-" & getpid() & "-XXXXXX")
         If mkdtemp(VarPtr(b(0))) = 0 Then Exit Function
         Do While b(k) <> 0
@@ -358,6 +365,12 @@ Private Function Words(ByVal Line As String) As Collection
     Next
     If has Then Words.Add w
 End Function
+
+Public Sub PortSetting(ByVal Name As String, ByVal Value As String)
+    Dim n() As Byte, v() As Byte, k As Long
+    n = CText(Name): v = CText(Value)
+    k = setenv(VarPtr(n(0)), VarPtr(v(0)), 1)
+End Sub
 
 Public Function PortStart(ByVal File As String, ByVal Arguments As String, ByVal Folder As String, ByVal Name As String, Id As Long, Optional ByVal Whole As Boolean) As LongPtr
     Dim list As Collection, all() As Byte, one() As Byte, at() As LongLong, k As Long, j As Long, n As Long

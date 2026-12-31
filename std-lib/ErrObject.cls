@@ -54,6 +54,7 @@ Public Property Let HelpContext(ByVal Value As Long)
 End Property
 
 Public Property Get LastDllError() As Long
+Attribute LastDllError.VB_Ext_KEY = "Let", "450"
     LastDllError = ErrLastDllError()
 End Property
 

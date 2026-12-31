@@ -63,7 +63,7 @@ wait 6000
 == split
 key C-z
 wait 200
-click 506 67
+click 531 67
 wait 2500
 == leave
 key A-q

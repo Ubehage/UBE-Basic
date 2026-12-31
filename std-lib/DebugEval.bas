@@ -24,6 +24,7 @@ Private Const DV_PRIVATE As Long = 4
 Private Const DV_INLINE As Long = 8
 Private Const DV_NEW As Long = 16
 Private Const DV_HELD As Long = 128
+Private Const DV_PART As Long = 256
 
 Private Const DM_VARCOUNT As Long = 40
 Private Const DM_VARS As Long = 48
@@ -451,6 +452,9 @@ Private Sub Variable(P As Place, ByVal E As LongLong, ByVal Base As LongLong)
     at = MemLongLong(E + DV_PLACE)
     If (flags And DV_THREAD) <> 0 Then Base = ThreadBlock
     If at = 0 Then at = Base + MemLongLong(E + DV_AT)
+#If EditBuild Then
+    If (flags And DV_PART) <> 0 Then at = DebugPart(Base + MemLongLong(E + DV_AT), at)
+#End If
     If (flags And DV_HELD) <> 0 Then at = MemLongLong(at): If at = 0 Then RaiseNumber 91
     word = MemLongLong(E + DV_WORD)
     dims = MemLongLong(E + DV_DIMS)

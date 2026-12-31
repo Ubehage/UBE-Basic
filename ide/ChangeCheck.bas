@@ -36,7 +36,7 @@ Public Function ChangeProblem(ByVal Buffer As TextBuffer, ByVal Kind As String, 
                 was = TypeText(Buffer, name, True)
                 If was <> "" And was <> TypeText(Buffer, name, False) Then ChangeProblem = "the Type " & name & " has changed"
             Else
-                ChangeProblem = Differs(Declared(text, False, HasDefs(Buffer)), KeptOfModule(Buffer), IIf(Kind = "module", "", "a variable of a class or form is new, and there may be objects of it: "))
+                ChangeProblem = Differs(Declared(text, False, HasDefs(Buffer)), KeptOfModule(Buffer), IIf(" " & StartWords(text, 2) & " " Like "* withevents *", "a WithEvents variable is new, and there may be objects without it: ", ""))
             End If
         End If
         k = j + 1
@@ -126,7 +126,7 @@ Public Function Declared(ByVal Text As String, ByVal IsHeader As Boolean, ByVal 
                 ElseIf ty = "" Then
                     ty = IIf(DefsThere, "?", "variant")
                 End If
-                Declared = Declared & LCase$(name) & ":" & Mid$(ty, InStrRev(ty, ".") + 1) & IIf(isArr, "()", "") & vbLf
+                Declared = Declared & name & ":" & Mid$(ty, InStrRev(ty, ".") + 1) & IIf(isArr, "()", "") & vbLf
             End If
             name = "": ty = "": isArr = False: nowType = False
             If s = ")" Then isInside = False
@@ -185,12 +185,12 @@ End Function
 Private Function Differs(ByVal NowRows As String, ByVal Kept As String, ByVal NewOne As String) As String
     Dim rows() As String, k As Long, p As Long, q As Long, name As String, a As String, b As String
     rows = Split(NowRows, vbLf)
-    Kept = vbLf & Kept
+    Kept = vbLf & LCase$(Kept)
     For k = 0 To UBound(rows)
         p = InStr(rows(k), ":")
         If p > 1 Then
             name = Left$(rows(k), p)
-            q = InStr(Kept, vbLf & name)
+            q = InStr(Kept, vbLf & LCase$(name))
             If q = 0 Then
                 If NewOne <> "" Then Differs = NewOne & Left$(name, p - 1): Exit Function
             Else

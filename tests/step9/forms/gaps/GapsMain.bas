@@ -20,6 +20,9 @@ Sub Main()
     Unknown New Collection, Err, New StdFont, LoadPicture(), FGaps.Spot1
     LateTexts FGaps
     LateIndexes FGaps
+    LateLists FGaps
+    LateObjects FGaps
+    Minimized FGaps
     ClearedForm FGaps
     WidthOfFile
     NewOnes
@@ -157,6 +160,96 @@ Private Sub LateIndexes(ByVal F As Object)
     Failed "Controls(n) =", 0
     Check "the default property of a control in Controls", F.Label1.Caption, "set"
     F.Controls(v) = "here"
+End Sub
+
+' Forms, Controls, fonts and pictures used in ways that they have not.
+Private Sub LateLists(ByVal F As Object)
+    Dim v As Variant, o As Object
+    On Error Resume Next
+    Set o = Forms
+    o.Count = 1
+    Failed "Forms.Count =", 380
+    v = o.Count(1)
+    Failed "Forms.Count(1)", 450
+    o.Item = 1
+    Failed "Forms.Item =", 450
+    F.Controls.Count = 1
+    Failed "Controls.Count =", 380
+    F.Controls.Item = 1
+    Failed "Controls.Item =", 438
+    v = F.Controls(1, 2)
+    Failed "Controls(1, 2)", 344, "Must specify index for object array"
+    F.Label1.Parent(1, 2) = 1
+    Failed "Parent(1, 2) =", 344
+    v = F.Label1(1)
+    Failed "Label1(1) of a control in no array", 344
+    CallByName F, "Label1", VbLet, "set"
+    Failed "CallByName Label1", 0
+    Check "the default property by CallByName", F.Label1.Caption, "set"
+    F.Label1.Caption = "here"
+    Set F.Label1 = o
+    Failed "Set Label1", 438
+    v = F.Label1.Index(1)
+    Failed "Index(1)", 385
+    Check "Font.Name(1)", F.Font.Name(1), F.Font.Name
+    Check "Font(1)", F.Font(1), F.Font.Name
+    F.Font.Name(1) = "x"
+    Failed "Font.Name(1) =", 451
+    v = F.Icon.Type(1)
+    Failed "Icon.Type(1)", 450
+    v = F.Icon(1)
+    Failed "Icon(1)", 385
+    Screen.MousePointer = 0
+    Set o = Screen
+    o.Fonts(1) = "x"
+    Failed "Screen.Fonts(1) =", 382, "'Fonts' property cannot be set at run time"
+    o.Fonts(1, 2) = "x"
+    Failed "Screen.Fonts(1, 2) =", 450
+    Set o = Err
+    o.LastDllError = 1
+    Failed "Err.LastDllError =", 450
+End Sub
+
+' Methods without a value, wrong objects.
+Private Sub LateObjects(ByVal F As Object)
+    Dim v As Variant, o As Object
+    On Error Resume Next
+    v = F.Refresh
+    Failed "a value of Refresh", 438
+    v = F.Label1.Move(1)
+    Failed "a value of Move", 438
+    F.Refresh(1) = 1
+    Failed "Refresh(1) =", 438
+    Set o = New Collection
+    Set F.Icon = o
+    Failed "Set Icon to a Collection", 481
+    Set F.Palette = o
+    Failed "Set Palette to a Collection", 481
+    Set F.Label1.MouseIcon = o
+    Failed "Set MouseIcon to a Collection", 481
+    Set F.Icon(1) = o
+    Failed "Set Icon(1)", 385
+    F.Image = 1
+    Failed "Image = 1", 13
+    Set F.Three = o
+    Failed "Set of a property of the program without one", 450
+    F.Icon = o
+    Failed "Icon = a Collection", 481
+    Set o = F.Label1
+    v = o(1)
+    Failed "an index for a control", 344
+End Sub
+
+' A minimized form has a control with the focus, the screen none.
+Private Sub Minimized(ByVal F As Form)
+    F.Check1.SetFocus
+    Check "Screen.ActiveControl", Screen.ActiveControl.Name, "Check1"
+    F.WindowState = vbMinimized
+    Check "Screen.ActiveControl, minimized", Screen.ActiveControl Is Nothing, True
+    Check "ActiveControl of the form", F.ActiveControl.Name, "Check1"
+    F.WindowState = vbNormal
+    DoEvents
+    Check "and again", Screen.ActiveControl.Name, "Check1"
 End Sub
 
 ' Cls and at once AutoRedraw = False: the screen shows the cleared form.
