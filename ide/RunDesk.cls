@@ -274,11 +274,11 @@ Private Sub Made(ByVal Said As String, ByVal Code As Long)
             Next
         End If
     End If
-    n = MainWindow.TakeMessages(mSaid, True)
+    n = MainWindow.TakeMessages(mSaid, True, mProject, IIf(Code = 0, mProject.Name & ": no errors", ""))
     If Code <> 0 Then
         If mStarts Then LetPartsGo
         MainWindow.StateChanged
-        If n = 0 Then MainWindow.TakeMessages "ubec: error: the compiler ended with the code " & Code, True: n = 1
+        If n = 0 Then MainWindow.TakeMessages "ubec: error: the compiler ended with the code " & Code, True, mProject: n = 1
         MainWindow.Say "Not compiled: " & IIf(MainWindow.MistakeAtLarge <> "", MainWindow.MistakeAtLarge, n & IIf(n = 1, " error.", " errors."))
         MainWindow.FirstMistake
         Exit Sub
@@ -415,7 +415,7 @@ Private Sub Patched(ByVal Said As String, ByVal Code As Long)
     mTrying = False
     mPatching = False
     MainWindow.StateChanged
-    n = MainWindow.TakeMessages(Said, True)
+    n = MainWindow.TakeMessages(Said, True, mNow.Project, IIf(Code = 0, "The changes of " & mNow.Project.Name & ": no errors", ""))
     rows = Split(Replace(Said, vbCr, ""), vbLf)
     For k = 0 To UBound(rows)
         p = InStr(rows(k), NOT_SO)
@@ -426,7 +426,7 @@ Private Sub Patched(ByVal Said As String, ByVal Code As Long)
     Next
     If Code <> 0 And why = "" Then
         ' mistakes in the code
-        If n = 0 Then MainWindow.TakeMessages "ubec: error: the compiler ended with the code " & Code, True: n = 1
+        If n = 0 Then MainWindow.TakeMessages "ubec: error: the compiler ended with the code " & Code, True, mNow.Project: n = 1
         If mThen = "line" Then
             MainWindow.PrintImmediate "(the changed code has mistakes: this ran the code as it was before)", True
             Execute1 mThenText

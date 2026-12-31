@@ -51,6 +51,8 @@ Public Enum RowButtons
     RB_DOTS = 2                        ' a button with three dots
     RB_FIXED = 4                       ' the value is not typed
     RB_LIVE = 8                        ' RowTyped tells every letter
+    RB_BOLD = 16                       ' the row stands out
+    RB_PALE = 32                       ' and here its icon has the colour of the text
 End Enum
 
 Private mTitle As String, mCanClose As Boolean
@@ -184,6 +186,16 @@ Public Sub PickKey(ByVal Key As String)
     Next
 End Sub
 
+' Rolls so that the last rows are seen, or as many of them as fit from First on.
+Public Sub ShowFrom(ByVal First As Long)
+    Measure
+    If First < 0 Or First >= mCount Then Exit Sub
+    mTop = mCount - mRows
+    If mTop > First Then mTop = First
+    If mTop < 0 Then mTop = 0
+    Draw
+End Sub
+
 Private Sub IntoView()
     If mChosen < 0 Then Exit Sub
     Measure
@@ -248,6 +260,7 @@ Public Sub Draw()
         If k = mChosen Then Fill 0, y, ListWide, y + mRowHigh, IIf(mFocused, cChosen, cHover)
         w = Split(mText(k), vbTab)
         ink = IIf(mTint(k) = -1, cInk, mTint(k))
+        If (mButton(k) And RB_BOLD) <> 0 Then UserControl.Font.Bold = True
         For c = 0 To mColumns - 1
             x = ColumnX(c) + Dp(6): x2 = ColumnX(c + 1)
             If c = 0 Then
@@ -258,11 +271,12 @@ Public Sub Draw()
                 ElseIf HasBoxes() Then
                     x = x + Dp(15)
                 End If
-                If mIcon(k) <> "" And Not HasSwatch(k) Then DrawIcon mIcon(k), x - Dp(1), y + (mRowHigh - Dp(18)) \ 2, -1: x = x + Dp(20)
+                If mIcon(k) <> "" And Not HasSwatch(k) Then DrawIcon mIcon(k), x - Dp(1), y + (mRowHigh - Dp(18)) \ 2, IIf((mButton(k) And RB_PALE) <> 0, ink, -1): x = x + Dp(20)
             End If
             If c = EditColumn Then If HasSwatch(k) Then DrawIcon mIcon(k), x - Dp(4), y + (mRowHigh - Dp(18)) \ 2, -1: x = x + Dp(16)
             If c <= UBound(w) Then Write1 x, y + Dp(2), Fitting(w(c), x2 - x - Dp(4) - IIf(k = mChosen And c = EditColumn, ButtonWide(k), 0)), ink
         Next
+        If (mButton(k) And RB_BOLD) <> 0 Then UserControl.Font.Bold = False
         If k = mChosen And ButtonWide(k) > 0 Then DrawButton ListWide - mRowHigh, y, (mButton(k) And RB_LIST) <> 0
     Next
     If OneClick Then Line (0, 0)-(ScaleWidth - 1, ScaleHeight - 1), cSoft, B
