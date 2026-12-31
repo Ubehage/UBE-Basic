@@ -1,3 +1,2 @@
 tests/step4/FailedProc.bas(11): error: unknown procedure Nope
 tests/step4/FailedProc.bas(19): error: unknown name Nope2
-tests/step4/FailedProc.bas(25): error: unknown name Debug

@@ -69,7 +69,7 @@ End</code></pre>
 <p>In code, use it like any other control: <code>boxTown.Title = "City"</code> and <code>Private Sub boxTown_Changed()</code>. The form adds <code>Left</code>, <code>Top</code>, <code>Visible</code>, <code>TabIndex</code> and other standard members automatically; do not declare them in the control.</p>
 </section>
 <section id="designer"><h2>The control in the form designer</h2>
-<p>The form designer of the <a href="../learn/install.html#ide">IDE</a> runs the user controls of the project and the ActiveX controls of its <code>Object=</code> lines. The control draws itself on the form, and the Properties window displays the properties that it declares:</p>
+<p>The form designer of the <a href="../learn/install.html#ide">IDE</a> runs the user controls of the project and the ActiveX controls of its <code>Object=</code> lines. A control of another project in the <a href="../compiler/ide.html#groups">project group</a> runs in the designer after that project has been made. The control draws itself on the form, and the Properties window displays the properties that it declares:</p>
 <ul>
 <li><code>Ambient.UserMode</code> is <code>False</code>. Test it in code that must run only in the program, for example before you start a timer or open a file.</li>
 <li>Assigning a value in the Properties window runs the <code>Property Let</code> procedure. An error that the procedure raises is displayed as a message, and the property keeps its value.</li>

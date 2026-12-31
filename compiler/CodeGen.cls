@@ -6971,14 +6971,14 @@ Private Function GenCall(ByVal Pi As Long, ByVal Args As Long, ByVal Node As Lon
             vals(i) = ArgValue(pm, p, ValueNode, tys(i), temps(i))
         ElseIf ex(i) <> 0 Then
             If m.Kind(ex(i)) = ND_MISSING Then
-                If pm.Text3(p) <> "optional" Then Err1 ex(i), "the argument " & ArgName(pm, p) & " of " & pm.Text(pn) & " is not Optional and cannot be left out": Exit Function
+                If pm.Text3(p) <> "optional" Then Err1 ex(i), "the argument " & ArgName(pm, p) & " of " & ProcName(pm, pn) & " is not Optional and cannot be left out": Exit Function
                 vals(i) = DefaultArg(pm, p, tys(i), temps(i))
             Else
                 If pm.IsLibrary Then mBorrow = Not ChangedLater(ex, seq, k, n)
                 vals(i) = ArgValue(pm, p, ex(i), tys(i), temps(i))
             End If
         Else
-            If pm.Text3(p) <> "optional" Then Err1 Node, "the argument " & ArgName(pm, p) & " of " & pm.Text(pn) & " is missing": Exit Function
+            If pm.Text3(p) <> "optional" Then Err1 Node, "the argument " & ArgName(pm, p) & " of " & ProcName(pm, pn) & " is missing": Exit Function
             vals(i) = DefaultArg(pm, p, tys(i), temps(i))
         End If
         If mProcFailed Then Exit Function
@@ -7116,7 +7116,7 @@ Private Function MatchArgs(ByVal Pm As SourceModule, ByVal Pn As Long, ByVal Arg
         If (Pm.Flags(p) And PM_PARAMARRAY) <> 0 Then pa = i
         p = Pm.NextNode(p)
     Loop
-    If Extra > n Then Err1 Node, "too many arguments for " & Pm.Text(Pn): Exit Function
+    If Extra > n Then Err1 Node, "too many arguments for " & ProcName(Pm, Pn): Exit Function
     If (Pm.Flags(Pn) And PF_NONAMED) <> 0 And HasNamedArg(Args) Then
         Err1 Node, Pm.Text(Pn) & " takes no named arguments (as VB6)": Exit Function
     End If
@@ -7148,7 +7148,7 @@ Private Function MatchArgs(ByVal Pm As SourceModule, ByVal Pn As Long, ByVal Arg
                 k = k + 1: Seq(k) = pa
                 Exit Do
             End If
-            If pos > n - Extra Then Err1 Node, "too many arguments for " & Pm.Text(Pn): Exit Function
+            If pos > n - Extra Then Err1 Node, "too many arguments for " & ProcName(Pm, Pn): Exit Function
             i = pos
             Expr(i) = x
         End If
@@ -7166,6 +7166,17 @@ End Function
 ' The name a call gives parameter P (of module Pm): its own, or the one std-lib's UBE_ArgNames gives it.
 Private Function ArgName(ByVal Pm As SourceModule, ByVal P As Long) As String
     If Pm.B(P) <> 0 Then ArgName = Pm.Text(Pm.B(P)) Else ArgName = Pm.Text(P)
+End Function
+
+' The name of procedure Pn of Pm for a message: the program wrote Replace where the library has ReplaceBinary (SearchTwin) or JoinAny.
+Private Function ProcName(ByVal Pm As SourceModule, ByVal Pn As Long) As String
+    ProcName = Pm.Text(Pn)
+    If Not Pm.IsLibrary Then Exit Function
+    Select Case ProcName
+    Case "InStrBinary", "InStrRevBinary", "ReplaceBinary", "SplitBinary", "FilterBinary", "StrCompBinary": ProcName = Left$(ProcName, Len(ProcName) - 6)
+    Case "StrConvUser": ProcName = "StrConv"
+    Case "JoinAny", "FilterAny": ProcName = Left$(ProcName, Len(ProcName) - 3)
+    End Select
 End Function
 
 ' The named arguments of a built-in form with the parameters Names (lower case, separated by spaces):
@@ -7873,11 +7884,11 @@ Private Function GenCallNew(ByVal Node As Long, ByRef ResTy As Long, ByRef ResTe
         Else
             If x <> 0 Then
                 If m.Kind(x) = ND_MISSING Then
-                    If pm.Text3(pnode(i)) <> "optional" Then Err1 x, "the argument " & ArgName(pm, pnode(i)) & " of " & pm.Text(pn) & " is not Optional and cannot be left out": Exit Function
+                    If pm.Text3(pnode(i)) <> "optional" Then Err1 x, "the argument " & ArgName(pm, pnode(i)) & " of " & ProcName(pm, pn) & " is not Optional and cannot be left out": Exit Function
                     x = 0
                 End If
             ElseIf pm.Text3(pnode(i)) <> "optional" Then
-                Err1 Node, "the argument " & ArgName(pm, pnode(i)) & " of " & pm.Text(pn) & " is missing": Exit Function
+                Err1 Node, "the argument " & ArgName(pm, pnode(i)) & " of " & ProcName(pm, pn) & " is missing": Exit Function
             End If
             If isDecl Then box(i) = DeclBox(pm, pnode(i), x, byv(i), tys(i)) Else box(i) = OwnedBox(pm, pnode(i), x, tys(i))
         End If
@@ -8096,11 +8107,11 @@ Private Function GenDeclCall(ByVal Pi As Long, ByVal pm As SourceModule, ByVal p
     For k = 1 To total
         i = Seq(k)
         If Ex(i) = 0 Then
-            If pm.Text3(PNode(i)) <> "optional" Then Err1 Node, "the argument " & ArgName(pm, PNode(i)) & " of " & pm.Text(pn) & " is missing": Exit Function
+            If pm.Text3(PNode(i)) <> "optional" Then Err1 Node, "the argument " & ArgName(pm, PNode(i)) & " of " & ProcName(pm, pn) & " is missing": Exit Function
             DefaultDeclArg pm, PNode(i), ars(i)
         ElseIf m.Kind(Ex(i)) = ND_MISSING Then
             If PNode(i) = 0 Then Err1 Node, "an argument for the ParamArray of a Declare cannot be left out": Exit Function
-            If pm.Text3(PNode(i)) <> "optional" Then Err1 Ex(i), "the argument " & ArgName(pm, PNode(i)) & " of " & pm.Text(pn) & " is not Optional and cannot be left out": Exit Function
+            If pm.Text3(PNode(i)) <> "optional" Then Err1 Ex(i), "the argument " & ArgName(pm, PNode(i)) & " of " & ProcName(pm, pn) & " is not Optional and cannot be left out": Exit Function
             DefaultDeclArg pm, PNode(i), ars(i)
         Else
             GetDeclArg pm, PNode(i), Ex(i), byv(i), ChangedLater(Ex, Seq, k, total), ars(i)
@@ -13286,7 +13297,7 @@ Private Function TextForm(ByVal Pi As Long, ByVal Node As Long, ByRef Ty As Long
             If m.Kind(ex(i)) = ND_MISSING Then ex(i) = 0
         End If
         If ex(i) = 0 Then
-            If pm.Text3(p) <> "optional" Then Err1 Node, "the argument " & ArgName(pm, p) & " of " & pm.Text(pn) & " is missing": Exit Function
+            If pm.Text3(p) <> "optional" Then Err1 Node, "the argument " & ArgName(pm, p) & " of " & ProcName(pm, pn) & " is missing": Exit Function
             vals(i) = DefaultArg(pm, p, aty, ats)
         ElseIf pm.TypeId(p) = TY_STRING And GivesVariant(ex(i)) Then
             v = Eval(ex(i), vty, ts)

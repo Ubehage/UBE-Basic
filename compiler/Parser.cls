@@ -337,22 +337,19 @@ Private Sub SkipNewlines()
     Loop
 End Sub
 
-' After a statement: the line must end (or a ":" follows). After an error, the rest is skipped.
+' After a statement: the line must end (or a ":" follows). After an error, the rest is skipped, but not the End of the procedure (Sub A(): x = )1: End Sub).
 Private Sub EndStatement()
-    If mFailed Then
-        Do While Kind() <> TK_NEWLINE And Kind() <> TK_EOF
-            Advance
-        Loop
-        mFailed = False
-        Exit Sub
-    End If
-    If Not AtStatementEnd() Then Fail "expected the end of the statement"
-    If mFailed Then
-        Do While Kind() <> TK_NEWLINE And Kind() <> TK_EOF
-            Advance
-        Loop
-        mFailed = False
-    End If
+    If Not mFailed And Not AtStatementEnd() Then Fail "expected the end of the statement"
+    If Not mFailed Then Exit Sub
+    Do While Kind() <> TK_NEWLINE And Kind() <> TK_EOF
+        If Kind() = TK_COLON And LowAt(1) = "end" Then
+            Select Case LowAt(2)
+            Case "sub", "function", "property": Exit Do
+            End Select
+        End If
+        Advance
+    Loop
+    mFailed = False
 End Sub
 
 Private Function LastInChain(ByVal Node As Long) As Long

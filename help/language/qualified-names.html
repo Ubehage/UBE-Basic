@@ -27,6 +27,7 @@ VBA.libraryModule.name</code></pre>
 <ul>
 <li>Two modules can declare the same Public name. If a third module uses that name without a module name, the compiler reports <code>the name Total is in more than one module; give the module name</code>.</li>
 <li>Within a module, its own names take precedence. In <code>Prices</code>, <code>Total</code> refers to <code>Prices.Total</code>.</li>
+<li>If a module declares a variable, constant, Enum, Function or Property Get with the name of a module, <code>Prices.Total</code> refers to this declaration within that module. See <a href="../language/scope.html#modules">Shadowing</a>.</li>
 <li>A <a href="../reference/private.html">Private</a> name is not accessible from other modules, even with the module name.</li>
 <li>The members of an <a href="../reference/enum.html">Enum</a> can be qualified with the name of the Enum: <code>Size.Small</code> or <code>Orders.Size.Small</code>.</li>
 </ul>
