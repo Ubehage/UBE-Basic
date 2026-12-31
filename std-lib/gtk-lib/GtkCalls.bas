@@ -301,6 +301,18 @@ Public Declare Function g_value_get_string Lib "~gobject" (ByVal value As LongPt
 Public Declare Sub g_value_unset Lib "~gobject" (ByVal value As LongPtr)
 Public Declare Function g_list_model_get_n_items Lib "~gio" (ByVal list As LongPtr) As Long
 Public Declare Function g_list_model_get_item Lib "~gio" (ByVal list As LongPtr, ByVal at As Long) As LongPtr
+Public Declare Function g_idle_add_full Lib "~glib" (ByVal priority As Long, ByVal handler As LongPtr, ByVal data As LongPtr, ByVal gone As LongPtr) As Long
+Public Declare Function g_signal_lookup Lib "~gobject" (ByVal name As LongPtr, ByVal kind As LongPtr) As Long
+Public Declare Function g_signal_handler_find Lib "~gobject" (ByVal thing As LongPtr, ByVal mask As Long, ByVal signal As Long, ByVal detail As Long, _
+    ByVal closure As LongPtr, ByVal handler As LongPtr, ByVal data As LongPtr) As LongPtr
+Public Declare Sub g_signal_handler_block Lib "~gobject" (ByVal thing As LongPtr, ByVal id As LongPtr)
+Public Declare Sub g_signal_handler_unblock Lib "~gobject" (ByVal thing As LongPtr, ByVal id As LongPtr)
+Public Declare Function g_signal_handler_is_connected Lib "~gobject" (ByVal thing As LongPtr, ByVal id As LongPtr) As Long
+Public Declare Sub g_signal_emit_by_name Lib "~gobject" (ByVal thing As LongPtr, ByVal name As LongPtr, ByVal value As LongPtr, ByVal result As LongPtr)
+Public Declare Function gdk_event_ref Lib "~gtk" (ByVal ev As LongPtr) As LongPtr
+Public Declare Sub gdk_event_unref Lib "~gtk" (ByVal ev As LongPtr)
+Public Declare Function gdk_event_get_surface Lib "~gtk" (ByVal ev As LongPtr) As LongPtr
+Public Declare Function gdk_surface_get_mapped Lib "~gtk" (ByVal surface As LongPtr) As Long
 Public Declare Sub g_free Lib "~glib" (ByVal p As LongPtr)
 Public Declare Function g_strdup Lib "~glib" (ByVal text As LongPtr) As LongPtr
 Public Declare Function g_timeout_add Lib "~glib" (ByVal every As Long, ByVal handler As LongPtr, ByVal data As LongPtr) As Long

@@ -158,7 +158,7 @@ Private Sub Pick(ByVal First As Long, ByVal Last As Long)
     Else
         gtk_editable_select_region Widget, First, Last
     End If
-    If First <> Last Then GtkSys.KeepChoice FormOf().Handle
+    If First <> Last Then GtkSys.KeepChoice IIf(mMulti, mBuffer, Widget), mMulti, First, Last, FormOf().Handle
 End Sub
 
 ' A place in GTK's text as one in the String, and back: a line end is one character there and two here.

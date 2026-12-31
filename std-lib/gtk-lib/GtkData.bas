@@ -72,6 +72,10 @@ Private mTyped As String                 ' what it made
 Private mKeyEvent As LongLong            ' the event of the key whose signal is answered now
 Private mLeft As LongLong                ' what the timer of GtkLeft is told with
 Private mLeftId As Long
+Private mEvents() As LongLong            ' the events that wait for GTK (GtkCatch), in the order in which they came
+Private mEventCount As Long
+Private mOpen As LongLong                ' the surface whose event GTK gets at this moment, or 0
+Private mGiven As LongLong               ' that event, until GTK is done with it
 Private mHoldWas As LongLong             ' Runtime.OthersAtModal before GTK
 
 ' ---------------------------------------------------------------- the start
@@ -209,12 +213,83 @@ Private Sub OnGone(ByVal Data As LongPtr, ByVal Closure As LongPtr)
     SysFree Data
 End Sub
 
+' ---- events wait for the end of a frame. GDK gives a form the moves of the mouse while it makes a frame, before it draws, and there is no other frame until
+' that one is done: a program that waits in MouseMove or Scroll (DoEvents, MsgBox, a drag) would see its form stand still. So GTK's own handler of a form's
+' surface is blocked, and gets each event a moment later, from the loop.
+
+Public Sub GtkCatch(ByVal Window As LongLong)
+    Dim s As LongLong, id As LongLong
+    s = gtk_native_get_surface(Window)
+    If s = 0 Then Exit Sub
+    If g_object_get_data(s, U("ube-handler")) <> 0 Then Exit Sub
+    ' (the handler with the window as its data; the first two addresses lead to the type of the surface)
+    id = g_signal_handler_find(s, 17, g_signal_lookup(U("event"), MemLongLong(MemLongLong(s))), 0, 0, 0, Window)
+    If id = 0 Then Exit Sub
+    g_object_set_data s, U("ube-handler"), id
+    g_signal_handler_block s, id
+    id = g_signal_connect_data(s, U("event"), AddressOf OnSurface, 0, 0, 0)
+End Sub
+
+Private Function OnSurface(ByVal Surface As LongPtr, ByVal Ev As LongPtr, ByVal Data As LongPtr) As Long
+    If Ev = mGiven Then Exit Function                        ' (GTK had it and did nothing with it)
+    If mEventCount = 0 Then
+        ReDim Preserve mEvents(0 To 15)
+        AskWaiting
+    ElseIf mEventCount > UBound(mEvents) Then
+        ReDim Preserve mEvents(0 To 2 * mEventCount - 1)
+    End If
+    mEvents(mEventCount) = gdk_event_ref(Ev)
+    mEventCount = mEventCount + 1
+    OnSurface = 1
+End Function
+
+Private Sub AskWaiting()
+    Dim id As Long
+    id = g_idle_add_full(0, AddressOf OnWaiting, 0, 0)       ' (before GTK draws)
+End Sub
+
+' The next one. The rest gets a turn of its own: the program's code may have a loop.
+Private Function OnWaiting(ByVal Data As LongPtr) As Long
+    Dim e As LongLong, s As LongLong, i As Long, handled As Long, was As LongLong
+    If mEventCount = 0 Then Exit Function
+    e = mEvents(0)
+    mEventCount = mEventCount - 1
+    For i = 0 To mEventCount - 1: mEvents(i) = mEvents(i + 1): Next
+    If mEventCount > 0 Then AskWaiting
+    s = gdk_event_get_surface(e)
+    If gdk_surface_get_mapped(s) <> 0 Or gdk_event_get_event_type(e) = 7 Then            ' GDK_LEAVE_NOTIFY
+        was = mGiven: mGiven = e
+        If OpenSurface(s) Then g_signal_emit_by_name s, U("event"), e, VarPtr(handled)
+        If mOpen <> 0 Then ShutSurface
+        mGiven = was
+    End If
+    gdk_event_unref e
+End Function
+
+Private Function OpenSurface(ByVal Surface As LongLong) As Boolean
+    Dim id As LongLong
+    id = g_object_get_data(Surface, U("ube-handler"))
+    If g_signal_handler_is_connected(Surface, id) = 0 Then Exit Function
+    g_signal_handler_unblock Surface, id
+    mOpen = Surface
+    OpenSurface = True
+End Function
+
+' GTK has the event; what comes from now on waits again.
+Private Sub ShutSurface()
+    Dim s As LongLong, id As LongLong
+    s = mOpen: mOpen = 0
+    id = g_object_get_data(s, U("ube-handler"))
+    If g_signal_handler_is_connected(s, id) <> 0 Then g_signal_handler_block s, id
+End Sub
+
 ' The program's code may run now: it may have loops of its own.
 Private Function Tell(ByVal Data As LongLong, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
     Dim v As GtkVisual, w As Long
     Set v = GtkAt(MemLongLong(Data))
     If v Is Nothing Then Exit Function
     If v.Widget = 0 Then Exit Function                      ' (it goes)
+    If mOpen <> 0 Then ShutSurface
     w = GtkSys.EnterCode()
     Tell = v.Signal(MemLongLong(Data + 8), A, B, C, X, Y)
     GtkSys.LeaveCode w

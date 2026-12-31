@@ -327,6 +327,7 @@ Friend Sub ShowNow()
     mShown = True
     VisibleForms = VisibleForms + 1
     gtk_widget_realize Widget
+    GtkCatch Widget
     h = Handle
     If mBorder <> 0 Then GtkSys.PutBoxes h, IIf(mBoxed, 1, 0) Or IIf(mMin And mBorder <= 2, 2, 0) Or IIf(mMax And mBorder <= 2, 4, 0), mBar And mBorder < 4
     DropsNow
@@ -894,7 +895,7 @@ End Property
 
 Public Property Get hWnd() As LongPtr
     Ready
-    If Handle = 0 Then gtk_widget_realize Widget: DropsNow
+    If Handle = 0 Then gtk_widget_realize Widget: GtkCatch Widget: DropsNow
     hWnd = Handle
 End Property
 

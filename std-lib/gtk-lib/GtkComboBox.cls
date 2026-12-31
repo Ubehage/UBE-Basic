@@ -233,7 +233,7 @@ End Sub
 Friend Sub Picked()
     If mEntry <> 0 And Current() >= 0 Then
         PutWords ItemText(Current())
-        If GtkFocus = ObjPtr(Me) Then gtk_editable_select_region mEntry, 0, -1: GtkSys.KeepChoice FormOf().Handle
+        If GtkFocus = ObjPtr(Me) Then PickAll
     End If
     RaiseClick
 End Sub
@@ -256,7 +256,7 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
         k = GtkFocus <> ObjPtr(Me)
         Signal = ControlSignal(What, A, B, C, X, Y)
         ' (as in VB6 all of its text is selected then; a TextBox keeps its selection)
-        If k <> 0 And mEntry <> 0 And GtkFocus = ObjPtr(Me) Then gtk_editable_select_region mEntry, 0, -1: GtkSys.KeepChoice FormOf().Handle
+        If k <> 0 And mEntry <> 0 And GtkFocus = ObjPtr(Me) Then PickAll
     Case sgActivated
         If B = mWas And B = Current() Then Picked                  ' (GTK is silent about an item that is chosen again)
     Case sgChanged
@@ -342,9 +342,15 @@ Private Sub Marked(ByRef First As Long, ByRef Last As Long)
     First = UnitsAt(Words(), First): Last = UnitsAt(Words(), Last)
 End Sub
 
+Private Sub PickAll()
+    Mark 0, Len(Words())
+End Sub
+
 Private Sub Mark(ByVal First As Long, ByVal Last As Long)
-    gtk_editable_select_region mEntry, CharactersAt(Words(), First), CharactersAt(Words(), Last)
-    If First <> Last Then GtkSys.KeepChoice FormOf().Handle
+    Dim a As Long, b As Long
+    a = CharactersAt(Words(), First): b = CharactersAt(Words(), Last)
+    gtk_editable_select_region mEntry, a, b
+    If a <> b Then GtkSys.KeepChoice mEntry, False, a, b, FormOf().Handle
 End Sub
 
 Public Property Get SelStart() As LongLong

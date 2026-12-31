@@ -31,10 +31,11 @@ Private Declare Function XGetWindowProperty Lib "~x11" (ByVal dpy As LongPtr, By
 Private Declare Function XChangeProperty Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal prop As LongPtr, ByVal kind As LongPtr, ByVal format As Long, _
     ByVal mode As Long, ByVal data As LongPtr, ByVal count As Long) As Long
 Private Declare Function XSendEvent Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal propagate As Long, ByVal mask As LongPtr, ByVal ev As LongPtr) As Long
-Private Declare Function XSync Lib "~x11" (ByVal dpy As LongPtr, ByVal discard As Long) As Long
 Private Declare Function XGetSelectionOwner Lib "~x11" (ByVal dpy As LongPtr, ByVal selection As LongPtr) As LongPtr
-Private Declare Function XQueryExtension Lib "~x11" (ByVal dpy As LongPtr, ByVal name As LongPtr, ByVal op As LongPtr, ByVal ev As LongPtr, ByVal er As LongPtr) As Long
-Private Declare Function XCheckIfEvent Lib "~x11" (ByVal dpy As LongPtr, ByVal ev As LongPtr, ByVal test As LongPtr, ByVal arg As LongPtr) As Long
+Private Declare Function gdk_display_get_primary_clipboard Lib "~gtk" (ByVal display As LongPtr) As LongPtr
+Private Declare Function gdk_clipboard_is_local Lib "~gtk" (ByVal clipboard As LongPtr) As Long
+Private Declare Sub g_object_add_weak_pointer Lib "~gobject" (ByVal object As LongPtr, ByVal place As LongPtr)
+Private Declare Sub g_object_remove_weak_pointer Lib "~gobject" (ByVal object As LongPtr, ByVal place As LongPtr)
 Private Declare Function XFlush Lib "~x11" (ByVal dpy As LongPtr) As Long
 Private Declare Function XFree Lib "~x11" (ByVal data As LongPtr) As Long
 
@@ -52,6 +53,12 @@ Private mFrame(0 To 3) As Long           ' what the window manager puts around a
 Private mFrameKnown As Boolean
 Private mMoved As LongLong               ' the window that was given a place last, and when
 Private mMovedAt As LongLong
+Private mPrimary As LongLong             ' GDK's clipboard of the selected text (KeepChoice)
+Private mChosen As LongLong              ' what code selected last, 0 when that is gone
+Private mChosenLines As Boolean
+Private mChosenFirst As Long
+Private mChosenLast As Long
+Private mChosenIn As LongLong
 
 ' ---------------------------------------------------------------- what is different here
 
@@ -208,22 +215,42 @@ Public Sub NoDrops(ByVal Handle As LongLong)
     XDeleteProperty Dpy, Handle, AtomOf("XdndAware")
 End Sub
 
-' Text was selected by code: Window has it. A selected text is X's PRIMARY too. When one was given up and the next taken at once, X says late that the old
-' one is gone, in two messages; GDK believes that this one is when both have the same time, and GTK takes the selection away. While it is the program's, they are thrown away.
-Public Sub KeepChoice(ByVal Window As LongLong)
-    Dim e(0 To 23) As LongLong, d As LongLong, n(0 To 2) As Long, name(0 To 7) As Byte
-    d = Dpy
-    XSync d, 0
-    If XGetSelectionOwner(d, 1) \ 262144 <> Window \ 262144 Then Exit Sub          ' (1: PRIMARY; the numbers of one program's windows begin alike)
-    MemLong(VarPtr(name(0))) = &H58494658: name(4) = 69: name(5) = 83               ' "XFIXES"
-    If XQueryExtension(d, VarPtr(name(0)), VarPtr(n(0)), VarPtr(n(1)), VarPtr(n(2))) = 0 Then Exit Sub
-    Do While XCheckIfEvent(d, VarPtr(e(0)), AddressOf IsOfChoice, n(1)) <> 0: Loop
+' Code selected the characters from First to Last of an entry or a buffer (Lines), in the form with this window. A selected text is X's PRIMARY too. Where one was
+' given up and the next taken at the same time of X (typing, then selecting in Change), GDK later hears of the first and believes it of the second, and GTK takes the
+' selection away. GDK then says that PRIMARY is another program's, but X that it is this one's: only then it is selected again.
+Public Sub KeepChoice(ByVal Thing As LongLong, ByVal Lines As Boolean, ByVal First As Long, ByVal Last As Long, ByVal Window As LongLong)
+    If mPrimary = 0 Then
+        mPrimary = gdk_display_get_primary_clipboard(gdk_display_get_default())
+        g_signal_connect_data mPrimary, U("changed"), AddressOf OnPrimary, 0, 0, 0
+    End If
+    If mChosen <> Thing Then
+        If mChosen <> 0 Then g_object_remove_weak_pointer mChosen, VarPtr(mChosen)
+        mChosen = Thing
+        g_object_add_weak_pointer Thing, VarPtr(mChosen)          ' (0 when it goes)
+    End If
+    mChosenLines = Lines: mChosenFirst = First: mChosenLast = Last
+    mChosenIn = Window \ 262144                                   ' (the numbers of one program's windows begin alike)
 End Sub
 
-Private Function IsOfChoice(ByVal D As LongPtr, ByVal P As LongPtr, ByVal Kind As LongPtr) As Long
-    If MemLong(P) = Kind Then If MemLongLong(P + 56) = 1 Then IsOfChoice = 1        ' XFixesSelectionNotify, of PRIMARY
-    If MemLong(P) = 29 Then If MemLongLong(P + 40) = 1 Then IsOfChoice = 1          ' SelectionClear, of PRIMARY
-End Function
+Private Sub OnPrimary(ByVal Clipboard As LongPtr, ByVal Data As LongPtr)
+    Dim a(0 To 9) As LongLong, b(0 To 9) As LongLong, at As Long
+    If mChosen = 0 Then Exit Sub
+    If gdk_clipboard_is_local(mPrimary) <> 0 Then Exit Sub
+    If XGetSelectionOwner(Dpy, 1) \ 262144 <> mChosenIn Then Exit Sub                 ' (1: PRIMARY)
+    ' (the cursor is still at one end of it; if it is somewhere else, the user went on)
+    If mChosenLines Then
+        If gtk_text_buffer_get_selection_bounds(mChosen, VarPtr(a(0)), VarPtr(b(0))) <> 0 Then Exit Sub
+        at = gtk_text_iter_get_offset(VarPtr(a(0)))
+        If at <> mChosenFirst And at <> mChosenLast Then Exit Sub
+        gtk_text_buffer_get_iter_at_offset mChosen, VarPtr(a(0)), mChosenLast
+        gtk_text_buffer_get_iter_at_offset mChosen, VarPtr(b(0)), mChosenFirst
+        gtk_text_buffer_select_range mChosen, VarPtr(a(0)), VarPtr(b(0))
+    Else
+        If gtk_editable_get_selection_bounds(mChosen, 0, 0) <> 0 Then Exit Sub
+        at = gtk_editable_get_position(mChosen)
+        If at = mChosenFirst Or at = mChosenLast Then gtk_editable_select_region mChosen, mChosenFirst, mChosenLast
+    End If
+End Sub
 
 ' The mouse button that is held: MK_..., or 0.
 Public Function HeldButton() As Long
