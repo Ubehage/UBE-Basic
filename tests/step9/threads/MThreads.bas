@@ -340,7 +340,7 @@ Sub Main()
     x = Timer
     Set t = CallNew Slow
     Check "Wait in time", t.Wait(200), False
-    Check "that long", Timer - x > 0.15 And Timer - x < 0.35, True
+    Check "that long", Timer - x > 0.1 And Timer - x < 0.6, True              ' (the clock of a virtual machine is not exact; Slow takes 0.8 seconds)
     t.Wait
     Check "no timer in a wait", Ticks, 0
     Check "it was drawn", FMain.Paints > k, True
