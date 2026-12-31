@@ -92,7 +92,7 @@ The program agrees: 7.5</code></pre>
 <p>If your method does not handle an error, the error is passed to the caller with its number, source and description. A script can handle it with <code>try</code> and <code>catch</code>. If the script does not handle it, the error is raised in the statement of your program that called the script, often with a less specific number.</p>
 <p>For standard errors, the caller receives the error number plus <code>&amp;H800A0000</code>: error 5 becomes <code>&amp;H800A0005</code>. Numbers from <code>vbObjectError</code> upward are passed unchanged.</p>
 <h3>Differences from VB6</h3>
-<p>In VB6, an error in such an object bypasses the script and is raised directly in the program. In UBE, the script can handle it.</p>
+<p>In VB6, an error in such an object bypasses the script and is raised directly in the program. In UBE-Basic, the script can handle it.</p>
 </section>
 <section><h2 id="arguments">Arguments</h2>
 <ul>

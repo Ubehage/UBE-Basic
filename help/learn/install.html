@@ -4,7 +4,7 @@
 <body><a class="skip-link" href="#content">Skip to content</a>
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/install.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
-<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / First steps</p>
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE-Basic</a> / First steps</p>
 <header class="page-head"><h1>Install UBE</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Requirements on Windows and Linux, how to verify the installation, and how to start the IDE.</p>
 <!-- body -->
@@ -25,7 +25,7 @@
 <section><h2 id="llvm-windows">2. Install LLVM on Windows</h2>
 <ol>
 <li>Download LLVM from the website of the LLVM project, <code>llvm.org</code>. Most computers need the Windows installer for x64, whose name ends in <code>win64.exe</code>.</li>
-<li>Run the installer and keep the suggested folder, <code>C:\Program Files\LLVM</code>. UBE searches this folder first.</li>
+<li>Run the installer and keep the suggested folder, <code>C:\Program Files\LLVM</code>. UBE-Basic searches this folder first.</li>
 </ol>
 <p>If you install LLVM in another folder, its <code>bin</code> folder must be in the <code>PATH</code>, which step 3 explains. The installer has an option that adds it.</p>
 <p>Visual Studio, the Windows SDK and other development tools are not required.</p>
@@ -33,7 +33,7 @@
 <section><h2 id="llvm-linux">2. Install LLVM on Linux</h2>
 <p>Install the packages that contain <code>clang</code> and the <a href="../about/glossary.html#linker">linker</a> <code>lld</code>. On Ubuntu, Linux Mint and Debian, enter this command in a terminal:</p>
 <pre class="plain"><code>sudo apt install clang lld</code></pre>
-<p>Other distributions provide the same packages under the same or similar names. UBE requires the commands <code>clang</code> and <code>ld.lld</code>. The programs that it builds require version 2.34 or later of the GNU C library, which distributions from about 2021 or later include.</p>
+<p>Other distributions provide the same packages under the same or similar names. UBE-Basic requires the commands <code>clang</code> and <code>ld.lld</code>. The programs that it builds require version 2.34 or later of the GNU C library, which distributions from about 2021 or later include.</p>
 <p>If you copied the compiler from another computer, the files may lack the permission to be executed. Set it with this command:</p>
 <pre class="plain"><code>chmod +x ~/UBE/builds/ubec ~/UBE/builds/ube-ide</code></pre>
 </section>
@@ -74,7 +74,7 @@ ube-ide Hello.ube      on Linux</code></pre>
 <tr><th>Message</th><th>Cause and solution</th></tr>
 <tr><td>The terminal does not recognize the command <code>ubec</code></td><td>The <code>builds</code> folder is not in the <code>PATH</code>, or the terminal was opened before you changed it. Open a new terminal, or use the full path.</td></tr>
 <tr><td><code>std-lib was not found next to the compiler or one folder up</code></td><td>The compiler was copied without the standard library. Copy the whole UBE folder.</td></tr>
-<tr><td><code>clang was not found. UBE needs LLVM ...</code>, or the same message about <code>llvm-lib</code>, <code>lld-link</code> or <code>ld.lld</code></td><td>LLVM is not installed, or it is in a folder that UBE does not search. Repeat step 2.</td></tr>
+<tr><td><code>clang was not found. UBE needs LLVM ...</code>, or the same message about <code>llvm-lib</code>, <code>lld-link</code> or <code>ld.lld</code></td><td>LLVM is not installed, or it is in a folder that UBE-Basic does not search. Repeat step 2.</td></tr>
 </table>
 <p><a href="../compiler/troubleshooting.html">Troubleshooting builds</a> describes more problems.</p>
 </section>
@@ -83,6 +83,6 @@ ube-ide Hello.ube      on Linux</code></pre>
 <p>Next: <a href="../learn/first-program.html">Your first program</a>.</p>
 </section>
 <!-- /body -->
-<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/index.html">&larr; Learn UBE</a><a class="next" href="../learn/first-program.html">Your first program &rarr;</a></nav>
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/index.html">&larr; Learn UBE-Basic</a><a class="next" href="../learn/first-program.html">Your first program &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>
 </main></body></html>

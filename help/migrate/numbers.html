@@ -9,7 +9,7 @@
 <p class="lede">Overflow, 64-bit types and other changes in arithmetic.</p>
 <!-- body -->
 <section id="overview">
-<p>In VB6, the expression <code>60 * 60 * 24</code> raises error 6 (Overflow), because the result 86400 does not fit in an Integer, the type of the operands. In UBE the result is 86400. This page describes this change and the other differences in arithmetic.</p>
+<p>In VB6, the expression <code>60 * 60 * 24</code> raises error 6 (Overflow), because the result 86400 does not fit in an Integer, the type of the operands. In UBE-Basic the result is 86400. This page describes this change and the other differences in arithmetic.</p>
 </section>
 <section id="wide"><h2>64-bit whole numbers</h2>
 <p>The sum, difference or product of <a href="../reference/byte.html">Byte</a>, <a href="../reference/integer.html">Integer</a>, <a href="../reference/long.html">Long</a> or <a href="../reference/boolean.html">Boolean</a> values is a <a href="../reference/longlong.html">LongLong</a>. An intermediate result overflows only if it is greater than 9223372036854775807.</p>
@@ -41,7 +41,7 @@ Small is still 0</code></pre>
 </section>
 <section id="notice"><h2>Changed result types</h2>
 <table>
-<tr><th>Expression, with <code>i As Integer</code></th><th>VB6</th><th>UBE</th></tr>
+<tr><th>Expression, with <code>i As Integer</code></th><th>VB6</th><th>UBE-Basic</th></tr>
 <tr><td><code>TypeName(i + i)</code></td><td>Integer</td><td>LongLong</td></tr>
 <tr><td><code>VarType(i + i)</code></td><td>2</td><td>20</td></tr>
 <tr><td><code>Hex$(i - j)</code>, if the result is -1</td><td>FFFF</td><td>FFFFFFFFFFFFFFFF</td></tr>
@@ -62,21 +62,21 @@ Small is still 0</code></pre>
 <section id="rounding"><h2>Rounding</h2>
 <p>If the number of decimal places is specified, <a href="../reference/round.html">Round</a> rounds a 5 away from zero. If it is omitted, <code>Round</code> rounds a 5 to the nearest even number, as in VB6.</p>
 <table>
-<tr><th>Expression</th><th>VB6</th><th>UBE</th></tr>
+<tr><th>Expression</th><th>VB6</th><th>UBE-Basic</th></tr>
 <tr><td><code>Round(0.125, 2)</code></td><td>0.12</td><td>0.13</td></tr>
 <tr><td><code>Round(2.5)</code>, <code>CInt(2.5)</code>, <code>CLng(2.5)</code></td><td>2</td><td>2</td></tr>
 <tr><td><code>CLng(3.5)</code></td><td>4</td><td>4</td></tr>
 </table>
 </section>
 <section id="fractions"><h2>Floating-point precision</h2>
-<p>VB6 calculated with 80-bit registers. UBE uses 64-bit <a href="../reference/double.html">Double</a> values in all calculations, so the last digit of a long calculation can differ from VB6. In return, a program produces the same result on every computer, on Windows and on Linux. <code>Exp</code>, <code>Log</code> and <code>^</code> always return the Double that is nearest to the exact result.</p>
+<p>VB6 calculated with 80-bit registers. UBE-Basic uses 64-bit <a href="../reference/double.html">Double</a> values in all calculations, so the last digit of a long calculation can differ from VB6. In return, a program produces the same result on every computer, on Windows and on Linux. <code>Exp</code>, <code>Log</code> and <code>^</code> always return the Double that is nearest to the exact result.</p>
 <p>As in VB6, do not compare floating-point numbers with <code>=</code>: with Double values, <code>0.1 + 0.2 = 0.3</code> is False. For amounts of money, use <a href="../reference/currency.html">Currency</a> or <a href="../reference/decimal.html">Decimal</a>.</p>
 </section>
 <section id="loops"><h2>Loops up to the largest value of a type</h2>
-<p><code>For b = 0 To 255</code> works with a Byte variable. In VB6, it raised error 6 after the last iteration, because the counter could not be increased to 256. In UBE, the counter keeps the value 255 after the loop.</p>
+<p><code>For b = 0 To 255</code> works with a Byte variable. In VB6, it raised error 6 after the last iteration, because the counter could not be increased to 256. In UBE-Basic, the counter keeps the value 255 after the loop.</p>
 </section>
 <section id="decimal"><h2>Decimal and Long128</h2>
-<p>In VB6, a Decimal value could only be stored in a Variant. In UBE, you can declare a variable of this type: <code>Dim Tax As Decimal</code>. For whole numbers that do not fit in a LongLong, use <a href="../reference/long128.html">Long128</a>.</p>
+<p>In VB6, a Decimal value could only be stored in a Variant. In UBE-Basic, you can declare a variable of this type: <code>Dim Tax As Decimal</code>. For whole numbers that do not fit in a LongLong, use <a href="../reference/long128.html">Long128</a>.</p>
 </section>
 <section id="try"><h2>Try it yourself</h2>
 <ul>

@@ -1,15 +1,15 @@
 <!doctype html>
 <html lang="en" data-doc-path="platforms/windows.html" data-doc-root="../">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UBE on Windows - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UBE-Basic on Windows - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
 <body><a class="skip-link" href="#content">Skip to content</a>
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#platforms/windows.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../platforms/index.html">Windows and Linux</a></p>
-<header class="page-head"><h1>UBE on Windows</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
-<p class="lede">Requirements and system functions that UBE programs use on Windows.</p>
+<header class="page-head"><h1>UBE-Basic on Windows</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Requirements and system functions that UBE-Basic programs use on Windows.</p>
 <!-- body -->
 <section id="overview">
-<p>A UBE program for Windows is a single <code>.exe</code> file. It requires a 64-bit version of Windows on an x86-64 processor (Intel or AMD). It needs no installation, no separate runtime and no administrator rights. UBE is tested on Windows 11. UBE programs do not run on 32-bit versions of Windows.</p>
+<p>A UBE-Basic program for Windows is a single <code>.exe</code> file. It requires a 64-bit version of Windows on an x86-64 processor (Intel or AMD). It needs no installation, no separate runtime and no administrator rights. UBE-Basic is tested on Windows 11. Its programs do not run on 32-bit versions of Windows.</p>
 </section>
 <section><h2 id="uses">Windows libraries</h2>
 <p>A program uses only DLLs that are part of Windows, and only those that it needs:</p>
@@ -24,7 +24,7 @@
 <section><h2 id="places">Storage locations</h2>
 <table>
 <tr><th>Data</th><th>Location</th></tr>
-<tr><td>Settings written by <a href="../reference/savesetting.html">SaveSetting</a></td><td>In the <a href="../about/glossary.html#registry">registry</a>, under <code>HKEY_CURRENT_USER\Software\VB and VBA Program Settings</code>. VB6 programs use the same key, so VB6 and UBE programs can read each other's settings.</td></tr>
+<tr><td>Settings written by <a href="../reference/savesetting.html">SaveSetting</a></td><td>In the <a href="../about/glossary.html#registry">registry</a>, under <code>HKEY_CURRENT_USER\Software\VB and VBA Program Settings</code>. VB6 programs use the same key, so VB6 and UBE-Basic programs can read each other's settings.</td></tr>
 <tr><td>Folder of the program</td><td><a href="../reference/app.html">App.Path</a></td></tr>
 <tr><td>Temporary files</td><td><code>Environ$("TEMP")</code></td></tr>
 <tr><td>Documents of the user</td><td>In <code>Environ$("USERPROFILE")</code></td></tr>
@@ -34,7 +34,7 @@
 <p>Windows distinguishes between <a href="../compiler/program-kinds.html">console and windowed programs</a> and starts them in different ways. You select the kind when you build the program.</p>
 </section>
 <section><h2 id="text">Unicode</h2>
-<p>UBE passes all file names and text to Windows as <a href="../about/glossary.html#unicode">Unicode</a>, so they can contain the characters of any language. Only a <a href="../reference/declare.html">Declare</a> without <code>Unicode</code> uses the code page of the computer, or UTF-8 if the project contains the line <a href="../compiler/manifest.html#codepage"><code>ActiveCodePage=UTF-8</code></a>.</p>
+<p>UBE-Basic passes all file names and text to Windows as <a href="../about/glossary.html#unicode">Unicode</a>, so they can contain the characters of any language. Only a <a href="../reference/declare.html">Declare</a> without <code>Unicode</code> uses the code page of the computer, or UTF-8 if the project contains the line <a href="../compiler/manifest.html#codepage"><code>ActiveCodePage=UTF-8</code></a>.</p>
 </section>
 <section><h2 id="manifest">Version information, icon and manifest</h2>
 <p>Lines in the project file add <a href="../compiler/version-info.html">version information</a> and an <a href="../compiler/project-files.html#icon">icon</a> to the program. The compiler also creates a <a href="../compiler/manifest.html">manifest</a>, a text in which the program tells Windows its requirements. By default, the controls have the look of current Windows programs, and the program does not request administrator rights. Lines in the project file change this, and also the behavior on scaled screens and the code page.</p>
@@ -42,8 +42,8 @@
 <section><h2 id="download">Security warnings for distributed programs</h2>
 <p>Windows and virus scanners may display a warning when a user starts an unknown program that was downloaded from the internet. This applies to programs from all compilers. To avoid the warning, sign the program with a certificate after the build. The tools for signing are available from Microsoft.</p>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../platforms/linux.html">UBE on Linux</a><a href="../compiler/what-is-included.html">Contents of a program file</a><a href="../platforms/portable-code.html">Writing for both systems</a></div></section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../platforms/linux.html">UBE-Basic on Linux</a><a href="../compiler/what-is-included.html">Contents of a program file</a><a href="../platforms/portable-code.html">Writing for both systems</a></div></section>
 <!-- /body -->
-<nav class="article-nav" aria-label="Previous and next page"><a href="../platforms/index.html">&larr; Windows and Linux</a><a class="next" href="../platforms/linux.html">UBE on Linux &rarr;</a></nav>
+<nav class="article-nav" aria-label="Previous and next page"><a href="../platforms/index.html">&larr; Windows and Linux</a><a class="next" href="../platforms/linux.html">UBE-Basic on Linux &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>
 </main></body></html>

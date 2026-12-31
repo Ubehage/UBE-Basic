@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en" data-doc-path="compiler/other-tools.html" data-doc-root="../">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Using UBE from other tools - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Using UBE-Basic from other tools - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
 <body><a class="skip-link" href="#content">Skip to content</a>
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#compiler/other-tools.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
-<header class="page-head"><h1>Using UBE from other tools</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<header class="page-head"><h1>Using UBE-Basic from other tools</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Exit codes and message format for editors and scripts.</p>
 <!-- body -->
 <section id="overview">
@@ -32,7 +32,7 @@ ubec: made Shop.exe in 2.07 s</code></pre>
 <li>The messages are written to <a href="../about/glossary.html#standard-input-output-and-error">standard output</a>, encoded as UTF-8.</li>
 <li>Errors in <a href="../reference/asm.html">Asm</a> blocks are reported by <code>clang</code> on standard error, in the format <code>Shop.bas:6:1: error: ...</code></li>
 </ul>
-<p>Many editors use a regular expression to extract the file, the line, the severity and the text. The following expression matches the messages of UBE:</p>
+<p>Many editors use a regular expression to extract the file, the line, the severity and the text. The following expression matches the messages of UBE-Basic:</p>
 <pre class="plain"><code>^(.+)\((\d+)\): (error|warning): (.*)$</code></pre>
 </section>
 <section><h2 id="script">Scripts</h2>
@@ -42,10 +42,10 @@ if errorlevel 1 exit /b 1
 Shop.exe</code></pre>
 <p>The equivalent command in a Linux shell:</p>
 <pre class="plain"><code>ubec Shop.ube Shop &amp;&amp; ./Shop</code></pre>
-<p>A script is never required to build a UBE program, because one command performs the complete build. Scripts are useful for steps before or after the build.</p>
+<p>A script is never required to build a UBE-Basic program, because one command performs the complete build. Scripts are useful for steps before or after the build.</p>
 </section>
 <section><h2 id="program">Reading the messages in a program</h2>
-<p>This program extracts the file, the line number and the text from the compiler's messages and lists the lines that contain errors. An editor written in UBE could process the output of <code>ubec.exe</code> in the same way.</p>
+<p>This program extracts the file, the line number and the text from the compiler's messages and lists the lines that contain errors. An editor written in UBE-Basic could process the output of <code>ubec.exe</code> in the same way.</p>
 <pre data-example="read"><code>Option Console
 Option Explicit
 

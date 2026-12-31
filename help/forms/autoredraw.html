@@ -46,7 +46,7 @@
 <p>When the window becomes smaller, <code>Paint</code> does not occur. If the drawing depends on the size of the window, call <code>Refresh</code> in <code>Form_Resize</code> to redraw all of it.</p>
 <h3>hDC</h3>
 <p>Pass <code>hDC</code> to the drawing functions of the Windows API that you declare with <a href="../reference/declare.html">Declare</a>. These functions use pixels, and they draw with the properties of the object, such as <code>DrawWidth</code> and <code>FillColor</code>. If <code>AutoRedraw</code> is True, <code>hDC</code> refers to the picture in memory, so call <code>Refresh</code> after drawing. Do not store the value, because it can change. If <code>HasDC</code> is False, the value is valid for only one call.</p>
-<p>On Linux, <code>hDC</code> is a number that only UBE's own members can use, such as <a href="../forms/stdpicture.html">Render</a>. It cannot be passed to functions of the system.</p>
+<p>On Linux, <code>hDC</code> is a number that only UBE-Basic's own members can use, such as <a href="../forms/stdpicture.html">Render</a>. It cannot be passed to functions of the system.</p>
 <h3>Differences from VB6</h3>
 <ul>
 <li><code>hDC</code> is a LongPtr, because handles are 64-bit values. Change the corresponding parameters in your <code>Declare</code> statements from Long to LongPtr.</li>

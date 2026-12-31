@@ -6,13 +6,13 @@
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Module options</p>
 <header class="page-head"><h1>Attribute names</h1><div class="metadata"><span class="badge ">Table</span></div></header>
-<p class="lede">All attributes and their effect in UBE.</p>
+<p class="lede">All attributes and their effect in UBE-Basic.</p>
 <!-- body -->
 <section id="overview">
-<p>This page lists the names that can be used in <a href="../reference/attribute.html">Attribute</a> lines. "No effect" means that UBE accepts the line, so that files from VB6 and Office compile unchanged. The type library is the part of a <a href="../forms/component-projects.html">component</a> that describes its classes to other programs.</p>
+<p>This page lists the names that can be used in <a href="../reference/attribute.html">Attribute</a> lines. "No effect" means that UBE-Basic accepts the line, so that files from VB6 and Office compile unchanged. The type library is the part of a <a href="../forms/component-projects.html">component</a> that describes its classes to other programs.</p>
 <h2>Module attributes</h2>
 <table>
-<tr><th>Name</th><th>Meaning</th><th>In UBE </th></tr>
+<tr><th>Name</th><th>Meaning</th><th>In UBE-Basic </th></tr>
 <tr><td><code>VB_Name</code></td><td>The name of the module or class</td><td>The name in the <a href="../compiler/project-files.html">project file</a> takes precedence. Keep both names identical.</td></tr>
 <tr><td><code>VB_PredeclaredId</code></td><td><code>True</code>: the class has a <a href="../objects/predeclared.html">predeclared object</a> with the name of the class</td><td>Supported</td></tr>
 <tr><td><code>VB_Creatable</code></td><td><code>False</code>: instances of the class cannot be created by name from outside the project</td><td>Supported: <a href="../reference/createobject.html">CreateObject</a> raises error 429. <code>New</code> is allowed.</td></tr>
@@ -27,19 +27,19 @@
 <section id="members"><h2>Procedure attributes</h2>
 <p>These attributes are written directly after the first line of the procedure and start with its name: <code>Attribute Item.VB_UserMemId = 0</code>.</p>
 <table>
-<tr><th>Name</th><th>Meaning</th><th>In UBE </th></tr>
+<tr><th>Name</th><th>Meaning</th><th>In UBE-Basic </th></tr>
 <tr><td><code>VB_UserMemId</code></td><td>The member ID. 0: the <a href="../objects/default-members.html">default member</a>. -4: the member that <a href="../objects/enumeration.html">For Each</a> calls</td><td>0 and -4 are supported. Other negative values, such as -501 for <code>BackColor</code>, are written to the type library.</td></tr>
 <tr><td><code>VB_Description</code></td><td>A description of the member</td><td>Written to the type library</td></tr>
 <tr><td><code>VB_HelpID</code></td><td>The ID of a topic in a help file</td><td>Written to the type library</td></tr>
 <tr><td><code>VB_MemberFlags</code></td><td>Flags such as hidden and bindable, as a string that contains a hexadecimal number. <code>"40"</code>: hidden</td><td>Written to the type library. The flags for data binding also determine the properties in <a href="../forms/databindings.html">DataBindings</a>.</td></tr>
 <tr><td><code>VB_ProcData</code></td><td>The category and property page. Used with one of the suffixes <code>VB_Invoke_Func</code>, <code>VB_Invoke_Property</code>, <code>VB_Invoke_PropertyPut</code>, <code>VB_Invoke_PropertyPutRef</code></td><td>For a user control: the category in the Properties window of the <a href="../learn/install.html#ide">IDE</a>, and the <a href="../forms/propertypage.html">property page</a> that edits the property</td></tr>
-<tr><td><code>UBE_ArgumentNeeded</code></td><td><code>True</code>: a call must specify at least one of the <a href="../reference/optional.html">Optional</a> arguments. Specific to UBE.</td><td>Supported</td></tr>
+<tr><td><code>UBE_ArgumentNeeded</code></td><td><code>True</code>: a call must specify at least one of the <a href="../reference/optional.html">Optional</a> arguments. Specific to UBE-Basic.</td><td>Supported</td></tr>
 </table>
 <p>The dialog box <a href="../reference/attribute.html#dialog">Procedure Attributes</a> of the IDE writes these lines, except <code>UBE_ArgumentNeeded</code>.</p>
 </section>
 <section id="variables"><h2>Attributes of public variables in a class</h2>
 <table>
-<tr><th>Name</th><th>Meaning</th><th>In UBE </th></tr>
+<tr><th>Name</th><th>Meaning</th><th>In UBE-Basic </th></tr>
 <tr><td><code>VB_VarUserMemId</code></td><td>As <code>VB_UserMemId</code></td><td>As <code>VB_UserMemId</code></td></tr>
 <tr><td><code>VB_VarDescription</code>, <code>VB_VarHelpID</code>, <code>VB_VarMemberFlags</code>, <code>VB_VarProcData</code></td><td>As the corresponding procedure attributes without <code>Var</code></td><td>As the corresponding procedure attributes</td></tr>
 </table>

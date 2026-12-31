@@ -9,11 +9,11 @@
 <p class="lede">Read text files and record files that were written by VB6 programs.</p>
 <!-- body -->
 <section id="overview">
-<p>UBE can read the text files and record files that VB6 programs have written. However, it writes text files in a different encoding. This page describes the differences that matter if both a VB6 program and a UBE program use the same files.</p>
+<p>UBE-Basic can read the text files and record files that VB6 programs have written. However, it writes text files in a different encoding. This page describes the differences that matter if both a VB6 program and a UBE-Basic program use the same files.</p>
 </section>
 <section id="text"><h2>Encoding of text files</h2>
-<p>VB6 wrote text files in the <a href="../about/glossary.html#code-page">code page</a> of the computer, which is Windows-1252 in Western countries. UBE writes <a href="../language/unicode.html">UTF-8</a>, which can represent all Unicode characters.</p>
-<p>When UBE reads a file, it detects the encoding: valid UTF-8 is read as UTF-8, and all other text is read in the code page. Programs that read existing files need no change.</p>
+<p>VB6 wrote text files in the <a href="../about/glossary.html#code-page">code page</a> of the computer, which is Windows-1252 in Western countries. UBE-Basic writes <a href="../language/unicode.html">UTF-8</a>, which can represent all Unicode characters.</p>
+<p>When UBE-Basic reads a file, it detects the encoding: valid UTF-8 is read as UTF-8, and all other text is read in the code page. Programs that read existing files need no change.</p>
 <pre data-example="main"><code>Option Console
 Option Explicit
 
@@ -30,11 +30,11 @@ Sub Main()
     Close #1
     ShowFile "Written by VB6"
 
-    ' The same text written by UBE: that letter is two bytes
+    ' The same text written by UBE-Basic: that letter is two bytes
     Open FILE_NAME For Output As #1
     Print #1, "Ren" &amp; ChrW$(233)
     Close #1
-    ShowFile "Written by UBE"
+    ShowFile "Written by UBE-Basic"
     Kill FILE_NAME
 End Sub
 
@@ -49,7 +49,7 @@ Sub ShowFile(ByVal Title As String)
 End Sub</code></pre>
 <h3>Output</h3>
 <pre class="output" data-output="main"><code>Written by VB6: René, 4 letters, 6 bytes with the line end
-Written by UBE: René, 4 letters, 7 bytes with the line end</code></pre>
+Written by UBE-Basic: René, 4 letters, 7 bytes with the line end</code></pre>
 <p>Each line ends with two characters, CR and LF, on Windows and on Linux.</p>
 </section>
 <section id="mix"><h2>Appending to existing files</h2>
@@ -113,7 +113,7 @@ Zoë</code></pre>
 </ul>
 </section>
 <section id="records"><h2>Record files and binary files</h2>
-<p><a href="../reference/put-file.html">Put #</a> and <a href="../reference/get-file.html">Get #</a> store all types in the same binary format as VB6. UBE can read and modify a record file that was created by VB6, and VB6 can read the file afterwards. Strings in these files are still stored in the code page, with one byte for each character, so that the size of the records does not change.</p>
+<p><a href="../reference/put-file.html">Put #</a> and <a href="../reference/get-file.html">Get #</a> store all types in the same binary format as VB6. UBE-Basic can read and modify a record file that was created by VB6, and VB6 can read the file afterwards. Strings in these files are still stored in the code page, with one byte for each character, so that the size of the records does not change.</p>
 <table>
 <tr><th>Field</th><th>Format in the file</th></tr>
 <tr><td>Integer, Long, Single, Double, Currency, Date, Boolean, Byte</td><td>As in memory: 2, 4, 4, 8, 8, 8, 2 and 1 bytes</td></tr>
@@ -129,7 +129,7 @@ Zoë</code></pre>
 </section>
 <section id="try"><h2>Try it yourself</h2>
 <ul>
-<li>Compare a text file written by VB6 with one written by UBE in the <a href="../examples/hex-viewer.html">hex viewer</a>.</li>
+<li>Compare a text file written by VB6 with one written by UBE-Basic in the <a href="../examples/hex-viewer.html">hex viewer</a>.</li>
 <li>Write a program that converts all <code>.txt</code> files in a folder.</li>
 </ul>
 </section>

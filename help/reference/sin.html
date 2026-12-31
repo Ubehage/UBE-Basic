@@ -18,7 +18,7 @@
 <section id="details"><h2>Details</h2>
 <ul>
 <li>Returns a <a href="../reference/double.html">Double</a> from -1 to 1. In a right triangle, the sine is the length of the side opposite the angle divided by the length of the hypotenuse.</li>
-<li>A full circle is 2 * pi radians, or 360 degrees. UBE has no constant for pi; calculate it with <a href="../reference/atn.html">Atn</a>: <code>pi = 4 * Atn(1)</code>.</li>
+<li>A full circle is 2 * pi radians, or 360 degrees. UBE-Basic has no constant for pi; calculate it with <a href="../reference/atn.html">Atn</a>: <code>pi = 4 * Atn(1)</code>.</li>
 <li>Pi cannot be stored exactly, so <code>Sin(4 * Atn(1))</code> returns about 1.2E-16 instead of 0. Round such results before you compare or display them.</li>
 <li>An angle greater than about 9.2E+18 or less than about -9.2E+18 raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
 <li>A string that does not represent a number raises error 13 (Type mismatch). Null raises error 94 (Invalid use of Null).</li>
