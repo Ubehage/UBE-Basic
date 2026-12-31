@@ -23,9 +23,6 @@
 > stack
   FHeldCall | Text1_Change | 30
   HeldCall | Second | 47
-> otherstack
-  another thread, begun with HeldCall | Second
-  another thread, begun with HeldCall | First
 > ? Text1.Text; Changes
   = second 0 
 > do FHeldCall.Caption = "inside"

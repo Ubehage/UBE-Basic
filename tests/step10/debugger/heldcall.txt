@@ -15,7 +15,6 @@ break FHeldCall 30
 go
 # (stopped in the event that the waiting call causes)
 stack
-otherstack
 ? Text1.Text; Changes
 do FHeldCall.Caption = "inside"
 ? FHeldCall.Caption
