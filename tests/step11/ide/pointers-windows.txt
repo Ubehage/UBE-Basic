@@ -130,14 +130,14 @@ pointer we the dock's edge is where it was
 == split
 click 489 66
 wait 1000
-move 338 300
+move 335 300
 pointer we the gap between the editors
 move 440 300
 pointer ibeam the text of the code
-move 338 300
+move 335 300
 move 360 300
 pointer arrow the numbers of the lines
-move 338 300
+move 335 300
 move 440 121
 pointer arrow the head of the code window
 move 597 300

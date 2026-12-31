@@ -75,6 +75,7 @@ looked at:
 
 `pointers-windows.txt` and `pointers-linux.txt` (with `demo/Demo.ube`) move the mouse from each gap to each pane and say which pointer is shown: every line must begin with `good`. On Linux
 the pointer cannot be asked for. There the IDE is made with a copy of the library (`-library`) whose `XEvents.Pointer` also writes `Handle` to the file `/tmp/core/pointer.txt`.
+The Windows script needs the IDE maximized at 1024 x 768 with `Seen=1111`, `Dock=268`, `Properties=330` and `Low=167` below `UBE\Window`; the Linux one `Seen=1111` and `Place=750 0 16800 11400 0`.
 
 `errors-linux.txt` and `errors-windows.txt` (with a copy of `demo/Demo.ube` that has a copy of the folder `names` beside it) fill the Errors pane. The IDE must be the window in front before the first key:
 
