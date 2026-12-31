@@ -289,9 +289,10 @@ Friend Sub UnloadNow(ByVal Mode As Integer)
 End Sub
 
 Friend Sub TearDown()
-    Dim w As LongLong, i As Long, c As GtkControl, f As GtkForm
+    Dim w As LongLong, i As Long, c As GtkControl, kept() As GtkControl, rows() As GtkMenuRow
     w = Widget
-    If Not mMenus Is Nothing Then mMenus.Finish
+    ReDim kept(0 To mList.Count)
+    If Not mMenus Is Nothing Then mMenus.KeepRows rows: mMenus.Finish
     If mShown Then VisibleForms = VisibleForms - 1
     mShown = False
     EndModal
@@ -303,7 +304,8 @@ Friend Sub TearDown()
         Set c = mList.At(i)
         If GtkFocus = ObjPtr(c) Then GtkFocus = 0
         c.FormGone
-        If c.ByCode Then mList.TakeOut i
+        ' (GTK still tells them things while the window goes)
+        If c.ByCode Then Set kept(i) = c: mList.TakeOut i
     Next
     Set mMenus = Nothing
     Widget = 0: mArea = 0: mBox = 0

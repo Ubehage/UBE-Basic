@@ -283,6 +283,16 @@ Public Function Shortcut(ByVal Key As Long, ByVal Shift As Long) As Boolean
 End Function
 
 ' The form's window goes.
+' The rows of all menus: they go after the window.
+Friend Sub KeepRows(ByRef Rows() As GtkMenuRow)
+    Dim i As Long, m As GtkMenu
+    ReDim Rows(0 To mCount)
+    For i = 0 To mCount - 1
+        If mItems(i) <> 0 Then Set m = GtkControlAt(mItems(i)): Set Rows(i) = m.Row
+    Next
+    Set Rows(mCount) = mTop
+End Sub
+
 Public Sub Finish()
     If mTimer <> 0 Then TimeEnds mTimer, mBlock: mTimer = 0
     mDeep = False

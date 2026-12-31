@@ -213,6 +213,10 @@ Public Sub NoDrops(ByVal Handle As LongLong)
     RevokeDragDrop Handle
 End Sub
 
+' (Linux: a selection made by code stays.)
+Public Sub KeepChoice(ByVal Window As LongLong)
+End Sub
+
 ' The mouse button that is held: MK_..., or 0.
 Public Function HeldButton() As Long
     If Win32.GetKeyState(1) < 0 Then

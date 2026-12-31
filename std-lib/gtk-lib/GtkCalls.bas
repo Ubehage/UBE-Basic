@@ -79,6 +79,7 @@ Public Declare Function gtk_native_get_renderer Lib "~gtk" (ByVal native As Long
 Public Declare Function gdk_toplevel_get_state Lib "~gtk" (ByVal toplevel As LongPtr) As Long
 
 Public Declare Sub gtk_event_controller_reset Lib "~gtk" (ByVal controller As LongPtr)
+Public Declare Function gtk_event_controller_get_current_event_time Lib "~gtk" (ByVal controller As LongPtr) As Long
 Public Declare Function gtk_gesture_click_new Lib "~gtk" () As LongPtr
 Public Declare Sub gtk_gesture_single_set_button Lib "~gtk" (ByVal gesture As LongPtr, ByVal button As Long)
 Public Declare Function gtk_gesture_single_get_current_button Lib "~gtk" (ByVal gesture As LongPtr) As Long
@@ -206,6 +207,8 @@ Public Declare Function gtk_widget_get_height Lib "~gtk" (ByVal widget As LongPt
 Public Declare Sub gtk_widget_set_hexpand Lib "~gtk" (ByVal widget As LongPtr, ByVal expand As Long)
 Public Declare Function gtk_widget_activate_action_variant Lib "~gtk" (ByVal widget As LongPtr, ByVal name As LongPtr, ByVal value As LongPtr) As Long
 Public Declare Function g_variant_new_uint32 Lib "~glib" (ByVal value As Long) As LongPtr
+Public Declare Function g_variant_ref_sink Lib "~glib" (ByVal value As LongPtr) As LongPtr
+Public Declare Sub g_variant_unref Lib "~glib" (ByVal value As LongPtr)
 Public Declare Function gtk_drop_down_new Lib "~gtk" (ByVal model As LongPtr, ByVal expression As LongPtr) As LongPtr
 Public Declare Function gtk_drop_down_get_selected Lib "~gtk" (ByVal list As LongPtr) As Long
 Public Declare Sub gtk_drop_down_set_factory Lib "~gtk" (ByVal list As LongPtr, ByVal factory As LongPtr)

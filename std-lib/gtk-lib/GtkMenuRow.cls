@@ -16,14 +16,37 @@ Private mModel As LongLong
 Private mList() As LongLong       ' the GtkMenus
 Private mCount As Long
 Private mBold As LongLong         ' the item that PopupMenu shows bold (DefaultMenu), or 0
+Private mParts() As LongLong      ' the sections after the first line
+Private mPartCount As Long
 
 Public Sub Start()
     mModel = g_menu_new()
     ReDim mList(0 To 7)
+    ReDim mParts(0 To 3)
 End Sub
 
 Private Sub Class_Terminate()
-    If mModel <> 0 Then g_object_unref mModel
+    If mModel = 0 Then Exit Sub
+    Clear
+    g_object_unref mModel
+End Sub
+
+' (GTK keeps a model that is under another one for ever: so at least it is empty.)
+Private Sub Clear()
+    Dim i As Long
+    g_menu_remove_all mModel
+    For i = 0 To mPartCount - 1
+        g_menu_remove_all mParts(i)
+        g_object_unref mParts(i)
+    Next
+    mPartCount = 0
+End Sub
+
+Private Sub EndPart(ByVal Part As LongLong)
+    If Part = mModel Then Exit Sub
+    If mPartCount > UBound(mParts) Then ReDim Preserve mParts(0 To mPartCount * 2)
+    mParts(mPartCount) = Part
+    mPartCount = mPartCount + 1
 End Sub
 
 Public Property Get Model() As LongLong
@@ -88,18 +111,18 @@ Friend Sub Drop(ByVal Gone As GtkMenu)
     IsStale = True
 End Sub
 
-' The model gets what the program has now. Actions: where the items' actions are; IsTop: titles of a bar.
+' The model gets what the program has now. Actions: where the items' actions are; IsTop: titles of a bar. (What stands before the first line needs no section.)
 Friend Sub Fill(ByVal Actions As LongLong, ByVal IsTop As Boolean)
     Dim i As Long, m As GtkMenu, part As LongLong, t As LongLong, open1 As Boolean
     IsStale = False
-    g_menu_remove_all mModel
-    part = g_menu_new()
+    Clear
+    part = mModel
     For i = 0 To mCount - 1
         Set m = Item(i)
         If m.OwnShown Then
             If m.IsBar And Not IsTop Then
-                If open1 Then g_menu_append_section mModel, 0, part
-                g_object_unref part
+                If open1 And part <> mModel Then g_menu_append_section mModel, 0, part
+                EndPart part
                 part = g_menu_new()
                 open1 = False
             Else
@@ -116,14 +139,14 @@ Friend Sub Fill(ByVal Actions As LongLong, ByVal IsTop As Boolean)
                     t = g_menu_item_new(U(Underlined(m.Caption) & ""), 0)
                     g_menu_item_set_submenu t, m.RowNow().Model
                 End If
-                If IsTop Then g_menu_append_item mModel, t Else g_menu_append_item part, t
+                g_menu_append_item part, t
                 g_object_unref t
                 open1 = True
             End If
         End If
     Next
-    If open1 And Not IsTop Then g_menu_append_section mModel, 0, part
-    g_object_unref part
+    If open1 And part <> mModel Then g_menu_append_section mModel, 0, part
+    EndPart part
 End Sub
 
 ' What an item does and how it is. (Only a checked one has a state: GTK would show an empty box for the others.)

@@ -299,10 +299,12 @@ Private Function RowWidget(ByVal At As Long) As LongLong
 End Function
 
 Friend Sub Reveal(ByVal At As Long)
-    Dim k As Long
+    Dim k As Long, v As LongLong
     If mView = 0 Or At < 0 Then Exit Sub
     If RowHigh() <= 1 Then mSeen = At: Exit Sub
-    k = gtk_widget_activate_action_variant(mView, U("list.scroll-to-item"), g_variant_new_uint32(At))
+    v = g_variant_ref_sink(g_variant_new_uint32(At))
+    k = gtk_widget_activate_action_variant(mView, U("list.scroll-to-item"), v)
+    g_variant_unref v
 End Sub
 
 Friend Sub TakeFocus()

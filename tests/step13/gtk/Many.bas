@@ -7,7 +7,8 @@ Option Explicit
 Private Declare Function GetGuiResources Lib "user32" (ByVal Process As LongPtr, ByVal Kind As Long) As Long
 Private Declare Function GetCurrentProcess Lib "kernel32" () As LongPtr
 Private Declare Function GetProcessHandleCount Lib "kernel32" (ByVal Process As LongPtr, N As Long) As Long
-Private Declare Function K32GetProcessMemoryInfo Lib "kernel32" (ByVal Process As LongPtr, P As Any, ByVal Size As Long) As Long
+Private Declare Function GetProcessHeaps Lib "kernel32" (ByVal Count As Long, P As Any) As Long
+Private Declare Function HeapSummary Lib "kernel32" (ByVal Heap As LongPtr, ByVal Flags As Long, P As Any) As Long
 #Else
 Private Declare Function malloc_trim Lib "libc.so.6" (ByVal Pad As LongPtr) As Long
 Private Declare Function open_memstream Lib "libc.so.6" (P As LongPtr, N As LongPtr) As LongPtr
@@ -17,6 +18,8 @@ Private Declare Sub free Lib "libc.so.6" (ByVal P As LongPtr)
 Private Declare Function strlen Lib "libc.so.6" (ByVal P As LongPtr) As LongPtr
 Private Declare Function memcpy Lib "libc.so.6" (Into As Any, ByVal From As LongPtr, ByVal N As LongPtr) As LongPtr
 #End If
+' (GTK and the display driver keep 2 to 8 KB of each window that was shown: a window of GTK alone does it too)
+Private Const FOR_WINDOW As Long = 10000
 Private mFile As Integer, mTime As Integer
 
 Private Sub Tell(ByVal Text As String)
@@ -34,10 +37,12 @@ End Sub
 ' Bytes that the program has in use; Handles: of the system (Windows: GDI, USER and all; Linux: open files).
 Private Function InUse(ByRef Handles As Long, ByRef Others As Long, ByRef Third As Long) As LongLong
 #If Win32 Then
-    Dim m(0 To 9) As LongPtr
-    m(0) = 80
-    K32GetProcessMemoryInfo GetCurrentProcess(), m(0), 80
-    InUse = m(9)
+    ' (what is given out of all the heaps: what they have of the system goes up and down by megabytes)
+    Dim m(0 To 4) As LongLong, h(0 To 99) As LongPtr, i As Long
+    For i = 0 To GetProcessHeaps(100, h(0)) - 1
+        m(0) = 40
+        If HeapSummary(h(i), 0, m(0)) <> 0 Then InUse = InUse + m(1)
+    Next
     Handles = GetGuiResources(GetCurrentProcess(), 0)
     Others = GetGuiResources(GetCurrentProcess(), 1)
     GetProcessHandleCount GetCurrentProcess(), Third
@@ -126,9 +131,9 @@ Sub Main()
     OpenAndClose 20
     Compare "forms", True, 0, 0
     OpenAndClose 90
-    Compare "forms (90)", False, 90, 1000
+    Compare "forms (90)", False, 90, FOR_WINDOW
     OpenAndClose 90
-    Compare "forms (90 more)", False, 90, 1000
+    Compare "forms (90 more)", False, 90, FOR_WINDOW
     GMany.Show
     Pause 0.3
     ComeAndGo 200

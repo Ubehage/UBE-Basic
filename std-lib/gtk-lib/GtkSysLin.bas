@@ -31,6 +31,10 @@ Private Declare Function XGetWindowProperty Lib "~x11" (ByVal dpy As LongPtr, By
 Private Declare Function XChangeProperty Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal prop As LongPtr, ByVal kind As LongPtr, ByVal format As Long, _
     ByVal mode As Long, ByVal data As LongPtr, ByVal count As Long) As Long
 Private Declare Function XSendEvent Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal propagate As Long, ByVal mask As LongPtr, ByVal ev As LongPtr) As Long
+Private Declare Function XSync Lib "~x11" (ByVal dpy As LongPtr, ByVal discard As Long) As Long
+Private Declare Function XGetSelectionOwner Lib "~x11" (ByVal dpy As LongPtr, ByVal selection As LongPtr) As LongPtr
+Private Declare Function XQueryExtension Lib "~x11" (ByVal dpy As LongPtr, ByVal name As LongPtr, ByVal op As LongPtr, ByVal ev As LongPtr, ByVal er As LongPtr) As Long
+Private Declare Function XCheckIfEvent Lib "~x11" (ByVal dpy As LongPtr, ByVal ev As LongPtr, ByVal test As LongPtr, ByVal arg As LongPtr) As Long
 Private Declare Function XFlush Lib "~x11" (ByVal dpy As LongPtr) As Long
 Private Declare Function XFree Lib "~x11" (ByVal data As LongPtr) As Long
 
@@ -204,6 +208,23 @@ Public Sub NoDrops(ByVal Handle As LongLong)
     XDeleteProperty Dpy, Handle, AtomOf("XdndAware")
 End Sub
 
+' Text was selected by code: Window has it. A selected text is X's PRIMARY too. When one was given up and the next taken at once, X says late that the old
+' one is gone, in two messages; GDK believes that this one is when both have the same time, and GTK takes the selection away. While it is the program's, they are thrown away.
+Public Sub KeepChoice(ByVal Window As LongLong)
+    Dim e(0 To 23) As LongLong, d As LongLong, n(0 To 2) As Long, name(0 To 7) As Byte
+    d = Dpy
+    XSync d, 0
+    If XGetSelectionOwner(d, 1) \ 262144 <> Window \ 262144 Then Exit Sub          ' (1: PRIMARY; the numbers of one program's windows begin alike)
+    MemLong(VarPtr(name(0))) = &H58494658: name(4) = 69: name(5) = 83               ' "XFIXES"
+    If XQueryExtension(d, VarPtr(name(0)), VarPtr(n(0)), VarPtr(n(1)), VarPtr(n(2))) = 0 Then Exit Sub
+    Do While XCheckIfEvent(d, VarPtr(e(0)), AddressOf IsOfChoice, n(1)) <> 0: Loop
+End Sub
+
+Private Function IsOfChoice(ByVal D As LongPtr, ByVal P As LongPtr, ByVal Kind As LongPtr) As Long
+    If MemLong(P) = Kind Then If MemLongLong(P + 56) = 1 Then IsOfChoice = 1        ' XFixesSelectionNotify, of PRIMARY
+    If MemLong(P) = 29 Then If MemLongLong(P + 40) = 1 Then IsOfChoice = 1          ' SelectionClear, of PRIMARY
+End Function
+
 ' The mouse button that is held: MK_..., or 0.
 Public Function HeldButton() As Long
     Dim r As LongLong, c As LongLong, x As Long, y As Long, a As Long, b As Long, s As Long
@@ -218,6 +239,7 @@ End Function
 ' The window of GTK at a place of the screen, in pixels: it stands in the one that the window manager made for it.
 Public Function TopWindowAt(ByVal X As Long, ByVal Y As Long) As LongLong
     Dim w As LongLong, root As LongLong, child As LongLong, a As Long, b As Long
+    If GtkOffered <> 0 Then TopWindowAt = GtkOffered: Exit Function
     root = XDefaultRootWindow(Dpy)
     w = root
     Do

@@ -57,8 +57,8 @@ Public GtkPressed As LongLong            ' where a mouse button went down that i
 Public GtkModal As LongLong              ' the newest form shown modally, or 0
 Public GtkAtePress As Boolean            ' the press that is answered now became a drag
 Public GtkHeard As LongLong              ' what heard the last press (GtkPressed has it)
-Public GtkFresh As Boolean               ' the next press is a first one: a drag was over since the last
-Private mSkip As Long                    ' the presses that GTK counted before that
+Public GtkPresses As Long                ' how many there were since the last drag was over
+Private mPressTime As Long               ' when the last was
 Public GtkThread As LongLong             ' the thread that called GTK first: only that one may
 Private mStarted As Boolean
 Private mCell As LongLong                ' the key under which a widget knows its object
@@ -229,11 +229,14 @@ Private Function OnOther(ByVal Widget As LongPtr, ByVal A As LongPtr, ByVal Data
 End Function
 
 Private Sub OnButton(ByVal Gesture As LongPtr, ByVal Times As Long, ByVal X As Double, ByVal Y As Double, ByVal Data As LongPtr)
+    Dim t As Long
     GtkAtePress = False
     GtkHeard = Gesture
-    If GtkFresh Then mSkip = Times - 1: GtkFresh = False
-    If Times <= mSkip Then mSkip = 0
-    Times = Times - mSkip
+    ' (a press after a drag is a first one, but GTK counts on. The form and the control both hear it, each with a count of its own)
+    t = gtk_event_controller_get_current_event_time(Gesture)
+    If t <> mPressTime Then mPressTime = t: GtkPresses = GtkPresses + 1
+    If Times > GtkPresses Then Times = GtkPresses
+    If Times < 1 Then Times = 1
     If Tell(Data, gtk_gesture_single_get_current_button(Gesture), Times, gtk_event_controller_get_current_event_state(Gesture), X, Y) <> 0 Then
         Times = gtk_gesture_set_state(Gesture, 1)            ' GTK_EVENT_SEQUENCE_CLAIMED: nobody else gets it
     End If

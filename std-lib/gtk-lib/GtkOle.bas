@@ -46,16 +46,15 @@ Public Function GtkCarryBegins(ByVal From As GtkOleFace) As Long
 End Function
 
 Public Sub GtkCarryEnds(ByVal Button As Long)
-    Dim v As GtkVisual, f As GtkForm
-    Dim pressed As Boolean
+    Dim v As GtkVisual, f As GtkForm, pressed As Boolean
     GtkCarrying = False
     pressed = GtkPressed <> 0
     GtkPressed = 0
-    GtkAtePress = True: GtkFresh = True
+    GtkAtePress = True: GtkPresses = 0
     If IsFormThere(mHeldForm) Then
         Set v = GtkAt(mHeld): Set f = GtkFormAt(mHeldForm)
         If Not v.FormOf() Is Nothing Then v.PutPointer
-        ' (or it waits for the button to go up, and does not hear the next press)
+        ' (what heard the press waits for the button to go up, and may never hear of it: then it would not hear the next press)
         If pressed And v.Widget <> 0 Then gtk_event_controller_reset GtkHeard
         If Button <> 0 Then GtkCarried = GtkSys.ButtonLost(f.Handle, Button)
     End If

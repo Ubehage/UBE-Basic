@@ -2024,7 +2024,8 @@ Once a gesture of GTK has taken a press, only that one hears of the mouse until 
 **OLE drag and drop** (`GtkOle.bas`, `GtkOleFace.cls`) is the library's: `OleCarry.bas` and `OleDrag.bas` do for these controls what they do for the others, so data, order of events,
 effects and automatic modes are the same, in the program and between programs. A GtkOleFace stands for the control there. GTK's own drag and drop is not used: it gives the data only
 later, while VB's program reads it in the event. On Windows the form's window is registered in the place of GDK's; on Linux it says that UBE's window hears for it (XdndProxy), and a
-control that is dragged has no capture: GDK holds the mouse, `OleDrag.FromGtk` asks X where that is. A bar shows where text would go, a frame the picture box that would take a picture
+control that is dragged has no capture: GDK holds the mouse, `OleDrag.FromGtk` asks X where that is. What another program drags over a form is for the window that its messages name (`GtkOffered`):
+the topmost window there may be that program's picture of the data. GTK counts the presses of a double click on through a drag, so `OnButton` counts them itself from the last drag on. A bar shows where text would go, a frame the picture box that would take a picture
 (`GtkPutMark`). A press on something that can be dragged waits until the mouse moves or the button goes up. The place in a line of text needs GTK 4.4 (`gtk_text_compute_cursor_extents`).
 
 **IntegralHeight:** the height of a list becomes that of whole rows, as in VB6 (`GtkListBase.FitRows`), also in GtkDirListBox and GtkFileListBox. How high a row is is the theme's: a
@@ -2038,6 +2039,11 @@ A GtkForm gets Deactivate, and its control LostFocus, when a form of the other s
 **Threads.** GTK may be called only by the thread that started it: the first one that uses a GtkForm. A public member of a class of gtk-lib that is called on another thread is
 carried to that one and answered from there. There is to be one mechanism for that, the one that forms of the other set get (section "Threads" when that work is merged), with GTK's
 thread the same as the thread of the forms; stage 8 makes it cover the classes of gtk-lib. **Until then a GtkForm is for one thread only.**
+
+**What is given back.** `Many.vbp` opens and closes a form with every control 200 times and lets controls and menus come and go 1000 times. Handles do not grow, controls and menus keep
+nothing. A window that was shown keeps 2 KB (Linux) or 7 KB (Windows) for ever; a window of GTK alone does the same. Where GTK or GDK forgets something, the library goes around it: GTK keeps
+the model of every submenu and section, so `GtkMenuRow` empties it, and there is no section before the first line; it keeps every style name, so names are used again; GDK on Windows keeps
+the icons of a window, so they are given to the window directly (`GtkSys.PutIcons`). The controls made by code live until GTK's window is gone: it still tells them things then.
 
 **The designer and the property window** (stage 7; nothing of it is in `ide/` yet). What they need:
 - *Is the set there?* The project has the line, and GTK is installed: the first file of `GtkSys.GtkFiles` loads. The IDE never loads it itself; the live program below says so, or how the file is
@@ -2053,8 +2059,10 @@ thread the same as the thread of the forms; stage 8 makes it cover the classes o
 - *Events*: those of the other set, with the same arguments, and `GtkForm_` for the form's. The events of a link (`Link...`) are not there. A double click opens the same event as in the other set.
 - *Types* in the code editor: the classes of gtk-lib as the compiler reads them (Public members), once more than those of std-lib when the project has the line.
 - *The live picture*: `LiveDesk` (`-live`) starts one program that holds the forms of the set. The IDE sends it the lines of a form or control as they stand in the file, with a size, and gets
-  a picture and the size that it has. It makes a GtkForm with `StartUpPosition` 0 that is realized, but never shown (`GtkWidgetPaintable` of a control's cell, `gsk_renderer_render_texture`,
-  `gdk_texture_download` into the memory that both see). So GTK is never loaded into the IDE, a fault in it does not touch the IDE, and the picture is the control as it will be.
+  a picture and the size that it has. GTK draws only what is shown (a form that is only loaded is 0 x 0), so the form is shown where nobody sees it: `BorderStyle` 0, on Windows with Left and
+  Top -300000; the window manager of Linux brings it back to the screen, so there it also gets `gtk_widget_set_opacity` 0.004 (with 0 GTK draws nothing). The picture of the form's area
+  (`gtk_widget_paintable_new`, `gsk_renderer_render_texture`, `gdk_texture_download` into the memory that both see) is complete then and has none of that opacity; what is behind the controls is
+  clear in it, the form's color goes under it. Tried on both systems with a form of every control. A button in the task bar shows meanwhile: LiveDesk has to take it away. So GTK is never loaded into the IDE, a fault in it does not touch the IDE, and the picture is the control as it will be.
 - *Without GTK*, or until the first picture comes, the designer draws the control itself, with Canvas: a rectangle with round corners (4 dots) in the colors of the theme `Adwaita`, light: edge
   #CDC7C2, face of a button #F6F5F4, paper #FFFFFF, form #F6F5F4, text #2E3436, chosen #3584E4; the caption or text in 11-point Sans (Linux) or 9-point Segoe UI (Windows); a circle or square of 14 dots for
   option and check boxes, a triangle at the right of combo and drive boxes, bars of 14 dots; for everything else what the designer draws for the other set.
@@ -2077,7 +2085,7 @@ libraries, offer their source, and let the user replace the files, which is so w
 **Stages:** 1 the loop, form, label, buttons, check and option boxes, frame, text box, timer; 2 list and combo boxes; 3 scroll bars; 4 picture box and image; 5 menus; 6 drive, folder and
 file lists, shape and line, drag and drop, data binding; 7 the designer and the IDE; 8 calls from other threads. The tests are in `tests/step13/gtk`.
 
-**State (2026-12-30):** stages 1 to 6 are written and pass their tests on both systems, with OLE drag and drop. The owner still has to choose the names of the classes, the title bar and the font without a
+**State (2026-12-31):** stages 1 to 6 are written and pass their tests on both systems, with OLE drag and drop. The owner still has to choose the names of the classes, the title bar and the font without a
 setting; each is in one place: the names of the classes in `GtkKinds.bas` and `GtkLib.ube`, `GtkSys.BeforeStart` (`GTK_CSD`), and the style sheet in `GtkData.bas`.
 
 Known gaps:

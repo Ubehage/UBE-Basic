@@ -541,7 +541,13 @@ Private Sub Moved(ByVal P As LongLong)
     If Not mOver Then mOver = True: DragEnters 1
     e = mMay Or EffectOf(action)
     If e = 0 Then e = 1
+#If GtkControls Then
+    GtkOffered = MemLongLong(P + 32)
+#End If
     DragHovers mAtLast, KeysNow(), VarPtr(e), False
+#If GtkControls Then
+    GtkOffered = 0
+#End If
     mDone = e
     Tell from, from, "XdndStatus", MemLongLong(P + 32), BitsOf(e) Or 2, 0, 0, ChosenOf(e, action)
 End Sub
@@ -559,7 +565,13 @@ Private Sub Dropped(ByVal P As LongLong)
         e = mMay
         If e = 0 Then e = mDone And 7
         mOver = False
+#If GtkControls Then
+        GtkOffered = MemLongLong(P + 32)
+#End If
         DragDrops 1, mAtLast, KeysNow() And Not 19, VarPtr(e)
+#If GtkControls Then
+        GtkOffered = 0
+#End If
         ' a source of another kind takes its data away only when it is asked to
         If (e And 7) = 2 And mFrom <> 0 Then If mSel.Read(mSel.AtomOf("DELETE"), mTime, 1000, a, n) = 1 Then MemFree a
     End If

@@ -9,6 +9,7 @@ Public GtkCarrying As Boolean     ' OLE drag and drop has the mouse: one of GTK'
 Public GtkCarried As Long         ' it is over, but the button's going up is still to come this often: that means nothing any more
 Public GtkCarries As Long         ' how often that was
 Public GtkEscaped As Boolean      ' Esc went down meanwhile
+Public GtkOffered As LongLong     ' on Linux: the window that another program says it is over with what it drags (something of its own may be on top there), or 0
 Private mMark As LongLong         ' a widget that shows where something would go, the cell that it is in, and its place there
 Private mMarkCell As LongLong
 Private mMarkAt(0 To 3) As Long
