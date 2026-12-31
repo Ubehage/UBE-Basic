@@ -75,6 +75,7 @@ Public Declare Sub gtk_window_unmaximize Lib "~gtk" (ByVal window As LongPtr)
 Public Declare Function gtk_window_is_active Lib "~gtk" (ByVal window As LongPtr) As Long
 Public Declare Function gtk_window_is_maximized Lib "~gtk" (ByVal window As LongPtr) As Long
 Public Declare Function gtk_native_get_surface Lib "~gtk" (ByVal native As LongPtr) As LongPtr
+Public Declare Function gtk_native_get_for_surface Lib "~gtk" (ByVal surface As LongPtr) As LongPtr
 Public Declare Function gtk_native_get_renderer Lib "~gtk" (ByVal native As LongPtr) As LongPtr
 Public Declare Function gdk_toplevel_get_state Lib "~gtk" (ByVal toplevel As LongPtr) As Long
 
@@ -306,6 +307,8 @@ Public Declare Function g_idle_add_full Lib "~glib" (ByVal priority As Long, ByV
 Public Declare Function g_signal_lookup Lib "~gobject" (ByVal name As LongPtr, ByVal kind As LongPtr) As Long
 Public Declare Function g_signal_handler_find Lib "~gobject" (ByVal thing As LongPtr, ByVal mask As Long, ByVal signal As Long, ByVal detail As Long, _
     ByVal closure As LongPtr, ByVal handler As LongPtr, ByVal data As LongPtr) As LongPtr
+Public Declare Function g_signal_add_emission_hook Lib "~gobject" (ByVal signal As Long, ByVal detail As Long, ByVal hook As LongPtr, ByVal data As LongPtr, _
+    ByVal gone As LongPtr) As LongPtr
 Public Declare Sub g_signal_handler_block Lib "~gobject" (ByVal thing As LongPtr, ByVal id As LongPtr)
 Public Declare Sub g_signal_handler_unblock Lib "~gobject" (ByVal thing As LongPtr, ByVal id As LongPtr)
 Public Declare Function g_signal_handler_is_connected Lib "~gobject" (ByVal thing As LongPtr, ByVal id As LongPtr) As Long

@@ -139,7 +139,7 @@ End Function
 Friend Sub Chosen()
     If mTimer <> 0 Then Exit Sub
     GtkFormAt(FormAddress).Menus.Pending = True
-    mTimer = TimeStart(ObjPtr(Me), 0, mBlock)
+    mTimer = TimeStart(ObjPtr(Me), IIf(GtkHolds, 1, 0), mBlock)         ' (one with a time comes after a wait)
 End Sub
 
 ' ---------------------------------------------------------------- the members

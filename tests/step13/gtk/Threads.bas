@@ -35,6 +35,7 @@ Public Gate As New Collection
 Public LoadThread As Long, EventThread As Long, OwnThread As Long, TickThread As Long, Ticks As Long
 Private mMain As Long, mPhase As Long, mGood As Long, mBad As Long, mDone As Long, mOver As Long, mUses As Long
 Private mMutex As New Mutex
+Private mX As Long, mY As Long   ' where the mouse goes
 Private mAt(0 To 6) As Long       ' where each thread is, for Watches
 
 Public Sub Say(ByVal Text As String)
@@ -95,8 +96,8 @@ Public Sub Uses(ByVal Home As Long)
     Err.Clear
     On Error GoTo 0
     For Each c In GThreads.Controls: n = n + 1: Next
-    Check "For Each over Controls", n, 7
-    Check "Controls.Count", GThreads.Controls.Count, 7
+    Check "For Each over Controls", n, 12
+    Check "Controls.Count", GThreads.Controls.Count, 12
     n = 0
     For Each o In Forms: n = n + 1: Next
     Check "For Each over Forms", n, Forms.Count
@@ -289,6 +290,68 @@ Private Sub Waits()
     GThreads.Clock.Enabled = False
 End Sub
 
+' A menu or list is open when the wait begins, and the user chooses in it: the menu's Click and the list's come after the wait.
+Public Sub Presses(ByVal Keys As String)
+    Dim i As Long
+    Sleeps 0.3
+    For i = 1 To Len(Keys)
+        If Mid$(Keys, i, 1) = "m" Then
+            SetCursorPos mX, mY: Sleeps 0.1
+            SetCursorPos mX + 3, mY: Sleeps 0.1
+            mouse_event 2, 0, 0, 0, 0: Sleeps 0.05
+            mouse_event 4, 0, 0, 0, 0
+        Else
+            SendKeys Choose(InStr("derc", Mid$(Keys, i, 1)), "{DOWN}", "{ENTER}", "{RIGHT}", "{ESC}")
+        End If
+        Sleeps 0.2
+    Next
+    Sleeps 0.3
+End Sub
+
+Private Sub Menu(ByVal What As String, ByVal Opens As String, ByVal Keys As String, ByVal Wanted As String)
+    Dim t As Thread, k As Long
+    SendKeys Opens, True
+    Turn 0.6
+    GThreads.Chosen = ""
+    Set t = CallNew Presses(Keys)
+    t.Wait
+    Check What & " during the wait", GThreads.Chosen, ""
+    For k = 1 To 20
+        Turn 0.1
+        If GThreads.Chosen = Wanted Then Exit For
+    Next
+    Check What & " after it", GThreads.Chosen, Wanted
+    SendKeys "{ESC}", True: SendKeys "{ESC}", True
+    SetCursorPos 1000, 700
+    Turn 0.3
+End Sub
+
+Private Sub Menus()
+    Dim i As Long
+    SetCursorPos 1000, 700                                 ' (on an item it would open the menu of that)
+    GThreads.Combo1.Clear
+    For i = 1 To 5: GThreads.Combo1.AddItem "line " & i: Next
+    GThreads.Combo1.ListIndex = 0
+    GThreads.Text1.SetFocus
+    Turn 0.3
+    Menu "an item", "%a", "e", "item "
+    Menu "a menu in it", "%a", "dr", "under "
+    Menu "an item of that", "%a", "dre", "under deep "
+    ' (the mouse: GTK gives the menu's window its presses at once, but the keys to the form's)
+    mX = GThreads.Left / Screen.TwipsPerPixelX + 70
+    mY = (GThreads.Top + GThreads.Height - GThreads.ScaleHeight) / Screen.TwipsPerPixelY + 24
+    Menu "an item, by the mouse", "%a", "m", "item "
+    mY = mY + 28
+    Menu "a menu in it, by the mouse", "%a", "m", "under "
+    Menu "none", "%a", "c", ""
+    GThreads.Combo1.SetFocus
+    Menu "an open list", "{F4}", "de", "combo 1 "
+    mX = (GThreads.Left + GThreads.Combo1.Left) / Screen.TwipsPerPixelX + 40
+    mY = (GThreads.Top + GThreads.Height - GThreads.ScaleHeight + GThreads.Combo1.Top + GThreads.Combo1.Height) / Screen.TwipsPerPixelY + 58
+    Menu "an open list, by the mouse", "{F4}", "m", "combo 2 "
+    GThreads.Text1.SetFocus
+End Sub
+
 ' ---- four threads without a pause
 
 Public Sub Hammer()
@@ -381,6 +444,10 @@ Sub Main()
         t.Wait
         Exit Sub
     End If
+    If Command$ = "menus" Then
+        GThreads.Show: Turn 0.5: Menus: mAt(0) = -1: Unload GThreads: Say "good " & mGood & ", wrong " & mBad
+        Exit Sub
+    End If
     If Command$ = "own" Then
         Set t = CallNew First
         Spend 0.5
@@ -407,7 +474,7 @@ Sub Main()
     Say "forms of threads"
     Locks IIf(Command$ = "repeat", 100, 5)
     Say "locks"
-    If home = mMain Then Waits: Say "waits": Fair: Say "fair"
+    If home = mMain Then Waits: Say "waits": Menus: Say "menus": Fair: Say "fair"
     Unload GThreads
     Set t = CallNew Last
     Say "Main ends"

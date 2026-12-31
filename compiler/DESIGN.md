@@ -2155,17 +2155,19 @@ have the same door, `FormData.FormDoor`, and one thread, the home, has the windo
   first GtkForm, a thread that uses a form while Main computes waits until Main calls DoEvents, waits or ends, also when Main has no form left; when another thread was first, all forms
   stay on the library's thread, and their events run there while Main runs.
 - *While the home waits* for another thread it only draws (`DOOR_WAIT`, `GtkHolds`): the events of the forms' surfaces stay in the list of `GtkCatch`, and a GtkTimer that is due is noted; both come
-  right after the wait (`LetThrough`). What the library itself puts off to the loop (`TimeStart` with 0) still runs, as drawing depends on it.
+  right after the wait (`LetThrough`). The windows of menus and open lists are not caught otherwise; a hook on the signal `event` (`OnAnySurface`) catches them from the first event that comes during a wait, so an item
+  chosen there runs its Click after it too. What the library itself puts off to the loop (`TimeStart` with 0) still runs, as drawing depends on it.
 - On Windows GDK also takes the messages of the hidden window while it works; `GtkSysWin.OnGet` keeps a ring for afterwards, as it does keys and the mouse, and during a wait the timers of the
   other set too.
-- Tested by `Threads.vbp`: Main's form used by a thread, six threads with forms of their own, locks, modal forms, a wait that draws, four threads without a pause, a form after Main's end.
+- Tested by `Threads.vbp`: Main's form used by a thread, six threads with forms of their own, locks, modal forms, a wait that draws, menus and lists used during a wait, four threads without a pause, a form after Main's end. `Rests.vbp`: Main has only read Screen or Forms, or shown a box, and
+  computes: a worker's first form does not wait for it; and MsgBox, InputBox and PopupMenu whose form a timer or a thread closes.
 
 **What is given back.** `Many.vbp` opens and closes a form with every control 200 times and lets controls and menus come and go 1000 times. Handles do not grow, controls and menus keep
 nothing. A window that was shown keeps 2 KB (Linux) or 7 KB (Windows) for ever; a window of GTK alone does the same. Where GTK or GDK forgets something, the library goes around it: GTK keeps
 the model of every submenu and section, so `GtkMenuRow` empties it, and there is no section before the first line; it keeps every style name, so names are used again; GDK on Windows keeps
 the icons of a window, so they are given to the window directly (`GtkSys.PutIcons`). The controls made by code live until GTK's window is gone: it still tells them things then.
 
-**The designer and the property window** (stage 7; nothing of it is in `ide/` yet). What they need:
+**The designer and the property window** (stage 7; nothing of it is in `ide/` yet; its steps follow this list). What they need:
 - *Is the set there?* The project has the line, and GTK is installed: the first file of `GtkSys.GtkFiles` loads. The IDE never loads it itself; the live program below says so, or how the file is
   called that is missing (the text of error 53). Without the line the toolbox has nothing of the set. With the line and without GTK the forms can be opened and changed, with the drawings below.
 - *The toolbox*: Gtk + the names of the other set, in the same order, without Data and OLE. New controls are called as in the other set (`Command1`), a new form is `Begin VB.GtkForm`.
@@ -2186,6 +2188,44 @@ the icons of a window, so they are given to the window directly (`GtkSys.PutIcon
 - *Without GTK*, or until the first picture comes, the designer draws the control itself, with Canvas: a rectangle with round corners (4 dots) in the colors of the theme `Adwaita`, light: edge
   #CDC7C2, face of a button #F6F5F4, paper #FFFFFF, form #F6F5F4, text #2E3436, chosen #3584E4; the caption or text in 11-point Sans (Linux) or 9-point Segoe UI (Windows); a circle or square of 14 dots for
   option and check boxes, a triangle at the right of combo and drive boxes, bars of 14 dots; for everything else what the designer draws for the other set.
+
+*The steps of stage 7.* Each ends with a build that passes `tests/step11` unchanged and with a commit; a project without the line looks and works as before after each of them. Those for
+the compiler and std-lib (1 and 2) do not touch `ide/`.
+1. **What a form of the set looks like, from the library.** `std-lib/gtk-lib/GtkLives.bas`: `Lives.LiveMain` calls it when the program is made with `GtkControls=1`. It has the questions `gtknew` (a number, the
+   lines of a control or form as in the file, its size in dots, the class it stands on), `gtksize`, `gtkdrop`; the answer is the control's real size, and the picture by the way that `Lives` has for the others
+   (memory that both see, 32-bit with alpha). One hidden form holds the controls, made with `Controls.Add` and the reader of the form's file; it is shown out of sight as described above and without a button
+   in the task bar (Windows: `WS_EX_TOOLWINDOW`; Linux: `_NET_WM_STATE_SKIP_TASKBAR`). The first answer says whether GTK is there, or the text of error 53. *Test:* `tests/step13/gtk/Looks.vbp`, a program that
+   starts a second one with `-live` and asks for every class; sizes compared, pictures looked at, both systems; and once without GTK's files.
+2. **Is GTK installed?** `GtkFiles` gets a twin that only looks for the file and loads nothing, as the IDE needs the answer at once: on Windows the project's folder, then the folders of `PATH`; on Linux the list
+   of `ldconfig -p`. Found: the set is offered; the live program has the last word, since a file can be there and one that it needs not. *Test:* with the files, with none, with `vcruntime140_1.dll` taken away.
+3. **The project's switch.** `ProjectBox.frm`, page Make or Components: a check box "Controls drawn by GTK", which writes or removes `GtkControls=1` (`ProjectDoc.PutSetting`), off in a new project and not to be
+   chosen with `Bare`. Beside it stands what step 2 found: "GTK 4 is installed", or which file is missing and that the program will need it. `ProjectDoc.HasGtk` (the line, `#Set GtkControls` in the code) and
+   `ProjectDoc.GtkIsHere` (step 2, asked again when the project is opened and when the box is) are the only two places that decide; all steps below ask them. *Test:* `tests/step11/ide`, a project
+   with the line, without it, and with it but without GTK; the file is the same to the byte when nothing was changed.
+4. **The book of the classes** (`ControlBook.bas`). `OwnClass` gives `GtkTextBox` for `VB.GtkTextBox`; a function `TwinOf` gives the class of the other set (`TextBox`), and `NewName`, `DefaultEvent`, `IsLight`, `IsBox`,
+   `HasTab`, `IsRootClass` ask that. `Sheet` for a Gtk class is that of its twin without the names listed above under *Properties*. `Explained` says where the meaning differs (font and colors: GTK's own when empty).
+   *Test:* `tests/step11/designer/Own.bas`: the property list of each class against what `GtkForm` and the controls accept in the compiler (each written into a form and compiled).
+5. **The file and the rules** (`FormTree.cls`, `Designer.cls`). A root `VB.GtkForm` is read and written like a form; every comparison with `"form"`, `"line"`, `"timer"`, `"picturebox"` in `Designer.cls` and `FormBox.ctl` goes
+   through `TwinOf`. `MayStandOn`: only Gtk classes on a GtkForm, none of them elsewhere, with a sentence that says so; the same for pasting. The least heights of new controls (420 and 360 twips). *Test:*
+   the forms of `tests/step13/gtk` opened, one thing changed and undone, saved: the same bytes; `tests/step11/designer/Changes.bas` with a GtkForm.
+6. **The toolbox and New form** (`ToolPane.ctl`, `NewBox.frm`, `IdeFiles.NewModuleText`, `MainWindow.frm`). `ToolClasses(GtkForm)` gives the 18 classes of the set when the designer in front shows a GtkForm, else those of today;
+   the pane changes with the designer. With `HasGtk` and `GtkIsHere` the menu Project has "Add GTK Form", and `NewModuleText` writes `Begin VB.GtkForm`. Without either there is nothing of it anywhere. An existing
+   GtkForm can still be opened without GTK, but new controls of the set cannot be put on it. *Test:* pictures of the toolbox and the menu in the four cases (line yes or no, GTK yes or no).
+7. **The drawn stand-ins** (`FormBox.ctl`: `MakeLive`, `DrawNamed`). For a Gtk class no control of the IDE is made: a PictureBox is filled by `GtkFace.bas`, a new module of the IDE, one Sub for each class, with the colors and
+   sizes given above, drawn with Canvas. Containers have an area for what stands on them. *Test:* pictures of a form with every class at 100 and 150 percent beside the same form run in a VM.
+8. **The live pictures** (`LiveDesk.cls`, `FormBox.ctl`). A Gtk class goes the way of a control of a library: `TellLive`, `AskNew` send the lines (`FormTree.TextOf`) instead of a property bag; `mDesk_Answered` puts the picture over
+   the stand-in and notes the height that the control decided (lists, combo boxes). `StampOf` counts the line `GtkControls`. The program is started with the project's folder in front of its `PATH`, so that it finds
+   the DLLs that lie there. A control that ends the program keeps its stand-in, as with the others. One text or size typed gives one question, the newest. *Test:* `tests/step11/designer/live-*.txt` with
+   GTK controls; the pictures; the time from a change to the picture (goal: under 50 ms after the first); the program ended from outside; GTK missing.
+9. **The Properties window** (`PropPane.ctl`). Font shows "(GTK's own)" when the file has none, and its menu has "Back to GTK's own"; colors likewise. *Test:* the rows of each class, a font set and taken back: the
+   file has no `BeginProperty Font` afterwards.
+10. **The code editor** (`CodeModel.cls`, `NameBook.cls`, `HostBook.bas`). With the line the Public members and events of gtk-lib's classes are read as those of std-lib are; the lists of objects and events show `GtkForm` and its events, and the
+    procedures are named `GtkForm_Load`. `Checker` needs nothing: the compiler knows the line. *Test:* `tests/step11/ide/names`, with a GtkForm; error lines are the compiler's.
+11. **Run, debug, make.** F5 and Make already take the project's lines. New: when GTK is missing, the message at the start of a run is that of error 53, not "the program has ended". After Make on Windows nothing is copied; the help says what
+    has to lie beside the program. *Test:* a breakpoint in a GTK Click on both systems, in the VMs.
+12. **Help and the owner's look.** A page "Controls drawn by GTK" (which programs, what to ship, licences), the row in the project's options. Then pictures of steps 3, 6, 7, 8 and 9 for the owner, who decides the words in the menus and the box.
+
+Order: 1 and 2 can be done now; 4 and 5 before 6 to 9; 3 before 6; 10 and 11 stand by themselves. What needs the owner before step 3: the names of the classes, as they are written into every form.
 
 **What an author ships.** On Linux nothing: GTK 4 is a package of the system (`libgtk-4-1`). On Windows the files beside the program: 29 DLLs of 36 MB with gvsbuild's GTK
 4.24, and Microsoft's `vcruntime140.dll` and `vcruntime140_1.dll`, which are not part of Windows (its redistributable package has them). The icons (7 MB) and the schemas are not needed by these
@@ -2211,7 +2251,7 @@ setting; each is in one place: the names of the classes in `GtkKinds.bas` and `G
 Known gaps:
 - WindowList of a menu does nothing: it lists the child forms of an MDI form, and a GtkForm can be neither (GTK 4 has no windows inside windows). VB6 too accepts it on a form outside
   MDI and shows nothing, so it is no error here either.
-- While the program waits for another thread with one of GTK's menus open, an item that the user chooses runs its Click at once and not after the wait.
+- A program in which Main was the first to use GTK and which has no form left: a thread that opens one waits until Main calls DoEvents, waits or ends (see Threads above; the other set moves to another thread then).
 
 At each stage: programs without the set the same to the byte (`cmp`, both systems), the seed, the fixed point, the test programs.
 

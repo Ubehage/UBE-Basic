@@ -1,0 +1,7 @@
+Type=Exe
+Module=Rests; Rests.bas
+Form=GBox.frm
+Form=FBox.frm
+Startup="Sub Main"
+Name="Rests"
+GtkControls=1

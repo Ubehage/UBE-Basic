@@ -270,7 +270,8 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
         If Signal <> 0 Or Widget = 0 Then Exit Function
         k = KeyCodeOf(A, B)
         If (k = 115 And ShiftIn(C) = 0) Or (k = 40 And ShiftIn(C) = 4) Then
-            If mButton <> 0 Then gtk_menu_button_popup mButton: Signal = 1
+            If mButton <> 0 Then gtk_menu_button_popup mButton Else If mStyle = 2 Then g_signal_emit_by_name Widget, U("activate"), 0, 0
+            If mButton <> 0 Or mStyle = 2 Then Signal = 1
             Exit Function
         End If
         If mStyle = 2 Then

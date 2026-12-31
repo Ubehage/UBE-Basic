@@ -41,6 +41,13 @@ Begin VB.GtkForm GThreads
       Top = 700
       Width = 2500
    End
+   Begin VB.GtkComboBox Combo1
+      Height = 420
+      Left = 3000
+      Style = 2
+      Top = 2800
+      Width = 2500
+   End
    Begin VB.GtkPictureBox Pic
       AutoRedraw = -1
       Height = 1200
@@ -51,6 +58,18 @@ Begin VB.GtkForm GThreads
    Begin VB.GtkMenu mnuOne
       Caption = "&One"
    End
+   Begin VB.GtkMenu mnuAll
+      Caption = "&All"
+      Begin VB.GtkMenu mnuItem
+         Caption = "&Item"
+      End
+      Begin VB.GtkMenu mnuUnder
+         Caption = "&Under"
+         Begin VB.GtkMenu mnuDeep
+            Caption = "&Deep"
+         End
+      End
+   End
 End
 Attribute VB_Name = "GThreads"
 Attribute VB_GlobalNameSpace = False
@@ -58,7 +77,7 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 Option Explicit
-Public Changes As Long, Clicks As Long
+Public Changes As Long, Clicks As Long, Chosen As String
 
 Private Sub GtkForm_Load()
     LoadThread = App.ThreadID
@@ -71,6 +90,18 @@ Private Sub Text1_Change()
 End Sub
 Private Sub Command1_Click(Index As Integer)
     Clicks = Clicks + 1
+End Sub
+Private Sub mnuItem_Click()
+    Chosen = Chosen & "item "
+End Sub
+Private Sub mnuUnder_Click()
+    Chosen = Chosen & "under "
+End Sub
+Private Sub mnuDeep_Click()
+    Chosen = Chosen & "deep "
+End Sub
+Private Sub Combo1_Click()
+    Chosen = Chosen & "combo " & Combo1.ListIndex & " "
 End Sub
 Private Sub Clock_Timer()
     Ticks = Ticks + 1

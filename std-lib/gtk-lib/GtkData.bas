@@ -77,6 +77,8 @@ Private mEventCount As Long
 Private mOpen As LongLong                ' the surface whose event GTK gets at this moment, or 0
 Private mGiven As LongLong               ' that event, until GTK is done with it
 Public GtkHolds As Boolean               ' the thread waits for another one and only draws (FormData.FormDoor): keys, the mouse and timers come after it
+Private mGuests As Long                  ' how many of the events that wait are of menus and lists (OnAnySurface)
+Private mEverywhere As LongLong          ' the number of that hook
 Private mHeldAny As Boolean              ' some of these came
 Private mTimes() As Long                 ' the timers among them, by GLib's numbers
 Private mTimeCount As Long
@@ -237,15 +239,41 @@ Public Sub GtkCatch(ByVal Window As LongLong)
     g_object_set_data s, U("ube-handler"), id
     g_signal_handler_block s, id
     id = g_signal_connect_data(s, U("event"), AddressOf OnSurface, 0, 0, 0)
+    If ProjectCarried Then
+        If mEverywhere = 0 Then mEverywhere = g_signal_add_emission_hook(g_signal_lookup(U("event"), MemLongLong(MemLongLong(s))), 0, AddressOf OnAnySurface, 0, 0)
+    End If
 End Sub
+
+' Before any surface hears an event. The program waits for another thread: those of an open menu or list, which are not caught otherwise, wait as well, as an item
+' that is chosen there runs the program's code.
+Private Function OnAnySurface(ByVal Hint As LongPtr, ByVal Count As Long, ByVal Values As LongPtr, ByVal Data As LongPtr) As Long
+    Dim s As LongLong, w As LongLong
+    OnAnySurface = 1
+    If Not GtkHolds Then Exit Function
+    s = MemLongLong(Values + 8)
+    If g_object_get_data(s, U("ube-handler")) <> 0 Then Exit Function
+    w = gtk_native_get_for_surface(s)
+    If w = 0 Then Exit Function
+    GtkCatch w
+    If g_object_get_data(s, U("ube-handler")) = 0 Then Exit Function
+    g_object_set_data s, U("ube-guest"), 1
+    KeepEvent s, MemLongLong(Values + 32)                    ' (OnSurface hears only the next one)
+End Function
 
 Private Function OnSurface(ByVal Surface As LongPtr, ByVal Ev As LongPtr, ByVal Data As LongPtr) As Long
     If Ev = mGiven Or Surface = mOpen Then Exit Function     ' (GTK had it and did nothing with it)
+    If mGuests = 0 And Not GtkHolds Then If g_object_get_data(Surface, U("ube-guest")) <> 0 Then OnSurface = GiveEvent(Surface, Ev): Exit Function
     Select Case IIf(GtkHolds, -1, gdk_event_get_event_type(Ev))                         ' (while the program waits for another thread, all of them wait)
     Case 8, 16: OnSurface = GiveEvent(Surface, Ev): Exit Function                      ' GDK_FOCUS_CHANGE, GDK_GRAB_BROKEN
     Case 6, 7                                                                          ' GDK_ENTER_NOTIFY, GDK_LEAVE_NOTIFY
         If mEventCount = 0 Then If gdk_crossing_event_get_mode(Ev) <> 0 Then OnSurface = GiveEvent(Surface, Ev): Exit Function
     End Select
+    KeepEvent Surface, Ev
+    OnSurface = 1
+End Function
+
+Private Sub KeepEvent(ByVal Surface As LongLong, ByVal Ev As LongLong)
+    If g_object_get_data(Surface, U("ube-guest")) <> 0 Then mGuests = mGuests + 1
     If mEventCount = 0 Then
         ReDim Preserve mEvents(0 To 15)
         AskWaiting
@@ -254,8 +282,7 @@ Private Function OnSurface(ByVal Surface As LongPtr, ByVal Ev As LongPtr, ByVal 
     End If
     mEvents(mEventCount) = gdk_event_ref(Ev)
     mEventCount = mEventCount + 1
-    OnSurface = 1
-End Function
+End Sub
 
 Private Sub AskWaiting()
     Dim id As Long
@@ -272,6 +299,7 @@ Private Function OnWaiting(ByVal Data As LongPtr) As Long
     For i = 0 To mEventCount - 1: mEvents(i) = mEvents(i + 1): Next
     If mEventCount > 0 Then AskWaiting
     s = gdk_event_get_surface(e)
+    If g_object_get_data(s, U("ube-guest")) <> 0 Then mGuests = mGuests - 1
     If gdk_surface_get_mapped(s) <> 0 Or gdk_event_get_event_type(e) = 7 Then i = GiveEvent(s, e)            ' GDK_LEAVE_NOTIFY
     gdk_event_unref e
 End Function

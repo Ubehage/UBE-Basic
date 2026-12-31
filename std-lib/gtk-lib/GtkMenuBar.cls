@@ -26,6 +26,8 @@ Private mBack As Boolean          ' the last open one was closed just now
 Private mPopup As LongLong        ' the one of PopupMenu, 0 when there is none
 Private mClosed() As LongLong     ' on Windows: those that were closed since the first one opened
 Private mLast As Long             ' how many these are
+Private mShut As LongLong         ' the one that closed last in another one, and when
+Private mShutAt As LongLong
 Private mDeep As Boolean          ' one of them was in another one
 
 Public Sub Start(ByVal Form As LongLong)
@@ -172,7 +174,9 @@ Public Sub Opening(ByVal Popover As LongLong)
     Set m = GtkControlAt(g_object_get_data(Popover, U("ube-menu")))
     If m Is Nothing Then Exit Sub
     If m.Row.Count = 0 Then gtk_popover_popdown Popover: m.Chosen: Exit Sub           ' (a title without items)
-    If m.IsOn Then m.RaiseClick
+    ' (GTK opens one by itself a moment after the mouse came to it; the program may wait for another thread by then)
+    ' (a click on the item of a menu that is open closes and opens that: it stays open, so it has no second Click)
+    If m.IsOn Then If mOpen < 2 Or Popover <> mShut Or SysMilliseconds() - mShutAt > 100 Then If GtkHolds Then m.Chosen Else m.RaiseClick
     If mForm = 0 Then Exit Sub
     FillStale
     If Not m.Row Is Nothing Then HookUnder Popover, m.Row, n
@@ -180,6 +184,7 @@ End Sub
 
 Public Sub Closing(ByVal Popover As LongLong)
     If mOpen > 0 Then mOpen = mOpen - 1
+    mShut = IIf(mOpen > 0, Popover, 0): mShutAt = SysMilliseconds()
 #If Win32 Then
     If mOpen > 0 Then mDeep = True
     If mLast = 0 Then ReDim mClosed(0 To 7)
