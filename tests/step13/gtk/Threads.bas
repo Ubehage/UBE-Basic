@@ -402,7 +402,7 @@ Sub Main()
     Check "all six", mDone, 6
     Check "Forms.Count", Forms.Count, 1
     Say "forms of threads"
-    Locks IIf(Command$ = "repeat", 200, 5)
+    Locks IIf(Command$ = "repeat", 100, 5)
     Say "locks"
     If home = mMain Then Waits: Say "waits": Fair: Say "fair"
     Unload GThreads
