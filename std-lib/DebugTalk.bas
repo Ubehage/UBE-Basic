@@ -131,6 +131,9 @@ Private Map As LongLong
 Private TalkLock As LongLong
 Private Owner As Long                        ' the thread that has the lock, and how often
 Private Held As Long
+Private Acting As Long                       ' the thread that the home of the windows works for now (DebugLend), 0: none
+Private ActWas As Long                       ' not 0: that thread has the lock, and the home uses it in its place; how often that thread has it
+Private ActHeld As Long
 Private Halted As Long                       ' a thread is stopped
 Private SendLock As LongLong
 Private StepThread As Long
@@ -160,23 +163,92 @@ Public Sub DebugEnter(ByVal F As LongLong)
     MemLongLong(F) = p
     If p = 0 Then
         MemLongLong(F + DF_DEPTH) = 1
-        SysLockEnter ListLock
-        If ListCount < MOST_THREADS Then
-            ListId(ListCount) = SysThreadId()
-            ListTop(ListCount) = VarPtr(Top)
-            ListCount = ListCount + 1
-        End If
+        ListIn
         Top = F
-        SysLockLeave ListLock
     Else
         MemLongLong(F + DF_DEPTH) = MemLongLong(p + DF_DEPTH) + 1
         Top = F
     End If
 End Sub
 
+' The home of the windows works for the thread of Block, number Id, which waits (Carry): what it calls is called by that thread's statement. Kept: four
+' LongLongs for DebugTakeBack.
+Public Sub DebugLend(ByVal Block As LongLong, ByVal Id As Long, ByVal Kept As LongLong)
+    Dim t As LongLong
+    MemLongLong(Kept) = Top
+    MemLongLong(Kept + 8) = DebugQuiet
+    MemLongLong(Kept + 16) = Id
+    MemLongLong(Kept + 24) = Acting
+    Acting = Id
+    t = MemLongLong(Block + (VarPtr(Top) - ThreadBlock))
+    If t <> 0 Then
+        If Top = 0 Then ListIn
+        Top = t
+    End If
+    If DebugIsQuiet(Block) Then DebugQuiet = DebugQuiet + 1
+    ' (a step into the statement goes on here; one that the home does itself, over its DoEvents, does not end in what it does for another)
+    If StepMode <> 0 Then
+        If StepThread = Id Then
+            StepThread = SysThreadId()
+        ElseIf StepThread = SysThreadId() And StepMode <> STEP_INTO Then
+            StepThread = -StepThread
+            MemLongLong(Kept + 16) = 0
+        End If
+    End If
+End Sub
+
+Public Sub DebugTakeBack(ByVal Kept As LongLong)
+    If Top <> 0 And MemLongLong(Kept) = 0 Then ListOut
+    Top = MemLongLong(Kept)
+    DebugQuiet = MemLongLong(Kept + 8)
+    Acting = MemLongLong(Kept + 24)
+    If MemLongLong(Kept + 16) = 0 Then
+        If StepThread = -SysThreadId() Then StepThread = -StepThread
+    ElseIf StepThread = SysThreadId() Then
+        StepThread = MemLongLong(Kept + 16)
+    End If
+End Sub
+
+' On that thread the debugger works something out.
+Public Function DebugIsQuiet(ByVal Block As LongLong) As Boolean
+    DebugIsQuiet = (MemLong(Block + (VarPtr(DebugQuiet) - ThreadBlock)) <> 0)
+End Function
+
+' Thread Id is the one that has stopped, or looks whether it should.
+Public Function DebugAsks(ByVal Id As Long) As Boolean
+    DebugAsks = (Id = Owner)
+End Function
+
+' This thread among those that have procedures, and no longer.
+Private Sub ListIn()
+    SysLockEnter ListLock
+    If ListCount < MOST_THREADS Then
+        ListId(ListCount) = SysThreadId()
+        ListTop(ListCount) = VarPtr(Top)
+        ListCount = ListCount + 1
+    End If
+    SysLockLeave ListLock
+End Sub
+
+Private Sub ListOut()
+    Dim k As Long, id As Long
+    id = SysThreadId()
+    SysLockEnter ListLock
+    Top = 0
+    For k = 0 To ListCount - 1
+        If ListId(k) = id Then
+            ListCount = ListCount - 1
+            ListId(k) = ListId(ListCount)
+            ListTop(k) = ListTop(ListCount)
+            Exit For
+        End If
+    Next
+    SysLockLeave ListLock
+End Sub
+
 ' The procedure ends; Failed: with an error.
 Public Sub DebugLeave(ByVal F As LongLong, ByVal Failed As Long)
-    Dim p As LongLong, k As Long, id As Long
+    Dim p As LongLong
     If MemLongLong(F + DF_DEPTH) = 0 Then Exit Sub       ' (it did not get as far as DebugEnter)
 #If EditBuild Then
     If MemLongLong(F + DF_MORE) <> 0 Then If IsLeft(F) Then Exit Sub
@@ -190,18 +262,7 @@ Public Sub DebugLeave(ByVal F As LongLong, ByVal Failed As Long)
         Top = p
         If Failed <> 0 Then MemLong(p + DF_LEFT) = MemLongLong(F + DF_TELL) Else MemLong(p + DF_LEFT) = 0
     Else
-        id = SysThreadId()
-        SysLockEnter ListLock
-        Top = 0
-        For k = 0 To ListCount - 1
-            If ListId(k) = id Then
-                ListCount = ListCount - 1
-                ListId(k) = ListId(ListCount)
-                ListTop(k) = ListTop(ListCount)
-                Exit For
-            End If
-        Next
-        SysLockLeave ListLock
+        ListOut
     End If
     If StepMode = 0 Or State <> 2 Then Exit Sub
     ' a step out of an event's procedure: the next statement of the thread stops
@@ -356,16 +417,40 @@ Private Sub Enter()
     Dim id As Long
     id = SysThreadId()
     If Owner = id Then Held = Held + 1: Exit Sub
+    If ProjectCarried Then
+        ' (a breakpoint in what the Immediate window has called: that thread waits for this one)
+        If Acting <> 0 And Owner = Acting And GuiBlock = ThreadBlock Then
+            ActWas = Owner
+            ActHeld = Held
+            Owner = id
+            Held = Held + 1
+            Exit Sub
+        End If
+    End If
     Do While Halted <> 0
+        If ProjectCarried Then CarryForDebugger
         SysDebugWait
     Loop
-    SysLockEnter TalkLock
+    If ProjectCarried Then
+        ' (the home must not wait in the lock: a thread that stops now keeps it, and asks for the windows)
+        If GuiBlock = ThreadBlock Then
+            Do Until SysLockTry(TalkLock)
+                CarryForDebugger
+                SysDebugWait
+            Loop
+        Else
+            SysLockEnter TalkLock
+        End If
+    Else
+        SysLockEnter TalkLock
+    End If
     Owner = id
     Held = 1
 End Sub
 
 Private Sub Leave()
     Held = Held - 1
+    If ProjectCarried Then If ActWas <> 0 And Held = ActHeld Then Owner = ActWas: ActWas = 0
     If Held > 0 Then Exit Sub
     Owner = 0
     SysLockLeave TalkLock
@@ -382,6 +467,7 @@ Public Function DebugStep(ByVal F As LongLong, ByVal P As LongLong) As Long
     If State = 1 Then MemByte(MemLongLong(P)) = 0: Exit Function
     Do While MemByte(Map + MAP_BREAK) = WISH_HOLD
         If MemLong(Map + MAP_THREAD) = SysThreadId() Then Exit Do
+        If ProjectCarried Then CarryForDebugger
         SysDebugWait
     Loop
     If MemByte(Map + MAP_BREAK) = WISH_QUIET Then Exit Function
@@ -1141,7 +1227,7 @@ End Sub
 ' The frames of a thread in every part, the newest first: At(0 to Count - 1), and the card of the part each belongs to. (The stack grows
 ' downwards on every system UBE knows: the newest has the lowest address.)
 Private Function AllFrames(ByVal Thread As Long, At() As LongLong, Owned() As LongLong) As Long
-    Dim c As Long, k As Long, j As Long, n As Long, f As LongLong, a As LongLong
+    Dim c As Long, k As Long, j As Long, n As Long, f As LongLong, a As LongLong, first As Long, last As LongLong
     ReDim At(0 To 63)
     ReDim Owned(0 To 63)
     If CardCount = 0 Then SetCards CStr(VarPtr(Card(0)))
@@ -1149,13 +1235,17 @@ Private Function AllFrames(ByVal Thread As Long, At() As LongLong, Owned() As Lo
     For c = 0 To CardCount - 1
         a = Cards(c)
         f = 0
+        first = 0: last = 0
         For k = 0 To MemLong(MemLongLong(a + 16)) - 1
             If MemLong(MemLongLong(a) + 4 * CLngLng(k)) = Thread Then f = MemLongLong(MemLongLong(MemLongLong(a + 8) + 8 * CLngLng(k))): Exit For
         Next
         Do While f <> 0
             If n > UBound(At) Then ReDim Preserve At(0 To 2 * n): ReDim Preserve Owned(0 To 2 * n)
+            ' (from here on another thread's, for which this one works: DebugLend)
+            If f < last Then first = n
+            last = f
             j = n
-            Do While j > 0
+            Do While j > first
                 If At(j - 1) < f Then Exit Do
                 At(j) = At(j - 1): Owned(j) = Owned(j - 1)
                 j = j - 1

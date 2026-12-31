@@ -1,0 +1,5 @@
+Type=Exe
+Module=Carried; Carried.bas
+Form=FCarried.frm
+Startup="Sub Main"
+Name="Carried"

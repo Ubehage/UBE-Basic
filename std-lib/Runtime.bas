@@ -267,9 +267,13 @@ End Function
 
 Public AppExitCode As Long       ' App.ExitCode
 Public FormLoop As LongLong      ' as FilesAtEnd: runs the program after Main, while a form is loaded
+Public InsideGate As LongLong    ' in a program with a home: of the addresses that ObjInside reads
+Private mInsideHeld(0 To 511) As LongLong    ' what ObjInside gave threads that are not the home: the thread's block (0: a free place) and the object, counted
 Public MakeInside As LongLong    ' as FilesAtEnd: loads the form of the control whose address is its first argument (ObjInside)
 Public FormMessage As LongLong   ' what DoEvents gives each message to, once there are forms
 Public SessionOver As Boolean    ' the system ended the session (or a signal the program) and the forms are unloaded: see BoxOver
+Public GuiBlock As LongLong       ' the thread block of the home of the windows, 0 while there is none (Carry)
+Public HomeWaits As Long          ' not 0: the home waits for another thread, a lock or the like
 Public VisibleForms As Long
 Public ComAtEnd As LongLong      ' as FilesAtEnd: the program leaves COM, once it used it
 Public ServeInstance As LongLong ' of a component (SysServe): where it is in memory, else 0,
@@ -1677,7 +1681,7 @@ Public Sub ProgramWait(ByVal Status As Long)
         ElseIf FormLoop <> 0 Then
             ObjDefault FormLoop, 0, 0
         End If
-        ThreadsWaitAll
+        If ProjectCarried Then CarryEnd Else ThreadsWaitAll
     End If
 End Sub
 
@@ -1776,6 +1780,9 @@ End Sub
 ' Milliseconds ran out first; -1 waits as long as it takes.
 Public Function ThreadRecWait(ByVal Rec As LongLong, ByVal Milliseconds As Long) As Boolean
     If Milliseconds < -1 Then RaiseNumber 5
+    If ProjectCarried Then
+        If ThreadBlock = GuiBlock Then If Not CarryWait(Rec + TR_STATE, 0, Milliseconds) Then Exit Function
+    End If
     If Not SysWaitWhile(Rec + TR_STATE, 0, Milliseconds) Then Exit Function
     ThreadRecWait = True
     If MemLong(Rec + TR_NUMBER) <> 0 Then
@@ -1881,9 +1888,15 @@ Public Sub ThreadExit(ByVal Status As Long, ByVal Block As LongLong)
     Else
         SysWakeAll rec + TR_STATE
     End If
+    If ProjectCarried Then CarryTell
     SysTlsSet 0
     SysThreadLeave
     ThreadBlockFree ThreadBlock
+End Sub
+
+' (for Carry.CarryEnd)
+Public Sub ThreadsWait()
+    ThreadsWaitAll
 End Sub
 
 ' Waits until every thread the program started has ended, also threads started meanwhile.
@@ -2111,7 +2124,13 @@ Public Function ObjAsk(ByVal P As LongLong, ByVal ClassInfo As LongLong) As Long
         End If
     End If
     ObjAsk = ObjOwn(P, ClassInfo)
-    If ObjAsk <> 0 Then ObjAddRef ObjAsk: Exit Function
+    If ProjectCarried Then
+        If ObjAsk <> 0 Then ObjAddRef ObjAsk
+        InsideDone
+        If ObjAsk <> 0 Then Exit Function
+    Else
+        If ObjAsk <> 0 Then ObjAddRef ObjAsk: Exit Function
+    End If
     If [@Handled]("@FACES", "") Then
         ObjAsk = ObjStand(P, ClassInfo, False)
         If ObjAsk <> 0 Then Exit Function
@@ -2135,12 +2154,59 @@ Public Function ObjInside(ByVal Obj As LongLong) As LongLong
     If at = 0 Then Exit Function
     at = MemLongLong(ci + 56 + 16 * at)
     If at >= 0 Then Exit Function
+    If ProjectCarried Then
+        If AtomicAdd(GuiBlock, 0) <> ThreadBlock Then
+            ObjInside = ObjInsideCounted(Obj - at, Obj)
+            If ObjInside <> 0 Then InsideHold ObjInside
+            Exit Function
+        End If
+    End If
     ObjInside = MemLongLong(Obj - at)
     If ObjInside = 0 And MakeInside <> 0 Then
         ObjDefault MakeInside, Obj, 0
         ObjInside = MemLongLong(Obj - at)
     End If
 End Function
+
+' The same, counted for the caller, in a program with a home: that may close the form at any time, and the UserControl goes with it. Place has its address.
+Public Function ObjInsideCounted(ByVal Place As LongLong, ByVal Obj As LongLong) As LongLong
+    Dim k As Long, p As LongLong
+    For k = 1 To 1000
+        SysLockEnter InsideGate
+        p = MemLongLong(Place)
+        If p <> 0 Then ObjAddRef p
+        SysLockLeave InsideGate
+        If p <> 0 Then ObjInsideCounted = p: Exit Function
+        If MakeInside = 0 Then Exit Function
+        ObjDefault MakeInside, Obj, 0            ' (its form may be closed again before this thread goes on)
+    Next
+    RaiseNumber 364
+End Function
+
+' The object, counted, cannot go before the caller of ObjInside has counted it itself or is done with it (InsideDone).
+Private Sub InsideHold(ByVal Obj As LongLong)
+    Dim i As Long, k As Long
+    InsideDone
+    Do
+        SysLockEnter InsideGate
+        For i = 0 To 510 Step 2
+            If mInsideHeld(i) = 0 Then mInsideHeld(i) = ThreadBlock: mInsideHeld(i + 1) = Obj: k = 1: Exit For
+        Next
+        SysLockLeave InsideGate
+        If k <> 0 Then Exit Sub
+        SysWaitWhile VarPtr(k), 0, 1                 ' (more than 256 threads are in the middle of one)
+    Loop
+End Sub
+
+Public Sub InsideDone()
+    Dim i As Long, p As LongLong
+    SysLockEnter InsideGate
+    For i = 0 To 510 Step 2
+        If mInsideHeld(i) = ThreadBlock Then mInsideHeld(i) = 0: p = mInsideHeld(i + 1): Exit For
+    Next
+    SysLockLeave InsideGate
+    If p <> 0 Then ObjRelease p
+End Sub
 
 ' ObjCast of an object whose count goes along with its address: of another object (ObjInside) one is taken, and that of Obj given back.
 Public Function ObjTake(ByVal Obj As LongLong, ByVal ClassInfo As LongLong) As LongLong
@@ -2161,6 +2227,7 @@ Public Function ObjTake(ByVal Obj As LongLong, ByVal ClassInfo As LongLong) As L
     If p <> 0 And p <> Obj Then
         If ObjForeign(Obj) Or Not ObjSame(p, Obj) Then ObjAddRef p: ObjRelease Obj
     End If
+    If ProjectCarried Then InsideDone
     ObjTake = p
 End Function
 

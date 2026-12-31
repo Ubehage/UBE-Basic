@@ -1,0 +1,43 @@
+# A worker's statement is done on the thread of the form: the event it causes stands above it on the call stack
+break Carried 19
+in Carried Work
+start $prog
+stack
+? number; FCarried.Text1.Text; FCarried.Caption
+over
+stack
+? number; FCarried.Text1.Text; FCarried.Label1.Caption; FCarried.Changes
+do FCarried.Label1.Caption = "by hand"
+? FCarried.Label1.Caption
+over
+? FCarried.Text1.Text; FCarried.Label1.Caption; FCarried.Changes
+over
+into
+stack
+in FCarried Text1_Change
+over
+over
+? now_; Label1.Caption; Changes
+frame 1
+in Carried Work
+? number
+frame 0
+out
+stack
+break FCarried 38
+do FCarried.Text1.Text = "typed"
+stack
+in FCarried Text1_Change
+? now_; Label1.Caption
+over
+stack
+go
+in Carried Work
+? number; FCarried.Label1.Caption; FCarried.Changes
+clearall
+over
+runto Carried 25
+into
+stack
+out
+go

@@ -1,0 +1,10 @@
+Type=Control
+UserControl=Many.ctl
+Class=Token; Token.cls
+Startup="(None)"
+ExeName32="UbeMany.ocx"
+Name="UbeMany"
+Description="UBE test control that takes many objects"
+MajorVer=1
+MinorVer=0
+RevisionVer=0

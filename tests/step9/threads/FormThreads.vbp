@@ -1,0 +1,6 @@
+Type=Exe
+Form=FMain.frm
+Form=FOther.frm
+Module=MThreads; MThreads.bas
+Startup="Sub Main"
+Name="FormThreads"

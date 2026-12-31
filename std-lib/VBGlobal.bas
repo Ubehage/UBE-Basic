@@ -1,4 +1,6 @@
 Attribute VB_Name = "VBGlobal"
+Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
+Attribute VB_Ext_KEY = "Carried", "Load Unload Forms"
 ' The global members of VB6's library VB: those that belong to forms, and those that read the program's resources (vb6-lang/24-app-and-globals.md).
 Option Explicit
 
@@ -30,6 +32,7 @@ Public Sub Unload(ByVal Object As Object)
     End If
     If Not TypeOf Object Is Form Then FormError 361
     AsForm(Object).UnloadNow vbFormCode
+    If ProjectCarried Then CarryRest
 End Sub
 
 ' The picture in a file; without a name an empty one. Size, X, Y and ColorDepth pick one of the icons of an icon file.

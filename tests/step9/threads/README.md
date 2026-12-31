@@ -1,0 +1,66 @@
+# Forms used by several threads
+
+    ubec FormThreads.vbp FormThreads.exe
+
+Run it on a test machine with at least three processors. It takes about ten seconds, needs no hand, and writes `FormThreads.txt`: a line per part, then
+`good 119, wrong 0`. A wrong check says what it got. Build it with `-debug` too, and run it several times: what goes wrong between threads does not do so each time.
+
+| Part | What it checks |
+|---|---|
+| 1 | a form of Main used by another thread: controls, lists, menus, fonts, control arrays, drawing, late binding, errors, `Screen`; on which thread events and own procedures run |
+| 2 | six threads that make, use and close ten forms each |
+| 3 | the first form is a worker's while Main computes: it lives. The next first form is Main's again. When Main has no form left, a worker's comes to Main's thread while Main is in `DoEvents`, and lives on a third one while Main waits or computes |
+| 4 | locks and a Mutex held by who uses a form, modal forms of threads, a wait with a limit, drawing during a wait, no timer in it, six threads at one TextBox |
+| 5 | a form that a thread opens after Main has ended |
+
+- `FormThreads repeat`: everything that could wait in a circle, 200 times; it must end by itself with `rounds done, wrong 0`.
+- `FormThreads hold` with `Cover` (`Cover.vbp`) beside it: Main waits six seconds, a window of another program goes over the form, and a thread minimizes, restores and widens
+  it. Look at it: the red and blue diagonals stay whole, in the wider form too.
+
+## Breaking it
+
+    ubec Breaks.vbp Breaks.exe
+
+`Breaks` writes `Breaks.txt`, ending with `good 31, wrong 0`: `Err`, `Erl`, `Resume` and `On Error` after an error of a carried call; ByRef arguments, arrays, types, optional and named
+arguments; `For Each` over `Controls` and `Forms` while others load and unload; 20 threads at one form; a control of a UserControl; what a carried call costs. A form may be closed by another thread between two statements:
+error 364 is right there.
+
+`Breaks NAME` ends in the middle of something. Give each run a time limit; the exit code must be:
+
+| Name | What happens | Exit code |
+|---|---|---|
+| `end`, `endloop`, `event` | `End` on a worker, while calls are carried, in an event that a worker caused | 0 |
+| `mainends`, `own`, `close`, `modalend` | Main ends first; the home is the library's thread; the form is closed under the worker; the form of a worker's `Show vbModal` ends | 0 |
+| `unload` | the event of a carried call unloads the form | 0 |
+| `error`, `alone` | an error that nobody handles, in an event of a carried call and of Main's own: the same message | 1 |
+
+## A control whose form closes
+
+    ubec Inner.vbp Inner.exe
+
+Five threads use a UserControl in five ways while Main closes its form again and again. A use gives a value, or error 364 when the form was closed in between, and never something else; no
+UserControl is used after its Terminate, and all of them end. `Inner.txt` must say `wrong 0`. To see the fault that it is for, put a pause between reading the address of the UserControl and
+counting it (`Runtime.ObjInsideCounted`): with the lock there nothing changes.
+
+## Objects of other components
+
+    ubec many/UbeMany.vbp UbeMany.ocx
+    ubec Abroad.vbp Abroad.exe
+
+Windows only. `UbeMany.ocx` must lie in this folder and beside the program. A worker gives a control its own objects, and takes the control's: eight arguments, in Variants, in arrays, by
+reference, as results, with a class; every object must run on the thread that it belongs to. And it holds a lock while an object of the windows' thread raises an event that wants the lock.
+`Abroad.txt` must say `good 10, wrong 0`. Then `regsvr32 /s /n /i:user UbeMany.ocx`, and `Abroad registered` and `Abroad main registered` must say `good 12, wrong 0`. Give each run a time limit.
+
+## MDI
+
+    ubec Lanes.vbp Lanes.exe
+
+A worker shows an MDI form; six threads make a child each and draw in it, while the worker opens and closes five more. `Lanes.txt` must say `good 17, wrong 0`. `Lanes main`: Main has the windows and is in
+`DoEvents`; else the library's thread has them. With `stay` the window stays eight seconds: six children in two columns, each with a fan of its own color and `N at 40`.
+
+## Threads that call without a pause
+
+    ubec Fair.vbp Fair.exe
+
+Four threads read a property of a form without a pause, two seconds for each part: Main in `DoEvents`, Main in `Wait(1)`, and a modal form with a timer that draws. Then 300 forms, each opened and
+closed by a thread of its own while Main is in `DoEvents`, so the thread of the windows changes from form to form. `Fair.txt` must say `wrong 0`; a watch ends the program when it hangs.

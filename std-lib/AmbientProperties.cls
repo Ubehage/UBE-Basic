@@ -7,6 +7,8 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
+Attribute VB_Ext_KEY = "Carried", "?"
 ' What a UserControl's surroundings are like: UserControl.Ambient (vb6-lang/23-components.md "AmbientProperties").
 Option Explicit
 

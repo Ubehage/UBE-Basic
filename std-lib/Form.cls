@@ -617,6 +617,7 @@ Friend Sub TearDown()
     mState = 0
     mFocused = 0
     If h <> 0 Then CloseWindow h
+    If ProjectCarried Then If ControlProc <> 0 Then Win32.CallWindowProcW ControlProc, 0, 2, 0, 0        ' Components.LeavingGone
     If Not mMenus Is Nothing Then mMenus.Finish: Set mMenus = Nothing
     For i = mList.Count To 1 Step -1
         Set c = mList.At(i)

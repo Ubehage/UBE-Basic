@@ -1,0 +1,7 @@
+Type=Exe
+Form=FFrame.frm
+Form=FLane.frm
+Module=MLanes; MLanes.bas
+Startup="Sub Main"
+Name="LanesIt"
+Title="Lanes"

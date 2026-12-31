@@ -94,6 +94,17 @@ Public Sub VarRefSet(ByVal V As LongLong, ByVal Src As LongLong)
     If IsRef(V) Then VarPutObject MemLongLong(V + 8), RefType(V), MemLongLong(V + 16), Src Else VarMove V, Src
 End Sub
 
+' Gives the count of P back.
+Private Sub LetInside(ByVal P As LongLong, ByVal Fn As LongLong, ByVal Src As LongLong)
+    On Error GoTo Failed
+    ObjDefault Fn, P, Src
+    ObjRelease P
+    Exit Sub
+Failed:
+    ObjRelease P
+    RaisePending
+End Sub
+
 ' object = Src (a temporary): the Property Let of its default member. Nothing: error 91; no such member: error 438.
 Public Sub VarDefaultLet(ByVal Obj As LongLong, ByVal Src As LongLong)
     Dim p As LongLong, fn As LongLong, list As LongLong, t As Variant
@@ -109,7 +120,15 @@ Public Sub VarDefaultLet(ByVal Obj As LongLong, ByVal Src As LongLong)
         p = ObjInside(p)
         If p = 0 Then RaiseNumber 438
         fn = MemLongLong(MemLongLong(MemLongLong(p) - 16) + CI_DEFAULTLET)
+        If ProjectCarried Then If fn = 0 Then InsideDone
         If fn = 0 Then RaiseNumber 438
+        If ProjectCarried Then
+            ' (the value may have such an object in it too, so this one is held here)
+            ObjAddRef p
+            InsideDone
+            LetInside p, fn, Src
+            Exit Sub
+        End If
     End If
     ObjAddRef Obj
     On Error GoTo Failed
