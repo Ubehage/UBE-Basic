@@ -59,6 +59,9 @@ Private mHoverWaits As Boolean            ' its resting is still to come; else i
 Private mHoverX As Long
 Private mHoverY As Long
 Public ByMessage As Boolean               ' a message is handled that is for no window of these: ADO's to its events (Feeds.FeInvoke)
+Private mLate As LongLong                 ' RINGs wait since then (SysMilliseconds): RingCame
+Private mRingAt As LongLong               ' the last one came then
+Private mRingsFrom As LongLong            ' and one after the other since then
 Private mRung As Long                     ' 1: it rang while there was no hidden window (FormDoor)
 
 ' ---------------------------------------------------------------- the start
@@ -97,6 +100,7 @@ Public Function GuiStop(ByVal A As LongLong, ByVal B As LongLong) As Long
     If mClosing <> 0 Then GuiStop = 1
     If GuiThread = 0 Then Exit Function
     If Loaded.Count > 0 Or Carried > 0 Then GuiStop = 2: Exit Function
+    mLate = 0                             ' (its timer goes with the window, whose last messages come to CountedProc)
     If Win32.IsWindow(MainWindow) <> 0 Then
         If GuiThread = Win32.GetCurrentThreadId() Then
             Win32.DestroyWindow MainWindow
@@ -615,9 +619,48 @@ End Sub
 
 ' WindowProc where other threads use the windows (Carry.CarryInside).
 Public Function CountedProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As LongPtr, ByVal L As LongPtr) As LongPtr
+    Dim was As LongLong
     CarryInside 1
-    CountedProc = WindowProc(hWnd, Msg, W, L)
+    If hWnd = MainWindow And (Msg = RING Or (Msg = 275 And W = RING)) Then           ' WM_TIMER
+        RingCame Msg = 275
+    Else
+        If mLate <> 0 Then If SysMilliseconds() - mLate >= 10 Then RingCame True      ' (Paint may come all the time, and a timer only after it)
+        was = CarryTurn
+        CarryTurn = 0
+        CountedProc = WindowProc(hWnd, Msg, W, L)
+        CarryTurn = was
+    End If
     CarryInside -1
+End Function
+
+' RING is a posted message, and those come before keys, the mouse, timers and Paint. When other threads call without a pause, these get a turn after
+' 20 milliseconds, and DoEvents ends: the calls wait 10 milliseconds then.
+Private Sub RingCame(ByVal IsTurn As Boolean)
+    Dim now As LongLong, rests As Boolean
+    now = SysMilliseconds()
+    If mLate <> 0 And Not IsTurn Then If now - mLate < 10 Then Exit Sub
+    If IsTurn Then Win32.KillTimer MainWindow, RING
+    If mLate <> 0 Or now - mRingAt > 30 Then mRingsFrom = now
+    mLate = 0
+    mRingAt = now
+    If CarryTurn <> 0 Then
+        rests = now > CarryTurn
+    ElseIf now - mRingsFrom >= 20 Then
+        rests = OthersWait()
+        If Not rests Then mRingsFrom = now
+    End If
+    If rests And Not IsTurn Then If Win32.SetTimer(MainWindow, RING, 10, 0) <> 0 Then mLate = now: Exit Sub
+    CarryServe
+End Sub
+
+' Keys, the mouse, a timer or Paint are in the queue.
+Private Function OthersWait() As Boolean
+    Dim msg(0 To 5) As LongLong
+    OthersWait = True
+    If Win32.PeekMessageW(VarPtr(msg(0)), 0, 256, 275, 0) <> 0 Then Exit Function    ' WM_KEYFIRST to WM_TIMER
+    If Win32.PeekMessageW(VarPtr(msg(0)), 0, 512, 526, 0) <> 0 Then Exit Function    ' the mouse
+    If Win32.PeekMessageW(VarPtr(msg(0)), 0, 160, 173, 0) <> 0 Then Exit Function    ' and on the frame
+    OthersWait = Win32.PeekMessageW(VarPtr(msg(0)), 0, 15, 15, 0) <> 0               ' WM_PAINT
 End Function
 
 ' Every window of a form and of a control, and the hidden one.
@@ -627,7 +670,6 @@ Public Function WindowProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As 
         If MessageTold(hWnd, Msg, W, L, r) Then WindowProc = r: Exit Function
     End If
     If Msg = 32769 Then FocusMoves: Exit Function            ' WM_APP + 1: see FocusCame
-    If ProjectCarried Then If Msg = RING Then If hWnd = MainWindow Then CarryServe: Exit Function
     If CarryProc <> 0 And (Msg = 7 Or Msg = 8) Then If Win32.CallWindowProcW(CarryProc, hWnd, Msg, W, L) <> 0 Then Exit Function
     If DragProc <> 0 Then
         If hWnd = MainWindow Or Msg = 513 Or Msg = 515 Then If Win32.CallWindowProcW(DragProc, hWnd, Msg, W, L) <> 0 Then Exit Function

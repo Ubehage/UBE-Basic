@@ -2,6 +2,9 @@ Attribute VB_Name = "Components"
 ' What only programs with UserControls need (compiler/DESIGN.md "UserControls"): the others reach it through Runtime.MakeInside and
 ' FormData.ControlProc, which the first UserControl sets.
 Option Explicit
+Private mLeaving() As UserControl         ' KeepLeaving
+Private mLeavingWindow() As LongLong
+Private mLeavingCount As Long
 
 ' Something inside the UserControl that the VBControlExtender at Address stands for is wanted, and its form is not loaded.
 Public Function InsideNeeded(ByVal Block As LongLong, ByVal Address As LongLong, ByVal Unused As LongLong) As Long
@@ -23,6 +26,7 @@ End Sub
 ' What the ambient properties of others come from has changed (Visual.Tell): the form or control at Address.
 Public Function ControlMessage(ByVal Address As LongPtr, ByVal Msg As Long, ByVal What As LongPtr, ByVal Unused As LongPtr) As LongPtr
     Dim v As Visual, f As Form, c As Control, name As String, k As Long, all As Collection
+    If ProjectCarried Then If Msg = 2 Then LeavingGone: Exit Function
     Set v = VisualAt(Address)
     Set f = v.FormOf()
     If f Is Nothing Then Exit Function
@@ -40,6 +44,40 @@ Public Function ControlMessage(ByVal Address As LongPtr, ByVal Msg As Long, ByVa
         TellAll f, 0, name
     End If
 End Function
+
+' The UserControl C is let go before its window, HWnd (or that of its form, when it has none), and another thread still has it. When that lets it go
+' too, it must not end while messages still come to the window: they would find an object without a count, and it would end twice. So the
+' thread of the windows has it until then.
+Public Sub KeepLeaving(ByVal C As UserControl, ByVal HWnd As LongLong)
+    Dim p As LongLong
+    p = ObjPtr(C)
+    If MemLongLong(p - MemLongLong(MemLongLong(p) - 8) + 8) = 2 Then Exit Sub        ' (only the caller and this procedure have it)
+    mLeavingCount = mLeavingCount + 1
+    ReDim Preserve mLeaving(1 To mLeavingCount)
+    ReDim Preserve mLeavingWindow(1 To mLeavingCount)
+    Set mLeaving(mLeavingCount) = C
+    mLeavingWindow(mLeavingCount) = HWnd
+End Sub
+
+' Windows are gone: so are the UserControls that waited for that.
+Public Sub LeavingGone()
+    Dim i As Long, c As UserControl
+    i = 1
+    Do While i <= mLeavingCount
+        If Win32.IsWindow(mLeavingWindow(i)) = 0 Then
+            Set c = mLeaving(i)
+            Set mLeaving(i) = mLeaving(mLeavingCount)
+            mLeavingWindow(i) = mLeavingWindow(mLeavingCount)
+            Set mLeaving(mLeavingCount) = Nothing
+            mLeavingCount = mLeavingCount - 1
+            If c.IsLoaded Then c.TearDown                        ' (it had no window that told it)
+            Set c = Nothing                                      ' (its end may close more)
+            i = 1
+        Else
+            i = i + 1
+        End If
+    Loop
+End Sub
 
 ' The controls of F, only those on the one at Box (0: all).
 Private Sub TellAll(ByVal F As Form, ByVal Box As LongLong, ByVal Name As String)

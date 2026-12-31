@@ -274,15 +274,22 @@ Friend Sub Closing()
 End Sub
 
 Friend Sub CloseInside()
-    Dim c As UserControl
+    Dim c As UserControl, h As LongLong
     If mInside Is Nothing Then DropWindow: Exit Sub
     Set c = mInside
+    If ProjectCarried Then
+        h = c.Handle
+        If h = 0 Then h = FormObject(FormAddress).Handle
+    End If
     If mTold Then mTold = False: c.RaiseHide
     c.Part
     DropWindow
     If ProjectCarried Then SysLockEnter InsideGate       ' (another thread may be about to count it: Runtime.ObjInsideCounted)
     Set mInside = Nothing
-    If ProjectCarried Then SysLockLeave InsideGate
+    If ProjectCarried Then
+        SysLockLeave InsideGate
+        KeepLeaving c, h
+    End If
 End Sub
 
 Friend Sub Vanish()
@@ -291,6 +298,7 @@ Friend Sub Vanish()
     If OwnShown Then OwnShown = False: ShownChanged
     Closing
     If h <> 0 Then If Win32.IsWindow(h) <> 0 Then Win32.DestroyWindow h
+    If ProjectCarried Then LeavingGone
     VisualAt(BoxAddress).BoxGone ObjPtr(Me)
     IsGone = True
 End Sub

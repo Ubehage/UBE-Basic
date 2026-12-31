@@ -1280,6 +1280,9 @@ question is which thread that is.
   other part is not made. So a program without a second thread is the same byte for byte.
 - **What other code of the home calls:** `CarryServe` when it rings; `CarryInside 1` and `-1` around a message; `CarryRest` where the program is between two statements (the home without a window lets go);
   `CarryWait` instead of `SysWaitWhile`.
+- **Nobody is kept waiting.** `CarryServe` does the calls that are there when it begins; those that come meanwhile ring again. On both systems a posted message comes before keys, the mouse, timers and
+  Paint, so a ring that always comes again would hold them back. `FormData.RingCame` sees to it: after 20 ms of rings, if one of those waits, the calls wait 10 ms (a timer, or any later message, ends that);
+  and in `DoEvents` (`CarryEvents`) after 10 ms, so `DoEvents` ends. A set that has its own door does the same in its own loop. `tests/step9/threads/Fair.vbp` measures it.
 - **The two choices** are each in one place: `Carry.TakesHome` (who gets the home) and `Carry.CarryWait` (what comes through during a wait).
 - **Forms come back to Main:** without a form Main lets go of the home, else a worker's first form would wait for a Main that computes. Once Main has had forms, a worker that finds no home
   offers it to Main for 0.2 seconds (`Offer`). Main takes it in `DoEvents` (`TakeOffer`, by `CarryRest`), not in a `Wait`: clicks are held back there, so a worker that waits until its form
@@ -1363,6 +1366,9 @@ Carrying is the same in all three; only the answer to "whose is it" differs.
 - **In (b)** two threads can use each other's forms at the same moment, so a thread that has forms must also work for others while it waits for a carried call. The trial did not have this.
 - **A UserControl ends when its form closes,** also while another thread is about to use it. So that thread counts it under a lock, together with reading its address
   (`Runtime.ObjInsideCounted`; for late binding and casts `ObjInside` and `InsideDone`). When the form is closed after that, the use gives error 364. Test: `tests/step9/threads/Inner`.
+  The form lets the UserControl go first and destroys the windows after that. When the other thread's reference is the last one and it is given back in between, the control would be ending
+  (no count left, its thread waiting for the forms' thread) while messages still come to its window, which count it up and down once more: it would be freed twice. So the forms' thread keeps it
+  until its window is gone (`Components.KeepLeaving`, `LeavingGone`); when nobody else has it, it ends at once as in a program with one thread.
 - **What remains:** the forms' thread computes and does not call DoEvents. Then its windows are dead, as in VB6, and who uses them waits.
 - The wait must be woken by a message, not look now and then: looking every millisecond made each carried call 1.2 ms on Linux and about 15 ms on Windows (one tick of its clock; reckoned
   from a run that did not end in its time).

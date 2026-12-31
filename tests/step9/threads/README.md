@@ -57,3 +57,10 @@ reference, as results, with a class; every object must run on the thread that it
 
 A worker shows an MDI form; six threads make a child each and draw in it, while the worker opens and closes five more. `Lanes.txt` must say `good 17, wrong 0`. `Lanes main`: Main has the windows and is in
 `DoEvents`; else the library's thread has them. With `stay` the window stays eight seconds: six children in two columns, each with a fan of its own color and `N at 40`.
+
+## Threads that call without a pause
+
+    ubec Fair.vbp Fair.exe
+
+Four threads read a property of a form without a pause, two seconds for each part: Main in `DoEvents`, Main in `Wait(1)`, and a modal form with a timer that draws. Then 300 forms, each opened and
+closed by a thread of its own while Main is in `DoEvents`, so the thread of the windows changes from form to form. `Fair.txt` must say `wrong 0`; a watch ends the program when it hangs.

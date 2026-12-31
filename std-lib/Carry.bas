@@ -59,6 +59,7 @@ Private mThread As LongLong               ' that thread's handle
 Private mStarted As Long                  ' 1: that thread has opened the door
 Private mBusy As Long                     ' that thread: 1 while it has windows
 Private mServing As Long                  ' how many calls the home is in the middle of
+Public CarryTurn As LongLong              ' the home is in DoEvents, which serves until then (SysMilliseconds); 0: it is not
 Private mInside As Long                   ' the home is in the middle of that many messages
 Private mPast As Long                     ' 1: the program's first thread has had windows, and its Main still runs
 Private mOffers As Long                   ' the threads that wait for the first one to be the home again
@@ -286,11 +287,21 @@ Private Sub Done(ByVal P As LongLong, ByVal Status As Long)
 End Sub
 
 ' On the home: does what other threads wait for. It may be called in the middle of such a call, by the loop of a modal form for example.
+' Those that come meanwhile ring again: threads that call without a pause do not keep the home here.
 Public Sub CarryServe()
-    Dim p As LongLong
-    If AtomicAdd(mCalls, 0) = NONE And mWaiting = 0 Then Exit Sub
-    Do
-        SeeCalls
+    Dim p As LongLong, n As Long, was As LongLong
+    p = AtomicAdd(mCalls, 0)
+    If p = SHUT Or (p = NONE And mWaiting = 0) Then Exit Sub
+    SeeCalls
+    p = mWaiting
+    Do While p <> 0
+        n = n + 1
+        p = MemLongLong(p + CR_NEXT)
+    Loop
+    was = CarryTurn
+    CarryTurn = 0                                                           ' (a call may run a loop of its own)
+    Do While n > 0
+        n = n - 1
         p = mWaiting
         If p = 0 Then Exit Do
         mWaiting = MemLongLong(p + CR_NEXT)
@@ -301,6 +312,18 @@ Public Sub CarryServe()
             DoCall p
         End If
     Loop
+    CarryTurn = was
+    If mWaiting <> 0 Then Ring
+End Sub
+
+' DoEvents where other threads use the windows: 10 milliseconds for them, then it goes on with the program.
+Public Sub CarryEvents()
+    Dim was As LongLong
+    If AtomicAdd(GuiBlock, 0) <> ThreadBlock Then SysDoEvents: Exit Sub
+    was = CarryTurn
+    CarryTurn = SysMilliseconds() + 10
+    SysDoEvents
+    CarryTurn = was
 End Sub
 
 Private Sub DoCall(ByVal P As LongLong)
