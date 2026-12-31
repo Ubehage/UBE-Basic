@@ -64,3 +64,11 @@ A worker shows an MDI form; six threads make a child each and draw in it, while 
 
 Four threads read a property of a form without a pause, two seconds for each part: Main in `DoEvents`, Main in `Wait(1)`, and a modal form with a timer that draws. Then 300 forms, each opened and
 closed by a thread of its own while Main is in `DoEvents`, so the thread of the windows changes from form to form. `Fair.txt` must say `wrong 0`; a watch ends the program when it hangs.
+
+## When Main has no window any more
+
+    ubec Rest.vbp Rest.exe
+
+Main uses `Screen`, `Forms`, `Printer`, `Clipboard`, `App`, forms that it closes, a `Load` that fails, controls of a closed form, modal forms, and boxes and a menu during which a timer or a thread closes the
+form. After each it computes without `DoEvents`, and a worker must show and close a form meanwhile. Then a worker reads and computes instead of Main, and seven threads do both at once. About 20 seconds;
+nothing may touch the keyboard, as a thread closes the boxes with Esc. `Rest.txt` must have no `HANGS` and end with `wrong 0`. Build it with `-debug` too.

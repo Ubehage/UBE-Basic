@@ -1286,7 +1286,10 @@ question is which thread that is.
   Calls are done only where a message is taken from the queue, or in a wait: a message that is sent comes in the middle of something else. Doing them there too lost values that a worker set in a bound
   control while its record was being shown (`tests/step9/data/BindMain.bas`, "changed right after CancelUpdate", with Main on a worker).
 - **The two choices** are each in one place: `Carry.TakesHome` (who gets the home) and `Carry.CarryWait` (what comes through during a wait).
-- **Forms come back to Main:** without a form Main lets go of the home, else a worker's first form would wait for a Main that computes. Once Main has had forms, a worker that finds no home
+- **Main lets go of the home** when it has no form, else a worker's first form would wait for a Main that computes: after `Unload`, `DoEvents` and a wait; after what has a loop of its own, in which a timer or
+  a thread may close the last form (a modal `Show`, `MsgBox`, `InputBox`, `PopupMenu`); and after each member for which it became the home. `CarryCall` does such a member itself, as `Screen.Width`,
+  `Forms.Count` or a `Load` that fails leave no window behind. A new member with a loop of its own needs the same `CarryRest` at its end. Tested by `tests/step9/threads/Rest.vbp`.
+- **Forms come back to Main:** once Main has had forms (`mPast`; reading `Screen` does not count), a worker that finds no home
   offers it to Main for 0.2 seconds (`Offer`). Main takes it in `DoEvents` (`TakeOffer`, by `CarryRest`), not in a `Wait`: clicks are held back there, so a worker that waits until its form
   is closed would wait for ever. When Main computes or waits, the library's thread takes it. So no window is dead, and forms change their thread only when Main does not call DoEvents.
 - **A home that lets go** first waits until nobody is about to ring (`mRinging`): it may have done a call before the caller rang, and what rings would be gone.

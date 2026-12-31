@@ -1,0 +1,5 @@
+Type=Exe
+Module=MRest; MRest.bas
+Form=FRest.frm
+Startup="Sub Main"
+Name="Rest"
