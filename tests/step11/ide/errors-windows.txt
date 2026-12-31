@@ -122,3 +122,13 @@ wait 16000
 == more
 key F5
 wait 16000
+== question
+key C-o
+wait 1500
+type names\Names.ube
+wait 500
+key ENTER
+wait 1500
+== opened
+key A-n
+wait 3000

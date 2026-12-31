@@ -76,7 +76,7 @@ looked at:
 `pointers-windows.txt` and `pointers-linux.txt` (with `demo/Demo.ube`) move the mouse from each gap to each pane and say which pointer is shown: every line must begin with `good`. On Linux
 the pointer cannot be asked for. There the IDE is made with a copy of the library (`-library`) whose `XEvents.Pointer` also writes `Handle` to the file `/tmp/core/pointer.txt`.
 
-`errors-linux.txt` and `errors-windows.txt` (with `demo/Demo.ube`) fill the Errors pane:
+`errors-linux.txt` and `errors-windows.txt` (with a copy of `demo/Demo.ube` that has a copy of the folder `names` beside it) fill the Errors pane. The IDE must be the window in front before the first key:
 
 | Picture | What it must show |
 |-----|-----|
@@ -90,6 +90,8 @@ the pointer cannot be asked for. There the IDE is made with a copy of the librar
 | `before`, `enter` | the cursor at the end of the text; after Enter at the line of the first row again |
 | `menu`, `cleared` | the menu with Clear; then "No errors" |
 | `many`, `more` | twelve bold rows, then twelve pale ones and twelve new bold ones, the first of them is seen |
+| `question` | "Save changes to the following files?", the old project still behind it |
+| `opened` | the project Names; the pane says "No errors", the tab Errors without a number |
 
 `names-linux.txt` and `names-windows.txt` (with `names/Names.ube`) type names in small letters and give declarations other capitals:
 
