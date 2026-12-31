@@ -1259,6 +1259,74 @@ question is which thread that is.
 
 **Built:** ordinary programs, where one thread has all windows, and `ThreadPerObject`, where each thread has its own (`std-lib/Carry.bas`). DLL, OCX and `-live` are a plan.
 
+### The new design (2026-12-31; being built, nothing of it is in the code yet)
+
+An independent review proved four faults in what is described below under "How it is built": locks lent to the wrong threads, a hang with a COM object of Main's apartment, modal forms of several
+threads that hold each other, and `Set c = v` that costs 460 ns. Waiting, lent locks, modal forms, the speed and the choice of the home are replaced, not patched. What stays: one thread has all windows and
+the calls of others are carried to it; the check is in the called member, by a mark on its class; errors and ByRef go back through the caller's stack; with `ThreadPerObject` each thread has its own forms.
+Until a part is built, the text below still tells how it works now.
+
+**Invariants**
+
+1. *One wait.* All of std-lib waits in `Waits.WaitWhile(Address, Value, Milliseconds)`, and who changes the value calls `WakeAll` or `WakeOne`. The wait itself knows what the thread must serve meanwhile.
+2. *A thread that others can wait for always serves them while it waits.* The home: carried calls, COM's calls for its apartment, painting. Another thread with an apartment of its own (Main, when the library's thread
+   has the windows): COM's calls. All others: nothing, as nobody can ask them anything. No clicks, keys or timers.
+3. *Leaf locks* (`SysLockEnter`): who holds one never waits, never runs code of the program and never calls COM.
+4. *A lock is lent only when its holder provably cannot run before the borrower is done.* So lending never lets two threads in at once.
+5. *A thread waits for its own modal form only,* and on its own stack.
+6. So a circle would need a thread in it that waits and does not serve. By 2 that is one that nobody can ask, or one that waits for a lock whose holder waits for it, and 4 lends that. What remains is what the program does
+   itself: two locks taken in different order, or a home that computes.
+
+**Waiting**
+
+- A thread that must serve cannot sleep on an address alone. It enlists the address and its bell, looks at the value once more, then sleeps until its bell rings or a message comes. A waker changes the value, wakes the address and, if
+  anybody is enlisted, rings the bells of that address. A bell stays rung until it is heard, so nothing is lost between the look and the sleep. The home's bell is `DOOR_RING` of its door, another apartment's is an event.
+  `HomeWaits`, `CarryTell`, `CR_NUMBER` and the looking every 20 ms at the program's end go. The end waits for the number of living threads.
+- *For another kind of windows (GTK):* the door stays as it is described below. A loop has to do two things: call `CarryServe` when it is rung, and in `DOOR_WAIT` return after each ring, each thing drawn and each COM call; `WaitWhile`
+  looks at its value again after every return. It must not sleep after something came that it did not see: look for the ring, paint, serve COM, then ask `GetQueueStatus` whether anything is new, and only then sleep.
+- COM's calls are served by the documented `CoWaitForMultipleHandles(COWAIT_DISPATCH_CALLS)`, in place of a search for COM's hidden window: with an event and a time in an apartment that only waits, with 0 ms and an event that never comes in the
+  home's wait. *Tried:* both serve calls that wait, with 0 ms it returns RPC_S_CALLPENDING (80010115).
+- The wait for a carried call uses `WaitWhile` too. That cures the hang: a worker uses an object of Main, whose event uses a form, while Main waits.
+- *The home in a call of COM that goes out* (to an object of Main): COM's own loop does not deliver the posted ring. A caller that uses COM also sends one (`SendNotifyMessage`) with its frame, and the home does the call then only when its own
+  `CoGetCurrentLogicalThreadId` equals the caller's: then the home waits for just that caller and is in the middle of nothing else. *Not tried.*
+- Direct waits of the system remain in message loops, in the debugger and where the system itself must be waited for (a process, the clipboard, a join of a thread that has ended). A test has the list and refuses others.
+
+**Lent locks**
+
+Thread T wants a lock of O. It is lent when one of these holds, and at no other time:
+
+- O waits for a carried call that is on the stack of T, the home. Also when another carried call runs on top of it: that must return first, O cannot go on before.
+- *COM:* a lock remembers the logical thread (`CoGetCurrentLogicalThreadId`) under which it was taken, once the process uses COM; it is lent to a call with the same one. *Tried:* the number is the same on both sides of a call between apartments, and is
+  there before `CoInitialize`. A frame has the caller's number too, so a chain of both kinds is seen. No code stands at COM calls any more: `CarryAbroad` and `CarryBack` go.
+- O waits in its modal `Show`, and T is in an event of just that form.
+
+The frames are walked where they are, no table of numbers. With several homes, or COM, `mGate` is held for that. The home in a wait for a lock looks again after each call that it served, as a loan may have become possible.
+*A limit:* when an apartment holds a lock, waits in a COM call, serves another caller meanwhile, and that one goes on to a third thread which wants the lock, nobody can go on. COM with any other lock has this too.
+
+**Modal forms**
+
+- `Show vbModal` of a thread that is not the home carries only the beginning: checks, errors, the form is shown. The thread then waits in `WaitWhile` for a word on its own stack. That is set when the form is closed or hidden *and* no event of it
+  runs any more, as in VB6 `Show` returns after the event that closed the form. On the home itself `Show` keeps its loop, as VB6.
+- A list of the open modal forms, each with who waits for it and the modal form that it was shown from, in place of saved pointers. Which forms cannot be used is computed from the list whenever it changes, never remembered. A form that goes takes its own entry
+  out, wherever it stands, and those shown from it hang on the one before. That also cures the fault with one thread: F3, shown from F2, unloads F2 and then itself, and every later `Show` gave 401.
+- A modal form of any thread keeps the ordinary forms from being used, as now, but not the modal forms of other threads. Those close in any order.
+- Error 401 comes for a `Show` on the home while a modal form of the home's is open, or in an event of a modal form. Never for another thread because of somebody else's modal form.
+- While the home waits (`Wait`, `SyncLock`) and a modal form of another thread is open, that form must be usable: the wait is for a person then. The home takes all messages; those of a form that has an event on the stack are kept and posted again after the wait, and
+  timers of ordinary forms are dropped, they come again.
+- `MsgBox` and `InputBox` run on the thread that calls them already. `PopupMenu`: Windows has one menu at a time, so a thread waits on its own until the open one is closed, then its call is carried. Common dialogs: to be looked at.
+- *A limit:* what events on the home show themselves (a `MsgBox` in the click of each of two modal forms) lies on one stack; the first returns after the second.
+
+**Speed**
+
+- Three questions for the compiler, each a static `If` in std-lib: a second thread (`ProjectThreads`), windows and a second thread (`ProjectCarried`), COM. Windows: a first guess from the project's forms and controls; when a carried member turns up without it, the
+  program is made again, as with `NeedsCom`. So a program with threads and no windows has nothing of this.
+- `ObjInside` returns an object that is already counted. `InsideHold`, `InsideDone` and the table of 256 places under one lock go. An object that has no UserControl in it, which its class tells, takes no lock at all.
+- `ProjectHomes`, `ManyHomes` and `OwnPerThread` are the same switch and get one name, `OwnPerThread`.
+- Measured before: `Set c = v` from a Variant, 11 to 15 ns without CallNew, 460 ns with it, thousands with 8 threads (the review). A measuring test compares strings, objects, arrays, Variants, files and calls.
+
+**The home** (last, in commits of its own; the owner decides): chosen once, at the first window, Main when it is first, else the library's own thread, and never let go. `Offer`, `TakeOffer`, `AskHome`, `LetGo`, `CarryRest` and their variables go. The price: when Main has shown
+a form, closed it and computes without `DoEvents`, forms of workers wait.
+
 ### How it is built
 
 - **`Carry`** carries calls to the thread that has the windows, *the home*. It knows nothing of forms: it knows the home by one procedure, **the door**, `Door(What, Milliseconds)`, called by
