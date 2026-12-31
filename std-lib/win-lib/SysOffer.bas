@@ -40,8 +40,13 @@ Public Sub OfferStart(ByVal Threads As Long)
             End Select
         End If
     Next
+    If ProjectCarried Then FormsGone = AddressOf LookAgain
     If Threads <> 0 Then ApartsReady Threads
 End Sub
+
+Private Function LookAgain() As Long
+    OfferWake
+End Function
 
 ' After Main (Runtime.ProgramWait).
 Public Function OfferRun(ByVal Block As LongLong, ByVal A As LongLong, ByVal B As LongLong) As Long
@@ -67,6 +72,7 @@ Public Function OfferRun(ByVal Block As LongLong, ByVal A As LongLong, ByVal B A
         End If
         hr = MsgWaitForMultipleObjects(0, 0, 0, IIf(Served = 0, 1000, -1), &H4FF)     ' QS_ALLINPUT
         SysDoEvents
+        If ProjectCarried Then CarryRest
     Loop
     For k = 0 To ServeCount() - 1
         If cookies(k) <> 0 Then hr = CoRevokeClassObject(cookies(k))

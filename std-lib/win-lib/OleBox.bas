@@ -78,10 +78,10 @@ Private PlaceTable(0 To 14) As LongLong     ' 2: IOleInPlaceSite
 Private FrameTable(0 To 14) As LongLong     ' 3: IOleInPlaceFrame
 Private DataTable(0 To 11) As LongLong      ' IDataObject of what Copy puts on the clipboard
 Private StreamTable(0 To 1) As LongLong     ' OLESTREAMVTBL
-Private GuestBar As LongLong                ' the menu bar of MenuFrame while an object's menus are in it,
-Private GuestWindow As LongLong             ' the object's window, which gets the messages of those,
-Private GuestOwn As LongLong                ' the form's MenuBar,
-Private IsGuest As Boolean                  ' and whether the menu that opened last is the object's
+Private PerFormThread GuestBar As LongLong                ' the menu bar of MenuFrame while an object's menus are in it,
+Private PerFormThread GuestWindow As LongLong             ' the object's window, which gets the messages of those,
+Private PerFormThread GuestOwn As LongLong                ' the form's MenuBar,
+Private PerFormThread IsGuest As Boolean                  ' and whether the menu that opened last is the object's
 
 ' From the first container on. False: there is no OLE here.
 Public Function BoxStart() As Boolean

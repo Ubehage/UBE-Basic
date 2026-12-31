@@ -10,37 +10,37 @@ Option Explicit
 
 Private Const EXACT As Long = 256                 ' times the effect; 8 is there for vbDropEffectScroll, 16 always
 
-Private mSel As DragOwner
-Private mWnd As LongLong                          ' a window of its own, never seen, that other programs talk to
+Private PerFormThread mSel As DragOwner
+Private PerFormThread mWnd As LongLong                          ' a window of its own, never seen, that other programs talk to
 
 ' what this program drags
-Private mOut As Boolean                           ' something is on its way
-Private mAllowed As Long
-Private mTo As LongLong                           ' the window under the mouse that takes things, or 0
-Private mToOwn As Boolean                         ' it is one of this program's
-Private mPost As LongLong                         ' the window that hears for it
-Private mVersion As Long
-Private mEffect As Long                           ' what it would do
-Private mWaits As Boolean                         ' it has not answered yet
-Private mAskedAt As LongLong
-Private mTold As LongLong                         ' the place it was asked about, and what was held then
-Private mKeys As Long
-Private mIsUbe As Boolean                         ' it is a UBE program: it hears again and again where the mouse is, as in Windows
-Private mFinished As Boolean
-Private mX As Long
-Private mY As Long
-Private mMade(0 To 3) As Boolean                  ' the pointers
+Private PerFormThread mOut As Boolean                           ' something is on its way
+Private PerFormThread mAllowed As Long
+Private PerFormThread mTo As LongLong                           ' the window under the mouse that takes things, or 0
+Private PerFormThread mToOwn As Boolean                         ' it is one of this program's
+Private PerFormThread mPost As LongLong                         ' the window that hears for it
+Private PerFormThread mVersion As Long
+Private PerFormThread mEffect As Long                           ' what it would do
+Private PerFormThread mWaits As Boolean                         ' it has not answered yet
+Private PerFormThread mAskedAt As LongLong
+Private PerFormThread mTold As LongLong                         ' the place it was asked about, and what was held then
+Private PerFormThread mKeys As Long
+Private PerFormThread mIsUbe As Boolean                         ' it is a UBE program: it hears again and again where the mouse is, as in Windows
+Private PerFormThread mFinished As Boolean
+Private PerFormThread mX As Long
+Private PerFormThread mY As Long
+Private PerFormThread mMade(0 To 3) As Boolean                  ' the pointers
 
 ' what another program drags over this one
-Private mFrom As LongLong                         ' its window, or 0
-Private mTargets() As LongLong
-Private mTargetCount As Long
-Private mMay As Long                              ' what it allows; 0: only what each message proposes
-Private mTime As LongLong
-Private mOver As Boolean                          ' OleCarry knows of it
-Private mAtLast As LongLong                       ' the place of the last message, and what it came to
-Private mDone As Long
-Private mHeld As Long                             ' the mouse buttons of the last message
+Private PerFormThread mFrom As LongLong                         ' its window, or 0
+Private PerFormThread mTargets() As LongLong
+Private PerFormThread mTargetCount As Long
+Private PerFormThread mMay As Long                              ' what it allows; 0: only what each message proposes
+Private PerFormThread mTime As LongLong
+Private PerFormThread mOver As Boolean                          ' OleCarry knows of it
+Private PerFormThread mAtLast As LongLong                       ' the place of the last message, and what it came to
+Private PerFormThread mDone As Long
+Private PerFormThread mHeld As Long                             ' the mouse buttons of the last message
 
 ' ---------------------------------------------------------------- the start
 

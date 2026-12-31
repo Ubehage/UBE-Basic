@@ -1,0 +1,6 @@
+Type=OleExe
+Class=Pub; Pub.cls
+Module=MRest; MRest.bas
+Form=FRest.frm
+Startup="Sub Main"
+Name="RestExe"

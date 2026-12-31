@@ -7,6 +7,8 @@ Private Declare Function WaitForSingleObject Lib "kernel32" (ByVal h As LongPtr,
 Private Declare Function CloseHandle Lib "kernel32" (ByVal h As LongPtr) As Long
 Private mCount As Long, mBad As Long
 Private mYielded As Long
+Private mModal As Long, mTold As Long
+Private Declare Sub Sleep Lib "kernel32" (ByVal Milliseconds As Long)
 
 Private Sub Check(ByVal What As String, ByVal Got As Variant, ByVal Wanted As Variant)
     mCount = mCount + 1
@@ -40,6 +42,75 @@ Public Sub YieldOn(ByVal Server As String, ByVal Milliseconds As Long)
     Dim o As Object
     Set o = CreateObject(Server & ".Lane")
     mYielded = o.Yield(Milliseconds)
+End Sub
+
+' A modal form on a thread of its own in the server, closed after so many milliseconds.
+Public Sub ModalOn(ByVal Milliseconds As Long)
+    Dim o As Object, n As Long
+    On Error Resume Next
+    Set o = CreateObject("UbeLanes.Lane")
+    n = o.ModalPlate(Milliseconds)
+    If Err.Number <> 0 Then n = Err.Number
+    If n <> 0 Then mTold = AtomicExchange(mModal, n)
+End Sub
+
+' Two modal forms at a time while a third thread has one too: each stops only its own thread, and nothing of them is left.
+Private Sub Plates()
+    Dim o As Object, t(1 To 2) As Thread, i As Long, k As Long, gdi As Long, windows As Long, lost As Long, s As String
+    Set o = CreateObject("UbeLanes.Lane")
+    Check "a third form", o.LoadPlate(True), 0
+    For i = 1 To 61
+        For k = 1 To 2: Set t(k) = CallNew ModalOn(10 * k + i Mod 7): Next
+        On Error Resume Next
+        If o.Mains <> 1 Then lost = lost + 1
+        If Err.Number <> 0 Then lost = lost + 1000
+        On Error GoTo 0
+        For k = 1 To 2: t(k).Wait: Next
+        Sleep IIf(i Mod 20 = 1, 300, 20)
+        If i Mod 20 = 1 Then s = s & "  " & 2 * i & ": " & o.Handles(0) & " " & o.Handles(1)
+        If i = 21 Then gdi = o.Handles(0): windows = o.Handles(1)
+    Next
+    Console.WriteLine "threads, handles of GDI and of windows:" & s
+    Check "modal forms, 122 on as many threads", mModal, 0
+    Check "the third thread goes on meanwhile", lost, 0
+    For i = 1 To 30
+        If o.Handles(0) <= gdi + 2 And o.Handles(1) <= windows + 2 Then Exit For
+        Sleep 100
+    Next
+    ' (Windows keeps one or two for itself now and then; what the last 80 threads leave would be 80 or more)
+    Check "handles of GDI that they left", Abs(o.Handles(0) - gdi) <= 2, True
+    Check "and of windows", Abs(o.Handles(1) - windows) <= 2, True
+    Check "it unloads its own", o.LoadPlate(False), 0
+End Sub
+
+' Nobody holds an object any more, but a thread has a form: the server lives until that is closed.
+Private Sub FormAlone()
+    Dim o As Object, p As LongPtr
+    Set o = CreateObject("UbeLanes.Lane")
+    p = OpenProcess(&H100000, 0, o.Process)
+    Check "a form of the last object", o.LoadPlate(True), 0
+    o.ClosePlate 1500
+    Set o = Nothing
+    Check "keeps the server alive", ThreadEnds(p, 800), False
+    Check "until it is closed", ThreadEnds(p, 5000), True
+    CloseHandle p
+End Sub
+
+' The last object goes and the next is wanted at once: the server that is about to end answers, or a new one does.
+Private Sub Churn(ByVal Server As String, ByVal WithForm As Boolean)
+    Dim o As Object, i As Long, bad As Long, first As String, n As Long
+    On Error Resume Next
+    For i = 1 To 200
+        Err.Clear
+        Set o = Nothing
+        Set o = CreateObject(Server & ".Lane")
+        If WithForm Then n = o.LoadPlate(True): n = o.LoadPlate(False)
+        If o.Mains <> 1 Or Err.Number <> 0 Then bad = bad + 1: If first = "" Then first = i & ": " & Err.Number & " " & Err.Description
+    Next
+    Set o = Nothing
+    On Error GoTo 0
+    If first <> "" Then Console.WriteLine first
+    Check "one object after the other, " & Server & IIf(WithForm, ", with a form", ""), bad, 0
 End Sub
 
 ' How long four objects take that work for half a second each, asked for by four threads.
@@ -110,15 +181,15 @@ Private Sub PerObject()
     On Error GoTo 0
     Check "a form on such a thread", b.LoadPlate(True), 0
     Set a = New UbeLanes.Lane
-    Check "another thread has to wait for its end", a.LoadPlate(True), 5
-    Check "it unloads it", b.LoadPlate(False), 0
-    Check "then it can", a.LoadPlate(True), 0
+    Check "and one on another thread at the same time", a.LoadPlate(True), 0
+    Check "the first unloads its own", b.LoadPlate(False), 0
     h = OpenThread(&H100000, 0, a.Thread)
     a.ClosePlate 700
     Set a = Nothing
     Check "a form keeps its thread", ThreadEnds(h, 300), False
     Check "until it is unloaded", ThreadEnds(h, 3000), True
     CloseHandle h
+    Plates
     Check "an object that fails", Left$(Problem("UbeLanes.Bad"), 4), "1234"
     Check "a class that is none", Left$(Problem("UbeLanes.Only"), 3), "429"
     s = Timer
@@ -130,6 +201,7 @@ Private Sub PerObject()
     Set a = Nothing: Set b = Nothing: Set c = Nothing: Set e = Nothing
     Check "the process ends", ThreadEnds(p, 5000), True
     CloseHandle p
+    FormAlone
 End Sub
 
 Private Sub Pool()
@@ -161,6 +233,20 @@ Sub Main()
     On Error Resume Next
     Kill App.Path & "\Lanes.txt"
     On Error GoTo 0
+    If Trim$(Command$) = "plates" Then
+        ' (only the forms)
+        Plates
+        FormAlone
+        Console.WriteLine mCount & " checks, " & mBad & " wrong"
+        Exit Sub
+    End If
+    If Trim$(Command$) = "churn" Then
+        Churn "UbeLanes", False: Churn "UbeLanes", True
+        Churn "UbePool", False: Churn "UbePool", True
+        Churn "UbeOne", False: Churn "UbeOne", True
+        Console.WriteLine mCount & " checks, " & mBad & " wrong"
+        Exit Sub
+    End If
     PerObject
     Kill App.Path & "\Lanes.txt"
     Pool

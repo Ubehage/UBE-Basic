@@ -41,6 +41,7 @@ Public Sub ApartsReady(ByVal Threads As Long)
         Turn = 1
     End If
     ServeMainRan
+    WakeThread = AddressOf WakeOne
     ServeApart = AddressOf ApartMake
     ServeOwn = AddressOf ApartOwn
 End Sub
@@ -113,6 +114,7 @@ Public Sub ApartRun(ByVal Room As LongLong, ByVal K As Long)
         hr = MsgWaitForMultipleObjects(0, 0, 0, -1, ALL_INPUT)
     Loop
     Closed Room
+    If ProjectCarried Then CarryLeave
     ThreadVarsDone
     If FormsHere() = 1 Then hr = ComCall(GuiAtEnd, -1, 0, 0)
     CoUninitialize
@@ -121,7 +123,11 @@ Public Sub ApartRun(ByVal Room As LongLong, ByVal K As Long)
     OfferWake
 End Sub
 
-' 0: another thread has the forms, or none; else how many are loaded, and 1.
+Private Function WakeOne(ByVal Id As Long) As Long
+    WakeOne = PostThreadMessageW(Id, 0, 0, 0)
+End Function
+
+' 0: this thread has no forms; else how many are loaded, and 1.
 Private Function FormsHere() As Long
     If FormLoop <> 0 Then FormsHere = ComCall(FormLoop, -1, -2, 0, 0)
 End Function

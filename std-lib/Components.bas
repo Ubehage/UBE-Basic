@@ -2,9 +2,9 @@ Attribute VB_Name = "Components"
 ' What only programs with UserControls need (compiler/DESIGN.md "UserControls"): the others reach it through Runtime.MakeInside and
 ' FormData.ControlProc, which the first UserControl sets.
 Option Explicit
-Private mLeaving() As UserControl         ' KeepLeaving
-Private mLeavingWindow() As LongLong
-Private mLeavingCount As Long
+Private PerFormThread mLeaving() As UserControl         ' KeepLeaving
+Private PerFormThread mLeavingWindow() As LongLong
+Private PerFormThread mLeavingCount As Long
 
 ' Something inside the UserControl that the VBControlExtender at Address stands for is wanted, and its form is not loaded.
 Public Function InsideNeeded(ByVal Block As LongLong, ByVal Address As LongLong, ByVal Unused As LongLong) As Long

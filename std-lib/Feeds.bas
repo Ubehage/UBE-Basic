@@ -7,10 +7,10 @@ Private Const TAIL As LongLong = &H46000000000000C0^
 Private Const CP_TAIL As LongLong = &H071D3400AA009CB6^
 Private Const E_NOINTERFACE As Long = &H80004002
 
-Private mKept() As LongLong       ' the Feeds of ADO Recordsets, by address: controls that show the same one share it
-Private mKeptCount As Long
-Private mMarks() As Variant       ' where each stood when it was shown last (its Bookmark): only in a program with threads
-Private mMarkRoom As Long
+Private PerFormThread mKept() As LongLong       ' the Feeds of ADO Recordsets, by address: controls that show the same one share it
+Private PerFormThread mKeptCount As Long
+Private PerFormThread mMarks() As Variant       ' where each stood when it was shown last (its Bookmark): only in a program with threads
+Private PerFormThread mMarkRoom As Long
 Private mSinkTable(0 To 6) As LongLong
 
 ' ---------------------------------------------------------------- what controls and forms tell

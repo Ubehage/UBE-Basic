@@ -26,7 +26,7 @@ Private mSawArray As Boolean   ' an array was declared (Option Base must come be
 Private mWith() As Long        ' the With blocks open where the parser is, innermost last
 Private mWithCount As Long
 Private mIndexAt As Long       ' the token of the last (...) ParseChainAfter read
-Private mPerThread As Boolean  ' ParseDimList reads the variables of a PerThread declaration
+Private mPerThread As Long     ' ParseDimList reads the variables of a PerThread declaration: DF_PERTHREAD or DF_FORMTHREAD, else 0
 Private mStaticProc As Boolean ' in a Static procedure: every Dim is Static
 Private mLetValue As Boolean    ' ParseParams reads those of a Property Let or Set: the last is the value
 Private mEventParams As Boolean ' ParseParams reads the parameters of an Event
@@ -669,12 +669,12 @@ Private Function ParseModuleItem() As Long
     ElseIf sawScope Then
         If AtPerThread() Then
             If m.IsClass Then Fail "PerThread is for a variable of a standard module": Exit Function
+            If IsWord("perthread") Then mPerThread = DF_PERTHREAD Else mPerThread = DF_FORMTHREAD
             Advance
             If IsWord("const") Then Fail "a Const never changes: it cannot be PerThread": Exit Function
-            mPerThread = True
         End If
         ParseModuleItem = ParseDimList(isPublic, True)
-        mPerThread = False
+        mPerThread = 0
     Else
         Fail "expected a declaration or a procedure (statements must be inside a procedure)"
     End If
@@ -682,7 +682,8 @@ End Function
 
 ' The word PerThread before the name of a variable (alone it is a name itself).
 Private Function AtPerThread() As Boolean
-    If IsWord("perthread") And KindAt(1) = TK_IDENT Then AtPerThread = (LowAt(1) <> "as")
+    If KindAt(1) <> TK_IDENT Then Exit Function
+    If IsWord("perthread") Or (m.IsLibrary And IsWord("performthread")) Then AtPerThread = (LowAt(1) <> "as")
 End Function
 
 ' The type that the word of a Def statement (DefInt ...) stands for; 0: the current token is no such word.
@@ -951,7 +952,7 @@ Private Function ParseDimList(ByVal isPublic As Boolean, ByVal atModule As Boole
         End If
         If isPublic Then m.Flags(n) = m.Flags(n) Or DF_PUBLIC
         If atModule Then m.Flags(n) = m.Flags(n) Or DF_MODULE
-        If mPerThread Then m.Flags(n) = m.Flags(n) Or DF_PERTHREAD
+        m.Flags(n) = m.Flags(n) Or mPerThread
         If first = 0 Then first = n Else m.NextNode(tail) = n
         tail = n
         If Not AcceptOp(",") Then Exit Do

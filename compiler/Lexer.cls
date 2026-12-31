@@ -18,7 +18,7 @@ Private Const LEAD_NOT As String = "_)]$%&!#@^"   ' a dot right after one of the
 ' After these words comes a value (&17 there is a number), and in OPERAND_BEFORE none starts (the ^ of n^ And is its type character).
 Private Const OPERAND_NEXT As String = " and or xor eqv imp mod not is like to step case if elseif while until in then else print error byval "
 Private Const OPERAND_BEFORE As String = " and or xor eqv imp mod is like to step then else goto gosub go as in rem "
-Private Const DECLARES As String = " dim public private global static get function byval byref optional paramarray preserve redim withevents perthread const "
+Private Const DECLARES As String = " dim public private global static get function byval byref optional paramarray preserve redim withevents perthread performthread const "
 Private mSrc As String
 Private mLowSrc As String           ' mSrc in small letters, made when it is first asked for
 Private mLongNames As String        ' arrays and functions declared with ^ so far, in small letters, a blank around each

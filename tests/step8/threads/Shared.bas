@@ -1,6 +1,8 @@
 Attribute VB_Name = "Shared"
 Option Explicit
 Public Declare Function GetCurrentProcessId Lib "kernel32" () As Long
+Public Declare Function GetCurrentProcess Lib "kernel32" () As LongPtr
+Public Declare Function GetGuiResources Lib "user32" (ByVal hProcess As LongPtr, ByVal uiFlags As Long) As Long
 Public Type Kind
     S As String
     N As Long

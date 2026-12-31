@@ -11,7 +11,9 @@ Three projects with the same classes: `UbeLanes.vbp` (ThreadPerObject=-1), `UbeP
 The three servers must also compile with `-debug` and give the same result: each thread has its own `Static n` (`Shared.Counted`).
 
 Run `Threads.exe` on a test machine with at least three processors, with the three servers beside it; nothing is registered. It writes a line per check
-and then how many were wrong (0). No server may run afterwards.
+and then how many were wrong (0). No server may run afterwards. `Threads.exe plates` does only the part with forms: a form on
+each of several threads, 122 modal ones at once, the handles that they leave, and a server that lives while a form is open though nobody uses its objects any more.
+`Threads.exe churn` gives the last object of a server back and wants a new one at once, 200 times for each kind: no call may fail.
 
 `plain/` has the same three kinds as the smallest servers there can be (one class, one variable of a module, nothing else): `TinyEach.vbp`, `TinyTwo.vbp`
 and `TinyOne.vbp`, and the client `Plain.bas`. Built in that folder in this order and run beside each other: `6 good, 0 wrong`.

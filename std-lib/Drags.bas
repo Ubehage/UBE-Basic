@@ -3,17 +3,17 @@ Attribute VB_Name = "Drags"
 ' and an outline of the control goes with the pointer. FormData.WindowProc gives the messages to DragMessage.
 Option Explicit
 
-Private mSource As Control        ' what is dragged
-Private mTarget As Visual         ' what the mouse is over, or Nothing
-Private mX As Single              ' the place there that its last event told
-Private mY As Single
-Private mAt As LongLong           ' the place of the screen that the last event was for
-Private mEnd As Long              ' the message that drops it: the button that was held at the start goes up
-Private mGrabX As Long            ' where the mouse took it, in pixels from its corner
-Private mGrabY As Long
-Private mOutline(0 To 3) As LongLong   ' windows: left, top, right, bottom; 0 with a DragIcon
-Private mWide As Long
-Private mHigh As Long
+Private PerFormThread mSource As Control        ' what is dragged
+Private PerFormThread mTarget As Visual         ' what the mouse is over, or Nothing
+Private PerFormThread mX As Single              ' the place there that its last event told
+Private PerFormThread mY As Single
+Private PerFormThread mAt As LongLong           ' the place of the screen that the last event was for
+Private PerFormThread mEnd As Long              ' the message that drops it: the button that was held at the start goes up
+Private PerFormThread mGrabX As Long            ' where the mouse took it, in pixels from its corner
+Private PerFormThread mGrabY As Long
+Private PerFormThread mOutline(0 To 3) As LongLong   ' windows: left, top, right, bottom; 0 with a DragIcon
+Private PerFormThread mWide As Long
+Private PerFormThread mHigh As Long
 
 ' A message to the hidden window, or the left button going down somewhere. Not 0: it is dealt with.
 Public Function DragMessage(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As LongPtr, ByVal L As LongPtr) As LongPtr
