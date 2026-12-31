@@ -22,7 +22,7 @@
 > wait 500
   (running)
 > end
-  [ended] exit code 1
+  [ended] by force
 > start $prog
   [stop] HeldLock.Main, line 15
 > ? 2 + 2

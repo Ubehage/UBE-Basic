@@ -32,6 +32,7 @@ Private mProc As String
 Private mLimit As Long
 Private mOver As Boolean
 Private mPatience As Long
+Private mForced As Boolean           ' the program is ended by force: its exit code is another one on each system
 Private mFiles(0 To 9) As String      ' the changed sources, and their texts
 Private mTexts(0 To 9) As String
 Private mLines(0 To 9) As String      ' for each line, with a blank after it, where it was when the program took the last change; 0: it is new
@@ -116,8 +117,11 @@ Private Sub Perform(ByVal Text As String)
     Case "over": mDbg.StepOver: WaitNow
     Case "out": mDbg.StepOut: WaitNow
     Case "pass": mDbg.PassError: WaitNow
-    Case "end": mDbg.EndProgram: WaitNow
-    Case "kill": mDbg.EndProgram: WaitNow
+    Case "end", "kill"
+        mForced = (mDbg.State = dbgRunning)
+        mDbg.EndProgram
+        WaitNow
+        mForced = False
     Case "run": mDbg.Continue
     Case "wait"
         If Val(w(1)) = 0 Then
@@ -373,5 +377,5 @@ Private Sub mDbg_Answered(ByVal Text As String)
 End Sub
 
 Private Sub mDbg_Ended(ByVal ExitCode As Long)
-    WriteOut "  [ended] exit code " & ExitCode
+    WriteOut IIf(mForced, "  [ended] by force", "  [ended] exit code " & ExitCode)
 End Sub
