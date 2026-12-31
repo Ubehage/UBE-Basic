@@ -42,6 +42,7 @@ Public Sub ApartsReady(ByVal Threads As Long)
     End If
     ServeMainRan
     FormsGone = AddressOf NoFormsLeft
+    WakeThread = AddressOf WakeOne
     ServeApart = AddressOf ApartMake
     ServeOwn = AddressOf ApartOwn
 End Sub
@@ -114,6 +115,7 @@ Public Sub ApartRun(ByVal Room As LongLong, ByVal K As Long)
         hr = MsgWaitForMultipleObjects(0, 0, 0, -1, ALL_INPUT)
     Loop
     Closed Room
+    If ProjectCarried Then CarryLeave
     ThreadVarsDone
     If FormsHere() = 1 Then hr = ComCall(GuiAtEnd, -1, 0, 0)
     CoUninitialize
@@ -121,6 +123,10 @@ Public Sub ApartRun(ByVal Room As LongLong, ByVal K As Long)
     AtomicAdd Alive, -1
     OfferWake
 End Sub
+
+Private Function WakeOne(ByVal Id As Long) As Long
+    WakeOne = PostThreadMessageW(Id, 0, 0, 0)
+End Function
 
 Private Function NoFormsLeft() As Long
     OfferWake

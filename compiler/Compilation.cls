@@ -172,6 +172,7 @@ Private mSlotGone() As String          ' per slot: the symbol of a member that t
 Private mSlotAdded() As Boolean        ' and it is not in the vtable
 Private mClassFirstEvent() As Long     ' events (compiler/DESIGN.md "Events"): per class, its first in mEventNode
 Private mClassEventCount() As Long
+Private mHomeAt() As Long              ' per class whose members are carried, where each thread has its own windows: where the number of its thread is
 Private mEventListOffset() As Long     ' per class with events: where the address of its list of connections is
 Private mEventNode() As Long           ' the ND_EVENT of each event, the events of a class together in order
 Private mEventCount As Long
@@ -2205,6 +2206,13 @@ Private Sub LayoutFields(ByVal M As Long, ByVal Diag As Diagnostics)
     If mClassEventCount(M) > 0 Then
         If OwnsEventList(M) Then mEventListOffset(M) = off: off = off + 8 Else mEventListOffset(M) = mEventListOffset(mClassBase(M))
     End If
+    ' (whether it has a second thread is not known yet)
+    If ManyHomes Then
+        If mClassBase(M) >= 0 Then mHomeAt(M) = mHomeAt(mClassBase(M))
+        If mHomeAt(M) = 0 And mm.IsLibrary Then
+            If mm.NoteOf("", "carriedby") <> "" And mm.NoteOf("", "homes") = "" Then mHomeAt(M) = off: off = off + 8
+        End If
+    End If
     If HasShape(M) Then
         mMoreAt(M) = off: off = off + 8
         If FitFields(M) Then Exit Sub
@@ -2601,8 +2609,20 @@ End Sub
 ' Uses of windows by other threads than theirs are carried (std-lib's Carry). Not yet where windows belong to more than one thread: components and
 ' programs whose module variables each thread has for itself.
 Public Property Get Carries() As Boolean
-    Carries = HasThreads And Not (IsLive Or IsComponent Or OwnPerThread Or Bare)
+    Carries = HasThreads And Not (IsLive Or IsComponent Or Bare)
 End Property
+
+' Where an object of class M has the number of its thread (Carry.CarryOwner), 0: none, and by which door.
+Public Property Get HomeAt(ByVal M As Long) As Long
+    HomeAt = mHomeAt(M)
+End Property
+
+Public Function HomeDoor(ByVal M As Long) As String
+    Do While HomeDoor = ""
+        HomeDoor = mMod(M).NoteOf("", "carriedby")
+        M = mClassBase(M)
+    Loop
+End Function
 
 ' Each thread has windows of its own, and what the library knows of them (PerFormThread): its events must see the module variables of its thread.
 Public Property Get ManyHomes() As Boolean
@@ -2615,6 +2635,7 @@ End Property
 Public Function DoorOf(ByVal M As Long, ByVal Node As Long, ByRef Needs As Boolean) As String
     Dim k As Long, marks As String, name As String
     If Not mMod(M).IsLibrary Then Exit Function
+    If ManyHomes Then If mHomeAt(M) = 0 Then Exit Function
     k = M
     Do
         marks = LCase$(mMod(k).NoteOf("", "carried"))
@@ -3048,6 +3069,7 @@ Public Sub ResolveTypes(ByVal Diag As Diagnostics)
     WorkOutHolds
     ReDim mFieldOffset(0 To mFieldCount): ReDim mFieldPart(0 To mFieldCount): ReDim mClassSize(0 To mModCount)
     ReDim mClassFirstEvent(0 To mModCount): ReDim mClassEventCount(0 To mModCount)
+    ReDim mHomeAt(0 To mModCount)
     ReDim mEventListOffset(0 To mModCount): ReDim mEventNode(0 To 15): ReDim mEventModule(0 To 15): ReDim mEventHidden(0 To 15): mEventCount = 0
     For i = 0 To mModCount - 1
         If mMod(i).IsClass Then BuildClass i, Diag

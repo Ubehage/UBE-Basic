@@ -37,8 +37,8 @@ Private Const AD_ESIZE As Long = 24
 Private Const AD_INFO As Long = 40
 Private Const AD_DATA As Long = 48
 
-Private mCalls As LongLong               ' the hidden window where COM's calls for the windows' thread arrive
-Private mCallsOf As Long                 ' that thread
+Private PerFormThread mCalls As LongLong               ' the hidden window where COM's calls for the windows' thread arrive
+Private PerFormThread mCallsOf As Long                 ' that thread
 
 ' (Carry.CrossProc) What: CROSS_ a step of a call, for the frame At. Shape: how many arguments may be or hold such objects, then for each its place in the frame,
 ' its kind (CROSS_ too) and the info of its class or Type or 0, 8 bytes each (CodeGen.CrossShape). Records: where the block's address is. The result: 0, or the

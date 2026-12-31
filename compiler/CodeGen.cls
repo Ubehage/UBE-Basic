@@ -2179,8 +2179,17 @@ Private Sub CarryAway(ByVal Node As Long, ByVal Sym As String, ByVal S As String
     frame = "{ " & frame & " }"
     w.AppendLine "  %cq.f = alloca " & frame & ", align 16"
     w.AppendLine "  %cq.r = alloca i32, align 4"
+    If c.ManyHomes Then
+        ' (the number of the object's thread, and of this one)
+        w.AppendLine "  %cq.oa = getelementptr inbounds i8, " & p(1) & ", i64 " & c.HomeAt(mIdx)
+        w.AppendLine "  %cq.g = load i64, ptr %cq.oa, align 8"
+        i = c.FindVarQualified(c.FindModule("Carry", -1), "HomeNumber", mIdx)
+        w.AppendLine "  %cq.ta = getelementptr inbounds i8, ptr %tb, i64 " & (TB_OWN + c.VarThreadAt(i))
+        w.AppendLine "  %cq.t = load i64, ptr %cq.ta, align 8"
+    Else
     w.AppendLine "  %cq.g = load atomic i64, ptr " & ModuleVarRef(c.FindVarQualified(c.FindModule("Runtime", -1), "GuiBlock", mIdx)) & " monotonic, align 8"
     w.AppendLine "  %cq.t = ptrtoint ptr %tb to i64"
+    End If
     w.AppendLine "  %cq.e = icmp eq i64 %cq.g, %cq.t"
     w.AppendLine "  br i1 %cq.e, label %cq.here, label %cq.away, !prof !{!""branch_weights"", i32 1000, i32 1}"
     w.AppendLine "cq.away:"
@@ -2201,8 +2210,8 @@ Private Sub CarryAway(ByVal Node As Long, ByVal Sym As String, ByVal S As String
     home = "0"
     If needs Then home = "ptrtoint (ptr " & ThunkOf(c.NeedRuntime(Split(door, ".")(0), Split(door, ".")(1))) & " to i64)"
     w.AppendLine "  %cq.fi = ptrtoint ptr %cq.f to i64"
-    w.AppendLine "  %cq.s = call i32 " & ProcRef(c.NeedRuntime("Carry", "CarryCall")) & "(ptr %tb, i64 ptrtoint (ptr " & SymRef(Sym & ".carry") & " to i64), i64 %cq.fi, i64 " & _
-        home & ", i64 " & shape & ", ptr %cq.r)"
+    w.AppendLine "  %cq.s = call i32 " & ProcRef(c.NeedRuntime("Carry", IIfS(c.ManyHomes, "CarryHome", "CarryCall"))) & "(ptr %tb, i64 ptrtoint (ptr " & SymRef(Sym & ".carry") & " to i64), i64 %cq.fi, i64 " & _
+        home & ", i64 " & shape & IIfS(c.ManyHomes, ", i64 %cq.g", "") & ", ptr %cq.r)"
     w.AppendLine "  %cq.v = load i32, ptr %cq.r, align 4"
     w.AppendLine "  %cq.h = icmp eq i32 %cq.v, -1"
     w.AppendLine "  br i1 %cq.h, label %cq.here, label %cq.done"

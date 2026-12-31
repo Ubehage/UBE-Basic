@@ -47,6 +47,7 @@ Public PerFormThread AccessNow As Long                  ' the letter of Control.
 Private PerFormThread mPath() As LongLong               ' the UserControls that mFocus is in (VBControlExtender), the outermost first
 Private PerFormThread mPathCount As Long
 Private mDpi As Long
+Private PerFormThread mThread As Long     ' this thread, once it waited or rang
 Private mStartLock As LongLong            ' where each thread has its own forms (ProjectHomes): of MARK,
 Private mAllForms As Long                 ' and how many forms all of them have
 Private PerFormThread mActive As LongLong               ' the form that had Activate last: an MDI form for its children too
@@ -74,7 +75,9 @@ Public Sub GuiStart()
     t = Win32.GetCurrentThreadId()
     If GuiThread = t Then Exit Sub
     If ProjectCarried Then
-        If GuiBlock <> ThreadBlock Then
+        If ProjectHomes Then
+            CarryClaim AddressOf FormDoor
+        ElseIf GuiBlock <> ThreadBlock Then
             CarryClaim AddressOf FormDoor
             If GuiThread = t Then Exit Sub
         End If
@@ -131,7 +134,8 @@ End Function
 ' The door of these windows, where other threads' uses of them come in (Carry). RING is a message to the hidden window. That is made by the first form
 ' (GuiStart); before it mRung rings, so Printer and Screen need no window, and on Linux Printer needs no X server.
 Public Function FormDoor(ByVal What As Long, ByVal Milliseconds As Long) As Long
-    Dim msg(0 To 5) As LongLong, k As Long
+    Dim msg(0 To 5) As LongLong, k As Long, at As LongLong
+    If ProjectHomes Then If mThread = 0 Then mThread = SysThreadId()
     If MainWindow = 0 Then
         If What = DOOR_WAIT Or What = DOOR_NEXT Then
             SysWaitWhile VarPtr(mRung), 0, Milliseconds
@@ -145,6 +149,18 @@ Public Function FormDoor(ByVal What As Long, ByVal Milliseconds As Long) As Long
         FormMessage = AddressOf MessageTaken
     Case DOOR_COUNT: FormDoor = Loaded.Count + Carried
     Case DOOR_RING
+        If ProjectHomes Then
+            ' (another thread's: its variables are in its block)
+            at = RingBlock - ThreadBlock
+            k = AtomicExchange(MemLong(VarPtr(mRung) + at), 1)
+            If MemLongLong(VarPtr(MainWindow) + at) <> 0 Then
+                Win32.PostMessageW MemLongLong(VarPtr(MainWindow) + at), RING, 0, 0
+            Else
+                SysWakeAll VarPtr(mRung) + at
+                If WakeThread <> 0 Then k = ComCall(WakeThread, -1, MemLong(VarPtr(mThread) + at))
+            End If
+            Exit Function
+        End If
         k = AtomicExchange(mRung, 1)
         If MainWindow <> 0 Then Win32.PostMessageW MainWindow, RING, 0, 0 Else SysWakeAll VarPtr(mRung)
     Case DOOR_WAIT
