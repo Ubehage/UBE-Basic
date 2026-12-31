@@ -8,6 +8,8 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Attribute VB_Ext_KEY = "Fixed", "Name"
+Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
+Attribute VB_Ext_KEY = "Carried", "Ready"
 ' What every form and control that GTK draws has: GtkForm and GtkControl extend it. Names and meanings are those of VB's own forms.
 Option Explicit
 

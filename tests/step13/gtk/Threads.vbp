@@ -1,0 +1,8 @@
+Type=Exe
+Form=GThreads.frm
+Form=GSmall.frm
+Form=FPlain.frm
+Module=Threads; Threads.bas
+Startup="Sub Main"
+Name="GtkThreads"
+GtkControls=1

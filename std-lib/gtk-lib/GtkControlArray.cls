@@ -7,6 +7,8 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
+Attribute VB_Ext_KEY = "Carried", "All"
 ' A control array of a form that GTK draws: ControlArray for its controls. An element that is unloaded stays here: a program that kept it has the
 ' same object again after the next Load.
 Option Explicit

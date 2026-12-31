@@ -91,7 +91,12 @@ Public Function CarryCall(ByVal Proc As LongLong, ByVal Frame As LongLong, ByVal
         End If
         If AtomicAdd(GuiBlock, 0) = ThreadBlock Then Exit Do
         If last <> SHUT Then
+#If GtkControls Then
+            ' (GTK works on one thread only, for as long as the program runs)
+            If Door <> 0 And mOwn <> 0 And mBusy = 0 And GtkThread = 0 Then If TakesHome() Then If AskHome(p) Then last = SHUT
+#Else
             If Door <> 0 And mOwn <> 0 And mBusy = 0 Then If TakesHome() Then If AskHome(p) Then last = SHUT
+#End If
         End If
         If last <> SHUT Then
             If CrossProc <> 0 Then If Shape <> 0 Then If r(12) = 0 Then r(12) = Shape: If ComCall(CrossProc, -1, CROSS_SEND, Shape, Frame, p + CR_CROSS) <> 0 Then CarryCall = 1: Exit Do
@@ -269,6 +274,9 @@ Public Sub CarryRest()
     If AtomicAdd(GuiBlock, 0) <> ThreadBlock Then Exit Sub
     Do
         CarryServe
+#If GtkControls Then
+        If GtkThread <> 0 Then Exit Do
+#End If
         If ComCall(mDoor, -1, DOOR_COUNT, 0) > 0 Then Exit Do
     Loop Until LetGo()
 End Sub
@@ -433,6 +441,9 @@ Public Function CarryWait(ByVal Address As LongLong, ByVal Value As Long, ByVal 
         k = ComCall(mDoor, -1, DOOR_WAIT, remain)
     Loop
     k = AtomicAdd(HomeWaits, -1)
+#If GtkControls Then
+    If GtkThread <> 0 Then GtkSys.Ask                                      ' (keys, the mouse and timers go on)
+#End If
     CarryRest
 End Function
 

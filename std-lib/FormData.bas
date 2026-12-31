@@ -10,7 +10,11 @@ Private MARK As String                    ' the property of a window that holds 
 Public Const FORM_CLASS As String = "UBE.Form"
 Public Const PLAIN_CLASS As String = "UBE.FormNoDC"     ' HasDC False
 Private Const MAIN_CLASS As String = "UBE.Main"
+#If GtkControls Then
+Public Const RING As Long = 32775         ' WM_APP + 7, to the hidden window
+#Else
 Private Const RING As Long = 32775        ' WM_APP + 7, to the hidden window
+#End If
 
 Public GuiThread As Long                  ' the thread that has the forms, 0 before the first one
 Private mClosing As LongPtr               ' the one of a thread that no longer has the forms
@@ -130,13 +134,21 @@ Public Function FormDoor(ByVal What As Long, ByVal Milliseconds As Long) As Long
     Case DOOR_OPEN
         If Loaded Is Nothing Then Set Loaded = New Collection
         FormMessage = AddressOf MessageTaken
-    Case DOOR_COUNT: FormDoor = Loaded.Count + Carried
+    Case DOOR_COUNT
+        FormDoor = Loaded.Count + Carried
+#If GtkControls Then
+        If Not GtkForms Is Nothing Then FormDoor = FormDoor + GtkForms.Count
+#End If
     Case DOOR_RING
         k = AtomicExchange(mRung, 1)
         If MainWindow <> 0 Then Win32.PostMessageW MainWindow, RING, 0, 0 Else SysWakeAll VarPtr(mRung)
     Case DOOR_WAIT
         ' (the ring last: what comes after it was looked for ends the wait)
         If CrossProc <> 0 Then If ComCall(CrossProc, -1, CROSS_WAIT, 0, 0, 0) <> 0 Then Exit Function
+#If GtkControls Then
+        GtkHolds = True
+        If GtkSys.DrawWork() Then GtkHolds = False: Exit Function
+#End If
         If Win32.PeekMessageW(VarPtr(msg(0)), 0, 15, 15, 1) <> 0 Then            ' WM_PAINT
             If MemLong(VarPtr(msg(1))) = 18 Then                                 ' (WM_QUIT comes whatever is asked for: it is for the program's loop)
                 Win32.PostQuitMessage MemLong(VarPtr(msg(2)))
@@ -146,8 +158,15 @@ Public Function FormDoor(ByVal What As Long, ByVal Milliseconds As Long) As Long
             End If
         ElseIf Win32.PeekMessageW(VarPtr(msg(0)), MainWindow, RING, RING, 1) = 0 Then
             If Milliseconds < 0 Or Milliseconds > 1000 Then Milliseconds = 1000
+#If GtkControls Then
+            Win32.MsgWaitForMultipleObjects 0, 0, 0, Milliseconds, &H78          ' and QS_TIMER: GTK draws by one
+#Else
             Win32.MsgWaitForMultipleObjects 0, 0, 0, Milliseconds, &H68          ' QS_POSTMESSAGE, QS_PAINT, QS_SENDMESSAGE
+#End If
         End If
+#If GtkControls Then
+        GtkHolds = False
+#End If
     Case DOOR_NEXT
         If Milliseconds < 0 Then
             NextMessage

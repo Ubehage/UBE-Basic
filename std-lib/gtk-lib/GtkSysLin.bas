@@ -293,6 +293,10 @@ End Sub
 Public Sub Ask()
 End Sub
 
+' (Windows: work that draws. Here every look at the messages does it.)
+Public Function DrawWork() As Boolean
+End Function
+
 Public Function EnterCode() As Long
 End Function
 
@@ -335,6 +339,7 @@ End Sub
 
 Private Function RunAll(ByVal Block As LongLong, ByVal A As LongLong, ByVal B As LongLong) As Long
     If Block = -1 Then RunAll = Loaded(): Exit Function
+    If GtkThread <> SysThreadId() Then Exit Function
     If Block = -2 Then RunAll = Loaded() + 1: Exit Function
     Do While Loaded() > 0
         GuestWait

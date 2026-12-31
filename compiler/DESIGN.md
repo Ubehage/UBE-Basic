@@ -2137,9 +2137,17 @@ is for both. Show returns when GTK has done what a shown window brings with it (
 take the focus back from a form that is shown next.
 A GtkForm gets Deactivate, and its control LostFocus, when a form of the other set becomes the active one.
 
-**Threads.** GTK may be called only by the thread that started it: the first one that uses a GtkForm. A public member of a class of gtk-lib that is called on another thread is
-carried to that one and answered from there. There is to be one mechanism for that, the one that forms of the other set get (section "Threads" when that work is merged), with GTK's
-thread the same as the thread of the forms; stage 8 makes it cover the classes of gtk-lib. **Until then a GtkForm is for one thread only.**
+**Threads** (stage 8). Every thread may use forms and controls of GTK. It is the mechanism of the other set (section "Forms and threads"): `GtkVisual`, `GtkControlArray` and `GtkControlList`
+have the same door, `FormData.FormDoor`, and one thread, the home, has the windows of both sets.
+- *Rings* are messages to the other set's hidden window, so in a program with a second thread `GtkStart` makes that window (`GuiStart`). All loops serve them already.
+- *GTK's thread never changes*, for GTK works only on the thread that started it. So once GTK has started, the home does not let go (`Carry`, under `GtkControls`): when Main used the
+  first GtkForm, a thread that uses a form while Main computes waits until Main calls DoEvents, waits or ends, also when Main has no form left; when another thread was first, all forms
+  stay on the library's thread, and their events run there while Main runs.
+- *While the home waits* for another thread it only draws (`DOOR_WAIT`, `GtkHolds`): the events of the forms' surfaces stay in the list of `GtkCatch`, and a GtkTimer that is due is noted; both come
+  right after the wait (`LetThrough`). What the library itself puts off to the loop (`TimeStart` with 0) still runs, as drawing depends on it.
+- On Windows GDK also takes the messages of the hidden window while it works; `GtkSysWin.OnGet` keeps a ring for afterwards, as it does keys and the mouse, and during a wait the timers of the
+  other set too.
+- Tested by `Threads.vbp`: Main's form used by a thread, six threads with forms of their own, locks, modal forms, a wait that draws, four threads without a pause, a form after Main's end.
 
 **What is given back.** `Many.vbp` opens and closes a form with every control 200 times and lets controls and menus come and go 1000 times. Handles do not grow, controls and menus keep
 nothing. A window that was shown keeps 2 KB (Linux) or 7 KB (Windows) for ever; a window of GTK alone does the same. Where GTK or GDK forgets something, the library goes around it: GTK keeps
@@ -2186,12 +2194,13 @@ libraries, offer their source, and let the user replace the files, which is so w
 **Stages:** 1 the loop, form, label, buttons, check and option boxes, frame, text box, timer; 2 list and combo boxes; 3 scroll bars; 4 picture box and image; 5 menus; 6 drive, folder and
 file lists, shape and line, drag and drop, data binding; 7 the designer and the IDE; 8 calls from other threads. The tests are in `tests/step13/gtk`.
 
-**State (2026-12-31):** stages 1 to 6 are written and pass their tests on both systems, with OLE drag and drop. The owner still has to choose the names of the classes, the title bar and the font without a
+**State (2026-12-31):** stages 1 to 6 and 8 are written and pass their tests on both systems, with OLE drag and drop. The owner still has to choose the names of the classes, the title bar and the font without a
 setting; each is in one place: the names of the classes in `GtkKinds.bas` and `GtkLib.ube`, `GtkSys.BeforeStart` (`GTK_CSD`), and the style sheet in `GtkData.bas`.
 
 Known gaps:
 - WindowList of a menu does nothing: it lists the child forms of an MDI form, and a GtkForm can be neither (GTK 4 has no windows inside windows). VB6 too accepts it on a form outside
   MDI and shows nothing, so it is no error here either.
+- While the program waits for another thread with one of GTK's menus open, an item that the user chooses runs its Click at once and not after the wait.
 
 At each stage: programs without the set the same to the byte (`cmp`, both systems), the seed, the fixed point, the test programs.
 

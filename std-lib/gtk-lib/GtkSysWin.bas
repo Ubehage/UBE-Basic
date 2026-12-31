@@ -273,6 +273,15 @@ Public Sub Ask()
     PostMessageW mWin, WM_WORK, 0, 0
 End Sub
 
+' While the thread waits for another one and takes only what draws: GTK's work that waits is done. True: there was some.
+Public Function DrawWork() As Boolean
+    Dim m(0 To 5) As LongLong
+    If mWin = 0 Then Exit Function
+    If Win32.PeekMessageW(VarPtr(m(0)), mWin, 0, 0, 1) = 0 Then Exit Function
+    DispatchMessageW VarPtr(m(0))
+    DrawWork = True
+End Function
+
 ' Around code of the program that GTK calls: it may have loops of its own, whose messages are theirs.
 Public Function EnterCode() As Long
     EnterCode = mInside
@@ -302,7 +311,7 @@ Private Sub Work()
     mInside = 1
     n = ComCall(mTurn, -1, 0, 0^)
     mInside = was
-    If was = 0 Then
+    If was = 0 And Not GtkHolds Then
         n = mKeptCount: mKeptCount = 0
         For r = 0 To n - 1
             PostMessageW mKept(4 * r), mKept(4 * r + 1), mKept(4 * r + 2), mKept(4 * r + 3)
@@ -345,8 +354,11 @@ Private Function OnGet(ByVal Code As Long, ByVal W As LongPtr, ByVal L As LongPt
             If h <> mWin Then Ask
         ElseIf h <> 0 And h <> mWin Then
             Select Case m
-            Case 256 To 265, 512 To 526
-                If Not IsGdk(h) Then
+            Case 256 To 265, 512 To 526, 275, FormData.RING
+                ' (a timer only while the program waits; a call of another thread comes when GTK is done)
+                If m = 275 And Not GtkHolds Then
+                ElseIf m = FormData.RING And h <> MainWindow Then
+                ElseIf Not IsGdk(h) Then
                     If 4 * mKeptCount + 3 > UBound(mKept) Then ReDim Preserve mKept(0 To 8 * mKeptCount + 7)
                     mKept(4 * mKeptCount) = h: mKept(4 * mKeptCount + 1) = m
                     mKept(4 * mKeptCount + 2) = MemLongLong(L + 16): mKept(4 * mKeptCount + 3) = MemLongLong(L + 24)
@@ -381,6 +393,7 @@ End Sub
 
 Private Function RunAll(ByVal Block As LongLong, ByVal A As LongLong, ByVal B As LongLong) As Long
     If Block = -1 Then RunAll = Loaded(): Exit Function
+    If GtkThread <> SysThreadId() Then Exit Function
     If Block = -2 Then RunAll = Loaded() + 1: Exit Function
     Do While Loaded() > 0
         GuestWait

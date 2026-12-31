@@ -316,6 +316,10 @@ Public Declare Function gdk_surface_get_mapped Lib "~gtk" (ByVal surface As Long
 Public Declare Sub g_free Lib "~glib" (ByVal p As LongPtr)
 Public Declare Function g_strdup Lib "~glib" (ByVal text As LongPtr) As LongPtr
 Public Declare Function g_timeout_add Lib "~glib" (ByVal every As Long, ByVal handler As LongPtr, ByVal data As LongPtr) As Long
+Public Declare Function g_main_current_source Lib "~glib" () As LongPtr
+Public Declare Function g_source_get_id Lib "~glib" (ByVal source As LongPtr) As Long
+Public Declare Function g_main_context_find_source_by_id Lib "~glib" (ByVal context As LongPtr, ByVal id As Long) As LongPtr
+Public Declare Sub g_source_set_ready_time Lib "~glib" (ByVal source As LongPtr, ByVal when As LongPtr)
 Public Declare Function g_source_remove Lib "~glib" (ByVal id As Long) As Long
 Public Declare Function g_main_context_acquire Lib "~glib" (ByVal context As LongPtr) As Long
 Public Declare Function g_main_context_prepare Lib "~glib" (ByVal context As LongPtr, ByVal priority As LongPtr) As Long

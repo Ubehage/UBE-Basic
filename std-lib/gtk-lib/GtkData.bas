@@ -76,6 +76,10 @@ Private mEvents() As LongLong            ' the events that wait for GTK (GtkCatc
 Private mEventCount As Long
 Private mOpen As LongLong                ' the surface whose event GTK gets at this moment, or 0
 Private mGiven As LongLong               ' that event, until GTK is done with it
+Public GtkHolds As Boolean               ' the thread waits for another one and only draws (FormData.FormDoor): keys, the mouse and timers come after it
+Private mHeldAny As Boolean              ' some of these came
+Private mTimes() As Long                 ' the timers among them, by GLib's numbers
+Private mTimeCount As Long
 Private mHoldWas As LongLong             ' Runtime.OthersAtModal before GTK
 
 ' ---------------------------------------------------------------- the start
@@ -86,6 +90,8 @@ Public Sub GtkStart()
         If GtkThread <> SysThreadId() Then RaiseNumber 5
         Exit Sub
     End If
+    ' (calls of other threads come in by a message to the other set's hidden window)
+    If ProjectCarried Then GuiStart
     GtkSys.BeforeStart
     gdk_set_allowed_backends U(GtkSys.GtkBackend())
     If gtk_init_check() = 0 Then Err.Raise 5, , "GTK 4 finds no screen"
@@ -252,6 +258,7 @@ End Sub
 Private Function OnWaiting(ByVal Data As LongPtr) As Long
     Dim e As LongLong, s As LongLong, i As Long, handled As Long, was As LongLong
     If mEventCount = 0 Then Exit Function
+    If GtkHolds Then mHeldAny = True: Exit Function
     e = mEvents(0)
     mEventCount = mEventCount - 1
     For i = 0 To mEventCount - 1: mEvents(i) = mEvents(i + 1): Next
@@ -265,6 +272,18 @@ Private Function OnWaiting(ByVal Data As LongPtr) As Long
     End If
     gdk_event_unref e
 End Function
+
+' The wait is over: what was held back comes now.
+Private Sub LetThrough()
+    Dim i As Long, s As LongLong
+    mHeldAny = False
+    If mEventCount > 0 Then AskWaiting
+    For i = 0 To mTimeCount - 1
+        s = g_main_context_find_source_by_id(0, mTimes(i))
+        If s <> 0 Then g_source_set_ready_time s, 0
+    Next
+    mTimeCount = 0
+End Sub
 
 Private Function OpenSurface(ByVal Surface As LongLong) As Boolean
     Dim id As LongLong
@@ -285,13 +304,20 @@ End Sub
 
 ' The program's code may run now: it may have loops of its own.
 Private Function Tell(ByVal Data As LongLong, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
-    Dim v As GtkVisual, w As Long
+    Dim v As GtkVisual, w As Long, was As LongLong
     Set v = GtkAt(MemLongLong(Data))
     If v Is Nothing Then Exit Function
     If v.Widget = 0 Then Exit Function                      ' (it goes)
     If mOpen <> 0 Then ShutSurface
     w = GtkSys.EnterCode()
-    Tell = v.Signal(MemLongLong(Data + 8), A, B, C, X, Y)
+    If ProjectCarried Then
+        was = CarryTurn
+        CarryTurn = 0
+        Tell = v.Signal(MemLongLong(Data + 8), A, B, C, X, Y)
+        CarryTurn = was
+    Else
+        Tell = v.Signal(MemLongLong(Data + 8), A, B, C, X, Y)
+    End If
     GtkSys.LeaveCode w
 End Function
 
@@ -348,6 +374,20 @@ Private Sub OnRange(ByVal Model As LongPtr, ByVal First As Long, ByVal Count As 
 End Sub
 
 Private Function OnTime(ByVal Data As LongPtr) As Long
+    Dim id As Long, i As Long
+    If GtkHolds And MemLongLong(Data + 16) <> 0 Then
+        OnTime = 1
+        mHeldAny = True
+        id = g_source_get_id(g_main_current_source())
+        For i = 0 To mTimeCount - 1
+            If mTimes(i) = id Then Exit Function
+        Next
+        If mTimeCount = 0 Then ReDim mTimes(0 To 15)
+        If mTimeCount > UBound(mTimes) Then ReDim Preserve mTimes(0 To 2 * mTimeCount - 1)
+        mTimes(mTimeCount) = id
+        mTimeCount = mTimeCount + 1
+        Exit Function
+    End If
     OnTime = Tell(Data, 0, 0, 0, 0, 0)
 End Function
 
@@ -386,12 +426,14 @@ Public Sub ForgetTyping()
     If mTyping <> 0 Then gtk_im_context_reset mTyping
 End Sub
 
-' A timer of GLib's loop for Owner; TimeEnds with its number and block ends it.
+' A timer of GLib's loop for Owner; TimeEnds with its number and block ends it. Every 0: soon, for what the library puts off (that comes also while GtkHolds,
+' as drawing waits for it).
 Public Function TimeStart(ByVal Owner As LongLong, ByVal Every As Long, ByRef Block As LongLong, Optional ByVal What As GtkSignals = sgTimer) As Long
-    Block = SysAlloc(16)
+    Block = SysAlloc(24)
     If Block = 0 Then RaiseNumber 7
     MemLongLong(Block) = Owner
     MemLongLong(Block + 8) = What
+    MemLongLong(Block + 16) = Every
     TimeStart = g_timeout_add(Every, AddressOf OnTime, Block)
 End Function
 
@@ -491,11 +533,12 @@ Private Function Turn(ByVal What As Long, ByVal Place As LongLong) As Long
     Dim f As GtkForm, i As Long, p As Long, wait As Long, x As LongLong
     Select Case What
     Case 0
+        If mHeldAny And Not GtkHolds Then LetThrough
         Do While g_main_context_iteration(0, 0) <> 0 And i < 50: i = i + 1: Loop
     Case 1
         i = g_main_context_prepare(0, VarPtr(p))
         MemLongLong(Place) = g_main_context_query(0, p, VarPtr(wait), Place + 8, 16)
-        If i <> 0 Then wait = 0
+        If i <> 0 Or (mHeldAny And Not GtkHolds) Then wait = 0
         Turn = wait
     Case 2, 3
         For Each f In GtkForms: f.Hold What = 2: Next
