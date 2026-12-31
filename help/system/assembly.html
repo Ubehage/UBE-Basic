@@ -114,7 +114,7 @@ End Sub</code></pre>
 <tr><td><code>rbx r12 r13 r14 r15</code></td><td>Must be preserved</td><td>Must be preserved</td></tr>
 <tr><td><code>rsp rbp</code></td><td colspan="2">Must not be changed, because the variables are accessed through them</td></tr>
 </table>
-<p>The compiler detects which registers the block names, and saves and restores those that must be preserved. Write <code>Asm Uses rbx, rsi</code> if an instruction changes a register without naming it, or to document the registers that are used. <code>Asm SaveAll</code> saves all registers.</p>
+<p>The compiler detects which registers the block names, and saves and restores those that must be preserved. Write <code>Asm Uses rbx, rsi</code> if an instruction changes a register without naming it, or to document the registers that are used. If the block calls machine code, write <code>Asm SaveAll</code>: it restores all registers in the table that must be preserved, also those that only the called code changes. <code>rsp</code> and <code>rbp</code> are the exception. They must have the same values after the call as before it.</p>
 <p>The instructions are the same on Windows and Linux, so a block that only calculates works on both. System calls differ; use <a href="../reference/declare.html">Declare</a> for them.</p>
 </section>
 <section><h2 id="mistakes">Errors in assembly code</h2>

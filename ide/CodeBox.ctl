@@ -5,6 +5,7 @@ Begin VB.UserControl CodeBox
    ClientLeft      =   0
    ClientTop       =   0
    ClientWidth     =   4800
+   MousePointer    =   1  'Arrow
    ScaleHeight     =   240
    ScaleMode       =   3  'Pixel
    ScaleWidth      =   320
@@ -1494,8 +1495,8 @@ Private Sub UserControl_MouseMove(Button As Integer, Shift As Integer, X As Sing
     mMouseX = X: mMouseY = Y
     If mPress = 0 Then
         want = vbIbeam
-        If Y < mHeadHigh Or X >= mWide - BarWide Or Y >= mHigh - BarWide Or X < mGutter - Dp(6) Then want = vbDefault
-        If OverList(X, Y) Then want = vbDefault
+        If Y < mHeadHigh Or X >= mWide - BarWide Or Y >= mHigh - BarWide Or X < mGutter - Dp(6) Then want = vbArrow
+        If OverList(X, Y) Then want = vbArrow
         If MousePointer <> want Then MousePointer = want
         Exit Sub
     End If

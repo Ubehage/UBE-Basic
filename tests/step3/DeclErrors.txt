@@ -1,2 +1,0 @@
-tests/step3/DeclErrors.bas(14): error: String parameters of a Declare are not supported yet
-tests/step3/DeclErrors.bas(19): error: String results of a Declare are not supported yet

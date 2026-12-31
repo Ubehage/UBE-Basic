@@ -1,0 +1,166 @@
+== front
+pointerfile /tmp/core/pointer.txt
+wait 500
+== gaps
+pointerfile /tmp/core/pointer.txt
+move 908 300
+pointer we the gap beside the dock
+slide 908 300 916 300 3
+pointer arrow Properties, slowly
+move 908 300
+move 1050 300
+pointer arrow Properties, fast
+move 908 300
+move 1000 340
+pointer arrow a row of Properties
+move 908 150
+move 1050 150
+pointer arrow Project
+move 908 150
+move 1050 92
+pointer arrow the title of Project
+move 1040 232
+pointer ns the gap between Project and Properties
+move 1040 265
+pointer arrow the list of the objects
+move 1040 232
+move 1000 285
+pointer arrow Alphabetic and Categorized
+move 1040 232
+move 700 67
+pointer arrow the toolbar
+move 908 300
+move 314 67
+pointer arrow the button Start
+move 300 566
+pointer ns the gap above Errors
+move 300 581
+pointer arrow the tabs of Errors
+move 300 566
+move 250 660
+pointer arrow Errors
+move 608 660
+pointer we the gap between Errors and Locals
+move 850 660
+pointer arrow Locals
+move 608 660
+move 850 581
+pointer arrow the tabs of Locals
+move 608 660
+move 300 748
+pointer arrow the status line
+move 908 300
+move 600 300
+pointer arrow the stage
+move 908 300
+move 250 280
+pointer arrow the form in the stage
+move 908 300
+move 200 248
+pointer arrow a control in the stage
+move 908 300
+move 600 96
+pointer arrow the tabs of the editor
+move 908 300
+move 85 230
+pointer arrow the toolbox
+move 908 300
+move 80 92
+pointer arrow the title of the toolbox
+move 908 300
+move 300 40
+pointer arrow the menu bar
+== border
+pointerfile /tmp/core/pointer.txt
+slide 44 300 80 300 9
+pointer arrow the toolbox, over the left border
+slide 1175 300 1050 300 9
+pointer arrow Properties, over the right border
+== start
+pointerfile /tmp/core/pointer.txt
+move 908 300
+click 314 67
+wait 24000
+pointer arrow the caption or the inside of the program's form
+move 700 66
+pointer arrow the toolbar beside the program's form
+move 608 660
+move 850 660
+pointer arrow Locals while it runs
+move 608 660
+pointer we the gap below while it runs
+== ended
+pointerfile /tmp/core/pointer.txt
+move 908 300
+click 303 44
+wait 2500
+pointer arrow what was below the form that closed itself
+move 908 300
+pointer we the gap once more
+== drag
+pointerfile /tmp/core/pointer.txt
+slide 909 300 908 300 1
+press
+slide 908 300 850 310 5
+pointer we pulled by the dock's edge
+slide 850 310 750 67 3
+pointer we pulled over the toolbar
+release
+move 752 67
+pointer arrow let go over the toolbar
+== still
+pointerfile /tmp/core/pointer.txt
+key ESC
+move 908 300
+wait 300
+key C-o
+wait 2500
+pointer arrow below a dialog that came up
+key ESC
+wait 1200
+== lost
+pointerfile /tmp/core/pointer.txt
+move 700 66
+wait 200
+move 747 300
+pointer we the gap beside the dock, where it is now
+press
+key C-o
+wait 2500
+release
+key ESC
+wait 800
+move 710 300
+move 670 310
+pointer arrow the button went up over the dialog: nothing is pulled
+move 747 300
+pointer we the dock's edge is where it was
+== split
+pointerfile /tmp/core/pointer.txt
+click 531 67
+wait 1000
+move 435 300
+pointer we the gap between the editors
+move 580 300
+pointer ibeam the text of the code
+move 435 300
+move 450 300
+pointer arrow the numbers of the lines
+move 435 300
+move 560 121
+pointer arrow the head of the code window
+move 747 300
+move 580 300
+pointer ibeam the text once more
+== below
+pointerfile /tmp/core/pointer.txt
+click 531 67
+wait 500
+move 500 300
+pointer arrow the stage
+key F7
+wait 1500
+pointer ibeam the code that came up below the mouse
+key S-F7
+wait 1500
+pointer arrow and the stage again

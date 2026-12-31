@@ -36,6 +36,7 @@ Begin VB.Form MainWindow
       ForeColor       =   &H80000008&
       Height          =   225
       Left            =   0
+      MousePointer    =   1  'Arrow
       ScaleHeight     =   15
       ScaleMode       =   3  'Pixel
       ScaleWidth      =   16
@@ -51,6 +52,7 @@ Begin VB.Form MainWindow
       BorderStyle     =   0  'None
       Height          =   330
       Left            =   0
+      MousePointer    =   1  'Arrow
       ScaleHeight     =   22
       ScaleMode       =   3  'Pixel
       ScaleWidth      =   1120
@@ -1138,6 +1140,15 @@ Begin VB.Form MainWindow
          Tag             =   "settings"
       End
    End
+   Begin VB.Menu MenuErrors
+      Caption         =   "Errors"
+      Visible         =   0   'False
+      Begin VB.Menu ErrorsDo
+         Caption         =   "&Clear"
+         Index           =   0
+         Tag             =   "clearerrors"
+      End
+   End
    Begin VB.Menu MenuWatch
       Caption         =   "Watch"
       Visible         =   0   'False
@@ -1187,7 +1198,10 @@ Private mDockWide As Long, mPropHigh As Long, mLowHigh As Long, mSplitPart As Si
 Private mSeeProject As Boolean, mSeeProps As Boolean, mSeeTools As Boolean, mSeeLow(0 To 1) As Boolean
 Private mLowPick(0 To 1) As Long
 Private mDrag As Long                    ' the gap that the mouse pulls: 1 dock, 2 project and properties, 3 low dock, 4 halves of the editor, 5 halves below
-Private mGapA As Long, mGapX As Long, mGapY As Long     ' where the gaps are
+Private mGapA As Long, mGapX As Long, mGapY As Long     ' where the gaps are: the left end of the editor, the dock's, the low dock's (0: it is not there),
+Private mGapP As Long, mGapH As Long, mGapL As Long     ' project and properties, the halves of the editor, the halves below (-1: it is not there)
+Private mGapTop As Long, mGapEnd As Long                ' the gaps of the upper part lie between these two, those below end at the status line
+Private mGapLast As Long
 Private mReady As Boolean
 
 Private mHelp As Assist
@@ -1207,6 +1221,7 @@ Private mClosedRows As String            ' the closed rows of the Project window
 Private mRowDoc As Collection            ' its rows with a module
 Private mPropDoc As ModuleDoc
 Private mRunDoc As ModuleDoc, mRunLine As Long, mCallLine As Long
+Private mBook As MistakeBook              ' what the Errors pane lists; the next ones are what is true now, for the underlines
 Private mMistakes As Long, mMisPath() As String, mMisLine() As Long, mMisText() As String, mMisKind() As Long
 Private mTrail As Collection             ' where the cursor was before a jump: "path|line|column"
 Private mAsked As Boolean                ' the question about a restart is on the screen
@@ -1229,6 +1244,7 @@ Private Sub Form_Load()
     Set mLives = New Collection
     Set mBlank = New TextBuffer
     Set mTrail = New Collection
+    Set mBook = New MistakeBook
     Set mRowDoc = New Collection
     Set mLibrary = New Collection
     mBlank.Take ""
@@ -1269,7 +1285,7 @@ Private Sub Form_Load()
     LowTabs(1).Count = 3: LowTabs(1).SetTab 0, "Locals", False: LowTabs(1).SetTab 1, "Watches", False: LowTabs(1).SetTab 2, "Call Stack", False
     ProjectList.Title = "Project": ProjectList.CanClose = True: ProjectList.Empty1 = "No project is open"
     PropertyList.Categorized = (GetSetting("UBE", "Window", "Categorized", "0") = "1")
-    ErrorList.SetColumns "Description|File|Line", "72|20|8", True: ErrorList.Empty1 = "No errors"
+    ErrorList.SetColumns "Time|Description|File|Line", "16|58|18|8", True: ErrorList.Empty1 = "No errors"
     LocalList.SetColumns "Expression|Value|Type", "34|40|26", True: LocalList.EditColumn = 1: LocalList.Empty1 = "Shown in break mode"
     WatchList.SetColumns "Expression|Value|Type|Context", "28|34|18|20", True: WatchList.EditColumn = 1: WatchList.Empty1 = "No watches"
     CallList.SetColumns "Procedure|Line", "84|16", True: CallList.Empty1 = "Shown in break mode"
@@ -1434,8 +1450,9 @@ Private Sub Arrange()
     Place Tools1, 0, 0, w, t
     b = h - Dp(22)
     Place Status, 0, b, w, Dp(22)
+    mGapLast = b
     ' below: two halves
-    mGapY = 0
+    mGapY = 0: mGapP = -1: mGapH = -1: mGapL = -1
     If mSeeLow(0) Or mSeeLow(1) Then
         If mLowHigh > b - t - Dp(120) Then k = b - t - Dp(120) Else k = mLowHigh
         If k < Dp(60) Then k = Dp(60)
@@ -1446,6 +1463,7 @@ Private Sub Arrange()
         lowTop = b + g
         half = 0
     End If
+    If mSeeLow(0) And mSeeLow(1) Then mGapL = half - g
     y = b - lowTop - th
     If mSeeLow(0) Then
         Place LowTabs(0), 0, lowTop, half - g, th
@@ -1463,6 +1481,7 @@ Private Sub Arrange()
         LowTabs(1).Visible = False: LocalList.Visible = False: WatchList.Visible = False: CallList.Visible = False
     End If
     b = lowTop - g
+    mGapTop = t: mGapEnd = b
     ' on the right: the project over the properties
     wide = 0
     If mSeeProject Or mSeeProps Then
@@ -1475,6 +1494,7 @@ Private Sub Arrange()
         ph = mPropHigh
         If ph > b - t - Dp(80) Then ph = b - t - Dp(80)
         If ph < Dp(40) Then ph = Dp(40)
+        mGapP = b - ph - g
         Place ProjectList, x, t, wide, b - t - ph - g
         Place PropertyList, x, b - ph, wide, ph
     Else
@@ -1489,7 +1509,7 @@ Private Sub Arrange()
     If a > 0 Then a = a + g
     mGapA = a
     ' the editors
-    If mSplit Then half = a + CLng((x - g - a) * mSplitPart) Else half = x
+    If mSplit Then half = a + CLng((x - g - a) * mSplitPart): mGapH = half Else half = x
     Place Tabs(0), a, t, half - a, th
     Place Code(0), a, t + th, IIf(mForm(0), 0, half - a), b - t - th
     Place Stage(0), a, t + th, IIf(mForm(0), half - a, 0), b - t - th
@@ -1498,22 +1518,39 @@ Private Sub Arrange()
     Place Stage(1), half + g, t + th, IIf(mSplit And mForm(1), x - half - g, 0), b - t - th
 End Sub
 
-' Which gap is at X, Y.
+' Which gap is at X, Y; 0: none. A gap is only between the panes that it separates.
 Private Function GapAt(ByVal X As Long, ByVal Y As Long) As Long
-    If mGapY > 0 And Y >= mGapY - 1 And Y <= mGapY + Dp(5) Then GapAt = 3: Exit Function
-    If mGapY > 0 And Y > mGapY Then GapAt = 5: Exit Function
-    If X >= mGapX - 1 And X <= mGapX + Dp(5) And (mSeeProject Or mSeeProps) Then GapAt = 1: Exit Function
-    If X > mGapX Then GapAt = 2 Else If mSplit And X > mGapA Then GapAt = 4
+    If X < 0 Or X >= ScaleWidth Then Exit Function
+    If mGapY > 0 And InGap(Y, mGapY) Then
+        GapAt = 3
+    ElseIf mGapY > 0 And Y > mGapY Then
+        If Y < mGapLast And InGap(X, mGapL) Then GapAt = 5
+    ElseIf Y >= mGapTop And Y < mGapEnd Then
+        If InGap(X, mGapX) And (mSeeProject Or mSeeProps) Then
+            GapAt = 1
+        ElseIf X > mGapX Then
+            If InGap(Y, mGapP) Then GapAt = 2
+        ElseIf InGap(X, mGapH) Then
+            GapAt = 4
+        End If
+    End If
+End Function
+
+Private Function InGap(ByVal At As Long, ByVal Gap As Long) As Boolean
+    InGap = Gap >= 0 And At >= Gap - 1 And At <= Gap + Dp(5)
 End Function
 
 Private Sub Form_MouseMove(Button As Integer, Shift As Integer, X As Single, Y As Single)
     Dim b As Long
     On Error GoTo Fault
+    ' (the button went up where this window did not see it: another one had come up)
+    If (Button And 1) = 0 Then mDrag = 0
     If mDrag = 0 Then
+        ' (only for the gaps: every pane has a pointer of its own, so none takes this one)
         Select Case GapAt(X, Y)
         Case 1, 4, 5: MousePointer = vbSizeWE
         Case 2, 3: MousePointer = vbSizeNS
-        Case Else: MousePointer = vbDefault
+        Case Else: MousePointer = vbArrow
         End Select
         Exit Sub
     End If
@@ -2104,9 +2141,9 @@ Private Sub OwnLibrary(ByVal Project As ProjectDoc, ByVal Path As String, ByVal 
     Dim s As String, missing As String, d As ModuleDoc
     If Folder <> "" Then
         Folder = FullPath(Project.Folder, Folder)
-        MousePointer = vbHourglass
+        Screen.MousePointer = vbHourglass
         s = CopyFolder(LibraryOf(Project), Folder)
-        MousePointer = vbDefault
+        Screen.MousePointer = vbDefault
         If s <> "" Then MsgBox "The library was not copied: " & s, vbExclamation, IDE_NAME: Exit Sub
         Project.PutSetting "Library", WrittenPath(Project.Folder, Folder), True
         Path = FullPath(Folder, Replace(File, "/", PathSeparator()))
@@ -2720,7 +2757,7 @@ End Sub
 Private Sub SettleLines(ByVal Project As ProjectDoc)
     Dim d As ModuleDoc, k As Long
     For k = 0 To mMistakes - 1
-        If mMisPath(k) <> "" Then Set d = MistakeDoc(k) Else Set d = Nothing
+        If mMisPath(k) <> "" Then Set d = MistakeDoc(mMisPath(k), mMisLine(k)) Else Set d = Nothing
         If Not d Is Nothing Then mMisLine(k) = mMisLine(k) + d.HeadMoved
     Next
     For Each d In Project.Docs: d.HeadMoved = 0: Next
@@ -2765,10 +2802,11 @@ Private Sub Ticker_Timer()
         End If
         If PartsKnown() <> mPartsSeen Then mPartsSeen = PartsKnown(): If mForm(mNow) Then FillTools mShown(mNow)
         If mark = mCheckNo Then
-            If mDesk.State <> dskCompiling Then If TakeMessages(said, False) = 0 And Left$(mSay, 12) = "Not compiled" Then Say ""
+            If mDesk.State <> dskCompiling Then If TakeMessages(said, False, mCheckedFor) = 0 And Left$(mSay, 12) = "Not compiled" Then Say ""
             mHeadsLate = True
         End If
     End If
+    If mBook.HasMoved() Then FillErrors
     Set p = ProjectNow()
     If Not p Is Nothing And Not CheckRuns And mDesk.State <> dskCompiling Then
         If Not p Is mCheckedFor Or mChecked <> mEditNo And Abs(Timer - mEditAt) > 0.7 Then
@@ -2793,9 +2831,10 @@ End Sub
 
 ' ---------------------------------------------------------------- mistakes
 
-' Lists the messages of the compiler (a line for each); how many errors there are.
-Public Function TakeMessages(ByVal Said As String, ByVal Show As Boolean) As Long
-    Dim rows() As String, k As Long, s As String, p As Long, q As Long, kind As Long, h As Long, d As ModuleDoc, w As String, line As String
+' Lists the messages of the compiler (a line for each); how many errors there are. Show: they are of a compilation, not of the check behind the editor.
+' Note: what is listed when there is no error.
+Public Function TakeMessages(ByVal Said As String, ByVal Show As Boolean, ByVal ForProject As ProjectDoc, Optional ByVal Note As String) As Long
+    Dim rows() As String, k As Long, s As String, p As Long, q As Long, kind As Long, h As Long, d As ModuleDoc, w As String, line As Long
     rows = Split(Replace(Said, vbCr, ""), vbLf)
     ReDim mMisPath(0 To UBound(rows) + 1): ReDim mMisLine(0 To UBound(rows) + 1): ReDim mMisText(0 To UBound(rows) + 1): ReDim mMisKind(0 To UBound(rows) + 1)
     mMistakes = 0
@@ -2819,19 +2858,25 @@ Public Function TakeMessages(ByVal Said As String, ByVal Show As Boolean) As Lon
             If kind = 1 Then TakeMessages = TakeMessages + 1
         End If
     Next
-    ErrorList.BeginRows
+    s = ""
+    If Not ForProject Is Nothing Then s = ForProject.Path & ForProject.Name
+    mBook.Begin Not Show, s
     For k = 0 To mMistakes - 1
         Set d = Nothing
-        If mMisPath(k) <> "" Then Set d = MistakeDoc(k)
-        line = ""
-        If Not d Is Nothing Then
-            If d.OpenText() = "" Then line = CStr(d.Buffer.LineAt(mMisLine(k) + d.HeadMoved) + 1): If Val(line) < 1 Then line = ""
-            ErrorList.AddRow mMisText(k) & vbTab & d.Name & vbTab & line, 0, 0, IIf(mMisKind(k) = 1, "wrong", ""), "e" & k
+        If mMisPath(k) <> "" Then Set d = MistakeDoc(mMisPath(k), mMisLine(k))
+        If Not d Is Nothing Then If d.OpenText() <> "" Then Set d = Nothing
+        If d Is Nothing Then
+            mBook.Add mMisKind(k), mMisText(k), mMisPath(k), FilePart(mMisPath(k)), mMisLine(k), Nothing, 0
         Else
-            ErrorList.AddRow mMisText(k) & vbTab & FilePart(mMisPath(k)) & vbTab & IIf(mMisLine(k) > 0, CStr(mMisLine(k)), ""), 0, 0, IIf(mMisKind(k) = 1, "wrong", ""), "e" & k
+            line = d.Buffer.LineAt(mMisLine(k) + d.HeadMoved)
+            mBook.Add mMisKind(k), mMisText(k), mMisPath(k), d.Name, IIf(line < 0, 0, mMisLine(k)), d.Buffer, line
         End If
     Next
-    ErrorList.EndRows
+    If mBook.Finish(Format$(Now, "hh:nn:ss"), Note) Then
+        FillErrors
+        If Show Then ErrorList.Chosen = -1               ' (a chosen row of before would draw the eye away from the new ones)
+        If Show Or TakeMessages > 0 Then ErrorList.ShowFrom mBook.FirstNew
+    End If
     LowTabs(0).SetTab 0, "Errors" & IIf(TakeMessages > 0, " (" & TakeMessages & ")", ""), False
     LowTabs(0).Draw
     For h = 0 To 1
@@ -2839,6 +2884,28 @@ Public Function TakeMessages(ByVal Said As String, ByVal Show As Boolean) As Lon
     Next
     If Show And TakeMessages > 0 Then SeeLow 0, 0
 End Function
+
+' The rows of the Errors pane. What is new stands out: bold, its icon in colour.
+Private Sub FillErrors()
+    Dim k As Long, line As String
+    ErrorList.BeginRows
+    For k = 0 To mBook.Count - 1
+        line = ""
+        If mBook.InFile(k) > 0 Then
+            If mBook.LineNow(k) >= 0 Then line = CStr(mBook.LineNow(k) + 1) Else line = CStr(mBook.InFile(k))
+        End If
+        ErrorList.AddRow mBook.Stamp(k) & vbTab & mBook.Text(k) & vbTab & mBook.File(k) & vbTab & line, 0, 0, Choose(mBook.Kind(k) + 1, "right", "wrong", "warning"), _
+            "e" & mBook.Id(k), IIf(mBook.IsNew(k), -1, cSoft), IIf(mBook.IsNew(k), RB_BOLD, RB_PALE)
+    Next
+    ErrorList.EndRows
+End Sub
+
+Private Sub ClearErrors()
+    mBook.Clear
+    FillErrors
+    ErrorList.Chosen = -1
+    LowTabs(0).SetTab 0, "Errors", False: LowTabs(0).Draw
+End Sub
 
 ' The first mistake when it is not in a file (a missing tool), else nothing.
 Public Property Get MistakeAtLarge() As String
@@ -2852,7 +2919,7 @@ Private Sub ShowWrongs(ByVal Half As Long)
     If Not mShown(Half) Is Nothing And Not mForm(Half) Then
         For k = 0 To mMistakes - 1
             If mMisPath(k) <> "" And mMisKind(k) = 1 Then
-                Set d = MistakeDoc(k)
+                Set d = MistakeDoc(mMisPath(k), mMisLine(k))
                 If d Is mShown(Half) Then
                     l = d.Buffer.LineAt(mMisLine(k) + d.HeadMoved)
                     If l >= 0 And l < d.Buffer.Count Then
@@ -2883,29 +2950,39 @@ End Sub
 
 Public Sub FirstMistake()
     Dim k As Long
-    For k = 0 To mMistakes - 1
-        If mMisKind(k) = 1 Then ErrorList.Chosen = k: GoToMistake k: Exit Sub
-    Next
+    k = mBook.FirstError
+    If k >= 0 Then ErrorList.Chosen = k: ErrorList.ShowFrom k: GoToMistake k
 End Sub
 
-' The module that the mistake K is in: one of a project, or of a copy of std-lib (Library=). Nothing: not in a module's file.
-Private Function MistakeDoc(ByVal K As Long) As ModuleDoc
-    Set MistakeDoc = Work.DocAt(mMisPath(K))
+' The module that a mistake is in: one of a project, or of a copy of std-lib (Library=). Nothing: not in a module's file.
+Private Function MistakeDoc(ByVal Path As String, ByVal Line As Long) As ModuleDoc
+    Set MistakeDoc = Work.DocAt(Path)
     If Not MistakeDoc Is Nothing Then Exit Function
-    If mMisLine(K) > 0 And KindOfFile(mMisPath(K)) <> "" And FileExists(mMisPath(K)) Then Set MistakeDoc = LibraryDoc(mMisPath(K))
+    If Line > 0 And KindOfFile(Path) <> "" And FileExists(Path) Then Set MistakeDoc = LibraryDoc(Path)
 End Function
 
+' K: the row of the Errors pane.
 Private Sub GoToMistake(ByVal K As Long)
     Dim d As ModuleDoc, l As Long, at As Long, size As Long
-    If K < 0 Or K >= mMistakes Then Exit Sub
-    If mMisPath(K) = "" Then MsgBox mMisText(K), vbExclamation, IDE_NAME: Exit Sub        ' (not in a file: a missing tool or library)
-    Set d = MistakeDoc(K)
+    If K < 0 Or K >= mBook.Count Then Exit Sub
+    If mBook.Kind(K) = 0 Then Exit Sub
+    If mBook.Path(K) = "" Then MsgBox mBook.Text(K), vbExclamation, IDE_NAME: Exit Sub        ' (not in a file: a missing tool or library)
+    Set d = MistakeDoc(mBook.Path(K), mBook.InFile(K))
     If d Is Nothing Then Exit Sub
     If d.OpenText() <> "" Then Exit Sub
-    l = d.Buffer.LineAt(mMisLine(K) + d.HeadMoved)
+    If mBook.Buffer(K) Is d.Buffer Then l = mBook.LineNow(K) Else l = d.Buffer.LineAt(mBook.InFile(K))
     If l < 0 Then l = 0
-    If l < d.Buffer.Count Then WrongPlace d.Buffer.Item(l), mMisText(K), at, size
+    If l < d.Buffer.Count Then WrongPlace d.Buffer.Item(l), mBook.Text(K), at, size
     GoTo1 d, l, at
+End Sub
+
+Private Sub ErrorList_MenuAsked(ByVal Index As Long)
+    On Error GoTo Fault
+    ErrorsDo(0).Enabled = (mBook.Count > 0)
+    PopupMenu MenuErrors
+    Exit Sub
+Fault:
+    Oops "ErrorList_MenuAsked"
 End Sub
 
 Private Sub ErrorList_RowOpened(ByVal Index As Long)
@@ -3662,7 +3739,7 @@ Private Function CloseProjects() As Boolean
     Set mPlan = Nothing: Set mPlanDoc = Nothing
     Set mTrail = New Collection
     mMistakes = 0
-    ErrorList.BeginRows: ErrorList.EndRows
+    ClearErrors
     Work.CloseAll
     TidyLives
     Edited1
@@ -4120,6 +4197,7 @@ Private Sub WindowDo_Click(Index As Integer): Do1 WindowDo(Index).Tag: End Sub
 Private Sub HelpDo_Click(Index As Integer): Do1 HelpDo(Index).Tag: End Sub
 Private Sub PopDo_Click(Index As Integer): Do1 PopDo(Index).Tag: End Sub
 Private Sub ListDo_Click(Index As Integer): Do1 ListDo(Index).Tag: End Sub
+Private Sub ErrorsDo_Click(Index As Integer): Do1 ErrorsDo(Index).Tag: End Sub
 Private Sub WatchDo_Click(Index As Integer): Do1 WatchDo(Index).Tag: End Sub
 Private Sub AlignDo_Click(Index As Integer): Do1 AlignDo(Index).Tag: End Sub
 Private Sub SizeDo_Click(Index As Integer): Do1 SizeDo(Index).Tag: End Sub
@@ -4366,6 +4444,7 @@ Private Sub Do1(ByVal Key As String)
             Exit Sub
         End If
         mDesk.RunTo d, Code(mNow).CaretL
+    Case "clearerrors": ClearErrors
     Case "addwatch": AskWatch ""
     Case "editwatch": AskWatch WatchList.RowKey(WatchList.Chosen)
     Case "dropwatch": mDesk.RemoveWatch WatchList.RowKey(WatchList.Chosen)

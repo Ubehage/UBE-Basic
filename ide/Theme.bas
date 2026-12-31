@@ -114,6 +114,8 @@ Public Function IconOf(ByVal Name As String) As String
     Case "tool-ole": IconOf = "b2,2,11,11 #4 f7,7,16,16 #0 b7,7,16,16"
     Case "tool-foreign": IconOf = "b2,3,16,15 #2 c9,9,4 #4 d9,9,1"
     Case "wrong": IconOf = "#3 d9,9,6 #6 l6,6,12,12 l12,6,6,12"
+    Case "warning": IconOf = "#4 d9,9,6 #0 l9,5,9,10 l9,12,9,13"
+    Case "right": IconOf = "#1 l4,9,8,13 l4,10,8,14 l8,13,14,5 l8,14,14,6"
     Case "arrow": IconOf = "#4 t5,4,14"
     Case Else: IconOf = "#0 b4,2,14,16"
     End Select

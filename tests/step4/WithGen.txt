@@ -2,7 +2,6 @@ tests/step4/WithGen.bas(13): error: With needs an object or a user-defined type,
 tests/step4/WithGen.bas(18): error: With needs an object or a user-defined type, not a Nothing
 tests/step4/WithGen.bas(23): error: With needs an object or a user-defined type, not a String
 tests/step4/WithGen.bas(28): error: With needs an object or a user-defined type, not a R()
-tests/step4/WithGen.bas(34): error: this GoTo jumps into a With block from outside it, where the With is not set; jump to the With line instead (VB6: error 91 when it runs)
-tests/step4/WithGen.bas(50): error: this Resume jumps into a With block from outside it, where the With is not set
-tests/step4/WithGen.bas(56): error: the Type R has no member Missing
-tests/step4/WithGen.bas(63): error: a Long is not an object
+tests/step4/WithGen.bas(34): error: this GoTo jumps into a With, SyncLock, For or For Each block from outside it, where it is not set; jump to its first line instead
+tests/step4/WithGen.bas(57): error: the Type R has no member Missing
+tests/step4/WithGen.bas(64): error: a Long is not an object
