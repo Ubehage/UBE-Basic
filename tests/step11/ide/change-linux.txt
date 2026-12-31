@@ -2,8 +2,9 @@
 click 1026 182 2
 wait 1000
 key C-HOME DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN
+look 55 738 560 18
 key F9 F5
-wait 46000
+rests 5000
 == edited
 key DOWN DOWN DOWN DOWN DOWN DOWN END LEFT
 type !
@@ -15,8 +16,9 @@ wait 500
 key DOWN DOWN
 wait 1200
 == next
+look 55 738 560 18
 key F5
-wait 24000
+rests 5000
 == immediate
 click 147 581
 wait 300
@@ -28,8 +30,9 @@ wait 2500
 click 700 470
 key C-HOME DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN END
 type ; "x"
+look 55 738 560 18
 key F8
-wait 24000
+rests 5000
 == leave
 click 700 470
 key C-HOME DOWN DOWN DOWN DOWN DOWN DOWN DOWN END
@@ -42,8 +45,9 @@ wait 1500
 == refused
 key C-HOME DOWN DOWN DOWN RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT DEL
 type 4
+look 55 738 560 18
 key F5
-wait 24000
+rests 5000
 == without
 key A-g
 wait 2500
@@ -52,8 +56,9 @@ click 700 470
 key C-z
 wait 800
 == cancelled
+look 55 738 560 18
 key F5
-wait 3000
+changes
 key C-BREAK
 wait 1000
 == form
@@ -76,13 +81,15 @@ type dim t as string
 key DOWN
 wait 1500
 == step
+look 55 738 560 18
 key F8
-wait 24000
+rests 5000
 == mistake
 key C-HOME DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN END
 type  & zz
+look 55 738 560 18
 key F5
-wait 24000
+rests 5000
 == ended
 key A-r
 wait 400

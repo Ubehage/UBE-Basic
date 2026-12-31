@@ -30,8 +30,9 @@ wait 800
 type Total
 key DOWN
 wait 800
+look 55 738 560 18
 key F8
-wait 32000
+rests 5000
 key A-r
 wait 700
 == tip

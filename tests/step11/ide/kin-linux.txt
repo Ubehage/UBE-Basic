@@ -1,7 +1,8 @@
 == run
 wait 9000
+look 55 738 560 18
 key F5
-wait 48000
+rests 5000
 == stop
 click 640 16
 wheel 1000 180 10
@@ -34,8 +35,9 @@ click 700 470
 key C-HOME DOWN DOWN DOWN RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT
 type Sum 
 wait 500
+look 55 738 560 18
 key F5
-wait 35000
+rests 5000
 click 255 779
 wait 1000
 == ask
@@ -51,8 +53,9 @@ key C-END
 type public sub extra()
 key ENTER
 wait 2000
+look 55 738 560 18
 key F5
-wait 24000
+rests 5000
 == without
 key A-g
 wait 2500
@@ -66,7 +69,9 @@ wait 800
 click 700 470
 key C-z
 wait 1500
+look 55 738 560 18
 key F5
-wait 15000
+rests 5000
+look 55 738 560 18
 key ENTER
-wait 32000
+rests 5000

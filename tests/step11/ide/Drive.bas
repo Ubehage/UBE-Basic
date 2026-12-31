@@ -7,6 +7,11 @@ Attribute VB_Name = "Drive"
 '   pointer Name What        prints which mouse pointer is shown (arrow, ibeam, we, ns, wait, cross, all ...), and WRONG when it is not Name; What: a note
 '   pointerfile File         (Linux) where a library made for this test writes what SetCursor said (README.md)
 '   not Text                 (Windows) from here on the script ends before a key if the window in front has this in its title
+'   until Text               waits until the title of the window in front has this in it
+'   look X Y W H             remembers that part of the screen, and
+'   changes                  waits until it looks different from then
+'   rests Milliseconds       waits until it has looked different and then has stood still for so long (a status line that counts the seconds, for example)
+'   A wait that lasts longer than LONGEST seconds ends the script and says STOPPED.
 Option Explicit
 
 #If Linux Then
@@ -19,6 +24,13 @@ Private Declare Function XTestFakeKeyEvent Lib "libXtst.so.6" (ByVal Display As 
 Private Declare Function XTestFakeButtonEvent Lib "libXtst.so.6" (ByVal Display As LongPtr, ByVal Button As Long, ByVal Down As Long, ByVal Delay As LongPtr) As Long
 Private Declare Function XTestFakeMotionEvent Lib "libXtst.so.6" (ByVal Display As LongPtr, ByVal Screen As Long, ByVal X As Long, ByVal Y As Long, ByVal Delay As LongPtr) As Long
 Private Declare Function usleep Lib "libc.so.6" (ByVal Micro As Long) As Long
+Private Declare Function XDefaultRootWindow Lib "libX11.so.6" (ByVal Display As LongPtr) As LongPtr
+Private Declare Function XGetImage Lib "libX11.so.6" (ByVal Display As LongPtr, ByVal Drawable As LongPtr, ByVal X As Long, ByVal Y As Long, ByVal Width As Long, ByVal Height As Long, ByVal Planes As LongPtr, ByVal Format As Long) As LongPtr
+Private Declare Function XDestroyImage Lib "libX11.so.6" (ByVal Image As LongPtr) As Long
+Private Declare Function XInternAtom Lib "libX11.so.6" (ByVal Display As LongPtr, ByVal Name As LongPtr, ByVal OnlyIfExists As Long) As LongPtr
+Private Declare Function XGetWindowProperty Lib "libX11.so.6" (ByVal Display As LongPtr, ByVal Window As LongPtr, ByVal Name As LongPtr, ByVal Offset As LongPtr, ByVal Length As LongPtr, ByVal Delete As Long, ByVal Kind As LongPtr, KindIs As LongPtr, FormatIs As Long, Count As LongPtr, Left As LongPtr, Data As LongPtr) As Long
+Private Declare Function XFree Lib "libX11.so.6" (ByVal Data As LongPtr) As Long
+Private Declare Function memcpy Lib "libc.so.6" (ByVal Target As LongPtr, ByVal Source As LongPtr, ByVal Bytes As LongPtr) As LongPtr
 Private mDisplay As LongPtr
 #Else
 Private Declare Function SetCursorPos Lib "user32" (ByVal X As Long, ByVal Y As Long) As Long
@@ -30,10 +42,22 @@ Private Declare Function GetCursorInfo Lib "user32" (ByVal Info As LongPtr) As L
 Private Declare Function LoadCursorW Lib "user32" (ByVal Instance As LongPtr, ByVal Name As LongPtr) As LongPtr
 Private Declare Function GetForegroundWindow Lib "user32" () As LongPtr
 Private Declare Function GetWindowTextW Lib "user32" (ByVal hWnd As LongPtr, ByVal Text As LongPtr, ByVal Room As Long) As Long
+Private Declare Function GetDC Lib "user32" (ByVal hWnd As LongPtr) As LongPtr
+Private Declare Function ReleaseDC Lib "user32" (ByVal hWnd As LongPtr, ByVal hDC As LongPtr) As Long
+Private Declare Function CreateCompatibleDC Lib "gdi32" (ByVal hDC As LongPtr) As LongPtr
+Private Declare Function CreateCompatibleBitmap Lib "gdi32" (ByVal hDC As LongPtr, ByVal Width As Long, ByVal Height As Long) As LongPtr
+Private Declare Function SelectObject Lib "gdi32" (ByVal hDC As LongPtr, ByVal Thing As LongPtr) As LongPtr
+Private Declare Function BitBlt Lib "gdi32" (ByVal hDC As LongPtr, ByVal X As Long, ByVal Y As Long, ByVal Width As Long, ByVal Height As Long, ByVal From As LongPtr, ByVal FromX As Long, ByVal FromY As Long, ByVal How As Long) As Long
+Private Declare Function GetBitmapBits Lib "gdi32" (ByVal Bitmap As LongPtr, ByVal Bytes As Long, ByVal Bits As LongPtr) As Long
+Private Declare Function DeleteObject Lib "gdi32" (ByVal Thing As LongPtr) As Long
+Private Declare Function DeleteDC Lib "gdi32" (ByVal hDC As LongPtr) As Long
 #End If
 Private mNot As String
 Private mFile As String
 Private mWrong As Long, mGood As Long
+Private mPart(0 To 3) As Long, mSeen As String
+
+Private Const LONGEST As Long = 300
 
 Private Const K_SHIFT As Long = 1
 Private Const K_CTRL As Long = 2
@@ -82,6 +106,13 @@ Public Sub Main()
                 Press 1, False
             Case "wheel": At Val(w(1)), Val(w(2)): Turn Val(w(3))
             Case "wait": Rest Val(w(1))
+            Case "look"
+                For k = 0 To 3
+                    mPart(k) = Val(w(k + 1))
+                Next
+                mSeen = Picture()
+            Case "until", "changes", "rests"
+                If Not Waited(w(0), Trim$(Mid$(s, Len(w(0)) + 1))) Then Console.WriteLine "STOPPED: waited in vain: " & s: Exit Sub
             Case "type"
                 For k = 6 To Len(s)
                     Letter AscW(Mid$(s, k, 1)): Rest 12
@@ -102,6 +133,88 @@ Public Sub Main()
     XCloseDisplay mDisplay
 #End If
 End Sub
+
+' Waits for what the line of the script says; False: it did not come.
+Private Function Waited(ByVal How As String, ByVal What As String) As Boolean
+    Dim began As Date, last As String, now1 As String, still As Long, other As Boolean
+    began = Now
+    last = mSeen
+    Do
+        If How = "until" Then
+            If InStr(1, FrontTitle(), What, vbTextCompare) > 0 Then Waited = True: Exit Function
+        Else
+            now1 = Picture()
+            If now1 <> mSeen Then other = True
+            If How = "changes" And other Then Waited = True: Exit Function
+            If now1 = last Then still = still + 50 Else still = 0: last = now1
+            If How = "rests" And other And still >= Val(What) Then Waited = True: Exit Function
+        End If
+        Rest 50
+    Loop Until DateDiff("s", began, Now) > LONGEST
+End Function
+
+' The points of the part of the screen that "look" named.
+Private Function Picture() As String
+    Dim s As String, n As Long
+#If Linux Then
+    Dim h As LongPtr, at1 As LongPtr, wide As Long
+    XSync mDisplay, 0
+    h = XGetImage(mDisplay, XDefaultRootWindow(mDisplay), mPart(0), mPart(1), mPart(2), mPart(3), -1, 2)
+    If h = 0 Then Console.WriteLine "no picture": Exit Function
+    memcpy VarPtr(at1), h + 16, 8           ' (XImage: data, bytes_per_line)
+    memcpy VarPtr(wide), h + 44, 4
+    n = wide * mPart(3)
+    s = Space$(n \ 2)
+    memcpy StrPtr(s), at1, n
+    XDestroyImage h
+#Else
+    Dim screen1 As LongPtr, dc As LongPtr, bits As LongPtr, old As LongPtr
+    screen1 = GetDC(0)
+    dc = CreateCompatibleDC(screen1)
+    bits = CreateCompatibleBitmap(screen1, mPart(2), mPart(3))
+    old = SelectObject(dc, bits)
+    BitBlt dc, 0, 0, mPart(2), mPart(3), screen1, mPart(0), mPart(1), &HCC0020
+    SelectObject dc, old
+    n = mPart(2) * mPart(3) * 4
+    s = Space$(n \ 2)
+    GetBitmapBits bits, n, StrPtr(s)
+    DeleteObject bits: DeleteDC dc: ReleaseDC 0, screen1
+#End If
+    Picture = s
+End Function
+
+Private Function FrontTitle() As String
+    Dim t As String, n As Long
+#If Linux Then
+    Dim h As LongPtr
+    t = Told(XDefaultRootWindow(mDisplay), "_NET_ACTIVE_WINDOW", n)
+    If n = 0 Then Exit Function
+    memcpy VarPtr(h), StrPtr(t), 8
+    If h = 0 Then Exit Function
+    t = Told(h, "_NET_WM_NAME", n)
+    FrontTitle = StrConv(LeftB$(t, n), vbUnicode)          ' (UTF-8: enough for the letters of a script)
+#Else
+    t = Space$(300)
+    n = GetWindowTextW(GetForegroundWindow(), StrPtr(t), 300)
+    FrontTitle = Left$(t, n)
+#End If
+End Function
+
+#If Linux Then
+' What a window says of itself, as bytes; Count: how many of them.
+Private Function Told(ByVal Window As LongPtr, ByVal Name As String, Count As Long) As String
+    Dim b() As Byte, kind As LongPtr, form As Long, n As LongPtr, rest1 As LongPtr, p As LongPtr, s As String
+    Count = 0
+    b = StrConv(Name & vbNullChar, vbFromUnicode)
+    If XGetWindowProperty(mDisplay, Window, XInternAtom(mDisplay, VarPtr(b(0)), 0), 0, 200, 0, 0, kind, form, n, rest1, p) <> 0 Then Exit Function
+    If p = 0 Then Exit Function
+    Count = n * IIf(form = 32, 8, form \ 8)
+    s = Space$(Count \ 2 + 4)
+    If Count > 0 Then memcpy StrPtr(s), p, Count
+    XFree p
+    Told = s
+End Function
+#End If
 
 ' The mouse pointer that is on the screen.
 Private Function ShownNow() As String
@@ -142,11 +255,7 @@ End Sub
 ' Whether the window that must not get the keys is the one in front.
 Private Function InFront() As Boolean
 #If Not Linux Then
-    Dim t As String, n As Long
-    If mNot = "" Then Exit Function
-    t = Space$(300)
-    n = GetWindowTextW(GetForegroundWindow(), StrPtr(t), 300)
-    InFront = InStr(1, Left$(t, n), mNot, vbTextCompare) > 0
+    If mNot <> "" Then InFront = InStr(1, FrontTitle(), mNot, vbTextCompare) > 0
 #End If
 End Function
 

@@ -31,7 +31,11 @@ It ends with `51 good, 0 wrong`, and `Used.ube` in the folder prints `<my>ef`.
 It ends with `91 good, 0 wrong`.
 
 `Drive.ube` makes a small program that works the IDE with the mouse and keys, for the tests in the virtual machines. It reads lines such as `click 100 200`,
-`type Dim a As Long`, `key C-S-F8`, `move X Y`, `drag X1 Y1 X2 Y2`, `wheel X Y -3`, `wait 500`. `demo/` is the project that the tests open.
+`type Dim a As Long`, `key C-S-F8`, `move X Y`, `drag X1 Y1 X2 Y2`, `wheel X Y -3`, `wait 500`. A wait of a fixed length is only for what is over at once.
+For a compile the scripts remember the status line (`look X Y W H`) before the key that starts it, and then wait until it has changed and stood still for
+five seconds (`rests 5000`), as it counts the seconds; `changes` waits only until it changes, `until Text` for a title. A wait in vain prints `STOPPED` and ends the
+script after five minutes. The status line must therefore be where the script expects it: the window at the place that is given below
+(`manifest.txt` is one script for both systems and still waits a fixed time). `demo/` is the project that the tests open.
 
 ## The windows
 
