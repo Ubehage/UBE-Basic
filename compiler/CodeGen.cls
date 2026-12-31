@@ -5417,7 +5417,13 @@ Private Sub GenStaticDim(ByVal Node As Long)
     Else
         k = c.FindStaticVar(mIdx, mProc, m.Text(Node))
         If k < 0 Then Err1 Node, "the Static local " & m.Text(Node) & " has no storage": Exit Sub
-        slot = ModuleVarRef(k)
+        If (m.Flags(c.VarNode(k)) And DF_PERTHREAD) <> 0 Then
+            ' (at the start of the procedure: the line may stand in a branch, and the debugger's frame has its address too)
+            slot = Replace(LocalSlot(m.Text(Node)), "%""v.", "%""st.")
+            mInit.AppendLine "  " & slot & " = getelementptr inbounds i8, ptr %tb, i64 " & (TB_OWN + c.VarThreadAt(k))
+        Else
+            slot = ModuleVarRef(k)
+        End If
     End If
     If c.Bare Then BareType Node, m.TypeId(Node), False: If mProcFailed Then Exit Sub
     i = AddLocal(m.Text(Node), m.TypeId(Node), slot, False, 0)
