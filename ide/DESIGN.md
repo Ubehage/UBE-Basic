@@ -55,7 +55,8 @@ A name has the capitals of its declaration, as in VB6: `Spelling.bas`, `NameBook
   (`CodeModel.MemberSpelled`), a control, an event procedure (`form_click` becomes `Form_Click`, `txtname_keypress` `txtName_KeyPress`: the object's name, then the event as
   its class declares it), the parameters of a procedure that is an event's.
 - *When a declaration gets other capitals*, every use of it gets them too, in the whole project, also in files that are not open. The same for the name of a control or module
-  that gets other capitals in the Properties window. One Undo takes back the typing and all of this.
+  that gets other capitals in the Properties window. One Undo, in any of the modules, takes back the typing and all of this (`TextBuffer.LinkLast`), but in a module that was changed
+  since then. Undo in the designer takes back the name of the control only: the code keeps the capitals, and they are a step of its own there.
 - *What belongs together* is found by scope: a local variable in its procedure only, a private name in its module, a public one everywhere but where another of that name is
   nearer. VB6 has one list of names for a whole project and gives a local `total` the capitals of any other `Total`; here two things of one name may be written differently.
 - A dotted name whose object is not clear from the text is asked of the compiler's tables (`DefinitionOf`). What stays unclear is left as it is.
@@ -343,6 +344,7 @@ F5 compiles with `-edit` into the folder `edit-<process>-<n>` beside the other w
 - **Leaving a line** (`ChangeCheck`): the declarations of the line are compared, by their text, with what the program has. Only what is certain asks here, as in VB6: a variable or a
   member of a Type with another type, a new WithEvents variable of a class or form, and in a procedure on a call stack another type of a local, a parameter or the result.
   OK ends the program and keeps the change; Cancel takes back what was changed in the line (`CodeBox.TakeBack`). The key that left the line is not carried out then.
+- *Go On without the Changes* (`TextBuffer.PutKeptBack`) touches only the lines that differ: all others keep their breakpoints and bookmarks, also when Undo brings the changes back.
 - **All else** is found by the compiler when the program goes on. `ChangeBox` says why, and has Restart, Go On without the Changes (every module gets the text that the program has,
   as one step for Undo), and Cancel.
 - The design of a form, properties and the attributes of procedures ask at once: they cannot change while the program is on. Modules are added in design mode.
@@ -466,7 +468,7 @@ like a jump. For an event that std-lib left out there is no caller: the build of
 - A change is only taken while the program is stopped. The other threads wait at their next statement; one inside a long call (reading a file) comes back
   into its old version, whose next statement asks. No thread has to be halted from outside, and none is moved while in the middle of a statement.
 - Each thread's frames are looked through, not only the one that stopped: the question about running procedures is about all of them.
-- New PerThread variables: asks. Their block is laid out when a thread starts.
+- New PerThread variables: asks. Their block is laid out when a thread starts. One may be taken out.
 - A DLL or control in the project group has its own map and `DebugTalk`: it gets its own patch. One that was built before and is not in the group cannot be changed.
 
 ### The components of the group
