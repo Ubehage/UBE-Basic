@@ -225,6 +225,7 @@ Internal=LiveSpot
 Class=LiveBag; LiveBag.cls
 Internal=LiveBag
 Module=LiveView; LiveView.bas
+Module=GtkSeen; GtkSeen.bas
 Module=PagesDark; PagesDark.bas
 Class=PropertyBag; PropertyBag.cls
 Class=ContainedControls; ContainedControls.cls

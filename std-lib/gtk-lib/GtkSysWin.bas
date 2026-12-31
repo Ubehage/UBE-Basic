@@ -30,9 +30,6 @@ Private Declare Function GetCurrentThreadId Lib "kernel32" () As Long
 Private Declare Function RegisterWaitForSingleObject Lib "kernel32" (ByVal wait As LongPtr, ByVal handle As LongPtr, ByVal proc As LongPtr, ByVal data As LongPtr, _
     ByVal ms As Long, ByVal flags As Long) As Long
 Private Declare Function UnregisterWaitEx Lib "kernel32" (ByVal wait As LongPtr, ByVal done As LongPtr) As Long
-Private Declare Function LoadLibraryExW Lib "kernel32" (ByVal path As LongPtr, ByVal none As LongPtr, ByVal flags As Long) As LongPtr
-Private Declare Function FreeLibrary Lib "kernel32" (ByVal h As LongPtr) As Long
-Private Declare Function SearchPathW Lib "kernel32" (ByVal path As LongPtr, ByVal file As LongPtr, ByVal ending As LongPtr, ByVal room As Long, ByVal buffer As LongPtr, ByVal part As LongPtr) As Long
 Private Declare Function gdk_win32_surface_get_handle Lib "~gtk" (ByVal surface As LongPtr) As LongPtr
 Private Declare Function g_setenv Lib "~glib" (ByVal name As LongPtr, ByVal value As LongPtr, ByVal overwrite As Long) As Long
 
@@ -51,50 +48,6 @@ Private mKept() As LongLong              ' messages of other windows that GDK to
 Private mKeptCount As Long
 
 ' ---------------------------------------------------------------- what is different here
-
-' The files of ~Name, the one to be named in an error first: those of gvsbuild, then those of MSYS2.
-Public Function GtkFiles(ByRef Name As String) As String
-    Select Case Name
-    Case "gtk": GtkFiles = "gtk-4-1.dll|libgtk-4-1.dll"
-    Case "glib": GtkFiles = "glib-2.0-0.dll|libglib-2.0-0.dll"
-    Case "gobject": GtkFiles = "gobject-2.0-0.dll|libgobject-2.0-0.dll"
-    Case "gio": GtkFiles = "gio-2.0-0.dll|libgio-2.0-0.dll"
-    End Select
-End Function
-
-' The file that is missing when File cannot be loaded: itself or one that it needs. Windows does not say which; so the files are asked what they need
-' (the import directory of each; none of them runs).
-Public Function MissingFile(ByRef File As String) As String
-    Dim seen As String
-    MissingFile = MissingIn(File, seen)
-End Function
-
-Private Function MissingIn(ByVal File As String, ByRef Seen As String) As String
-    Dim path As String, n As Long, h As LongLong, base As LongLong, p As LongLong
-    If InStr(1, Seen, "|" & File & "|", vbTextCompare) > 0 Then Exit Function
-    Seen = Seen & "|" & File & "|"
-    If LCase$(Left$(File, 7)) = "api-ms-" Or LCase$(Left$(File, 7)) = "ext-ms-" Then Exit Function      ' (names that Windows itself resolves)
-    path = String$(1024, 0)
-    n = SearchPathW(0, StrPtr(File), 0, 1024, StrPtr(path), 0)
-    If n = 0 Then MissingIn = File: Exit Function
-    path = Left$(path, n)
-    If InStr(1, path, Environ$("SystemRoot") & "\", vbTextCompare) = 1 Then Exit Function
-    h = LoadLibraryExW(StrPtr(path), 0, 32)                 ' LOAD_LIBRARY_AS_IMAGE_RESOURCE: mapped as when it runs
-    If h = 0 Then Exit Function
-    base = h And -4^
-    p = base + MemLong(base + 60)                           ' the PE header; the directory of imports is the second one
-    If MemInteger(p + 24) = 523 Then
-        n = MemLong(p + 144)
-        If n <> 0 Then
-            p = base + n
-            Do While MemLong(p + 12) <> 0 And MissingIn = ""
-                MissingIn = MissingIn(GtkText(base + MemLong(p + 12)), Seen)
-                p = p + 20
-            Loop
-        End If
-    End If
-    FreeLibrary h
-End Function
 
 Public Function GtkBackend() As String
     GtkBackend = "win32"
@@ -172,6 +125,14 @@ End Sub
 
 Public Sub PutPlace(ByVal Handle As LongLong, ByVal X As Long, ByVal Y As Long)
     SetWindowPos Handle, 0, X, Y, 0, 0, 21                 ' SWP_NOSIZE, SWP_NOZORDER, SWP_NOACTIVATE
+End Sub
+
+' The window that only the IDE's designer needs (GtkStage.cls): out of sight, without a button in the task bar, and it never becomes the active one.
+Public Sub HideStage(ByVal Window As LongLong)
+    Dim h As LongLong
+    h = WindowHandle(Window)
+    SetWindowLongPtrW h, -20, (GetWindowLongPtrW(h, -20) And Not &H40000^) Or &H8000080^     ' WS_EX_APPWINDOW; WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW
+    PutPlace h, -20000, -20000
 End Sub
 
 ' The size of what is inside its frame. (GTK gives its widgets the size that a visible window is told, but leaves the window as it is.)

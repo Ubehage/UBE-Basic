@@ -8,11 +8,11 @@ Private Declare Function CPoll Lib "libc.so.6" Alias "poll" (ByVal fds As LongPt
 Private Declare Function epoll_create1 Lib "libc.so.6" (ByVal flags As Long) As Long
 Private Declare Function epoll_ctl Lib "libc.so.6" (ByVal ep As Long, ByVal op As Long, ByVal fd As Long, ByVal ev As LongPtr) As Long
 Private Declare Function usleep Lib "libc.so.6" (ByVal micro As Long) As Long
-Private Declare Function dlerror Lib "libc.so.6" () As LongPtr
 Private Declare Function gdk_x11_surface_get_xid Lib "~gtk" (ByVal surface As LongPtr) As LongPtr
 Private Declare Function gdk_x11_display_get_xdisplay Lib "~gtk" (ByVal display As LongPtr) As LongPtr
 Private Declare Sub gdk_x11_surface_set_skip_taskbar_hint Lib "~gtk" (ByVal surface As LongPtr, ByVal skips As Long)
 Private Declare Sub gdk_x11_surface_set_skip_pager_hint Lib "~gtk" (ByVal surface As LongPtr, ByVal skips As Long)
+Private Declare Sub gdk_x11_surface_set_frame_sync_enabled Lib "~gtk" (ByVal surface As LongPtr, ByVal isOn As Long)
 Private Declare Function XDefaultScreen Lib "~x11" (ByVal dpy As LongPtr) As Long
 Private Declare Function XDisplayWidth Lib "~x11" (ByVal dpy As LongPtr, ByVal screen As Long) As Long
 Private Declare Function XDisplayHeight Lib "~x11" (ByVal dpy As LongPtr, ByVal screen As Long) As Long
@@ -36,6 +36,7 @@ Private Declare Function gdk_display_get_primary_clipboard Lib "~gtk" (ByVal dis
 Private Declare Function gdk_clipboard_is_local Lib "~gtk" (ByVal clipboard As LongPtr) As Long
 Private Declare Sub g_object_add_weak_pointer Lib "~gobject" (ByVal object As LongPtr, ByVal place As LongPtr)
 Private Declare Sub g_object_remove_weak_pointer Lib "~gobject" (ByVal object As LongPtr, ByVal place As LongPtr)
+Private Declare Function XChangeWindowAttributes Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal mask As LongPtr, ByVal values As LongPtr) As Long
 Private Declare Function XFlush Lib "~x11" (ByVal dpy As LongPtr) As Long
 Private Declare Function XFree Lib "~x11" (ByVal data As LongPtr) As Long
 
@@ -61,24 +62,6 @@ Private mChosenLast As Long
 Private mChosenIn As LongLong
 
 ' ---------------------------------------------------------------- what is different here
-
-Public Function GtkFiles(ByRef Name As String) As String
-    Select Case Name
-    Case "gtk": GtkFiles = "libgtk-4.so.1"
-    Case "glib": GtkFiles = "libglib-2.0.so.0"
-    Case "gobject": GtkFiles = "libgobject-2.0.so.0"
-    Case "gio": GtkFiles = "libgio-2.0.so.0"
-    Case "x11": GtkFiles = "libX11.so.6"
-    End Select
-End Function
-
-' The file that is missing when File cannot be loaded: itself or one that it needs. The loader's words: "libname.so.1: cannot open ..."
-Public Function MissingFile(ByRef File As String) As String
-    Dim s As String, i As Long
-    s = GtkText(dlerror())
-    i = InStr(s, ": ")
-    If i > 1 And InStr(s, "No such file") > 0 Then MissingFile = Left$(s, i - 1)
-End Function
 
 Public Function GtkBackend() As String
     GtkBackend = "x11"
@@ -180,6 +163,16 @@ Public Sub PutPlace(ByVal Handle As LongLong, ByVal X As Long, ByVal Y As Long)
     XFlush Dpy
     mMoved = Handle
     mMovedAt = SysMilliseconds()
+End Sub
+
+' The window that only the IDE's designer needs (GtkStage.cls): the window manager does not see it, so it stays out of sight, and never becomes the active one.
+Public Sub HideStage(ByVal Window As LongLong)
+    Dim a(0 To 13) As LongLong                                       ' XSetWindowAttributes: override_redirect at 88
+    gdk_x11_surface_set_frame_sync_enabled gtk_native_get_surface(Window), 0        ' (nobody tells GDK when it was drawn)
+    MemLong(VarPtr(a(11))) = 1
+    XChangeWindowAttributes Dpy, WindowHandle(Window), 512, VarPtr(a(0))
+    XMoveWindow Dpy, WindowHandle(Window), -20000, -20000
+    XFlush Dpy
 End Sub
 
 ' (GTK does it.)

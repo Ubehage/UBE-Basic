@@ -750,6 +750,8 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             If comp.DebugBuild Then late = late & "*|"          ' the debugger may ask for every member
             ' (other programs may call every member of the program's objects; the designer those of its controls)
             If comp.ComLevel = 2 Or mLive Then late = late & "@|"
+            ' (the designer gives the controls that GTK draws the values of the form's file by name: GtkSpot.cls)
+            If mLive And proj.GtkControls Then late = late & "*|"
             ' (and its ActiveX controls ask their place on the form, and the form, by name)
             If hosts Then late = late & IIf(AnyControl(late), HostNames(), asks)
             names = late & classes

@@ -223,6 +223,9 @@ End Sub
 
 Private Sub LiveDo(ByVal Q As PropertyBag)
     Dim what As String, s As LiveSpot, id As Long, v As Variant
+#If GtkControls Then
+    Dim g As GtkSpot
+#End If
     On Error GoTo Failed
     what = Q.ReadProperty("do")
     id = Q.ReadProperty("id", 0)
@@ -238,6 +241,9 @@ Private Sub LiveDo(ByVal Q As PropertyBag)
         If id > UBound(mSpots) Then ReDim Preserve mSpots(0 To 2 * id)
         If id > mLast Then mLast = id
         Set s = New LiveSpot
+#If GtkControls Then
+        If LCase$(Left$(Q.ReadProperty("class", ""), 6)) = "vb.gtk" Then Set s = New GtkSpot
+#End If
         Set mSpots(id) = s
         s.Start mHost.Handle, id, Q
         Owe s, what
@@ -259,9 +265,18 @@ Private Sub LiveDo(ByVal Q As PropertyBag)
         s.Renamed Q.ReadProperty("name"), Q.ReadProperty("index", -1)
         Answer s, what, True
     Case "set"
+#If GtkControls Then
+        If Q.Raw("value", v) Then
+            If TypeOf s Is GtkSpot Then Set g = s: g.Put Q.ReadProperty("name"), v Else CallByName s.Box, Q.ReadProperty("name"), IIf(IsObject(v), VbSet, VbLet), v
+        End If
+#Else
         If Q.Raw("value", v) Then CallByName s.Box, Q.ReadProperty("name"), IIf(IsObject(v), VbSet, VbLet), v
+#End If
         Answer s, what, True
     Case "pages"
+#If GtkControls Then
+        If TypeOf s Is GtkSpot Then RaiseNumber 438
+#End If
         PagesPlace(0) = Q.ReadProperty("x1"): PagesPlace(1) = Q.ReadProperty("y1"): PagesPlace(2) = Q.ReadProperty("x2"): PagesPlace(3) = Q.ReadProperty("y2")
         Flush
         Set mPaged = s
@@ -364,7 +379,13 @@ Private Sub Answer(ByVal S As LiveSpot, ByVal What As String, ByVal Values As Bo
     a.WriteProperty "id", S.Id
     isIt = S.SizedItself()
     If isIt Or What = "new" Then a.WriteProperty "w", S.Wide: a.WriteProperty "h", S.High
+#If GtkControls Then
+    If Not TypeOf S Is GtkSpot Then
+        If S.Box.SeesThrough Then a.WriteProperty "clear", True
+    End If
+#Else
     If S.Box.SeesThrough Then a.WriteProperty "clear", True
+#End If
     If S.IsSeen Then
         If S.NewLook(b) Then
             at = RoomFor(UBound(b) + 1)
@@ -387,13 +408,21 @@ Private Sub Answer(ByVal S As LiveSpot, ByVal What As String, ByVal Values As Bo
         For Each n In Split(S.Watched, "|")
             Err.Clear
             v = Empty
+#If GtkControls Then
+            GetValue HeldBy(S), n, v
+#Else
             GetValue S.Box, n, v
+#End If
             If Err.Number = 0 Then a.WriteProperty "p:" & n, v
         Next
         On Error GoTo Failed
         Set own = New LiveBag
         own.Start a
+#If GtkControls Then
+        If Not TypeOf S Is GtkSpot Then S.Box.WriteInto own
+#Else
         S.Box.WriteInto own
+#End If
         a.WriteProperty "names", own.Names
     End If
     Send a
@@ -403,6 +432,14 @@ Failed:
     a.WriteProperty "text", Err.Description
     Send a
 End Sub
+
+#If GtkControls Then
+' The control itself, of either set.
+Private Function HeldBy(ByVal S As LiveSpot) As Object
+    Dim g As GtkSpot
+    If TypeOf S Is GtkSpot Then Set g = S: Set HeldBy = g.Held Else Set HeldBy = S.Box
+End Function
+#End If
 
 Private Sub GetValue(ByVal From As Object, ByVal Name As String, ByRef Value As Variant)
     Dim v As Variant

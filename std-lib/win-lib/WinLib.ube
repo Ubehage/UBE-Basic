@@ -60,3 +60,5 @@ Class=DdeSource; DdeSource.cls
 Internal=DdeSource
 Class=DdeTalk; DdeTalk.cls
 Internal=DdeTalk
+Module=GtkPlace; GtkPlace.bas
+Internal=GtkPlace

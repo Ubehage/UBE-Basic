@@ -332,6 +332,20 @@ Public Declare Function g_main_context_query Lib "~glib" (ByVal context As LongP
 Public Declare Function g_main_context_iteration Lib "~glib" (ByVal context As LongPtr, ByVal block As Long) As Long
 Public Declare Sub gtk_widget_set_size_request Lib "~gtk" (ByVal widget As LongPtr, ByVal wide As Long, ByVal high As Long)
 
+Public Declare Function gtk_widget_get_frame_clock Lib "~gtk" (ByVal widget As LongPtr) As LongPtr
+Public Declare Function gdk_frame_clock_get_frame_counter Lib "~gtk" (ByVal clock As LongPtr) As LongPtr
+Public Declare Function gtk_widget_paintable_new Lib "~gtk" (ByVal widget As LongPtr) As LongPtr
+Public Declare Function gdk_paintable_get_intrinsic_width Lib "~gtk" (ByVal paintable As LongPtr) As Long
+Public Declare Function gdk_paintable_get_intrinsic_height Lib "~gtk" (ByVal paintable As LongPtr) As Long
+Public Declare Sub gdk_paintable_snapshot Lib "~gtk" (ByVal paintable As LongPtr, ByVal snapshot As LongPtr, ByVal wide As Double, ByVal high As Double)
+Public Declare Function gtk_snapshot_new Lib "~gtk" () As LongPtr
+Public Declare Function gtk_snapshot_free_to_node Lib "~gtk" (ByVal snapshot As LongPtr) As LongPtr
+Public Declare Function gsk_renderer_render_texture Lib "~gtk" (ByVal renderer As LongPtr, ByVal node As LongPtr, ByVal area As LongPtr) As LongPtr
+Public Declare Sub gsk_render_node_unref Lib "~gtk" (ByVal node As LongPtr)
+Public Declare Function gdk_texture_get_width Lib "~gtk" (ByVal texture As LongPtr) As Long
+Public Declare Function gdk_texture_get_height Lib "~gtk" (ByVal texture As LongPtr) As Long
+Public Declare Sub gdk_texture_download Lib "~gtk" (ByVal texture As LongPtr, ByVal data As LongPtr, ByVal stride As LongPtr)
+
 Private mTexts(0 To 15) As LongLong      ' the last texts that U made
 Private mText As Long
 
@@ -341,7 +355,7 @@ Public Function GtkAddress(Slot As LongLong, ByVal Lib As LongLong, ByVal Entry 
     a = AtomicAdd(Slot, 0)
     If a <> 0 Then GtkAddress = a: Exit Function
     name = Mid$(StrTake(StrCopy(Lib)), 2)
-    files = Split(GtkSys.GtkFiles(name), "|")
+    files = Split(GtkPlace.GtkFiles(name), "|")
     For i = 0 To UBound(files)
         If SysLoadLibrary(files(i), h) = 0 Then Exit For
         h = 0
@@ -357,13 +371,13 @@ End Function
 ' Which file is missing: GTK, one that it needs, or it cannot be known.
 Private Sub NoGtk(ByVal File As String)
     Dim gone As String, i As Long, gtk() As String
-    gtk = Split(GtkSys.GtkFiles("gtk"), "|")
+    gtk = Split(GtkPlace.GtkFiles("gtk"), "|")
     For i = 0 To UBound(gtk)
-        gone = GtkSys.MissingFile(gtk(i))
+        gone = GtkPlace.MissingFile(gtk(i), "")
         If gone <> gtk(i) Then Exit For
     Next
     If gone = "" Then
-        If GtkSys.MissingFile(File) = "" Then Err.Raise 48, , "This program needs GTK 4, which could not be loaded (" & File & ")"
+        If GtkPlace.MissingFile(File, "") = "" Then Err.Raise 48, , "This program needs GTK 4, which could not be loaded (" & File & ")"
         gone = File
     End If
     If i > UBound(gtk) Then Err.Raise 53, , "This program needs GTK 4, which was not found on this computer (" & gtk(0) & ")"
