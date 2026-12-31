@@ -49,8 +49,7 @@ Sub MidMember()
 End Sub
 
 Sub MidBStatement()
-    Dim s As String
-    MidB(s, 1) = "x"
+    MidB(Text(), 1) = "x"
 End Sub
 
 Sub MidOne()
@@ -65,7 +64,7 @@ End Sub
 
 Sub InStrCompare()
     Dim ll As LongLong
-    ll = InStr(1, "a", "b", 1)
+    ll = InStr(1, "a", "b", 1, 2)
 End Sub
 
 Sub InStrOne()

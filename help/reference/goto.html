@@ -19,12 +19,12 @@
 <ul>
 <li><code>GoTo</code> continues execution at the label and does not return. To return to the statement after the jump, use <a href="../reference/gosub.html">GoSub</a>.</li>
 <li>You can jump out of any block, and into an <a href="../reference/if.html">If</a> block, a <a href="../reference/select-case.html">Select Case</a> block or a <a href="../reference/do-loop.html">Do</a> loop.</li>
-<li>Jumping from outside into a <a href="../reference/for-each.html">For Each</a>, <a href="../reference/with.html">With</a> or <a href="../reference/synclock.html">SyncLock</a> block is a compiler error, because the statement that starts the block has not been executed.</li>
+<li>Jumping from outside into a <a href="../reference/for-next.html">For...Next</a>, <a href="../reference/for-each.html">For Each</a> or <a href="../reference/with.html">With</a> block is a compiler error if the block cannot have been left while it ran, because the statement that starts the block has not been executed. Jumping into a <a href="../reference/synclock.html">SyncLock</a> block is always a compiler error.</li>
 <li>A label that does not exist in the procedure, or that is defined twice, is a compiler error.</li>
 <li><code>GoTo</code> can also be written as two words: <code>Go To</code>.</li>
 </ul>
 <aside class="callout"><strong>When to use GoTo</strong><p>Many jumps make a program hard to follow. <a href="../reference/if.html">If</a>, loops, <a href="../reference/exit.html">Exit</a> and procedures express the structure of a program more clearly. <code>GoTo</code> is suitable for skipping the rest of a loop iteration, as in the example below, and is part of <a href="../reference/on-error.html">On Error GoTo</a>.</p></aside>
-<p>A jump into a <code>For Each</code>, <code>With</code> or <code>SyncLock</code> block from outside is a compiler error, because the object of the block would not be set. A jump into a <a href="../reference/for-next.html">For...Next</a> loop is accepted, as in VB6, but <code>Next</code> then raises error 92 (For loop not initialized).</p>
+<p>If a jump leaves a <code>For...Next</code>, <code>For Each</code> or <code>With</code> block, or the procedure has an <a href="../reference/on-error.html">error handler</a>, <code>GoTo</code> and <a href="../reference/resume.html">Resume</a> can go back into the block, and it continues where it was. If the block was not running, <code>Next</code> raises error 92 (For loop not initialized) and a member such as <code>.Name</code> raises error 91.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program calculates the sum of the numbers in a list and skips lines that are empty or contain only a comment.</p>

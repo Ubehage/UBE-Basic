@@ -2,7 +2,7 @@ Attribute VB_Name = "FailedProc"
 Option Explicit
 ' After a procedure's first error the rest of it is not made: the compiler once looped until its stack
 ' ran out on an array element read after an error (an array variable's slot was refused, and the
-' fallback came back to the same place). Each Sub gives its error, and the compiler ends normally.
+' fallback came back to the same place). A1 and A2 give their errors, and the compiler ends normally.
 
 Private R(3) As LongLong
 
