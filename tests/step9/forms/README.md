@@ -30,4 +30,5 @@ Screen.ActiveControl say in the next statement and after DoEvents, and which eve
 `gaps/Gaps.vbp` holds what VB6's type library has and is easily forgotten: Palette and PaletteMode (also as lines of a .frm and a .ctl), ContainerHwnd, `[_Default]`,
 members that only refuse, VB.Global, names of arguments, the numbers and texts of late errors, `As New` variables passed before their first use, Cls before `AutoRedraw = False`, and `VBA.Width`. VB6 compiles the same source.
 `gaps/Paper.vbp` has the Palette lines of a .dob and a .pag (VB6 cannot compile a program with a document). They write `Gaps.txt` and `Paper.txt` and end by themselves; all
-lines are `ok`, in VB6 too, and the last one counts none wrong.
+lines are `ok`, in VB6 too, and the last one counts none wrong. `gaps/GapsThread.ube` is `Gaps` with a second thread that does all of it with
+Main's form, while Main handles its events; with the word `wait` on the command line Main only waits. Both write `Gaps.txt` as `Gaps` does.

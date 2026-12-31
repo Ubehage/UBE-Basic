@@ -1,0 +1,32 @@
+> patience 300
+> start $prog
+  [stop] HeldLock.Main, line 15
+> ? Turns()
+  (it runs on)
+> wait 100
+  (running)
+> pause
+> wait
+  [break] HeldLock.Turns, line 30
+> stack
+  HeldLock | Turns | 30
+  HeldLock | Main | 15
+> do Enough = True
+> go
+  (the held up statement is finished; it stands at HeldLock.Main, line 15)
+  =  7 
+> ? 1 + 1
+  =  2 
+> ? Guarded()
+  (it runs on)
+> wait 500
+  (running)
+> end
+  [ended] by force
+> start $prog
+  [stop] HeldLock.Main, line 15
+> ? 2 + 2
+  =  4 
+> go
+  Debug.Print:  5 
+  [ended] exit code 0

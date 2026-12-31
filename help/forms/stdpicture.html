@@ -51,7 +51,7 @@ HighPixels = ScaleY(Logo.Height, vbHimetric, vbPixels)</code></pre>
 <pre class="syntax"><code>picture.Render hdc, x, y, width, height, xSrc, ySrc, widthSrc, heightSrc, bounds</code></pre>
 <p>The position and size on the target are in pixels. The source rectangle is in 1/100 millimeter and is measured from the bottom, so the whole picture is <code>0, picture.Height, picture.Width, -picture.Height</code>. <code>hdc</code> is the <a href="../forms/autoredraw.html">hDC</a> of a form or of the printer. <code>bounds</code> is 0 except when you draw into a metafile.</p>
 <h3>IPicture</h3>
-<p>In VB6, these members belong to the interface <code>IPicture</code>, which is intended for code that uses the Windows API directly. In UBE, they are available in every picture.</p>
+<p>In VB6, these members belong to the interface <code>IPicture</code>, which is intended for code that uses the Windows API directly. In UBE-Basic, they are available in every picture.</p>
 <table>
 <thead><tr><th>Member</th><th>Description</th></tr></thead>
 <tbody>
@@ -63,7 +63,7 @@ HighPixels = ScaleY(Logo.Height, vbHimetric, vbPixels)</code></pre>
 <tr><td><code>SetHdc hdc</code></td><td>Sets the value that <code>CurDC</code> returns. Used by the container of the picture.</td></tr>
 </tbody>
 </table>
-<p>On Linux, <code>Handle</code> can be used only with the members of UBE, not with functions of the system.</p>
+<p>On Linux, <code>Handle</code> can be used only with the members of UBE-Basic, not with functions of the system.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program displays the type and the size in pixels of three pictures: a new object, an empty picture and a bitmap. The program writes the bitmap file itself and deletes it at the end.</p>

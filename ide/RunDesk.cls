@@ -46,6 +46,8 @@ Private mThenLine As Long
 Private mThenText As String
 Private mShown As Long                   ' the seconds in the status line
 
+Private Const PATIENCE As Long = 300     ' a line of the Immediate window that takes longer: the program runs, and can be stopped or ended
+
 Private Sub Class_Initialize()
     Set mBug = New Debugger
     Set mJob = New MakeJob
@@ -132,6 +134,7 @@ Private Sub AddPart(ByVal Project As ProjectDoc)
         r.File = JoinPath(folder, Project.Name & ".debug" & IIf(r.KnownAs = "", ".exe", Right$(r.KnownAs, 4)))
     End If
     r.Edit = NewEditFolder(mParts.Count + 1)
+    NoteMade r.File, False
     mParts.Add r
 End Sub
 
@@ -245,6 +248,7 @@ End Sub
 Public Sub CancelMake()
     If Not mJob.Runs Then Exit Sub
     mJob.Cancel
+    StopOthers
     If mPatching Then
         mPatching = False
         mTrying = False
@@ -263,6 +267,7 @@ Private Sub Made(ByVal Said As String, ByVal Code As Long)
     Dim n As Long, k As Long, args As String, before As String
     mSaid = mSaid & Said
     If mStarts And Code = 0 Then
+        NoteMade mNow.File, True
         If Not mNow Is mParts(mParts.Count) Then
             For k = 1 To mParts.Count
                 If mParts(k) Is mNow Then
@@ -390,14 +395,55 @@ Private Function Waits(ByVal How As String, ByVal Doc As ModuleDoc, ByVal Line A
     ' (a component that is not loaded yet has no address: any will do to find out whether its users can go on)
     mTrying = (at = "" And mNow.KnownAs <> "")
     If mTrying Then at = "4294967296"
-    problem = mJob.Begin(Work, mNow.Project, mNow.File, PathSeparator() = "/", "-edit """ & mNow.Edit & """ -patch " & at, , mNow.Moves, PartRows(False))
-    If problem <> "" Then MsgBox problem, vbExclamation, IDE_NAME: Exit Function
+    If mNow.Ahead Is Nothing Then
+        problem = mJob.Begin(Work, mNow.Project, mNow.File, PathSeparator() = "/", PatchOptions(mNow, at), , mNow.Moves, PartRows(False))
+        If problem <> "" Then MsgBox problem, vbExclamation, IDE_NAME: Exit Function
+        BeginOthers
+    Else
+        mJob.Tidy
+        Set mJob = mNow.Ahead
+        Set mNow.Ahead = Nothing
+    End If
     mPatching = True
     mFresh = ""
     mShown = 0
     MainWindow.StateChanged
     SayCompiling
 End Function
+
+Private Function PatchOptions(ByVal Part As RunPart, ByVal At As String) As String
+    PatchOptions = "-edit """ & Part.Edit & """ -patch " & At
+End Function
+
+' Several parts have changes: each has a compiler, all at the same time. What they say is taken one after another (Patched, Waits).
+Private Sub BeginOthers()
+    Dim r As RunPart, at As String, source As String, k As Long
+    For Each r In mParts
+        k = k + 1
+        If Not r Is mNow And r.Ahead Is Nothing Then
+            If r.IsChanged Then
+                at = BasesOf(r, source)
+                If at <> "" Then
+                    Set r.Ahead = New MakeJob
+                    r.Ahead.Purpose = "make" & k
+                    ' (if it cannot be started, that is said when its turn comes)
+                    If r.Ahead.Begin(Work, r.Project, r.File, PathSeparator() = "/", PatchOptions(r, at), , r.Moves, PartRows(False)) <> "" Then Set r.Ahead = Nothing
+                End If
+            End If
+        End If
+    Next
+End Sub
+
+' What they make is not wanted any more: the texts are to be others.
+Private Sub StopOthers()
+    Dim r As RunPart
+    For Each r In mParts
+        If Not r.Ahead Is Nothing Then
+            If r.Ahead.Runs Then r.Ahead.Cancel: r.Ahead.Tidy
+            Set r.Ahead = Nothing
+        End If
+    Next
+End Sub
 
 ' The compiler has made the changes, or says why not.
 Private Sub Patched(ByVal Said As String, ByVal Code As Long)
@@ -424,6 +470,7 @@ Private Sub Patched(ByVal Said As String, ByVal Code As Long)
             If BasesOf(mNow, source) <> "" Then why = mBug.ApplyPatch(Mid$(rows(k), 7), source)
         End If
     Next
+    If Code <> 0 Then StopOthers
     If Code <> 0 And why = "" Then
         ' mistakes in the code
         If n = 0 Then MainWindow.TakeMessages "ubec: error: the compiler ended with the code " & Code, True, mNow.Project: n = 1
@@ -442,6 +489,7 @@ Private Sub Patched(ByVal Said As String, ByVal Code As Long)
             Execute1 mThenText
             Exit Sub
         End If
+        StopOthers
         MainWindow.Say "The changes need a restart: " & why & "."
         Select Case MainWindow.AskChange(why)
         Case 1: Restart: Exit Sub
@@ -502,7 +550,9 @@ Private Function GoneStill() As Collection
             If FolderExists(CStr(v)) Then GoneStill.Add v
         ElseIf FileExists(CStr(v)) Then
             Kill CStr(v)
-            If FileExists(CStr(v)) Then GoneStill.Add v
+            If FileExists(CStr(v)) Then GoneStill.Add v Else ForgetMade CStr(v)
+        Else
+            ForgetMade CStr(v)
         End If
     Next
 End Function
@@ -670,12 +720,15 @@ End Sub
 
 Private Sub mBug_Answered(ByVal Text As String)
     If Text <> "" Then MainWindow.PrintImmediate Text, True
+    MainWindow.StateChanged
+    MainWindow.Say "Break mode."
     ShowPlace
 End Sub
 
 Private Sub mBug_Ended(ByVal ExitCode As Long)
     ' (it was ended from outside while the compiler worked for it)
     If mPatching Then mJob.Cancel: mPatching = False
+    StopOthers
     ProgramIsOn = False
     LetPartsGo
     MainWindow.LeaveBreak
@@ -842,9 +895,9 @@ Public Sub PutValue(ByVal Key As String, ByVal Text As String)
     If State <> dskBreak Then Exit Sub
     e = Mid$(Key, 2)
     If Left$(e, 1) = "#" Then p = InStr(2, e, "#"): e = Mid$(e, p + 1)
-    s = mBug.Execute(e & " = " & Text, mFrame, held)
+    s = mBug.Execute(e & " = " & Text, mFrame, held, PATIENCE)
     If s <> "" Then MsgBox s, vbExclamation, IDE_NAME
-    FillPanes
+    If held Then RunsOn Else If State = dskBreak Then FillPanes
 End Sub
 
 ' A line of the Immediate window.
@@ -880,9 +933,17 @@ End Function
 
 Private Sub Execute1(ByVal Text As String)
     Dim s As String, held As Boolean
-    s = mBug.Execute(Text, mFrame, held)
+    s = mBug.Execute(Text, mFrame, held, PATIENCE)
     If s <> "" Then MainWindow.PrintImmediate s, True
-    If State = dskBreak And Not held Then FillPanes
+    If held Then RunsOn Else If State = dskBreak Then FillPanes
+End Sub
+
+' What was asked for is not done yet: unless a breakpoint has stopped it, the program runs until then.
+Private Sub RunsOn()
+    If State <> dskRunning Then Exit Sub
+    MainWindow.LeaveBreak
+    MainWindow.StateChanged
+    MainWindow.Say "The line runs. Break (Ctrl+Break) stops it, End ends the program."
 End Sub
 
 ' "name = value" for the tip at the mouse, "" when it has none.

@@ -92,7 +92,7 @@ Sub Main()
     Dim t As Thread, w As Single
     Open "Lanes.txt" For Output As #1
     Close #1
-    If InStr(Command$, "main") > 0 Then w = Screen.TwipsPerPixelX
+    If InStr(Command$, "main") > 0 Then w = 1: Load FFrame: Unload FFrame      ' (it has had a form: they come back to it)
     Set t = CallNew Work
     If w > 0 Then
         Do While t.Running: DoEvents: Loop

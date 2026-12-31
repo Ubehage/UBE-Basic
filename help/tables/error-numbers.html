@@ -43,7 +43,7 @@
 <tr><td>61</td><td>Disk full</td><td>There is no free space on the disk.</td></tr>
 <tr><td>62</td><td>Input past end of file</td><td>The program tried to read past the end of the file or of standard input. Test <a href="../reference/eof.html">EOF</a> before reading.</td></tr>
 <tr><td>63</td><td>Bad record number</td><td>A record number or file position is 0 or negative.</td></tr>
-<tr><td>67</td><td>Too many files</td><td>The number of open files exceeds the limit of the operating system or of UBE.</td></tr>
+<tr><td>67</td><td>Too many files</td><td>The number of open files exceeds the limit of the operating system or of UBE-Basic.</td></tr>
 <tr><td>68</td><td>Device unavailable</td><td>The drive does not exist or cannot be reached. </td></tr>
 <tr><td>70</td><td>Permission denied</td><td>Another program is using the file or has <a href="../reference/lock-unlock.html">locked</a> a part of it.</td></tr>
 <tr><td>71</td><td>Disk not ready</td><td>The drive contains no disk or is not ready.</td></tr>
@@ -55,11 +55,11 @@
 <section id="objects"><h2>Objects and system functions</h2>
 <table>
 <tr><th>Number</th><th>Message</th><th>Usual cause </th></tr>
-<tr><td>48</td><td>Error in loading DLL</td><td>The library in a <a href="../reference/declare.html">Declare</a> statement was found but could not be loaded. Often it is a 32-bit library; UBE requires 64-bit libraries.</td></tr>
+<tr><td>48</td><td>Error in loading DLL</td><td>The library in a <a href="../reference/declare.html">Declare</a> statement was found but could not be loaded. Often it is a 32-bit library; UBE-Basic requires 64-bit libraries.</td></tr>
 <tr><td>97</td><td>Can not call friend function on object which is not an instance of defining class</td><td>A <a href="../reference/friend.html">Friend</a> member was called on an object of another class that implements the same interface. </td></tr>
 <tr><td>424</td><td>Object required</td><td>A <a href="../reference/variant.html">Variant</a> that contains a number or a string is used as an object.</td></tr>
 <tr><td>429</td><td>ActiveX component can't create object</td><td><a href="../reference/createobject.html">CreateObject</a> or <a href="../reference/getobject.html">GetObject</a> cannot find the class. On Linux, this applies to every class that is not defined in the program.</td></tr>
-<tr><td>430</td><td>Class does not support Automation or does not support expected interface</td><td>An object of another program does not support the requested interface.</td></tr>
+<tr><td>430</td><td>Class does not support Automation or does not support expected interface</td><td>An object of another program does not support the requested interface, or it cannot be passed to the <a href="../threads/forms.html#errors">thread of the forms</a>.</td></tr>
 <tr><td>432</td><td>File name or class name not found during Automation operation</td><td><a href="../reference/getobject.html">GetObject</a> cannot find the file or object.</td></tr>
 <tr><td>438</td><td>Object doesn't support this property or method</td><td>The object has no member with this name; for the classes whose member names the compiler does not check, see <a href="../objects/binding.html#open">Early and late binding</a>. Or an object of the standard library was used in a way that the member does not support, for example an assignment to <code>Count</code> of a Collection. For a variable of type <a href="../reference/object-type.html">Object</a>, the compiler cannot check member names.</td></tr>
 <tr><td>445</td><td>Object doesn't support this action</td><td>An object of another program does not support the operation, or <a href="../forms/ambientproperties.html"><code>Ambient</code></a> has no property with this name.</td></tr>
@@ -72,7 +72,7 @@
 <tr><td>452</td><td>Invalid ordinal</td><td>The alias in a <a href="../reference/declare.html">Declare</a> statement, such as <code>"#0"</code>, contains a number outside the range 1 to 65535.</td></tr>
 <tr><td>453</td><td>Specified DLL function not found</td><td>The library in a <a href="../reference/declare.html">Declare</a> statement does not contain a function with this name. The name is case-sensitive. The names of many Windows functions end with <code>A</code> or <code>W</code>.</td></tr>
 <tr><td>457</td><td>This key is already associated with an element of this collection</td><td>A <a href="../reference/collection.html">Collection</a> already has an item with this key. </td></tr>
-<tr><td>458</td><td>Variable uses an Automation type not supported in Visual Basic</td><td>A value received from another program or read from a file has a type that UBE does not support.</td></tr>
+<tr><td>458</td><td>Variable uses an Automation type not supported in Visual Basic</td><td>A value received from another program or read from a file has a type that UBE-Basic does not support.</td></tr>
 <tr><td>459</td><td>Object or class does not support the set of events</td><td>An object that does not raise the events of the declared class was assigned to a <a href="../reference/withevents.html">WithEvents</a> variable.</td></tr>
 <tr><td>461</td><td>Method or data member not found</td><td>An object of another program does not have this member. The Clipboard and drag and drop also use this number; see <a href="#pictures">Pictures, Clipboard, drag and drop, and printing</a>.</td></tr>
 <tr><td>462</td><td>The remote server machine does not exist or is unavailable</td><td>The other program or computer does not respond. The program may have been closed.</td></tr>
@@ -89,7 +89,7 @@
 <tr><td>360</td><td>Object already loaded</td><td><code>Load</code> was used with an element of a control array that already exists.</td></tr>
 <tr><td>361</td><td>Can't load or unload this object</td><td><a href="../forms/load.html">Load</a> or <a href="../forms/unload.html">Unload</a> was used with an object that is neither a form nor an element of a control array.</td></tr>
 <tr><td>362</td><td>Can't unload controls created at design time</td><td><code>Unload</code> was used with an element that is defined in the form file. Set <code>Visible</code> to <code>False</code> instead.</td></tr>
-<tr><td>364</td><td>Object was unloaded</td><td>A form was used while it was being unloaded. </td></tr>
+<tr><td>364</td><td>Object was unloaded</td><td>A form was used while it was being unloaded, for example by <a href="../threads/forms.html#closing">another thread</a>.</td></tr>
 <tr><td>365</td><td>Unable to unload within this context</td><td><a href="../forms/unload.html">Unload</a> was executed in the Resize or Paint event procedure of the form.</td></tr>
 <tr><td>366</td><td>No MDI Form available to load</td><td>A form with <code>MDIChild</code> set to <code>True</code> was loaded, but the project contains no <a href="../forms/mdiform.html">MDI form</a>.</td></tr>
 <tr><td>380</td><td>Invalid property value</td><td>The value assigned to a property is not valid, or a size is negative.</td></tr>
@@ -154,7 +154,7 @@
 <tr><td>297</td><td>Can't set LinkMode; invalid LinkTopic</td><td><code>LinkMode</code> was set although <code>LinkTopic</code> is empty.</td></tr>
 </table>
 </section>
-<section id="others"><h2>Errors that UBE does not raise</h2>
+<section id="others"><h2>Errors that UBE-Basic does not raise</h2>
 <p>These numbers have a message for the benefit of legacy programs and objects of other programs.</p>
 <table>
 <tr><th>Number</th><th>Message </th></tr>

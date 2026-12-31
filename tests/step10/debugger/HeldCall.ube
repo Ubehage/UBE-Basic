@@ -1,0 +1,5 @@
+Type=Exe
+Module=HeldCall; HeldCall.bas
+Form=FHeldCall.frm
+Startup="Sub Main"
+Name="HeldCall"

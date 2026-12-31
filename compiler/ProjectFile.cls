@@ -424,7 +424,7 @@ Private Function TakeLine(ByVal Path As String, ByVal Index As Long, ByVal Name 
     Case "internal"
         mInternal = mInternal & "," & LCase$(Replace(Unquote(Value), " ", "")) & ","
     Case Else
-        If InUbe And Not IsLibrary Then Warning Path, Index, "UBE has no line " & Name & "= in a project file"
+        If InUbe And Not IsLibrary Then Warning Path, Index, "UBE-Basic has no line " & Name & "= in a project file"
     End Select
 End Function
 
@@ -486,7 +486,7 @@ Private Sub TakeSetting(ByVal Path As String, ByVal Index As Long, ByVal Name As
         Fault Path, Index, "#Set " & Name & ": a program with more files than this one needs a project file"
         Exit Sub
     Case "0"
-        Warning Path, Index, "#Set " & Name & " has no effect in UBE"
+        Warning Path, Index, "#Set " & Name & " has no effect in UBE-Basic"
         Exit Sub
     Case "t"
         If Not IsText Then Fault Path, Index, Name & " takes a text in quotation marks": Exit Sub

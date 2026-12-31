@@ -9,7 +9,7 @@
 <p class="lede">How strings are stored, and strings that contain bytes.</p>
 <!-- body -->
 <section id="overview">
-<p>A string in UBE can contain the characters of all languages, and symbols such as "€" and "→". Most programs do not depend on how strings are stored. This page is for programs that count characters exactly, process individual bytes or exchange text with other programs.</p>
+<p>A string in UBE-Basic can contain the characters of all languages, and symbols such as "€" and "→". Most programs do not depend on how strings are stored. This page is for programs that count characters exactly, process individual bytes or exchange text with other programs.</p>
 </section>
 <section id="stored"><h2>String storage</h2>
 <p>A <a href="../reference/string-type.html">String</a> is a sequence of 16-bit values. Each value is the code of a character in <a href="../about/glossary.html#unicode">Unicode</a>, the standard that assigns a number to the characters of all writing systems. This <a href="../about/glossary.html#encoding">encoding</a> is called UTF-16.</p>
@@ -109,7 +109,7 @@ Western:     4F 6C E9</code></pre>
 </section>
 <section id="outside"><h2>Files, console and system functions</h2>
 <ul>
-<li>Text files and the console use UTF-8, in which a character occupies one to four bytes. UBE converts automatically. See <a href="../library/text-files.html">Text files</a>.</li>
+<li>Text files and the console use UTF-8, in which a character occupies one to four bytes. UBE-Basic converts automatically. See <a href="../library/text-files.html">Text files</a>.</li>
 <li>Record and binary files are not converted in the same way. See <a href="../library/record-files.html">Record and binary files</a>.</li>
 <li>A function of the operating system may require either encoding. See <a href="../system/passing-values.html">Passing arguments to a DLL</a>.</li>
 </ul>

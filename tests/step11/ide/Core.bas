@@ -27,6 +27,7 @@ Public Sub Main()
     ListedMistakes
     Speed
     Tidying
+    Capitals
     Projects
     Walk Command$
     Check "files the same after reading and writing: " & mSame & " of " & mFiles, mSame = mFiles And mFiles > 0
@@ -443,6 +444,105 @@ Private Sub Tidying()
     Check "and one in a call", LineProblem("If a Then b = (1", True) <> ""
     Check "none in a right line", LineProblem("If a Then", True) = "" And LineProblem("Next i", True) = ""
     Check "none in a procedure on one line", LineProblem("Private Sub A(): b = 1: End Sub", False) = ""
+End Sub
+
+' Said: the names of a statement, as "name:p" (seen in the procedure), m (module), g (project), with t for a member of a Type.
+Private Sub Says(ByVal Text As String, ByVal InProc As Boolean, ByVal Block As String, ByVal Expected As String)
+    Dim a() As SaidName, n As Long, k As Long, s As String
+    n = NamesSaid(Text, InProc, Block, False, a)
+    For k = 0 To n - 1
+        s = s & IIf(k = 0, "", " ") & a(k).Name & ":" & Mid$("pmg", a(k).Seen, 1) & IIf(a(k).IsMember, "t", "") & IIf(a(k).IsLabel, "l", "") & IIf(a(k).IsEvent, "e", "") & IIf(a(k).IsObject, "o", "")
+    Next
+    Check "[" & Text & "] declares [" & s & "], not [" & Expected & "]", s = Expected
+End Sub
+
+Private Function DocOf(ByVal Kind As String, ByVal Name As String, ByVal Text As String) As ModuleDoc
+    Set DocOf = New ModuleDoc
+    DocOf.Kind = Kind: DocOf.Name = Name: DocOf.Path = "C:\none\" & Name
+    DocOf.TakeText Replace(Text, "/", vbCrLf), 0
+End Function
+
+' The names that line L of Home declares go everywhere; what the two texts are then.
+Private Sub Spreads(ByVal Kind As String, ByVal A As String, ByVal L As Long, ByVal B As String, ByVal A2 As String, ByVal B2 As String, Optional ByVal DoubtsThen As Long)
+    Dim docs As Collection, h As ModuleDoc, o As ModuleDoc, s() As SaidName, at() As Long, n As Long, k As Long, d() As DoubtfulPlace, dn As Long, known As NameBook, hidden As Boolean, isIn As Boolean, block As String
+    Set known = New NameBook: known.Add "Count"
+    Set docs = New Collection
+    Set h = DocOf(Kind, "Home", A): Set o = DocOf("module", "Other", B)
+    docs.Add h: docs.Add o
+    For k = 0 To L - 1
+        If ProcStart(h.Buffer.Item(k)) <> "" Then isIn = True
+        If IsProcEnd(h.Buffer.Item(k)) Then isIn = False
+    Next
+    If Not isIn Then block = BlockAt(h.Buffer, L, hidden)
+    n = NamesSaid(Joined(h.Buffer, L, False, k), isIn, block, hidden, s)
+    ReDim at(0 To n)
+    For k = 0 To n - 1: at(k) = L: Next
+    SpreadCapitals docs, h, s, at, n, known, d, dn
+    Check "capitals of line " & L & " in [" & A & "] give [" & Replace(h.Buffer.Whole(), vbCrLf, "/") & "]", h.Buffer.Whole() = Replace(A2, "/", vbCrLf)
+    Check "and in the other [" & Replace(o.Buffer.Whole(), vbCrLf, "/") & "]", o.Buffer.Whole() = Replace(B2, "/", vbCrLf)
+    Check "doubts " & dn & " in " & B, dn = DoubtsThen
+End Sub
+
+Private Sub Capitals()
+    Dim b As ModuleDoc, s As String, k As Long, t As Double, a() As SaidName, at(0 To 0) As Long, n As Long, d() As DoubtfulPlace, dn As Long, docs As Collection
+    Says "Dim a As Long, b$, c(1 To n) As Foo", True, "", "a:p b:p c:p"
+    Says "Private WithEvents x As Foo", False, "", "x:mo"
+    Says "Public Const A = 1, B As Long = 2 ' c", False, "", "A:g B:g"
+    Says "Const A = 1", False, "", "A:m"
+    Says "Private Function F%(ByVal a As Long, Optional b = 3, c() As T) As Long", False, "", "F:m a:p b:p c:p"
+    Says "Friend Sub S(): Dim q As Long: End Sub", False, "", "S:g"
+    Says "Public Declare Function G Lib ""k"" Alias ""x"" (ByVal a As Long) As Long", False, "", "G:g"
+    Says "Event Done(ByVal a As Long)", False, "", "Done:ge"
+    Says "Private Type Pair", False, "", "Pair:m"
+    Says "Name As String * 8", False, "type", "Name:gt"
+    Says "Red = 1", False, "enum", "Red:g"
+    Says "End Enum", False, "enum", ""
+    Says "again: x = 1", True, "", "again:pl"
+    Says "x = 1: y = 2", True, "", ""
+    Says "Static n As Long: Dim m", True, "", "n:p m:p"
+    ' a variable of a procedure stays in it
+    Spreads "module", "Sub A()/Dim Foo/foo = foo + x.foo/End Sub/Sub B()/foo = 1/End Sub", 1, "foo = 1", "Sub A()/Dim Foo/Foo = Foo + x.foo/End Sub/Sub B()/foo = 1/End Sub", "foo = 1"
+    ' one of a module: not where a procedure has its own, not in texts and remarks, not in the other module
+    Spreads "module", "Private Foo/Sub A()/foo = ""foo"" 'foo/End Sub/Sub B(foo)/foo = 1/End Sub/Sub C()/F foo:=foo/End Sub", 0, "foo = 1", "Private Foo/Sub A()/Foo = ""foo"" 'foo/End Sub/Sub B(foo)/foo = 1/End Sub/Sub C()/F foo:=Foo/End Sub", "foo = 1"
+    ' a public one of a module goes everywhere, with and without a dot; not where the module has its own
+    Spreads "module", "Public Sub Foo()/End Sub", 0, "Sub X()/foo: home.foo/End Sub", "Public Sub Foo()/End Sub", "Sub X()/Foo: home.Foo/End Sub"
+    Spreads "module", "Public Sub Foo()/End Sub", 0, "Private foo/Sub X()/foo = 1: home.foo/End Sub", "Public Sub Foo()/End Sub", "Private foo/Sub X()/foo = 1: home.Foo/End Sub"
+    ' of a class only after a dot
+    Spreads "class", "Public Sub Foo()/Me.foo: foo/End Sub", 0, "Sub X()/foo = a.foo/End Sub", "Public Sub Foo()/Me.Foo: Foo/End Sub", "Sub X()/foo = a.Foo/End Sub"
+    ' a member that the library has too must be asked for
+    Spreads "class", "Public count", 0, "Sub X()/a = b.Count/End Sub", "Public count", "Sub X()/a = b.Count/End Sub", 1
+    ' Property Get, Let; the handlers of an object, of an event; a class that is implemented
+    Spreads "class", "Property Get Foo()/foo = 1/End Property/Property Let foo(v)/End Property", 0, "", "Property Get Foo()/Foo = 1/End Property/Property Let Foo(v)/End Property", ""
+    Spreads "class", "Private WithEvents Foo As T/Private Sub foo_Done()/End Sub", 0, "Sub foo_Done()/End Sub", "Private WithEvents Foo As T/Private Sub Foo_Done()/End Sub", "Sub foo_Done()/End Sub"
+    Spreads "class", "Event Done()/Sub A()/RaiseEvent done/End Sub", 0, "Sub x_done()/done = 1/End Sub", "Event Done()/Sub A()/RaiseEvent Done/End Sub", "Sub x_Done()/done = 1/End Sub"
+    Spreads "class", "Public Sub Draw()/End Sub", 0, "Sub Home_draw()/End Sub/Sub x_draw()/End Sub", "Public Sub Draw()/End Sub", "Sub Home_Draw()/End Sub/Sub x_draw()/End Sub"
+    ' a Type, its members; an Enum of a class; a label
+    Spreads "module", "Public Type Pair/Left As Long/End Type/Sub A(p As pair)/p.left = left/End Sub", 0, "Dim q As pair", "Public Type Pair/Left As Long/End Type/Sub A(p As Pair)/p.left = left/End Sub", "Dim q As Pair"
+    Spreads "module", "Public Type Pair/Left1 As Long/End Type/Sub A(p As pair)/p.left1 = left1/End Sub", 1, "q.left1", "Public Type Pair/Left1 As Long/End Type/Sub A(p As pair)/p.Left1 = left1/End Sub", "q.Left1"
+    Spreads "class", "Public Enum E/Red/End Enum", 1, "a = red + E.red", "Public Enum E/Red/End Enum", "a = Red + E.Red"
+    Spreads "module", "Sub A()/Dim foo/Foo:/GoTo foo/foo = 1/End Sub", 2, "", "Sub A()/Dim foo/Foo:/GoTo Foo/foo = 1/End Sub", ""
+    ' lines that go on
+    Spreads "module", "Sub A(ByVal Foo As Long, _/ByVal Bar As Long)/x = foo + _/bar ' foo _/ foo/End Sub", 0, "", "Sub A(ByVal Foo As Long, _/ByVal Bar As Long)/x = Foo + _/Bar ' foo _/ foo/End Sub", ""
+    ' only capitals: the program has the same text
+    Set b = DocOf("module", "M", "Dim a/b = ""x""")
+    b.Buffer.Keep
+    b.Buffer.Change 0, 4, 0, 5, "A"
+    Check "capitals are no other text", Not b.Buffer.IsOther
+    b.Buffer.Change 1, 5, 1, 6, "X"
+    Check "those in a string are", b.Buffer.IsOther
+    ' how long it takes
+    s = "Public Value/" & Replace(Space$(1000), " ", "Private Sub S()/    Dim k As Long/    For k = 1 To 10/        value = value + other(k) * 2      ' a comment/        If k = 3 Then/            Exit For/        End If/    Next/End Sub//")
+    Set b = DocOf("module", "Big", s)
+    n = NamesSaid("Public Value", False, "", False, a)
+    Set docs = New Collection: docs.Add b
+    t = Timer
+    k = SpreadCapitals(docs, b, a, at, n, New NameBook, d, dn)
+    Console.WriteLine "other capitals in " & b.Buffer.Count & " lines (" & k & " changed): " & Format$((Timer - t) * 1000, "0") & " ms"
+    Check "1000 lines changed", k = 1000
+    t = Timer
+    k = SpreadCapitals(docs, b, a, at, n, New NameBook, d, dn)
+    Console.WriteLine "and when they are right already: " & Format$((Timer - t) * 1000, "0") & " ms"
+    Check "none changed", k = 0
 End Sub
 
 Private Sub Walk(ByVal Folder As String)

@@ -4,7 +4,7 @@
 <body><a class="skip-link" href="#content">Skip to content</a>
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/threads.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
-<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Going further</p>
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE-Basic</a> / Going further</p>
 <header class="page-head"><h1>Threads</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Start threads with CallNew, wait for them and share data safely.</p>
 <!-- body -->
@@ -91,7 +91,7 @@ End Sub</code></pre>
 <ul>
 <li>If an unhandled error occurs in a thread, <code>Wait</code> raises the same error in the thread that calls it. You can handle it there with <a href="../reference/on-error.html">On Error</a>.</li>
 <li>A program does not terminate until all its threads have finished.</li>
-<li>Only the thread that runs <code>Main</code> may use forms and controls.</li>
+<li>Every thread can use forms and controls. A thread that calculates can, for example, write its progress into a label. See <a href="../threads/forms.html">Forms and threads</a>.</li>
 </ul>
 </section>
 <section><h2 id="try">Try it yourself</h2>

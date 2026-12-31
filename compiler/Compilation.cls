@@ -125,6 +125,13 @@ Private mClassPending() As Boolean
 Private mModWanted() As Boolean
 Private mDebugMade() As Boolean       ' the module's tables for the debugger are made (also when no code of it is wanted, only a variable or constant)
 Private mSlotCalled() As Boolean        ' per slot: called through the vtable of a variable of that class
+Private mHad() As Boolean               ' a patch (-edit, compiler/DESIGN.md "Changing code in break mode"): the program has the module of std-lib as
+Private mHadProc() As Boolean           ' it would be made now, with these procedures: it is not made again, unless something new of it is wanted
+Private mHadClass() As Boolean
+Private mHadAny As Boolean
+Private mNodesRead() As Long
+Private mHadLate As String
+Private mHadText As String
 Private mClassFirstField() As Long
 Private mClassFieldCount() As Long
 Private mClassFirstSlot() As Long
@@ -144,7 +151,7 @@ Private mHasFaces As Boolean
 Private mFaceOf() As Long              ' per module: of a class that others see the module with its table for them, else -1 (LinkFaces)
 Private mWhole As Boolean              ' all of std-lib is made (-whole)
 Private mEventModule() As Long         ' per event: the module that declares it
-Private mMemberNames As String         ' "|name|name|": the members of std-lib's classes that are named anywhere
+Private mAsksPrevious As Boolean       ' App.PrevInstance is named (LookForPrevious)
 Private mClassEnum() As String         ' per class: the name of the member that gives its enumerator, or ""
 Private mObjectClass As Long           ' std-lib's class Object: the type of As Object
 Private mClassLet() As Long            ' per class: its $defaultlet (Parser.AddDefaultLet), or -1
@@ -3046,39 +3053,26 @@ Public Sub ResolveTypes(ByVal Diag As Diagnostics)
     For i = 0 To mModCount - 1
         If mMod(i).IsClass Then BuildClass i, Diag
     Next
-    CollectMemberNames
+    LookForPrevious
 End Sub
 
-' Which members of std-lib's classes are named after a dot anywhere.
-Private Sub CollectMemberNames()
-    Dim i As Long, n As Long, k As Long, all As String, w As String, mm As SourceModule
-    all = "|"
-    For i = 0 To mModCount - 1
-        If mMod(i).IsClass And mMod(i).IsLibrary Then
-            For k = 0 To mClassSlotCount(i) - 1
-                w = LCase$(SlotName(i, k)) & "|"
-                If InStr(all, "|" & w) = 0 Then all = all & w
-            Next
-        End If
-    Next
-    mMemberNames = "|"
+' Whether the program or std-lib names App.PrevInstance: a program that does takes its place at the start (CodeGen.GenerateEntry).
+Private Sub LookForPrevious()
+    Dim i As Long, n As Long, mm As SourceModule
+    mAsksPrevious = False
     For i = 0 To mModCount - 1
         Set mm = mMod(i)
         For n = 1 To mm.NodeCount - 1
             If mm.Kind(n) = ND_MEMBER Then
-                w = "|" & LCase$(mm.Text(n)) & "|"
-                If InStr(all, w) > 0 Then
-                    If InStr(mMemberNames, w) = 0 Then mMemberNames = mMemberNames & Mid$(w, 2)
-                End If
+                If Len(mm.Text(n)) = 12 Then If LCase$(mm.Text(n)) = "previnstance" Then mAsksPrevious = True: Exit Sub
             End If
         Next
     Next
 End Sub
 
-' The program or std-lib names a member Name (lower case) of one of std-lib's classes.
-Public Function MemberNamed(ByVal Name As String) As Boolean
-    MemberNamed = InStr(mMemberNames, "|" & Name & "|") > 0
-End Function
+Public Property Get AsksPrevious() As Boolean
+    AsksPrevious = mAsksPrevious
+End Property
 
 ' Slot j of class M can be called: it stays in the vtable.
 Public Function SlotWanted(ByVal M As Long, ByVal j As Long) As Boolean
@@ -3113,6 +3107,14 @@ Public Sub StartWants(ByVal Whole As Boolean)
     For i = 0 To mModCount - 1
         mPendFirst(i) = -1: mPendLast(i) = -1
     Next
+    ReDim mHad(0 To mModCount): ReDim mHadProc(0 To mProcCount): ReDim mHadClass(0 To mModCount)
+    mHadAny = False: mHadLate = ""
+    ' (making the code adds to them)
+    ReDim mNodesRead(0 To mModCount)
+    For i = 0 To mModCount - 1
+        mNodesRead(i) = mMod(i).NodeCount
+    Next
+    If mHadText <> "" And Not Whole Then TakeHad
     For i = 0 To mModCount - 1
         If Whole Or Not mMod(i).IsLibrary Or mMod(i).ComRoot Then
             mModWanted(i) = True
@@ -3129,25 +3131,189 @@ Public Sub StartWants(ByVal Whole As Boolean)
     Next
 End Sub
 
-Public Sub Take(ByVal Kind As Long, ByVal At As Long)
+' What of std-lib this program has, for the patches that may follow (HadText): what the library makes of the program's handlers, the members called by
+' name, then a line for each module.
+Public Function MadeText(ByVal Late As String) As String
+    Dim t As TextBuilder, i As Long, k As Long, s As String
+    Set t = New TextBuilder
+    t.AppendLine HandlerSign()
+    t.AppendLine Late
+    ReDim p1(0 To mModCount) As String
+    For k = 0 To mProcCount - 1
+        If mMod(mProcModule(k)).IsLibrary Then p1(mProcModule(k)) = p1(mProcModule(k)) & IIf(mProcWanted(k), "1", "0")
+    Next
+    For i = 0 To mModCount - 1
+        If mMod(i).IsLibrary Then
+            s = ""
+            If mMod(i).IsClass Then
+                For k = 0 To mClassSlotCount(i) - 1
+                    s = s & IIf(mSlotCalled(mClassFirstSlot(i) + k), "1", "0")
+                Next
+            End If
+            t.AppendLine mMod(i).SymbolName & " " & mNodesRead(i) & " " & IIf(mModWanted(i), "1", "0") & IIf(mClassWanted(i), "1", "0") & IIf(mClassNamed(i), "1", "0") & " p" & p1(i) & " s" & s
+        End If
+    Next
+    MadeText = t.ToText()
+End Function
+
+' For a patch, before StartWants: the text of the program that runs.
+Public Property Let HadText(ByVal Text As String)
+    mHadText = Text
+End Property
+
+' What the library does for these handlers is a part of its own code (EventHandled).
+Private Function HandlerSign() As String
+    Dim i As Long, k As Long, n As Long, c As Long, all() As Boolean, s As String
+    ReDim all(0 To mModCount)
+    For i = 0 To mModCount - 1
+        If Not mMod(i).IsLibrary And mMod(i).IsClass Then
+            For k = 0 To ClassFieldCount(i) - 1
+                n = FieldNode(i, k)
+                If (mMod(i).Flags(n) And (DF_WITHEVENTS Or DF_CONTROL)) <> 0 Then
+                    c = -1
+                    If IsClassType(mMod(i).TypeId(n)) Then c = mMod(i).TypeId(n) - TY_CLASS Else If (mMod(i).Flags(n) And DF_CONTROL) <> 0 Then c = ElementClass(i, mMod(i).Text(n))
+                    Do Until c < 0
+                        If ChangesMuch(mMod(c).ModuleName, "") Then all(i) = True
+                        c = mClassBase(c)
+                    Loop
+                End If
+            Next
+        End If
+    Next
+    HandlerSign = "|"
+    For k = 0 To mProcCount - 1
+        i = mProcModule(k)
+        If Not mMod(i).IsLibrary And mMod(i).IsClass Then
+            s = mMod(i).Text(mProcNode(k))
+            If InStr(s, "_") > 0 Then If all(i) Or ChangesMuch("", Mid$(s, InStrRev(s, "_") + 1)) Then HandlerSign = HandlerSign & LCase$(ProcSymbol(k)) & "|"
+        End If
+    Next
+End Function
+
+' Everything of std-lib that the program has counts as made.
+Private Sub TakeHad()
+    Dim rows() As String, w() As String, i As Long, k As Long, r As Long, at() As Long
+    ' (copies of procedures of the library are the project's code)
+    If HasCopies Then Exit Sub
+    rows = Split(Replace(mHadText, vbCr, ""), vbLf)
+    If UBound(rows) < 2 Then Exit Sub
+    If rows(0) <> HandlerSign() Then Exit Sub
+    ' first whether it is this library
+    r = 2
+    ReDim at(0 To mModCount)
+    For k = 0 To mProcCount - 1
+        at(mProcModule(k)) = at(mProcModule(k)) + 1
+    Next
+    For i = 0 To mModCount - 1
+        If mMod(i).IsLibrary Then
+            If r > UBound(rows) Then Exit Sub
+            w = Split(rows(r), " ")
+            If UBound(w) <> 4 Then Exit Sub
+            If w(0) <> mMod(i).SymbolName Or w(1) <> CStr(mNodesRead(i)) Or Len(w(3)) <> at(i) + 1 Then Exit Sub
+            If mMod(i).IsClass Then If Len(w(4)) <> mClassSlotCount(i) + 1 Then Exit Sub
+            r = r + 1
+        End If
+    Next
+    mHadAny = True
+    mHadLate = rows(1)
+    r = 2
+    ReDim p1(0 To mModCount) As String
+    For i = 0 To mModCount - 1
+        If mMod(i).IsLibrary Then
+            w = Split(rows(r), " ")
+            r = r + 1
+            p1(i) = w(3)
+            at(i) = 1
+            If Left$(w(2), 1) = "1" Then
+                mHad(i) = True: mModWanted(i) = True: mDebugMade(i) = True
+                mClassWanted(i) = (Mid$(w(2), 2, 1) = "1"): mHadClass(i) = mClassWanted(i)
+            End If
+            mClassNamed(i) = (Mid$(w(2), 3, 1) = "1")
+            For k = 2 To Len(w(4))
+                If Mid$(w(4), k, 1) = "1" Then mSlotCalled(mClassFirstSlot(i) + k - 2) = True
+            Next
+        End If
+    Next
+    For k = 0 To mProcCount - 1
+        i = mProcModule(k)
+        If mMod(i).IsLibrary Then
+            at(i) = at(i) + 1
+            If Mid$(p1(i), at(i), 1) = "1" Then mProcWanted(k) = True: mHadProc(k) = True
+        End If
+    Next
+End Sub
+
+' The members that the program calls by name already.
+Public Property Get HadLate() As String
+    HadLate = mHadLate
+End Property
+
+' The program has module M as it is: no text of it is made.
+Public Property Get IsHad(ByVal M As Long) As Boolean
+    IsHad = mHad(M)
+End Property
+
+' And of its tables for members called by name none of std-lib's classes needs another.
+Public Property Get LateIsHad() As Boolean
+    Dim i As Long
+    If Not mHadAny Then Exit Property
+    For i = 0 To mModCount - 1
+        If mMod(i).IsLibrary Then If mClassWanted(i) And Not mHad(i) Then Exit Property
+    Next
+    LateIsHad = True
+End Property
+
+' Something new of module M of std-lib is wanted: all of it is made, so that the next patch has its whole text to compare with.
+Private Sub OpenHad(ByVal M As Long)
+    Dim k As Long
+    If Not mHad(M) Then Exit Sub
+    mHad(M) = False
+    mDebugMade(M) = False
+    If mHadClass(M) Then mClassPending(M) = True
+    For k = 0 To mProcCount - 1
+        If mHadProc(k) Then If mProcModule(k) = M Then Queue k
+    Next
+End Sub
+
+Private Sub Queue(ByVal At As Long)
     Dim M As Long
+    M = mProcModule(At)
+    mProcNext(At) = -1
+    If mPendLast(M) >= 0 Then mProcNext(mPendLast(M)) = At Else mPendFirst(M) = At
+    mPendLast(M) = At
+End Sub
+
+Public Sub Take(ByVal Kind As Long, ByVal At As Long)
+    Dim M As Long, i As Long, b As Long
     Select Case Kind
     Case WANT_PROC
         If mProcWanted(At) Or mProcIsDeclare(At) Then Exit Sub
         mProcWanted(At) = True
         M = mProcModule(At)
         mModWanted(M) = True
-        mProcNext(At) = -1
-        If mPendLast(M) >= 0 Then mProcNext(mPendLast(M)) = At Else mPendFirst(M) = At
-        mPendLast(M) = At
+        If mHadAny Then OpenHad M
+        Queue At
     Case WANT_CLASS
         If mClassWanted(At) Then Exit Sub
+        If mHadAny Then OpenHad At
         mClassWanted(At) = True
         mClassPending(At) = True
         mModWanted(At) = True
     Case WANT_MODULE
         mModWanted(At) = True
     Case WANT_SLOT
+        If mHadAny And Not mSlotCalled(At) Then
+            ' (it comes into the tables of the class and of all that extend it)
+            For i = 0 To mModCount - 1
+                If mHad(i) And mClassWanted(i) Then
+                    b = i
+                    Do While b >= 0
+                        If At >= mClassFirstSlot(b) And At < mClassFirstSlot(b) + mClassSlotCount(b) Then OpenHad i: Exit Do
+                        b = mClassBase(b)
+                    Loop
+                End If
+            Next
+        End If
         mSlotCalled(At) = True
     Case WANT_NAMED
         ' (another program's classes, and the program's own, are made as before)

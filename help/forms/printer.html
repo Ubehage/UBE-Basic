@@ -64,6 +64,7 @@
 </section>
 <section id="details"><h2>Details</h2>
 <ul>
+<li>All threads of the program share the <code>Printer</code> object. Statements that belong together, such as setting <code>CurrentX</code> and printing, need a <a href="../reference/synclock.html"><code>SyncLock</code></a>. See <a href="../threads/forms.html#together">Forms and threads</a>.</li>
 <li>The first output starts the document. It does not have to be opened explicitly.</li>
 <li>If a document is still open when the program terminates, it is printed. It is also printed if another printer is assigned to <code>Printer</code> and no other reference to the previous one exists.</li>
 <li>The name of the document in the print queue is <a href="../reference/app.html">App.Title</a>.</li>
@@ -88,7 +89,7 @@
 </tbody>
 </table>
 <h3>Linux</h3>
-<p>On Linux, the pages are sent as a PDF document to CUPS, the standard printing system. <code>DeviceName</code> is the name of the printer queue, <code>DriverName</code> its make and model, and <code>Port</code> its address. <code>hDC</code> can be used only with the members of UBE.</p>
+<p>On Linux, the pages are sent as a PDF document to CUPS, the standard printing system. <code>DeviceName</code> is the name of the printer queue, <code>DriverName</code> its make and model, and <code>Port</code> its address. <code>hDC</code> can be used only with the members of UBE-Basic.</p>
 <h3>Differences from VB6</h3>
 <ul>
 <li><code>Page</code> and <code>Copies</code> are Long, and <code>hDC</code> is a LongPtr.</li>

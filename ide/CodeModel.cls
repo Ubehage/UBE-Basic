@@ -12,6 +12,8 @@ Attribute VB_Exposed = False
 Option Explicit
 
 Public Names As NameBook                 ' how the known names are written
+Public Shared1 As NameBook               ' of what other modules see, and members: for names after a dot
+Private mFresh As NameBook               ' declarations that got other capitals since the last check began
 Private c As Compilation
 Private mLibrary As NameBook             ' those of the standard library
 Private mLibraryAt As String             ' and the file of its first module: a project may name a library of its own
@@ -39,6 +41,8 @@ Private mItems() As String, mKinds() As Long, mCount As Long
 Private Sub Class_Initialize()
     Set Names = New NameBook
     Set mLibrary = New NameBook
+    Set Shared1 = New NameBook
+    Set mFresh = New NameBook
     mM = -1
 End Sub
 
@@ -59,14 +63,21 @@ Public Property Set Compiled(ByVal NewOne As Compilation)
     mFor = ""
     Set Names = New NameBook
     Set Names.Under = mLibrary
+    Set Shared1 = New NameBook
+    Set Shared1.Under = mLibrary
     For i = 0 To c.ModuleCount - 1
         Set m = c.Module(i)
         If m.IsLibrary Then Set b = mLibrary Else Set b = Names
         If (Not m.IsLibrary Or first) And c.Visible(i, 0) And InStr(m.ModuleName, "@") = 0 Then
             If Not (m.IsLibrary And Not m.IsClass) Then b.Add m.ModuleName
+            If Not m.IsLibrary Then Shared1.Add m.ModuleName
             If m.IsClass Then
                 For k = 0 To c.ClassSlotCount(i) - 1
-                    If Not c.SlotFriend(i, k) Then AddName b, c.SlotName(i, k)
+                    If Not c.SlotFriend(i, k) Then
+                        AddName b, c.SlotName(i, k)
+                        ' (what comes from the class that it extends is written there)
+                        If Not m.IsLibrary Then If Not mLibrary.Has(c.SlotName(i, k)) Then AddName Shared1, c.SlotName(i, k)
+                    End If
                 Next
                 For k = 0 To c.EventCount(i) - 1
                     If Not c.EventHidden(i, k) Then AddName b, c.Module(c.EventModule(i, k)).Text(c.EventNode(i, k))
@@ -81,6 +92,7 @@ Public Property Set Compiled(ByVal NewOne As Compilation)
             If first And c.Visible(c.VarModule(i), 0) And (Not m.IsClass Or (m.Flags(n) And DF_ENUM) <> 0) And (m.Flags(n) And DF_PUBLIC) <> 0 Then AddName mLibrary, m.Text(n)
         Else
             AddName Names, m.Text(n)
+            If (m.Flags(n) And (DF_PUBLIC Or DF_ENUM Or DF_CONTROL)) <> 0 Then AddName Shared1, m.Text(n)
         End If
     Next
     For i = 0 To c.ProcCount - 1
@@ -89,19 +101,44 @@ Public Property Set Compiled(ByVal NewOne As Compilation)
             If first And c.Visible(c.ProcModule(i), 0) And c.ProcPublic(i) And Not m.IsClass Then AddName mLibrary, m.Text(c.ProcNode(i))
         Else
             AddName Names, m.Text(c.ProcNode(i))
+            If c.ProcPublic(i) Or (m.Flags(c.ProcNode(i)) And PF_FRIEND) <> 0 Then AddName Shared1, m.Text(c.ProcNode(i))
         End If
     Next
     For i = 0 To c.UdtCount - 1
         If Not c.Module(c.UdtModule(i)).IsLibrary Then
             AddName Names, c.UdtName(i)
             For k = 0 To c.UdtMemberCount(i) - 1
-                AddName Names, c.Module(c.UdtModule(i)).Text(c.UdtMemberNode(i, k))
+                AddName Shared1, c.Module(c.UdtModule(i)).Text(c.UdtMemberNode(i, k))
             Next
         End If
     Next
     For i = 0 To c.EnumCount - 1
-        If Not c.Module(c.EnumModule(i)).IsLibrary Then AddName Names, c.Module(c.EnumModule(i)).Text(c.EnumNode(i))
+        If Not c.Module(c.EnumModule(i)).IsLibrary Then
+            AddName Names, c.Module(c.EnumModule(i)).Text(c.EnumNode(i))
+            AddName Shared1, c.Module(c.EnumModule(i)).Text(c.EnumNode(i))
+        End If
     Next
+    For i = 1 To mFresh.Count
+        If Names.Has(mFresh.Item(i)) Then Names.Add mFresh.Item(i)
+        If Shared1.Has(mFresh.Item(i)) Then Shared1.Add mFresh.Item(i)
+    Next
+End Property
+
+' A check begins, with the texts as they are now.
+Public Sub CheckBegins()
+    Set mFresh = New NameBook
+End Sub
+
+' A declaration outside the procedures says how its name is written: that holds until the next check has seen it.
+Public Sub Declares(ByRef S As SaidName)
+    If S.Seen = IN_PROC Then Exit Sub
+    mFresh.Add S.Name
+    If Not S.IsMember Then Names.Add S.Name
+    If S.IsMember Or S.Seen = IN_PROJECT Then Shared1.Add S.Name
+End Sub
+
+Public Property Get LibraryNames() As NameBook
+    Set LibraryNames = mLibrary
 End Property
 
 Private Sub AddName(ByVal Book As NameBook, ByVal Name As String)
@@ -110,8 +147,16 @@ End Sub
 
 ' ---------------------------------------------------------------- where the cursor is
 
-Public Sub Stand(ByVal Doc As ModuleDoc, ByVal Line As Long)
-    Dim k As Long, a As Long, f As String, own As String
+' OtherProc: only the procedure is another one since the last Stand.
+Public Sub Stand(ByVal Doc As ModuleDoc, ByVal Line As Long, Optional ByVal OtherProc As Boolean)
+    Dim k As Long, a As Long, f As String, own As String, n As Long, nm() As String, ty() As String, arr() As Boolean, at() As Long
+    If OtherProc And mLocals > mOwn Then
+        n = mLocals - mOwn
+        ReDim nm(0 To n - 1): ReDim ty(0 To n - 1): ReDim arr(0 To n - 1): ReDim at(0 To n - 1)
+        For k = 0 To n - 1
+            nm(k) = mLocal(mOwn + k): ty(k) = mLocalType(mOwn + k): arr(k) = mLocalArray(mOwn + k): at(k) = mLocalLine(mOwn + k)
+        Next
+    End If
     Set mText = Doc.Buffer
     mAt = Line
     mNotLocal = False
@@ -141,6 +186,12 @@ Public Sub Stand(ByVal Doc As ModuleDoc, ByVal Line As Long)
         Next
     End If
     mOwn = mLocals
+    If OtherProc Then
+        For k = 0 To n - 1
+            TakeLocal nm(k), ty(k), arr(k), at(k)
+        Next
+        Exit Sub
+    End If
     ' the module's
     For k = 0 To mText.Count - 1
         If ProcStart(mText.Item(k)) <> "" Then Exit For
@@ -236,9 +287,62 @@ Public Function NearNames() As NameBook
     Dim k As Long
     Set NearNames = New NameBook
     Set NearNames.Under = Names
+    Set NearNames.Members = Shared1
     For k = mLocals - 1 To 0 Step -1
         NearNames.Add mLocal(k)
     Next
+End Function
+
+' How the member that ends the chain is written where it is declared, "" when that is not known.
+Public Function MemberSpelled(ByVal Chain As String) As String
+    If Not Look(Chain) Then Exit Function
+    If mNodeM < 0 Then Exit Function
+    MemberSpelled = c.Module(mNodeM).Text(mNode)
+    If mFresh.Has(MemberSpelled) And Not c.Module(mNodeM).IsLibrary Then MemberSpelled = mFresh.Proper(MemberSpelled)
+End Function
+
+' The name of a procedure as VB6 writes that of a handler: the object, _ and the event (or the member of an interface) as they are declared.
+' "": it is none. Header: its first line, for the names of the parameters.
+Public Function HandlerSpelled(ByVal Name As String, ByRef Header As String) As String
+    Dim p As Long, o As String, e As String, a() As String, k() As Long, n As Long, i As Long, m As SourceModule, cm As Long
+    Header = ""
+    If mM < 0 Or c Is Nothing Then Exit Function
+    Set m = c.Module(mM)
+    If Not m.IsClass Then Exit Function
+    p = InStr(Name, "_")
+    Do While p > 0
+        o = Left$(Name, p - 1): e = LCase$(Mid$(Name, p + 1))
+        n = EventNames(o, a, k)
+        For i = 0 To n - 1
+            If LCase$(a(i)) = e Then
+                If LCase$(o) = LCase$(SelfName()) Then o = SelfName() Else o = ObjectSpelled(o)
+                HandlerSpelled = o & "_" & mFresh.Proper(a(i))
+                Header = EventHeader(o, a(i))
+                Exit Function
+            End If
+        Next
+        cm = -1
+        For i = 1 To m.NodeCount - 1
+            If m.Kind(i) = ND_IMPLEMENTS And m.Flags(i) = 0 Then If LCase$(m.Text(i)) = LCase$(o) Then cm = m.TypeId(i) - TY_CLASS: Exit For
+        Next
+        If cm >= 0 And cm < c.ModuleCount Then
+            For i = 0 To c.ClassSlotCount(cm) - 1
+                If LCase$(c.SlotName(cm, i)) = e Then HandlerSpelled = c.Module(cm).ModuleName & "_" & mFresh.Proper(c.SlotName(cm, i)): Exit Function
+            Next
+        End If
+        p = InStr(p + 1, Name, "_")
+    Loop
+End Function
+
+' A control, or a variable with events.
+Private Function ObjectSpelled(ByVal Name As String) As String
+    Dim k As Long, f As Long
+    ObjectSpelled = Name
+    For k = mOwn To mLocals - 1
+        If LCase$(mLocal(k)) = LCase$(Name) Then ObjectSpelled = mLocal(k): Exit Function
+    Next
+    f = c.FindFieldIn(mM, Name)
+    If f >= 0 Then ObjectSpelled = mFresh.Proper(c.Module(mM).Text(c.FieldNode(mM, f)))
 End Function
 
 ' ---------------------------------------------------------------- what a chain of names means

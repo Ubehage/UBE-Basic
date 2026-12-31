@@ -69,7 +69,7 @@
 <table>
 <tr><th>Member</th><th>Description</th></tr>
 <tr><td><code>hInstance</code></td><td>The instance <a href="../about/glossary.html#handle">handle</a> of the program, a <a href="../reference/longptr.html">LongPtr</a>, for <a href="../reference/declare.html">calls to system functions</a></td></tr>
-<tr><td><code>ThreadID</code></td><td>The system's ID of the current thread</td></tr>
+<tr><td><code>ThreadID</code></td><td>The system's ID of the thread that reads the property. All other members are the same for every thread of the program</td></tr>
 <tr><td><code>UnattendedApp</code></td><td>True if the project file contains the line <code>Unattended=1</code>, which suppresses message boxes</td></tr>
 <tr><td><code>StartMode</code></td><td>Always 0, <code>vbSModeStandalone</code></td></tr>
 <tr><td><code>NonModalAllowed</code></td><td>Always True</td></tr>

@@ -19,7 +19,7 @@
 <tr><td><a href="../forms/index.html">Forms and controls</a>, <a href="../forms/own-controls.html">user controls</a>, <a href="../forms/data-binding.html">data binding</a></td><td>Implemented</td><td>Implemented</td></tr>
 <tr><td><a href="../forms/drawing.html">Drawing</a>, <a href="../forms/stdpicture.html">pictures</a>, <a href="../forms/printing.html">printing</a>, <a href="../forms/clipboard.html">Clipboard</a></td><td>Implemented</td><td>Implemented</td></tr>
 <tr><td><a href="../reference/msgbox.html">MsgBox</a>, <a href="../reference/inputbox.html">InputBox</a>, <a href="../reference/sendkeys.html">SendKeys</a>, <a href="../reference/appactivate.html">AppActivate</a></td><td>Implemented</td><td>Implemented</td></tr>
-<tr><td><a href="../forms/component-projects.html">Components</a>: ActiveX DLL and OCX</td><td>Implemented</td><td>As shared libraries for UBE programs</td></tr>
+<tr><td><a href="../forms/component-projects.html">Components</a>: ActiveX DLL and OCX</td><td>Implemented</td><td>As shared libraries for UBE-Basic programs</td></tr>
 <tr><td>ActiveX EXE</td><td>Implemented</td><td>Built as an ordinary program</td></tr>
 <tr><td><a href="../objects/com.html">COM objects</a> of other programs, <a href="../forms/data.html">databases</a>, <a href="../forms/ole.html">OLE objects</a></td><td>Implemented</td><td>Not available: they are part of Windows</td></tr>
 <tr><td><a href="../forms/dde.html">DDE</a></td><td>Implemented</td><td>Not available: it is part of Windows</td></tr>
@@ -29,18 +29,18 @@
 <p>MacOS is not yet supported.</p>
 </section>
 <section><h2 id="language">The language</h2>
-<p>All statements, operators, functions and declarations of VB6 are implemented. Where UBE gives a different result or requires a change to the source code, the difference is intentional: see <a href="../migrate/vb6-differences.html">Differences from VB6</a>.</p>
+<p>All statements, operators, functions and declarations of VB6 are implemented. Where UBE-Basic gives a different result or requires a change to the source code, the difference is intentional: see <a href="../migrate/vb6-differences.html">Differences from VB6</a>.</p>
 </section>
 <section><h2 id="projects">Missing features of projects</h2>
 <table>
 <tr><th>Not implemented</th><th>Alternative</th></tr>
 <tr><td>A form as the startup object</td><td>Write a <code>Sub Main</code> that <a href="../forms/startup.html">shows the form</a></td></tr>
 <tr><td>Designers: data environments, data reports and other <code>Designer=</code> lines. The compiler reports an error.</td><td><a href="../forms/data-binding.html">Data binding</a> with the Data control or a class of your own</td></tr>
-<tr><td>32-bit OCX and DLL files, which includes all files that were created with VB6</td><td>64-bit versions, or the <a href="../forms/controls.html">standard controls</a>. If you have the source code of a component, build it with UBE.</td></tr>
+<tr><td>32-bit OCX and DLL files, which includes all files that were created with VB6</td><td>64-bit versions, or the <a href="../forms/controls.html">standard controls</a>. If you have the source code of a component, build it with UBE-Basic.</td></tr>
 </table>
 </section>
 <section><h2 id="use">Suitability for real projects</h2>
-<p>UBE is suitable for console programs, tools, calculations and programs with forms on both systems. The compiler is still young, so test your programs thoroughly, especially the windows on each system for which you build them.</p>
+<p>UBE-Basic is suitable for console programs, tools, calculations and programs with forms on both systems. The compiler is still young, so test your programs thoroughly, especially the windows on each system for which you build them.</p>
 </section>
 <!-- /body -->
 <nav class="article-nav" aria-label="Previous and next page"><a href="../about/index.html">&larr; About UBE</a><a class="next" href="../about/help.html">How to use this help &rarr;</a></nav>

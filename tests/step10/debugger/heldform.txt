@@ -1,0 +1,13 @@
+# The Immediate window works with a form of another thread, which is held in the middle of its code; what that changes there raises its events
+break HeldForm 16
+start $prog
+sleep 100
+? F.Caption
+? F.Text1.Text
+do F.Caption = "Other"
+? F.Caption
+do F.Move 1000, 1000
+? F.Left > 900 And F.Left < 1100
+do F.Text1.Text = "new"
+? F.Text1.Text; Changes
+go

@@ -28,7 +28,7 @@ into the same file, what cannot be copied, what is dropped when a copy is pasted
 It ends with `51 good, 0 wrong`, and `Used.ube` in the folder prints `<my>ef`.
 
 `Manifests.ube` is a console program that tests the dialog Look and Manifest without its window: which lines a choice writes, changes and takes away, and what the dialog says.
-It ends with `85 good, 0 wrong`.
+It ends with `91 good, 0 wrong`.
 
 `Drive.ube` makes a small program that works the IDE with the mouse and keys, for the tests in the virtual machines. It reads lines such as `click 100 200`,
 `type Dim a As Long`, `key C-S-F8`, `move X Y`, `drag X1 Y1 X2 Y2`, `wheel X Y -3`, `wait 500`. `demo/` is the project that the tests open.
@@ -75,6 +75,7 @@ looked at:
 
 `pointers-windows.txt` and `pointers-linux.txt` (with `demo/Demo.ube`) move the mouse from each gap to each pane and say which pointer is shown: every line must begin with `good`. On Linux
 the pointer cannot be asked for. There the IDE is made with a copy of the library (`-library`) whose `XEvents.Pointer` also writes `Handle` to the file `/tmp/core/pointer.txt`.
+The Windows script needs the IDE maximized at 1024 x 768 with `Seen=1111`, `Dock=268`, `Properties=330` and `Low=167` below `UBE\Window`; the Linux one `Seen=1111` and `Place=750 0 16800 11400 0`.
 
 `errors-linux.txt` and `errors-windows.txt` (with a copy of `demo/Demo.ube` that has a copy of the folder `names` beside it) fill the Errors pane. The IDE must be the window in front before the first key:
 
@@ -92,6 +93,18 @@ the pointer cannot be asked for. There the IDE is made with a copy of the librar
 | `many`, `more` | twelve bold rows, then twelve pale ones and twelve new bold ones, the first of them is seen |
 | `question` | "Save changes to the following files?", the old project still behind it |
 | `opened` | the project Names; the pane says "No errors", the tab Errors without a number |
+
+`names-linux.txt` and `names-windows.txt` (with `names/Names.ube`) type names in small letters and give declarations other capitals:
+
+| Picture | What it must show |
+|-----|-----|
+| `handler` | `Form_Click`, `cmdGo_Click`, `txtName_KeyPress(KeyAscii As Integer)`, and in the lines `Ticker_Tick`, `Me.txtName.Text`, `Module1.Greeting`, `Total` |
+| `retype` | `TICKER` and `total` everywhere in the file |
+| `undone` | the uses are `Total` again, and the last word typed is gone |
+| `break`, `tip` | the Run menu says Continue; so does the tip of its button: "Continue (F5)" |
+| `spread` | `GREETING` in both lines; the step was made without compiling (no new row in the Errors pane) |
+
+An IDE ended by force leaves `<Name>.debug.*` in the folders of its projects. The next start must delete them, but no file `*.debug.*` of somebody else.
 
 `kin-linux.txt` and `kin-windows.txt` run the group `kin/Kin.vbg` (a program, a DLL and a control, each with a `Module1`), none of which has been made:
 

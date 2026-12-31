@@ -9,7 +9,7 @@
 <p class="lede">Show the first form from Sub Main.</p>
 <!-- body -->
 <section id="overview">
-<p>Every UBE program, including one with forms, starts in <code>Sub Main</code>. <code>Main</code> shows the first form, and the program runs as long as a form is loaded.</p>
+<p>Every UBE-Basic program, including one with forms, starts in <code>Sub Main</code>. <code>Main</code> shows the first form, and the program runs as long as a form is loaded.</p>
 <pre><code>Sub Main()
     FMain.Show
 End Sub</code></pre>
@@ -21,7 +21,7 @@ Startup="Sub Main"
 ExeName32="MyProgram.exe"</code></pre>
 </section>
 <section id="loop"><h2>The message loop</h2>
-<p>The <a href="../about/glossary.html#message-loop">message loop</a> receives messages from Windows, such as mouse clicks and keystrokes, and calls the corresponding event procedures. UBE runs it automatically: it starts when <code>Main</code> returns and a form is loaded, and ends when the last form is unloaded. The program then terminates.</p>
+<p>The <a href="../about/glossary.html#message-loop">message loop</a> receives messages from Windows, such as mouse clicks and keystrokes, and calls the corresponding event procedures. UBE-Basic runs it automatically: it starts when <code>Main</code> returns and a form is loaded, and ends when the last form is unloaded. The program then terminates.</p>
 <ul>
 <li><code>Main</code> can execute other code before it shows a form: read settings, display a <a href="../reference/msgbox.html">MsgBox</a>, evaluate the <a href="../reference/command.html">command-line arguments</a> or choose the first form.</li>
 <li>A <b>hidden</b> form is still loaded and keeps the program running. If a program does not terminate after its windows are closed, a form was hidden, or loaded without being shown, and was never unloaded. See <a href="../forms/unload.html">Unload</a>.</li>
@@ -34,8 +34,8 @@ ExeName32="MyProgram.exe"</code></pre>
 <p>Any event can occur during <code>DoEvents</code>: the user can click the same button again, or close the form. Disable the button during the operation, and check that the form is still loaded before you use it, because using a control of an unloaded form loads the form again.</p>
 </section>
 <section id="threads"><h2>Forms and threads</h2>
-<p>Forms and controls belong to the thread that loaded the first form, normally the thread that runs <code>Main</code>. If another <a href="../threads/index.html">thread</a> loads or shows a form, error 5 (Invalid procedure call or argument) is raised. Do not access loaded forms from other threads either.</p>
-<p>Use other threads for calculations and the main thread for display. A thread stores its result in a variable that is protected with <code>SyncLock</code>, and the main thread reads it. See <a href="../threads/sharing.html">Sharing data between threads</a>.</p>
+<p>All forms belong to one thread, normally the thread that runs <code>Main</code>, and their event procedures run there. Other <a href="../threads/index.html">threads</a> can nevertheless load, show, read and change forms and controls: their calls are transferred to the forms' thread.</p>
+<p>Perform long operations on another thread, so that the windows continue to respond. The thread can write its progress directly into a control. See <a href="../threads/forms.html">Forms and threads</a>.</p>
 </section>
 <section id="start"><h2>Executing code after the window appears</h2>
 <p><code>Form_Load</code> runs before the window is visible. If the user must see the window while an operation runs, start the operation in <code>Main</code> after <code>Show</code>, as in the example.</p>
@@ -87,7 +87,7 @@ End Sub</code></pre>
 <p>The label counts from 1 % to 100 % and then shows the sum until you close the window. If you close the window earlier, the program terminates immediately, because <code>DoEvents</code> returns 0.</p>
 </section>
 <section id="vb6"><h2>Differences from VB6</h2>
-<p>In Visual Basic 6, a form could be the startup object. A UBE program always starts in <code>Main</code>. A project with <code>Startup="FMain"</code> causes a compiler error, and the message shows the lines to write instead.</p>
+<p>In Visual Basic 6, a form could be the startup object. A UBE-Basic program always starts in <code>Main</code>. A project with <code>Startup="FMain"</code> causes a compiler error, and the message shows the lines to write instead.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/first-form.html">Lesson: Your first window</a> <a href="../forms/form-life.html">Lifetime of a form</a> <a href="../reference/doevents.html">DoEvents</a> <a href="../compiler/program-kinds.html">Console and windowed programs</a></div></section>
 <!-- /body -->

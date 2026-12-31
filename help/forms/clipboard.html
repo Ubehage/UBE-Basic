@@ -68,7 +68,7 @@ Clipboard.SetText txtNote.SelText</code></pre>
 <h3>Differences from VB6</h3>
 <ul>
 <li>All Unicode characters are preserved. VB6 replaced characters outside the Windows code page with question marks.</li>
-<li>If another program is using the clipboard, UBE waits up to one second before it raises error 521. VB6 raised the error immediately.</li>
+<li>If another program is using the clipboard, UBE-Basic waits up to one second before it raises error 521. VB6 raised the error immediately.</li>
 <li>If the clipboard contains data of another program, <code>SetText</code> and <code>SetData</code> clear it first. VB6 kept the other formats.</li>
 <li>The transparency of pictures is preserved, and icons can be copied. For icons, VB6 raised error 460.</li>
 </ul>

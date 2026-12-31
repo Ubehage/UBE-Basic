@@ -456,9 +456,11 @@ Private Sub NewStep(ByVal L1 As Long, ByVal C1 As Long, ByVal Gone As String, By
     mNow = mStepCount
 End Sub
 
-' What is changed until EndGroup is one step for the user.
-Public Sub BeginGroup()
-    If mDepth = 0 Then mGroup = mGroup + 1
+' What is changed until EndGroup is one step for the user. WithLast: it belongs to the last step.
+Public Sub BeginGroup(Optional ByVal WithLast As Boolean)
+    If mDepth = 0 Then
+        If WithLast And mNow > 0 And mNow = mStepCount And mSavedAt <> mNow Then mGroup = mSteps(mNow - 1).Group Else mGroup = mGroup + 1
+    End If
     mDepth = mDepth + 1
 End Sub
 
@@ -544,7 +546,7 @@ Public Sub Keep()
     Next
 End Sub
 
-' It is another text than the program has.
+' It is another text than the program has. (Only capitals: the program is the same.)
 Public Property Get IsOther() As Boolean
     Dim k As Long
     If Not mKeeps Then Exit Property
@@ -553,7 +555,7 @@ Public Property Get IsOther() As Boolean
     If mCount <> mKeptCount Or Head <> mKeptHead Then Exit Property
     Place
     For k = 0 To mCount - 1
-        If mPool(mAt(k)) <> mKept(k) Then Exit Property
+        If mPool(mAt(k)) <> mKept(k) Then If Not IsSameCode(mPool(mAt(k)), mKept(k)) Then Exit Property
         If mNotes(mAt(k)) <> "" Or mKeptNotes(k) <> "" Then If NotesHere(k) <> mKeptNotes(k) Then Exit Property
     Next
     IsOther = False

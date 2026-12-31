@@ -14,7 +14,7 @@
 <section id="rule"><h2>Changing the types</h2>
 <p><strong>Change the type of every address, handle and memory size to <a href="../reference/longptr.html">LongPtr</a>. Leave all other types unchanged.</strong></p>
 <table>
-<tr><th>Meaning</th><th>VB6</th><th>UBE</th></tr>
+<tr><th>Meaning</th><th>VB6</th><th>UBE-Basic</th></tr>
 <tr><td><a href="../about/glossary.html#handle">Handles</a>: <code>hWnd</code>, <code>hDC</code>, <code>hFile</code>, <code>hKey</code>, <code>hInstance</code>, <code>hIcon</code></td><td><code>Long</code></td><td><code>LongPtr</code></td></tr>
 <tr><td><a href="../about/glossary.html#address">Addresses</a>: return values of <a href="../reference/varptr.html">VarPtr, StrPtr, ObjPtr</a> and <a href="../reference/addressof.html">AddressOf</a></td><td><code>Long</code></td><td><code>LongPtr</code></td></tr>
 <tr><td><code>wParam</code>, <code>lParam</code> and the return value of a window procedure</td><td><code>Long</code></td><td><code>LongPtr</code></td></tr>
@@ -37,7 +37,7 @@
     Alias "GetModuleHandleA" (ByVal Name As String) As Long
 Private Declare Function GetProcAddress Lib "kernel32" _
     (ByVal hModule As Long, ByVal Name As String) As Long</code></pre>
-<p>Both functions return an address: a module handle is the address of the module. In UBE, the return values and the parameter <code>hModule</code> therefore have the type <code>LongPtr</code>:</p>
+<p>Both functions return an address: a module handle is the address of the module. In UBE-Basic, the return values and the parameter <code>hModule</code> therefore have the type <code>LongPtr</code>:</p>
 <pre data-example="main" data-target="windows"><code>Option Console
 Option Explicit
 
@@ -79,7 +79,7 @@ System:             Windows_NT</code></pre>
 </ul>
 </section>
 <section id="records"><h2>Records</h2>
-<p>If a <a href="../reference/type.html">Type</a> is passed to a Windows function, change its fields in the same way. The fields then have the positions that 64-bit Windows expects, because UBE <a href="../about/glossary.html#alignment">aligns</a> each field according to its size.</p>
+<p>If a <a href="../reference/type.html">Type</a> is passed to a Windows function, change its fields in the same way. The fields then have the positions that 64-bit Windows expects, because UBE-Basic <a href="../about/glossary.html#alignment">aligns</a> each field according to its size.</p>
 <ul>
 <li>The first field of many records is the size of the record. Use <a href="../reference/len.html">LenB</a> to set it: <code>Info.cbSize = LenB(Info)</code>. <code>Len</code> does not count the padding between the fields. It worked in most VB6 programs only because 32-bit records usually have no padding.</li>
 <li>Delete fields that were added only as padding for 32-bit Windows.</li>
@@ -89,22 +89,22 @@ System:             Windows_NT</code></pre>
 <section id="memory"><h2>CopyMemory</h2>
 <p><code>CopyMemory</code> is supported, but check the number of bytes. An address has 8 bytes, not 4:</p>
 <pre><code>CopyMemory Address, ByVal ObjPtr(Item), 8       ' not 4</code></pre>
-<p><code>LenB(Address)</code> returns the correct size in both cases. Code that directly accesses the internal data of VB6 strings, arrays, objects or Variants must be rewritten, because their memory layout is different in UBE. See <a href="../system/memory.html">Memory layout</a>.</p>
+<p><code>LenB(Address)</code> returns the correct size in both cases. Code that directly accesses the internal data of VB6 strings, arrays, objects or Variants must be rewritten, because their memory layout is different in UBE-Basic. See <a href="../system/memory.html">Memory layout</a>.</p>
 </section>
 <section id="names"><h2>Functions with different names</h2>
 <table>
-<tr><th>VB6</th><th>UBE</th></tr>
+<tr><th>VB6</th><th>UBE-Basic</th></tr>
 <tr><td><code>GetWindowLong</code>, <code>SetWindowLong</code> for a window procedure or an address</td><td><code>GetWindowLongPtrA</code>, <code>SetWindowLongPtrA</code></td></tr>
 <tr><td><code>GetClassLong</code>, <code>SetClassLong</code></td><td><code>GetClassLongPtrA</code>, <code>SetClassLongPtrA</code></td></tr>
-<tr><td><code>Lib "msvbvm60"</code></td><td>No change. The memory functions <code>GetMem1</code> to <code>GetMem8</code>, <code>PutMem1</code> to <code>PutMem8</code> and <code>VarPtr</code> are built into UBE, also on Linux. Addresses are of type <code>LongPtr</code>. Other functions raise error 453</td></tr>
+<tr><td><code>Lib "msvbvm60"</code></td><td>No change. The memory functions <code>GetMem1</code> to <code>GetMem8</code>, <code>PutMem1</code> to <code>PutMem8</code> and <code>VarPtr</code> are built into UBE-Basic, also on Linux. Addresses are of type <code>LongPtr</code>. Other functions raise error 453</td></tr>
 <tr><td>Your own 32-bit DLL</td><td>Must be rebuilt as a 64-bit DLL</td></tr>
 </table>
 </section>
 <section id="text"><h2>Strings</h2>
 <p>As in VB6, strings are passed to functions whose names end with A in the code page of Windows, so existing declarations of these functions need no change. Characters that are not in the code page are lost. In new code, use the function whose name ends with W and declare it with <a href="../reference/declare.html">Declare Unicode</a>.</p>
 </section>
-<section id="both"><h2>Declarations for both VB6 and UBE</h2>
-<p>If VB6 must also be able to compile the source code, use <a href="../reference/conditional-if.html">#If</a>. UBE defines the same compiler constants as 64-bit Office and accepts <code>PtrSafe</code>, so declarations written for Office work without changes:</p>
+<section id="both"><h2>Declarations for both VB6 and UBE-Basic</h2>
+<p>If VB6 must also be able to compile the source code, use <a href="../reference/conditional-if.html">#If</a>. UBE-Basic defines the same compiler constants as 64-bit Office and accepts <code>PtrSafe</code>, so declarations written for Office work without changes:</p>
 <pre><code>#If VBA7 Then
     Private Declare PtrSafe Function GetFocus Lib "user32" () As LongPtr
 #Else
@@ -114,7 +114,7 @@ System:             Windows_NT</code></pre>
 </section>
 <section id="try"><h2>Try it yourself</h2>
 <ul>
-<li>List all Declare statements of a VB6 program. The program may no longer need some of them, because the UBE library has an equivalent function.</li>
+<li>List all Declare statements of a VB6 program. The program may no longer need some of them, because the UBE-Basic library has an equivalent function.</li>
 <li>Search for <code>As Long</code> after names that begin with <code>h</code>, <code>p</code> or <code>lp</code>.</li>
 </ul>
 </section>

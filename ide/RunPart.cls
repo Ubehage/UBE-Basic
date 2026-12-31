@@ -14,6 +14,7 @@ Public Project As ProjectDoc
 Public File As String              ' what is made of it for debugging
 Public Edit As String              ' the folder with what the compiler keeps of it, for changes
 Public KnownAs As String           ' a component: the name of the file that programs know, as on Windows ("Parts.dll")
+Public Ahead As MakeJob            ' the compiler that makes its changes already, while RunDesk still waits for those of another part
 Public Stamp As String             ' of a component that is made and that no patch has changed: what it was made of (StampNow)
 
 ' The rows for the compiler's -parts, and (OnlyFiles) for the running program.

@@ -4,7 +4,7 @@
 <body><a class="skip-link" href="#content">Skip to content</a>
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/project-bank.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
-<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Objects and classes</p>
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE-Basic</a> / Objects and classes</p>
 <header class="page-head"><h1>Project: a small bank</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Classes, an interface, events and a collection class in one program.</p>
 <!-- body -->
@@ -66,7 +66,7 @@ Public Sub Withdraw(ByVal Amount As Currency)
         RaiseEvent Moved(-Fee, "fee")
     End If
 End Sub</code></pre>
-<p><code>Setup</code> is declared with <a href="../reference/friend.html"><code>Friend</code></a>, which makes it available to all modules of the project but not to other programs. <code>vbObjectError + 1</code> is an error number defined by the class. By convention, classes add a small number to the constant <code>vbObjectError</code>, so that their error numbers do not conflict with those of UBE.</p>
+<p><code>Setup</code> is declared with <a href="../reference/friend.html"><code>Friend</code></a>, which makes it available to all modules of the project but not to other programs. <code>vbObjectError + 1</code> is an error number defined by the class. By convention, classes add a small number to the constant <code>vbObjectError</code>, so that their error numbers do not conflict with those of UBE-Basic.</p>
 </section>
 <section><h2 id="fees">The FeeRule interface</h2>
 <p class="file-name">FeeRule.cls</p>

@@ -2,6 +2,9 @@ Attribute VB_Name = "IdeFiles"
 ' Files as the IDE needs them: their encoding is kept, and saving cannot lose what was there (ide/DESIGN.md "Texts").
 Option Explicit
 
+Private mMadePath() As String         ' files beside a project that are noted (NoteMade), from 1
+Private mMadeCount As Long
+
 Public Const ENC_ANSI As Long = 0
 Public Const ENC_UTF8 As Long = 1
 Public Const ENC_MARKED As Long = 2           ' UTF-8 with its mark at the start
@@ -366,17 +369,81 @@ Public Function WorkOf(ByVal Messages As String) As String
     If Left$(Messages, 5) = "work " Then WorkOf = Mid$(Replace(Left$(Messages, InStr(Messages & vbLf, vbLf) - 1), vbCr, ""), 6)
 End Function
 
+' ---------------------------------------------------------------- files that stand in the project's folder while a program runs
+
+' The IDE writes the file Path beside a project (Name.debug.exe) and deletes it later. A record in the StateFolder says so, for the case that this
+' IDE is ended by force. IsMade: it is written now, and only this very file may be deleted.
+Public Sub NoteMade(ByVal Path As String, ByVal IsMade As Boolean)
+    Dim s As String, k As Long, enc As Long
+    s = Path & vbLf
+    If IsMade Then s = s & StampOf(Path)
+    For k = 1 To mMadeCount
+        If mMadePath(k) = Path Then Exit For
+    Next
+    If k > mMadeCount Then mMadeCount = k: ReDim Preserve mMadePath(0 To k): mMadePath(k) = Path
+    enc = ENC_UTF8
+    SaveText RecordOf(k), s, enc
+End Sub
+
+' It is deleted.
+Public Sub ForgetMade(ByVal Path As String)
+    Dim k As Long
+    On Error Resume Next
+    For k = 1 To mMadeCount
+        If mMadePath(k) = Path Then If FileExists(RecordOf(k)) Then Kill RecordOf(k)
+    Next
+End Sub
+
+Private Function RecordOf(ByVal K As Long) As String
+    RecordOf = JoinPath(StateFolder(), "made-" & ProcessId() & "-" & K & ".txt")
+End Function
+
+Private Function StampOf(ByVal Path As String) As String
+    On Error Resume Next
+    StampOf = FileLen(Path) & "|" & Str$(CDbl(FileDateTime(Path)))
+End Function
+
+' Deletes the files that an IDE has noted that is gone. A file that is another one by now stays; of one that was being written when the IDE ended,
+' the age must fit.
+Private Sub SweepMade()
+    Dim f As String, w() As String, list As Collection, k As Long, enc As Long, rows() As String, record As String, isOurs As Boolean
+    On Error Resume Next
+    Set list = New Collection
+    f = Dir$(JoinPath(StateFolder(), "made-*.txt"))
+    Do While f <> ""
+        w = Split(f, "-")
+        If UBound(w) = 2 Then If Val(w(1)) > 0 Then If Not IsProcessThere(Val(w(1))) Then list.Add f
+        f = Dir$()
+    Loop
+    For k = 1 To list.Count
+        record = JoinPath(StateFolder(), list(k))
+        rows = Split(LoadText(record, enc) & vbLf & vbLf, vbLf)
+        isOurs = False
+        If FileExists(rows(0)) Then
+            If rows(1) <> "" Then
+                isOurs = (rows(1) = StampOf(rows(0)))
+            Else
+                isOurs = Abs(CDbl(FileDateTime(rows(0))) - CDbl(FileDateTime(record))) < 1 / 144
+            End If
+            If isOurs And InStr(FilePart(rows(0)), ".debug") > 0 Then Kill rows(0)
+        End If
+        ' (one that a program still uses is tried again the next time)
+        If Not isOurs Or Not FileExists(rows(0)) Then Kill record
+    Next
+End Sub
+
 ' At the start: what IDEs that were ended by force have left goes, but not the texts that nobody saved (Session.LeftBehind).
 Public Sub SweepLeftovers()
     Dim f As String, w() As String, list As Collection, k As Long, enc As Long, base As String, job As String, id As Long
     On Error Resume Next
+    SweepMade
     base = StateFolder()
     Set list = New Collection
     f = Dir$(JoinPath(base, "*-*"), vbDirectory)
     Do While f <> ""
         w = Split(f, "-")
-        Select Case w(0)
-        Case "make", "live", "check", "picture", "edit"
+        Select Case IIf(w(0) Like "make#*", "make", w(0))
+        Case "make", "live", "check", "picture", "edit"          ' ("made": SweepMade)
             id = Val(w(1))
             If id > 0 Then If Not IsProcessThere(id) Then list.Add f
         End Select

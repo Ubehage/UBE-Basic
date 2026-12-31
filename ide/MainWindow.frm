@@ -2260,20 +2260,13 @@ Private Sub Edited1()
 End Sub
 
 Private Sub Code_LinesDone(Index As Integer, ByVal First As Long, ByVal Last As Long)
-    Dim k As Long, s As String, b As TextBuffer, carried As Boolean, near As NameBook, wrong As String, t As String, j As Long, d As ModuleDoc
+    Dim k As Long, b As TextBuffer, wrong As String, t As String, j As Long, d As ModuleDoc, said() As SaidName, inLine() As Long, count As Long
     On Error GoTo Fault
     Set d = mShown(Index)
     If d Is Nothing Then Exit Sub
     Set b = d.Buffer
     If Last >= b.Count Then Last = b.Count - 1
-    mHelp.Model.Stand d, First
-    Set near = mHelp.Model.NearNames
-    For k = First To Last
-        carried = False
-        If k > 0 Then carried = GoesOn(b.Item(k - 1))
-        s = TidyLine(b.Item(k), near, carried)
-        If s <> b.Item(k) Then b.Change k, 0, k, Len(b.Item(k)), s
-    Next
+    TidyLines d, First, Last, said, inLine, count
     If OptSyntaxBox And First = Last And Not mTicking Then
         ' (all lines of the statement)
         k = First
@@ -2290,10 +2283,161 @@ Private Sub Code_LinesDone(Index As Integer, ByVal First As Long, ByVal Last As 
         wrong = LineProblem(t, mHelp.Model.ProcTop(b, k) >= 0)
         If wrong <> "" Then MsgBox "Compile error:" & vbCrLf & vbCrLf & wrong, vbExclamation, IDE_NAME
     End If
+    j = b.StepsDone
     If Not mTicking And wrong = "" Then AskRestart Index, First, Last
+    If wrong = "" And count > 0 And b.StepsDone >= j Then SpreadNames d, said, inLine, count
     Exit Sub
 Fault:
     Oops "Code_LinesDone"
+End Sub
+
+' Writes the lines as VB6 does. Said: the names that they declare, which keep the capitals that were typed; InLine: the first line of each one's statement.
+Private Sub TidyLines(ByVal D As ModuleDoc, ByVal First As Long, ByVal Last As Long, ByRef Said() As SaidName, ByRef InLine() As Long, ByRef Count As Long)
+    Dim b As TextBuffer, near As NameBook, own As NameBook, k As Long, j As Long, past As Long, n As Long, s As String, t As String, inProc As Boolean, isComment As Boolean
+    Dim block As String, hidden As Boolean, a() As SaidName, nm As String, head As String, w As String, p() As Piece, m As Long
+    Set b = D.Buffer
+    ReDim Said(0 To 15): ReDim InLine(0 To 15)
+    Count = 0
+    k = First
+    Do While k > 0
+        If Not GoesOn(b.Item(k - 1)) Then Exit Do
+        k = k - 1
+    Loop
+    mHelp.Model.Stand D, k
+    Set near = mHelp.Model.NearNames
+    j = mHelp.Model.ProcTop(b, k)
+    inProc = (j >= 0 And j < k)
+    If Not inProc Then block = BlockAt(b, k, hidden)
+    Do While k <= Last
+        t = Joined(b, k, False, past)
+        nm = "": head = ""
+        If ProcStart(t, nm) <> "" Then
+            If k > First Then mHelp.Model.Stand D, k, True: Set near = mHelp.Model.NearNames
+            inProc = False: block = ""
+            nm = mHelp.Model.HandlerSpelled(nm, head)
+        ElseIf block <> "" Then
+            If LCase$(LTrim$(t)) Like "end *" Then block = ""
+        End If
+        Set own = near
+        n = NamesSaid(t, inProc, block, hidden, a)
+        If n > 0 Then
+            Set own = New NameBook
+            Set own.Under = near: Set own.Members = near.Members
+            If Count + n > UBound(Said) Then ReDim Preserve Said(0 To 2 * (Count + n)): ReDim Preserve InLine(0 To 2 * (Count + n))
+            For j = 0 To n - 1
+                If a(j).IsProc And nm <> "" Then a(j).Name = nm
+                If a(j).Seen = IN_PROC And head <> "" Then a(j).Name = ParameterIn(head, a(j).Name)
+                own.Add a(j).Name
+                Said(Count) = a(j): InLine(Count) = k
+                Count = Count + 1
+                mHelp.Model.Declares a(j)
+            Next
+        End If
+        isComment = False
+        For j = k To past
+            s = b.Item(j)
+            If j >= First And j <= Last Then
+                s = TidyLine(s, own, isComment, j > k)
+                If Last - First < 100 And Not isComment Then s = MembersSpelled(s, near.Members, j > k)
+                If s <> b.Item(j) Then b.Change j, 0, j, Len(b.Item(j)), s
+            End If
+            If Not isComment Then isComment = EndsInComment(s)
+        Next
+        If nm <> "" Or ProcStart(t) <> "" Then inProc = Not (LCase$(t) Like "*: end *")
+        If inProc Then If IsProcEnd(t) Then inProc = False
+        If Not inProc And block = "" Then
+            w = StartWords(t, 1)
+            If w = "type" Or w = "enum" Then block = w: hidden = LCase$(LTrim$(t)) Like "private*"
+        End If
+        k = past + 1
+    Loop
+End Sub
+
+' A parameter of a handler is written as the event declares it.
+Private Function ParameterIn(ByVal Header As String, ByVal Name As String) As String
+    Dim a() As SaidName, n As Long, k As Long
+    ParameterIn = Name
+    n = NamesSaid(Header, False, "", False, a)
+    For k = 1 To n - 1
+        If LCase$(a(k).Name) = LCase$(Name) Then ParameterIn = a(k).Name: Exit Function
+    Next
+End Function
+
+' Names after a dot that several things have, written in different ways: the object before the dot says which one it is.
+Private Function MembersSpelled(ByVal Text As String, ByVal Book As NameBook, ByVal GoesOnHere As Boolean) As String
+    Dim p() As Piece, n As Long, k As Long, s As String, w As String, chain As String
+    MembersSpelled = Text
+    If InStr(Text, ".") + InStr(Text, "!") = 0 Or Book Is Nothing Then Exit Function
+    n = Pieces(Text, p)
+    For k = 1 To n - 1
+        If p(k).Kind = PC_NAME Then
+            s = Mid$(Text, p(k - 1).At, 1)
+            w = Mid$(Text, p(k).At, p(k).Size)
+            If (s = "." Or s = "!") And Book.IsTwice(w) Then
+                chain = ChainTo(Text, p, k)
+                s = mHelp.Model.MemberSpelled(chain)
+                If Len(s) = Len(w) And LCase$(s) = LCase$(w) Then Mid$(MembersSpelled, p(k).At, Len(s)) = s
+            End If
+        End If
+    Next
+End Function
+
+' The capitals of declarations that were typed go to every place that means them, in all modules of the project (Spelling).
+Public Sub SpreadNames(ByVal D As ModuleDoc, ByRef Said() As SaidName, ByRef InLine() As Long, ByVal Count As Long)
+    Dim docs As Collection, doubts() As DoubtfulPlace, n As Long, k As Long, changed As Long, path As String, line As Long, note As String, last As Long, lastDoc As ModuleDoc, c As Long, own As String, one As ModuleDoc, isWide As Boolean
+    If Not D.Project Is Nothing And D.CopyOf = "" Then Set docs = D.Project.Docs
+    ' (of a whole module that was pasted, only what is in it)
+    If Count > 40 Then Set docs = Nothing
+    For k = 0 To Count - 1
+        If Said(k).Seen = IN_PROJECT Then isWide = True
+    Next
+    HoldCode True
+    D.Buffer.BeginGroup True
+    If isWide And Not docs Is Nothing Then
+        For Each one In docs
+            If Not one Is D Then If one.OpenText() = "" Then one.Buffer.BeginGroup
+        Next
+    End If
+    changed = SpreadCapitals(docs, D, Said, InLine, Count, mHelp.Model.LibraryNames, doubts, n)
+    own = LCase$(FullPath("", D.PlaceForCompiler))
+    last = -1
+    For k = 0 To n - 1
+        If Not doubts(k).Doc Is lastDoc Or doubts(k).Line <> last Then
+            Set lastDoc = doubts(k).Doc: last = doubts(k).Line
+            mHelp.Model.Stand lastDoc, last
+        End If
+        c = doubts(k).At
+        If mHelp.Model.DefinitionOf(ChainAt(lastDoc.Buffer, last, c), last, c, path, line, note) Then
+            If LCase$(FullPath("", path)) = own Then lastDoc.Buffer.Change last, c, last, c + Len(doubts(k).Name), doubts(k).Name: changed = changed + 1
+        End If
+    Next
+    D.Buffer.EndGroup
+    If isWide And Not docs Is Nothing Then
+        For Each one In docs
+            If Not one Is D Then If Not one.Buffer Is Nothing Then one.Buffer.EndGroup
+        Next
+    End If
+    HoldCode False
+    If changed = 0 Then Exit Sub
+    Edited1
+End Sub
+
+Private Sub HoldCode(ByVal IsHeld As Boolean)
+    Dim h As Long
+    For h = 0 To 1
+        If Not mShown(h) Is Nothing And Not mForm(h) Then If IsHeld Then Code(h).Hold Else Code(h).Release
+    Next
+End Sub
+
+' The same for a module or a control that got other capitals in its properties.
+Private Sub SpreadOne(ByVal D As ModuleDoc, ByVal Name As String)
+    Dim a(0 To 0) As SaidName, at(0 To 0) As Long
+    If D.OpenText() <> "" Then Exit Sub
+    a(0).Name = Name
+    a(0).Seen = IN_PROJECT
+    If LCase$(Name) = LCase$(D.Name) Then a(0).IsType = True: a(0).IsWide = True Else a(0).IsObject = True
+    mHelp.Model.Declares a(0)
+    SpreadNames D, a, at, 1
 End Sub
 
 ' A changed line was left while a program is on: when it is certain that the program cannot take it, the user is asked now, as in VB6.
@@ -2494,6 +2638,7 @@ Private Sub LookAtPlan(ByVal Doc As ModuleDoc)
 End Sub
 
 Private Sub mPlan_Changed()
+    Dim s As String
     On Error GoTo Fault
     ' (Undo can give the form its old name back)
     If mPlan.Root.Name <> mPlanDoc.Name And Not mPlanDoc.Project Is Nothing Then
@@ -2501,6 +2646,7 @@ Private Sub mPlan_Changed()
         ShowCaption
         mListLate = True
     End If
+    If mPlan.Respelled <> "" Then s = mPlan.Respelled: mPlan.Respelled = "": SpreadOne mPlanDoc, s
     Edited1
     mPropsLate = True
     Exit Sub
@@ -2814,6 +2960,7 @@ Private Sub Ticker_Timer()
             Set mCheckedFor = p
             mCheckNo = mCheckNo + 1
             SettleLines p
+            mHelp.Model.CheckBegins
             If Not CheckBegin(p, mCheckNo) Then mChecked = -1
         End If
     End If
@@ -3500,7 +3647,7 @@ Private Function InstancingOf(ByVal Doc As ModuleDoc) As String
 End Function
 
 Private Sub PropertyList_PlainEdited(ByVal Key As String, ByVal Text As String)
-    Dim d As ModuleDoc, n As Long, h As String
+    Dim d As ModuleDoc, n As Long, h As String, s As String
     On Error GoTo Fault
     Set d = mPropDoc
     If d Is Nothing Then Exit Sub
@@ -3515,7 +3662,9 @@ Private Sub PropertyList_PlainEdited(ByVal Key As String, ByVal Text As String)
             MsgBox "The project has a module with the name " & Text & " already.", vbExclamation, IDE_NAME
         Else
             d.Rename Text
+            s = d.Name
             If d.Name <> Text Then d.Project.DocMoved d, Text, d.Path
+            If s <> Text And LCase$(s) = LCase$(Text) Then SpreadOne d, Text
             Edited1
             ShowCaption
             mListLate = True
@@ -4238,7 +4387,7 @@ Private Sub Enable(ByVal Items As Object)
 End Sub
 
 Private Sub UpdateCommands()
-    Dim k As Variant
+    Dim k As Variant, s As String
     If Not mReady Or mGoing Then Exit Sub
     Enable FileDo: Enable EditDo: Enable ViewDo: Enable ProjectDo: Enable DebugDo: Enable RunDo: Enable ToolsDo: Enable WindowDo: Enable PopDo: Enable ListDo: Enable WatchDo
     Enable AlignDo: Enable SizeDo: Enable AcrossDo: Enable DownDo: Enable CenterDo: Enable OrderDo: Enable StageDo
@@ -4250,6 +4399,9 @@ Private Sub UpdateCommands()
         Tools1.SetButton CStr(k), CanDo(CStr(k))
     Next
     Tools1.SetButton "split", True, mSplit
+    s = IIf(mDesk.State = dskBreak, "Continue", "Start")
+    If RunDo(0).Caption <> IIf(s = "Start", "&Start", "&Continue") Then RunDo(0).Caption = IIf(s = "Start", "&Start", "&Continue")
+    Tools1.SetHint "start", s & " (F5)"
     ' (as VB6: Save Form1, Remove Form1)
     Dim d As ModuleDoc, nm As String
     Set d = DocNow()

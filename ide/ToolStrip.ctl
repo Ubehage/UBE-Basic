@@ -47,6 +47,17 @@ Public Sub SetButton(ByVal Key As String, ByVal IsOn As Boolean, Optional ByVal 
     Next
 End Sub
 
+' Another tip for the button.
+Public Sub SetHint(ByVal Key As String, ByVal Hint As String)
+    Dim k As Long
+    For k = 0 To mCount - 1
+        If mKey(k) = Key Then
+            If mHint(k) <> Hint Then mHint(k) = Hint: If k = mHot Then Extender.ToolTipText = Hint
+            Exit Sub
+        End If
+    Next
+End Sub
+
 Public Property Let Note(ByVal Text As String)
     If mNote <> Text Then mNote = Text: Draw
 End Property

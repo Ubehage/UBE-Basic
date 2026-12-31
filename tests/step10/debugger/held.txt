@@ -1,0 +1,32 @@
+# While one thread is stopped, no other one runs on: at a breakpoint, a Stop and an error, and when the Immediate window has called a procedure, also one that stops itself
+break Held 13
+errors all
+start $prog
+sleep 50
+do Seen = Rounds
+sleep 200
+? Rounds = Seen
+? Twice(4)
+sleep 200
+? Rounds = Seen
+break Held 37
+do Seen = Twice(Rounds)
+stack
+do Seen = Rounds
+sleep 200
+? Rounds = Seen
+go
+sleep 200
+? Seen = 2 * Rounds
+clearall
+go
+sleep 50
+do Seen = Rounds
+sleep 200
+? Rounds = Seen
+go
+sleep 50
+do Seen = Rounds
+sleep 200
+? Rounds = Seen
+pass

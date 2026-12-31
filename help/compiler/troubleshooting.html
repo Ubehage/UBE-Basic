@@ -27,8 +27,8 @@
 </section>
 <section><h2 id="llvm">LLVM is not found</h2>
 <pre class="plain"><code>ubec: error: could not start: llvm-lib /nologo /machine:x64 ... (Windows error 2)
-ubec: error: llvm-lib was not found. UBE needs LLVM (llvm.org), ...</code></pre>
-<p>The source code contains no errors, but LLVM, which creates the program file, is not installed or cannot be found. On Windows, UBE searches <code>C:\Program Files\LLVM\bin</code> first and then the folders of the <code>PATH</code>. On Linux, it searches the <code>PATH</code>. The following tools are required:</p>
+ubec: error: llvm-lib was not found. UBE-Basic needs LLVM (llvm.org), ...</code></pre>
+<p>The source code contains no errors, but LLVM, which creates the program file, is not installed or cannot be found. On Windows, UBE-Basic searches <code>C:\Program Files\LLVM\bin</code> first and then the folders of the <code>PATH</code>. On Linux, it searches the <code>PATH</code>. The following tools are required:</p>
 <table>
 <tr><th>Target system</th><th>Required LLVM tools</th></tr>
 <tr><td>Windows</td><td><code>clang</code>, <code>llvm-lib</code>, <code>lld-link</code></td></tr>
@@ -60,8 +60,8 @@ ubec: error: lld-link failed (1)</code></pre>
 </table>
 </section>
 <section><h2 id="asm">clang failed</h2>
-<p>If the program contains <a href="../reference/asm.html">Asm</a> blocks, one of the assembly instructions is invalid. The lines above the message show which one. See <a href="../system/assembly.html#mistakes">Assembly in UBE</a>.</p>
-<p>In a program without <code>Asm</code>, this error should not occur. The installed version of LLVM may be too old for the code that UBE generates. UBE has been used with version 18 on Linux and version 23 on Windows. If your version is in this range or newer, treat the message as an <a href="#internal">internal compiler error</a>.</p>
+<p>If the program contains <a href="../reference/asm.html">Asm</a> blocks, one of the assembly instructions is invalid. The lines above the message show which one. See <a href="../system/assembly.html#mistakes">Assembly in UBE-Basic</a>.</p>
+<p>In a program without <code>Asm</code>, this error should not occur. The installed version of LLVM may be too old for the code that UBE-Basic generates. The compiler has been used with version 18 on Linux and version 23 on Windows. If your version is in this range or newer, treat the message as an <a href="#internal">internal compiler error</a>.</p>
 </section>
 <section><h2 id="internal">Internal compiler errors</h2>
 <pre class="plain"><code>ubec: internal error 9: Subscript out of range (please report it)</code></pre>

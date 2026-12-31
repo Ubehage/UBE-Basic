@@ -140,7 +140,7 @@ Total: 10.5
 <li>If the debugger is ended while the program is running, the program ends too.</li>
 <li>A program that <a href="../compiler/manifest.html#administrator">requires administrator rights</a> runs with the rights of the debugger.</li>
 <li>The debugger does not enter procedures of the standard library, except <a href="../compiler/changing-library.html">changed copies</a>.</li>
-<li>If a program has several <a href="../threads/index.html">threads</a>, all of them wait while one is stopped. A step applies to the thread that was stopped.</li>
+<li>If a program has several <a href="../threads/index.html">threads</a>, the others wait at their next statement while one is stopped. A step applies to the thread that was stopped.</li>
 <li>DLLs and controls that were built with <code>-debug</code> are examined together with the program. On Windows, this also applies to an ActiveX EXE in the folder of the program.</li>
 <li><code>If</code>, <code>For</code> and <code>Do</code> cannot be executed with <code>do</code>.</li>
 <li>A debug build is larger and slower than a normal build. Do not distribute it.</li>

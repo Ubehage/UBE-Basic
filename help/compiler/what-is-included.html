@@ -9,11 +9,11 @@
 <p class="lede">What the compiler includes in a program, and why no other files are needed.</p>
 <!-- body -->
 <section id="overview">
-<p>A program built with UBE is a single file. It requires neither UBE nor LLVM nor a separate runtime on the computer where it is used. To distribute it, copy the file; it runs from any folder without installation.</p>
+<p>A program built with UBE-Basic is a single file. It requires neither UBE-Basic nor LLVM nor a separate runtime on the computer where it is used. To distribute it, copy the file; it runs from any folder without installation.</p>
 <p>The compiler includes the parts of the standard library that the program uses, and omits the rest. Everything else that the program needs is part of Windows or Linux.</p>
 </section>
 <section><h2 id="size">Program size</h2>
-<p>The size depends on the parts of the library that the program uses. These are the sizes of small programs, built with the version of UBE that this help describes:</p>
+<p>The size depends on the parts of the library that the program uses. These are the sizes of small programs, built with the version of UBE-Basic that this help describes:</p>
 <table>
 <tr><th>Program</th><th>Windows</th><th>Linux</th></tr>
 <tr><td>An empty <code>Sub Main</code></td><td>28 KB</td><td>30 KB</td></tr>
@@ -36,7 +36,7 @@
 </section>
 <section><h2 id="needs">External requirements</h2>
 <ul>
-<li><strong>System libraries.</strong> On Windows, the DLLs that are part of every installation, such as <code>kernel32.dll</code> and, for windows and message boxes, <code>user32.dll</code>. On Linux, the C library, <code>libc.so.6</code>, and, for forms, the X11 library <code>libX11.so.6</code>, <code>libfontconfig.so.1</code> and <code>libfreetype.so.6</code>, which are part of every desktop. See <a href="../platforms/windows.html">UBE on Windows</a> and <a href="../platforms/linux.html">UBE on Linux</a>.</li>
+<li><strong>System libraries.</strong> On Windows, the DLLs that are part of every installation, such as <code>kernel32.dll</code> and, for windows and message boxes, <code>user32.dll</code>. On Linux, the C library, <code>libc.so.6</code>, and, for forms, the X11 library <code>libX11.so.6</code>, <code>libfontconfig.so.1</code> and <code>libfreetype.so.6</code>, which are part of every desktop. See <a href="../platforms/windows.html">UBE-Basic on Windows</a> and <a href="../platforms/linux.html">UBE-Basic on Linux</a>.</li>
 <li><strong>Shared libraries that you call with <a href="../reference/declare.html">Declare</a>.</strong> If a DLL is not part of Windows, distribute it with your program.</li>
 <li><strong>COM components that you use through <a href="../reference/createobject.html">CreateObject</a>.</strong> They must be installed on the computer where the program runs.</li>
 <li><strong>Data files of the program.</strong> Store them in the folder of the program and use <a href="../reference/app.html">App.Path</a> to locate them.</li>

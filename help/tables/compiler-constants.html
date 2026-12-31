@@ -12,13 +12,13 @@
 <p>These constants are predefined. Use them in <a href="../reference/conditional-if.html">#If</a> lines to compile code only for a specific system, or to write source code that can also be built with VB6. They cannot be used in statements.</p>
 <table>
 <tr><th>Constant</th><th>Value when building for Windows</th><th>Value when building for Linux</th><th>Purpose</th></tr>
-<tr><td><code>UBE</code></td><td><code>True</code></td><td><code>True</code></td><td>Exclude UBE-specific code from VB6 and Office</td></tr>
+<tr><td><code>UBE</code></td><td><code>True</code></td><td><code>True</code></td><td>Exclude code that is specific to UBE-Basic from VB6 and Office</td></tr>
 <tr><td><code>Win32</code></td><td>1</td><td>not defined</td><td>Detect Windows, both 32-bit and 64-bit</td></tr>
 <tr><td><code>Win64</code></td><td><code>True</code></td><td>not defined</td><td>Detect 64-bit Windows</td></tr>
 <tr><td><code>VBA7</code></td><td><code>True</code></td><td><code>True</code></td><td>Select the 64-bit part of code written for Office</td></tr>
 <tr><td><code>Linux</code></td><td>not defined</td><td><code>True</code></td><td>Detect Linux</td></tr>
 <tr><td><code>Bare</code></td><td>not defined</td><td>not defined</td><td><code>True</code> only in a <a href="../compiler/bare-programs.html">program without an operating system</a>, where <code>Win32</code>, <code>Win64</code> and <code>Linux</code> are not defined</td></tr>
-<tr><td><code>Mac</code></td><td>not defined</td><td>not defined</td><td>UBE does not support macOS yet</td></tr>
+<tr><td><code>Mac</code></td><td>not defined</td><td>not defined</td><td>UBE-Basic does not support macOS yet</td></tr>
 </table>
 <p><code>Win16</code> and <code>VBA6</code> are not defined.</p>
 <ul>

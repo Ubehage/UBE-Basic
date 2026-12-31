@@ -47,6 +47,22 @@ tips (all drawn by itself, so the keyboard stays where it is). `CodeText` splits
 cursor leaves it: keywords and known names get their case, operators their blanks. Tidying never touches texts, comments and the indentation,
 and keeps blanks that align `As` and comments.
 
+### The capitals of names
+
+A name has the capitals of its declaration, as in VB6: `Spelling.bas`, `NameBook`, `CodeModel`.
+
+- *When a line is left*, its names take the capitals of what they mean there: a variable of the procedure, one of the module, a public one, a member after a dot
+  (`CodeModel.MemberSpelled`), a control, an event procedure (`form_click` becomes `Form_Click`, `txtname_keypress` `txtName_KeyPress`: the object's name, then the event as
+  its class declares it), the parameters of a procedure that is an event's.
+- *When a declaration gets other capitals*, every use of it gets them too, in the whole project, also in files that are not open. The same for the name of a control or module
+  that gets other capitals in the Properties window. One Undo takes back the typing and all of this.
+- *What belongs together* is found by scope: a local variable in its procedure only, a private name in its module, a public one everywhere but where another of that name is
+  nearer. VB6 has one list of names for a whole project and gives a local `total` the capitals of any other `Total`; here two things of one name may be written differently.
+- A dotted name whose object is not clear from the text is asked of the compiler's tables (`DefinitionOf`). What stays unclear is left as it is.
+- Other capitals are no change of the program: in break mode nothing is compiled for them (`TextBuffer.IsOther`), except inside a string.
+- *Speed* (a module of 10,000 lines, in the virtual machine): leaving a line where no declaration changed under 1 ms; giving a public name with 910 uses other
+  capitals about 0.1 s, a private one with 1820 uses 0.3 s.
+
 **Input methods.** `CodeBox` shows the text that is being composed in its line, underlined, and moves the rest of the line; a selection goes when the composing begins, as in a text box.
 What comes of it arrives as keys, so lists and undo work as with typed text. `KeyAscii` holds no letter above 32767 (Korean, some Chinese) and no emoji: those are taken from
 `WindowMessage` (WM_CHAR).
@@ -293,6 +309,9 @@ The IDE is built with the manifest that UBE gives every program: Windows, and on
 - When the IDE is ended by force, the program that runs, the live controls and a compile (with LLVM's tools) end with it. What they left on the disk is
   removed when the IDE starts the next time (`IdeFiles.SweepLeftovers`, `DebugPort.PortSweep`): only folders and files whose name has the number of
   a process that no longer runs, never the texts that were not saved.
+- The programs for debugging (`<Name>.debug.*`) have no such number and lie in the projects' folders, where `App.Path` is right. So the IDE notes each one it makes, with its size and
+  time (`IdeFiles.NoteMade`, a file `made-<process>-<n>.txt` in its own folder). The next start deletes those whose IDE is gone, and only when size and time are still
+  as noted: a file that somebody else has written since then stays.
 - Lines with a yes or no (Unattended, ThreadPerObject, RequireLicenseKey) are read as the compiler reads them (`ManifestPlan.IsYes`) and are written only when the user changes them.
 - Every event of the windows has a guard: an error in the IDE itself goes to `Oops`, which keeps the texts, says once what happened, and goes on.
 
@@ -463,7 +482,7 @@ VB6 runs the DLLs and controls of a group inside itself, so F5 always runs their
 - A component that has not changed since the last run serves again. What it was made of is compared: the project's lines, the texts, the ages of other files, and the
   components that it uses. One that was changed while it ran is made anew. They are deleted when the IDE ends.
 - Breakpoints, the call stack and changed code go by a module's file, not only by its name: every project may have a `Module1`.
-- Changed code: one patch after the other, for each project that has changes. A component that the program has not loaded yet has no address. The compiler first makes the patch
+- Changed code: a patch for each project that has changes. The compilers for them run at the same time (`RunDesk.BeginOthers`); the program takes the patches one after another. A component that the program has not loaded yet has no address. The compiler first makes the patch
   for any address, only to learn whether the programs that use the component could go on with it, and then the whole component anew.
 - An ActiveX EXE of the group has to be made before, as it always had to: it is a program of its own.
 - The check while the user writes needs no made file either: on its own thread it first describes the components of the group whose texts have changed, as type libraries in
@@ -486,8 +505,16 @@ VB6 runs the DLLs and controls of a group inside itself, so F5 always runs their
 - `-edit` (the build of F5) against `-debug`, measured 2026-12-30 on Windows: a console program that needs no COM 886272 to 956416 bytes (+8 %; 24576 of them, 2.6 %, let
   a change use COM later), a console program with Declares +5 %, programs with forms +4.6 and +4.7 %. The time was the same within the noise of the PC
   (3.0 to 4.4 s against 3.8 to 4.5 s for the smallest one). The folder kept while the program runs is about 16 MB; it goes when the program ends.
-- A change: clang and the linker took 170 to 260 ms for one procedure. Before that the compiler reads the program and makes its text; how long that takes alone was not
-  measured (a whole debug build of a small program with its std-lib already compiled takes 3 to 4 s, in which all of this is contained). Stage 6 is about hiding it.
+- A change, from the start of the compiler to the finished patch (2026-12-31; the PC was busy with other work, so these are upper limits). Before: every module of std-lib was
+  made and compared for each patch, and the projects of a group came one after another.
+
+  | | Before | Now |
+  |---|---|---|
+  | A small program with a form, on the PC itself | 5.3 s | 1.6 to 2.0 s |
+  | A DLL and a control of a group, both changed, Windows 11 in a virtual machine | 4.7 + 6.8 s | 3.1 s |
+  | The same, Linux Mint in a virtual machine | 9.9 + 13.3 s | 5.7 s |
+
+  What is left is reading the program and std-lib, their declarations (twice for a component), clang and the linker.
 
 ### Stages
 
@@ -500,12 +527,12 @@ Each is finished, tested on both systems and committed before the next. The test
 | 3 | Running procedures: locals, For, For Each, With, handlers, GoSub, recursion; the current line | for each kind a program changed in the middle; nothing lost or freed twice (counts of objects and strings) |
 | 4 | The IDE: comparing, the question, Cancel, mistakes, Immediate window | IDE tests and pictures on both systems |
 | 5 | Classes and forms: added variables, handlers; threads; DLLs and controls of the group | the same tests in objects; changes with eight threads calling the changed procedure |
-| 6 | The patch made ahead while the user reads or types, so that F5 finds it ready | time from F5 to the next statement |
+| 6 | (not made) The patch made ahead while the user reads or types, so that F5 finds it ready | time from F5 to the next statement |
 
 After stage 3 it is known whether the hard part holds: it does, on both systems (`tests/step10/debugger/running.txt`, `running-lanes.txt`). For stage 4 the editor
 must keep, from one patch to the next, how the lines of each file moved, and give it with `-moved` (`compiler/DESIGN.md`); without it a running procedure asks.
 
-**Where the work stands (2026-12-30).** Stages 1 to 5 are done and seen on both systems. What they take: in classes and forms new and removed variables
+**Where the work stands (2026-12-30).** Stages 1 to 5 are done and seen on both systems. Stage 6 is not made: a patch takes 2 to 3 s on Windows now (in the slower virtual machine with Linux up to 6 s for two projects), so it would save that much at most, and would cost a compilation of a second or more on several processors after every pause in the typing. What they take: in classes and forms new and removed variables
 (objects that exist get the new ones with their first value), Public and Private members and handlers of events; changes while several threads run; and
 the DLL and control projects of the group, each with the changes of its own (above, "The components of the group"). What still asks for a restart, because
 objects, programs or threads that exist would be wrong: another type of a variable, a WithEvents variable that is new or gone, other events of a class,
@@ -516,11 +543,8 @@ programs see of a component. Known limits:
 - A loop with no counterpart in the new text goes on, and its Next gives error 92.
 - A line in the Immediate window makes the patch only when it names a procedure of the project; otherwise it runs the code as it was.
 - On Windows a form first shown after going on from break mode can open behind the IDE.
-- The Run menu says "Start" in break mode, where VB6 says "Continue".
 - The designer shows a control of the group alive only after its project was made; F5 does not need that.
 - An ActiveX EXE of the group is not run with it: it must be made before, as in VB6 where it runs in a program of its own.
-- When the IDE is ended by force, `<Name>.debug.*` stays in the project folders until the next F5 writes over it; the folders in the temporary folder are
-  removed by the next start of the IDE or the debugger.
 
 ### Recommendation
 

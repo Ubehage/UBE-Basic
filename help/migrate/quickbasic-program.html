@@ -9,7 +9,7 @@
 <p class="lede">Convert a QuickBASIC program step by step.</p>
 <!-- body -->
 <section id="overview">
-<p>This page converts a small QuickBASIC program to UBE in five steps. The program stores the scores of a dart club, adds points to a player and prints the sorted list. The same steps apply to larger programs.</p>
+<p>This page converts a small QuickBASIC program to UBE-Basic in five steps. The program stores the scores of a dart club, adds points to a player and prints the sorted list. The same steps apply to larger programs.</p>
 </section>
 <section id="old"><h2>The QuickBASIC program</h2>
 <pre class="plain"><code>DECLARE SUB ShowList ()
@@ -55,10 +55,10 @@ SUB ShowList
 END SUB</code></pre>
 </section>
 <section id="frame"><h2>Step 1: Move the main program into Sub Main</h2>
-<p>In QuickBASIC, statements outside a procedure form the main program. In UBE, every executable statement must be inside a procedure, and execution starts at <a href="../language/program-start.html">Main</a>. Change the structure of the file as follows:</p>
+<p>In QuickBASIC, statements outside a procedure form the main program. In UBE-Basic, every executable statement must be inside a procedure, and execution starts at <a href="../language/program-start.html">Main</a>. Change the structure of the file as follows:</p>
 <ol>
 <li>Add <a href="../reference/option-console.html">Option Console</a> as the first line. It makes the program a console program.</li>
-<li>Delete the <code>DECLARE SUB</code> lines. UBE does not need declarations of the procedures in the program.</li>
+<li>Delete the <code>DECLARE SUB</code> lines. UBE-Basic does not need declarations of the procedures in the program.</li>
 <li>Keep the declarations at the top of the file, above all procedures. <code>CONST</code> is unchanged. Replace <code>DIM SHARED</code> with <a href="../reference/private.html">Private</a>, which declares variables that all procedures of the module can use.</li>
 <li>Enclose the statements of the main program in <code>Sub Main()</code> and <code>End Sub</code>.</li>
 <li>Add <code>Console.Show</code> as the first statement of <code>Main</code>. A program must call it before it uses the <a href="../reference/console.html">console</a>.</li>
@@ -88,9 +88,9 @@ End Sub</code></pre>
 </ol>
 </section>
 <section id="words"><h2>Step 3: Replace unsupported statements</h2>
-<p>UBE does not support some QuickBASIC statements. <a href="../migrate/quickbasic-words.html">QuickBASIC keywords and their UBE equivalents</a> lists all of them with their replacements. This program uses the following:</p>
+<p>UBE-Basic does not support some QuickBASIC statements. <a href="../migrate/quickbasic-words.html">QuickBASIC keywords and their UBE-Basic equivalents</a> lists all of them with their replacements. This program uses the following:</p>
 <table>
-<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><th>QuickBASIC</th><th>UBE-Basic</th></tr>
 <tr><td><code>CLS</code></td><td>Not needed; delete it</td></tr>
 <tr><td><code>READ</code>, <code>DATA</code></td><td><a href="../reference/split.html">Split</a>, with the data as a comma-separated string</td></tr>
 <tr><td><code>COLOR</code></td><td><code>Console.Color</code>; <code>Console.ResetColor</code> restores the default color</td></tr>
@@ -106,7 +106,7 @@ End Sub</code></pre>
 <section id="tidy"><h2>Step 5: Divide the program into procedures</h2>
 <p>This step is optional, because the program already works. The main program performs three tasks: it adds points, sorts the list and prints it. With a separate procedure for each task, the <code>GOTO</code> statement is no longer needed and the program is easier to read.</p>
 </section>
-<section id="new"><h2>The UBE program</h2>
+<section id="new"><h2>The UBE-Basic program</h2>
 <pre data-example="main" data-input="leo&#10;60&#10;"><code>Option Console
 Option Explicit
 
@@ -200,7 +200,7 @@ Olaf       88</code></pre>
 </section>
 <section id="watch"><h2>Differences at run time</h2>
 <ul>
-<li><strong>Data files.</strong> MS-DOS programs stored characters above 127 in a different code page; é, for example, had the code 130. UBE reads these codes as other characters, so replace them after reading. Characters 0 to 127, which include the English letters, digits and punctuation, are identical.</li>
+<li><strong>Data files.</strong> MS-DOS programs stored characters above 127 in a different code page; é, for example, had the code 130. UBE-Basic reads these codes as other characters, so replace them after reading. Characters 0 to 127, which include the English letters, digits and punctuation, are identical.</li>
 <li><strong><code>INPUT #</code> and <code>WRITE #</code></strong> use the same format as in QuickBASIC.</li>
 <li><strong>Delay loops.</strong> Empty loops that QuickBASIC programs used as a delay finish almost immediately on a current computer. Replace them with the <code>Pause</code> procedure in <a href="../migrate/quickbasic-words.html#example">the example of the keyword table</a>.</li>
 <li><strong>Random numbers.</strong> <code>TIMER</code> and <code>RND</code> are supported, but <code>RANDOMIZE</code> with the same number starts a different sequence than in QuickBASIC.</li>
@@ -213,9 +213,9 @@ Olaf       88</code></pre>
 <li>Convert one of your own QuickBASIC programs. Start with a short one.</li>
 </ul>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../migrate/quickbasic.html">Differences from QuickBASIC</a><a href="../migrate/quickbasic-words.html">QuickBASIC keywords and their UBE equivalents</a><a href="../learn/procedures.html">Lesson: Procedures</a><a href="../learn/own-types.html">Lesson: User-defined types and enumerations</a><a href="../library/console.html">Console programs</a></div>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../migrate/quickbasic.html">Differences from QuickBASIC</a><a href="../migrate/quickbasic-words.html">QuickBASIC keywords and their UBE-Basic equivalents</a><a href="../learn/procedures.html">Lesson: Procedures</a><a href="../learn/own-types.html">Lesson: User-defined types and enumerations</a><a href="../library/console.html">Console programs</a></div>
 </section>
 <!-- /body -->
-<nav class="article-nav" aria-label="Previous and next page"><a href="../migrate/quickbasic-words.html">&larr; QuickBASIC keywords and their UBE equivalents</a><a class="next" href="../platforms/index.html">Windows and Linux &rarr;</a></nav>
+<nav class="article-nav" aria-label="Previous and next page"><a href="../migrate/quickbasic-words.html">&larr; QuickBASIC keywords and their UBE-Basic equivalents</a><a class="next" href="../platforms/index.html">Windows and Linux &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>
 </main></body></html>

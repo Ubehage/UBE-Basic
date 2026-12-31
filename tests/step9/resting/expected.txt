@@ -1,0 +1,64 @@
+the mouse comes | Form.move(0 100,100)
+nothing |
+a text box comes up below it | Text1.enter Text1.move(0 600,600) Form.leave
+it moves, the mouse stays in it | Text1.move(0 675,630)
+it gets larger | Text1.move(0 675,630)
+its text |
+its color |
+its font |
+it is disabled |
+it is enabled |
+it goes away under the mouse | Form.enter Form.move(0 100,100) Text1.leave
+it comes back | Text1.enter Text1.move(0 600,630) Form.leave
+it is hidden | Form.enter Form.move(0 100,100) Text1.leave
+a button elsewhere moves | Form.move(0 100,100)
+a button elsewhere is hidden | Form.move(0 100,100)
+a button elsewhere is shown | Form.move(0 100,100)
+a hidden text box moves | Form.move(0 100,100)
+the caption of a button elsewhere |
+a label comes up below it |
+the label goes |
+a picture box and in front of it a text box | Text1.enter Text1.move(0 600,570) Form.leave
+the picture box to the front | Picture1.enter Picture1.move(0 48,48) Text1.leave
+the text box to the front | Text1.enter Text1.move(0 600,570) Picture1.leave
+both hidden | Form.enter Form.move(0 100,100) Text1.leave
+shown and hidden at once | Form.move(0 100,100)
+a button is loaded elsewhere | Form.move(0 100,100)
+20 changes | Form.move(0 100,100)
+20 changes with DoEvents | Form.move(0 100,100)
+it comes below the mouse | Many.enter Many.move(0 300,150) Form.leave
+it is unloaded | Form.enter Form.move(0 100,100)
+the form moves | Form.move(0 80,90)
+the form gets larger | Form.move(0 80,90)
+the form is painted |
+another form over it | FOver.enter FOver.move(0 80,90) Form.leave
+that is hidden | Form.enter Form.move(0 80,90) FOver.leave
+the form is hidden | Form.leave
+the form is shown | Form.enter Form.move(0 80,90)
+a button goes down | Command1.down
+a text box comes up below it | Command1.move(1 600,150)
+the button is hidden, still held | Text1.enter Text1.move(1 750,300) Command1.leave
+the button goes up |
+the text box is hidden | Form.enter Form.move(0 300,30) Text1.leave
+a button comes below the mouse | Command1.move(0 750,150)
+a button goes down again | Command1.down
+and up | Command1.click Command1.up Command1.move(0 750,150)
+the button is disabled |
+the button is enabled |
+the mouse goes to the form |
+it goes down on the form |
+a picture box comes up below it | Form.move(1 30,200)
+it goes up on the form | Picture1.enter Picture1.move(0 18,48) Form.leave
+it goes down on the picture box |
+it goes up on the picture box | Picture1.move(0 18,48)
+the picture box is disabled |
+the picture box is enabled |
+the picture box is painted |
+the picture box is hidden | Form.enter Form.move(0 30,200) Picture1.leave
+(the menus' form gets the focus) |
+a menu opens by keys, the mouse is not on it | item.1
+a menu opens by keys below the mouse | item.1
+a menu of PopupMenu, the mouse is not on it | item.0
+a menu of PopupMenu below the mouse | item.0
+a list opens by F4, the mouse is not on it | line.1
+a list opens by F4 below the mouse | line.4

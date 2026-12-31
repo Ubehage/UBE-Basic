@@ -892,8 +892,10 @@ Public Function Value(ByVal Expression As String, Optional ByVal Frame As Long) 
 End Function
 
 ' A line of the Immediate window: what it shows. IsHeld: a breakpoint in what it calls has stopped it; the rest comes with Answered.
-Public Function Execute(ByVal Text As String, Optional ByVal Frame As Long, Optional IsHeld As Boolean) As String
-    Dim part As Long
+' Patience: when it takes more milliseconds than that, the program counts as running (IsHeld too): Break and EndProgram work, and the rest comes with
+' Answered. It may never be done: a procedure in a loop, or one that waits for the lock of a thread that is held. Less than 0: waits for it.
+Public Function Execute(ByVal Text As String, Optional ByVal Frame As Long, Optional IsHeld As Boolean, Optional ByVal Patience As Long = -1) As String
+    Dim part As Long, begun As Double, passed As Double
     NeedBreak
     part = mNow.Part
     IsHeld = False
@@ -907,6 +909,12 @@ Public Function Execute(ByVal Text As String, Optional ByVal Frame As Long, Opti
         If Not Poll() Then PortSleep 1
         If mState = dbgNotRunning Then Exit Function
         If mNow.Line <> -1 And Not mHasReply Then IsHeld = True: Exit Function
+        If Patience >= 0 And Not mHasReply Then
+            If begun = 0 Then begun = Timer
+            passed = Timer - begun
+            If passed < 0 Then passed = passed + 86400              ' (midnight)
+            If passed * 1000 >= Patience Then mState = dbgRunning: IsHeld = True: Exit Function
+        End If
     Loop
     mOuterCount = mOuterCount - 1
     mNow = mOuter(mOuterCount)

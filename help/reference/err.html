@@ -37,14 +37,14 @@ Err.Clear</code></pre>
 <dt><code>description</code></dt><dd>The error message. The default is the message that belongs to the number. A positive number without a message has the default "Application-defined or object-defined error", and a negative number has "Automation error". Always specify a description for errors based on <code>vbObjectError</code>.</dd>
 </dl>
 <ul>
-<li>For your own errors, add a number from 513 to 65535 to <code>vbObjectError</code>, which is -2147221504. Such numbers never conflict with those of UBE. <code>Err.Number - vbObjectError</code> returns your original number.</li>
+<li>For your own errors, add a number from 513 to 65535 to <code>vbObjectError</code>, which is -2147221504. Such numbers never conflict with those of UBE-Basic. <code>Err.Number - vbObjectError</code> returns your original number.</li>
 <li>Use <a href="../reference/named-arguments.html">named arguments</a> to omit some of the arguments: <code>Err.Raise Number:=513, Description:="Too late"</code>.</li>
 <li>In an error handler, <code>Err.Raise Err.Number, , Err.Description</code> passes the same error to the caller.</li>
 </ul>
 <h3>Err.LastDllError</h3>
-<p>A system function that fails does not raise an error in UBE. Its return value indicates the failure, and <code>LastDllError</code> contains the error code: the value of <code>GetLastError</code> on Windows, and of <code>errno</code> on Linux. Read it immediately after the call. Only <code>Err.Clear</code> and the next call of a declared procedure change it.</p>
+<p>A system function that fails does not raise an error in UBE-Basic. Its return value indicates the failure, and <code>LastDllError</code> contains the error code: the value of <code>GetLastError</code> on Windows, and of <code>errno</code> on Linux. Read it immediately after the call. Only <code>Err.Clear</code> and the next call of a declared procedure change it.</p>
 <h3>Differences from VB6</h3>
-<p><code>Description</code> always matches the number; in VB6, it can retain the message of an earlier error. The default of <code>HelpContext</code> is 0, because UBE has no equivalent of the VB6 help file.</p>
+<p><code>Description</code> always matches the number; in VB6, it can retain the message of an earlier error. The default of <code>HelpContext</code> is 0, because UBE-Basic has no equivalent of the VB6 help file.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program validates orders. An invalid order raises an error with a number, a source and a description.</p>

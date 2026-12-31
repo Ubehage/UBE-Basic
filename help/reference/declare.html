@@ -21,7 +21,7 @@
 <dt><code>parameters</code></dt><dd>As in a <a href="../reference/sub.html">Sub</a>: <code>[ByVal | ByRef] name As type</code>. A parameter declared <code>As Any</code> accepts any type.</dd>
 <dt><code>Unicode</code></dt><dd>Strings are passed as UTF-16, so that no character is lost.</dd>
 </dl>
-<p><a href="../system/passing-values.html">Passing arguments to a DLL</a> lists the UBE equivalent of each C type.</p>
+<p><a href="../system/passing-values.html">Passing arguments to a DLL</a> lists the UBE-Basic equivalent of each C type.</p>
 </section>
 <section id="details"><h2>Details</h2>
 <h3>Placement and names</h3>
@@ -33,7 +33,7 @@
 <ul>
 <li>The library is loaded at the first call, not when the program starts, and stays loaded. A program can therefore run without the library as long as it does not call any of its functions.</li>
 <li>On Windows, <code>.dll</code> is added if the name has no extension. The library is searched for in the standard search path of Windows.</li>
-<li>On Linux, the name is first used unchanged. If this fails and the name has no extension, UBE tries <code>name.so</code> and <code>libname.so</code>.</li>
+<li>On Linux, the name is first used unchanged. If this fails and the name has no extension, UBE-Basic tries <code>name.so</code> and <code>libname.so</code>.</li>
 </ul>
 <table>
 <tr><th>Error</th><th>Message</th><th>Cause</th></tr>
@@ -53,7 +53,7 @@ CopyMemory Target, ByVal Address, 8       ' from the memory at Address</code></p
 <h3>Not yet implemented</h3>
 <ul>
 <li>An array parameter <code>As Any</code>: <code>(a() As Any)</code> causes the compiler error "an array parameter cannot be As Any". Declare the parameter <code>As Any</code> and pass the first element.</li>
-<li>The memory functions of the VB6 library <code>msvbvm60</code>, such as <code>GetMem4</code>, <code>PutMem4</code> and <code>VarPtr</code>, are built into UBE and available on both systems. Any other function of this library raises error 453. See <a href="../system/memory.html#copy">Copying memory</a>.</li>
+<li>The memory functions of the VB6 library <code>msvbvm60</code>, such as <code>GetMem4</code>, <code>PutMem4</code> and <code>VarPtr</code>, are built into UBE-Basic and available on both systems. Any other function of this library raises error 453. See <a href="../system/memory.html#copy">Copying memory</a>.</li>
 </ul>
 <h3>Differences from VB6</h3>
 <ul>
