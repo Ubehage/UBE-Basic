@@ -653,11 +653,14 @@ Private Sub UseBar(ByVal hWnd As LongLong, ByVal ByMouse As Boolean, ByVal X As 
 End Sub
 
 Private Sub Begin(ByVal hWnd As LongLong, ByVal Flags As Long)
+    Dim p(0 To 1) As Long
     mOwner = hWnd
     mFlags = Flags
     MenuEndKey = 0
     mDone = False: mAnswer = 0: mByMouse = False: mPressed = False: mHeld = False: mToggle = False
-    mKeys = False: mCancelled = False: mOpens = False: mX = NOWHERE
+    mKeys = False: mCancelled = False: mOpens = False
+    Win32.GetCursorPos VarPtr(p(0))
+    mX = p(0): mY = p(1)                                              ' (a mouse that rests chooses nothing, also where a menu comes up)
     Win32.SetCapture hWnd
     Win32.SetCursor Win32.LoadCursorW(0, 32512)
 End Sub
@@ -919,9 +922,10 @@ Private Sub MouseCame(ByVal hWnd As LongLong, ByVal Msg As Long, ByVal L As Long
     Dim p(0 To 1) As Long
     MousePlace hWnd, Msg, L, p
     If Msg < 512 Then Msg = Msg + 352
+    If Msg = 512 And p(0) = mX And p(1) = mY Then Exit Sub
     mByMouse = True
     Select Case Msg
-    Case 512: If p(0) <> mX Or p(1) <> mY Then MouseMoved p(0), p(1)
+    Case 512: MouseMoved p(0), p(1)
     Case 513: ButtonDown p(0), p(1)
     Case 514: ButtonUp p(0), p(1)
     Case 515: DoubleClick p(0), p(1)

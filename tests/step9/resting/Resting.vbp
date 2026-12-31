@@ -1,0 +1,10 @@
+Type=Exe
+Form=FRest.frm
+Form=FOver.frm
+Form=FMenu.frm
+Module=MRest; MRest.bas
+Startup="Sub Main"
+Name="Resting"
+ExeName32="Resting.exe"
+[UBE]
+VisualStyles=0

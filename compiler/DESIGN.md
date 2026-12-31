@@ -1826,6 +1826,10 @@ The list and the state are in `vb6-lang/26-system-events.md`; the test is `tests
   `Form.ClickedForHelp` takes it and sends WM_HELP, which finds the Label under the mouse.
 - **Dragging on Linux** is done by the window manager. `XEvents` makes Windows' messages of its notices (`TellPull`, `PullTurn`); a changed rectangle is
   set when the button is let go, as the window manager overrules it before.
+- **A mouse that rests while windows change:** Windows itself then sends one WM_MOUSEMOVE, with its WM_SETCURSOR before it, to the window that is below the
+  mouse now or has the capture; X tells nothing, as only top windows are X windows. Whatever shows, hides, moves, sizes or restacks a window, gives it
+  a shape or ends the capture sets `XEvents.MouseCheck`, and `RestingMouse` sends the message 10 ms later, once for all that changed. The pointer,
+  MouseEnter, MouseLeave and the tool tips follow from it. **Tested** in `tests/step9/resting`.
 
 - **Two connections to the X server:** libX11's serves the forms. What it does not tell comes over `XWire.cls`, which speaks the X protocol over the
   server's socket itself: for SysInfo `XNotices.bas` (looked at through `WatchFd`), for fingers `Fingers.bas` (looked at in `XEvents.ReadX` and

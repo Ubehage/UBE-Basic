@@ -11,3 +11,4 @@ Public Text As String
 Public Wide As Long               ' longer lines are broken
 Public Font As LongLong
 Public State As Long              ' TIP_...
+Public At As LongLong             ' where the mouse was when it came up or its time began anew: X, Y
