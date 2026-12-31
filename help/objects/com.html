@@ -72,13 +72,13 @@ Cup costs 5</code></pre>
 <ul>
 <li>Numbers, strings, dates, Booleans, objects and arrays can be passed in both directions. Strings can contain any Unicode characters.</li>
 <li>Arrays are copied. <code>Keys = Words.Keys</code> returns an array that is independent of the object.</li>
-<li>Values of numeric types that do not exist in UBE are converted to the next larger type.</li>
+<li>Values of numeric types that do not exist in UBE-Basic are converted to the next larger type.</li>
 <li>Values of a <a href="../reference/type.html">user-defined type</a> and <a href="../reference/long128.html">Long128</a> values cannot be passed; this raises error 458.</li>
 <li>If the component assigns a value to a <code>ByRef</code> argument, the variable in your program is changed.</li>
 </ul>
 </section>
 <section><h2 id="constants">Constants</h2>
-<p>UBE does not know the names of the constants that a component defines. Look up their values in its documentation and declare them:</p>
+<p>UBE-Basic does not know the names of the constants that a component defines. Look up their values in its documentation and declare them:</p>
 <pre><code>Private Const FOR_APPENDING As Long = 8
 Set Stream = Disk.OpenTextFile("log.txt", FOR_APPENDING, True)</code></pre>
 <p>To write <code>Dim d As New Dictionary</code>, to use the constants of the library by name and to handle its events, add the library to the project with a <code>Reference=</code> line. See <a href="../objects/type-libraries.html">Type libraries</a>.</p>
@@ -92,7 +92,7 @@ Set Stream = Disk.OpenTextFile("log.txt", FOR_APPENDING, True)</code></pre>
 <tr><td>A large negative number</td><td>An error defined by the component. <a href="../reference/err.html">Err.Description</a> often contains its description</td></tr>
 </table>
 <p>Error descriptions that are supplied by Windows are in the language of the computer.</p>
-<p>UBE programs are 64-bit programs and cannot use a component that exists only in a 32-bit version. Creating such an object raises error 429, even if 32-bit programs on the same computer can use the component.</p>
+<p>UBE-Basic programs are 64-bit programs and cannot use a component that exists only in a 32-bit version. Creating such an object raises error 429, even if 32-bit programs on the same computer can use the component.</p>
 </section>
 <section><h2 id="script">Script functions</h2>
 <p>If a script function is called without arguments, as in <code>Page.Total()</code>, the result may be the function itself instead of its return value, because the script object cannot distinguish a call from reading a property. To call the function explicitly, use <code>CallByName(Page, "Total", VbMethod)</code>. Calls with arguments are not ambiguous.</p>

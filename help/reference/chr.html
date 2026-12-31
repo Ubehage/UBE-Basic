@@ -36,7 +36,7 @@ ChrB$(code)     ChrB(code)</code></pre>
 <li>The functions with and without <code>$</code> return the same string. The inverse function is <a href="../reference/asc.html">Asc</a>.</li>
 </ul>
 <h3>Differences from VB6</h3>
-<p>In VB6, <code>Chr</code> uses the code page of the computer and accepts codes up to 255 on a computer with Western settings: <code>Chr(128)</code> returns "€". In UBE, use <code>ChrA$(128)</code> or <code>Chr$(8364)</code>, which return "€" on every computer. Codes 0 to 127 represent the same characters in both.</p>
+<p>In VB6, <code>Chr</code> uses the code page of the computer and accepts codes up to 255 on a computer with Western settings: <code>Chr(128)</code> returns "€". In UBE-Basic, use <code>ChrA$(128)</code> or <code>Chr$(8364)</code>, which return "€" on every computer. Codes 0 to 127 represent the same characters in both.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program encrypts a message by replacing each letter with the one three positions later in the alphabet (a Caesar cipher).</p>

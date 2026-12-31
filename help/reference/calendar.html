@@ -20,7 +20,7 @@ Calendar = newCalendar</code></pre>
 <p>The setting does not change stored <a href="../reference/date-type.html">Date</a> values. It determines which year, month and day a value is converted to and from.</p>
 <ul>
 <li>With <code>vbCalHijri</code>, <a href="../reference/dateserial.html">DateSerial</a>, <a href="../reference/year-month-day.html">Year, Month and Day</a>, <a href="../reference/dateadd.html">DateAdd</a>, <a href="../reference/datediff.html">DateDiff</a>, <a href="../reference/datepart.html">DatePart</a>, <a href="../reference/cdate.html">CDate</a>, <a href="../reference/format.html">Format</a> and conversions between dates and strings use Hijri years, months and days. Month names are in Arabic.</li>
-<li>UBE uses the arithmetic Hijri calendar, in which the months have a fixed length of 29 or 30 days. The official calendar of a country can differ from it by one or two days.</li>
+<li>UBE-Basic uses the arithmetic Hijri calendar, in which the months have a fixed length of 29 or 30 days. The official calendar of a country can differ from it by one or two days.</li>
 <li>Each <a href="../threads/index.html">thread</a> has its own setting. Every thread starts with the Gregorian calendar.</li>
 <li>Any value other than 0 and 1 raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
 <li>Date literals such as <code>#2026-12-28#</code> are always Gregorian.</li>

@@ -64,7 +64,7 @@ Len, the size in a file:   16</code></pre>
 <p>The seven bytes after <code>Class</code> and the four bytes at the end are padding. A record is often smaller if the largest fields are declared first. <code>Len</code> excludes the padding and counts one byte for each character of a <code>String * n</code>, because <a href="../reference/put-file.html">Put #</a> writes the record in this form.</p>
 </section>
 <section><h2 id="strings">Strings</h2>
-<p><a href="../reference/varptr.html">StrPtr</a> returns the address of the first character. Each UTF-16 code unit has two bytes, and a null character follows the text. The 8 bytes before the text contain its length in bytes, as a LongLong. A String in UBE is therefore not a BSTR; <a href="../reference/declare.html">Declare</a> and COM calls convert it automatically.</p>
+<p><a href="../reference/varptr.html">StrPtr</a> returns the address of the first character. Each UTF-16 code unit has two bytes, and a null character follows the text. The 8 bytes before the text contain its length in bytes, as a LongLong. A String in UBE-Basic is therefore not a BSTR; <a href="../reference/declare.html">Declare</a> and COM calls convert it automatically.</p>
 </section>
 <section><h2 id="arrays">Arrays</h2>
 <p>The elements are stored one after the other without gaps. In an array with several dimensions, the first index varies fastest: <code>a(0, 0)</code> is followed by <code>a(1, 0)</code>. Nested loops over a large array are therefore fastest if the inner loop uses the first index. The elements of a String array are addresses; the text is stored elsewhere.</p>
@@ -111,6 +111,6 @@ End Sub</code></pre>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/varptr.html">VarPtr, StrPtr and ObjPtr</a><a href="../system/passing-values.html">Passing arguments to a DLL</a><a href="../reference/len.html">Len</a><a href="../library/record-files.html">Record and binary files</a></div></section>
 <!-- /body -->
-<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/varptr.html">&larr; VarPtr, StrPtr and ObjPtr</a><a class="next" href="../system/assembly.html">Assembly in UBE &rarr;</a></nav>
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/varptr.html">&larr; VarPtr, StrPtr and ObjPtr</a><a class="next" href="../system/assembly.html">Assembly in UBE-Basic &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>
 </main></body></html>

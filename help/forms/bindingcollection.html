@@ -57,7 +57,7 @@ Set item = links.Add(object [, propertyName] [, dataField] [, dataFormat] [, key
 </section>
 <section id="details"><h2>Details</h2>
 <ul>
-<li>To save changes that an object makes to its own properties, its class must be a <a href="../forms/databindings.html#bound">data-bound class</a> and call <code>PropertyChanged</code>. In an ADO Recordset, the value is written when the program moves to another record. In a data source that is written in UBE, the field changes immediately.</li>
+<li>To save changes that an object makes to its own properties, its class must be a <a href="../forms/databindings.html#bound">data-bound class</a> and call <code>PropertyChanged</code>. In an ADO Recordset, the value is written when the program moves to another record. In a data source that is written in UBE-Basic, the field changes immediately.</li>
 <li>Objects of all other classes only display the record. With an ADO Recordset, set <code>DataChanged</code> to True to save a changed value.</li>
 <li>Null, and the state without a current record, are displayed as 0 or an empty string.</li>
 <li>The collection holds references to the objects. They are not released before the item is removed or the collection is released.</li>

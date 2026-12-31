@@ -31,7 +31,7 @@
 <tr><td>14</td><td>E</td><td>16</td><td>1110</td></tr>
 <tr><td>15</td><td>F</td><td>17</td><td>1111</td></tr>
 </table>
-<p>Two hexadecimal digits represent one byte: <code>&amp;H2F</code> is 2 × 16 + 15 = 47, or 0010 1111 in binary. In UBE, hexadecimal numbers have the prefix <code>&amp;H</code> and octal numbers the prefix <code>&amp;O</code>. There is no prefix for binary numbers. <a href="../reference/hex.html">Hex</a> and <a href="../reference/oct.html">Oct</a> convert a number to a hexadecimal or octal string.</p>
+<p>Two hexadecimal digits represent one byte: <code>&amp;H2F</code> is 2 × 16 + 15 = 47, or 0010 1111 in binary. In UBE-Basic, hexadecimal numbers have the prefix <code>&amp;H</code> and octal numbers the prefix <code>&amp;O</code>. There is no prefix for binary numbers. <a href="../reference/hex.html">Hex</a> and <a href="../reference/oct.html">Oct</a> convert a number to a hexadecimal or octal string.</p>
 </section>
 <section id="powers"><h2>Powers of two</h2>
 <p>The value of each bit is twice the value of the bit to its right. Bits are numbered from 0, starting at the right.</p>
@@ -76,7 +76,7 @@
 <tr><td>Shift left by n bits</td><td><code>x * 2 ^ n</code></td></tr>
 <tr><td>Shift right by n bits, if x is not negative</td><td><code>x \ 2 ^ n</code></td></tr>
 </table>
-<p>UBE has no shift operators, but multiplication and division by a power of two have the same effect. If the result of a left shift is too large for the variable, <a href="../tables/error-numbers.html">error 6</a> (Overflow) occurs; the excess bits are not discarded. <code>2 ^ n</code> is a <a href="../reference/double.html">Double</a>, which represents whole numbers exactly up to 2 ^ 53. For larger numbers, multiply a <a href="../reference/longlong.html">LongLong</a> by 2 in a loop.</p>
+<p>UBE-Basic has no shift operators, but multiplication and division by a power of two have the same effect. If the result of a left shift is too large for the variable, <a href="../tables/error-numbers.html">error 6</a> (Overflow) occurs; the excess bits are not discarded. <code>2 ^ n</code> is a <a href="../reference/double.html">Double</a>, which represents whole numbers exactly up to 2 ^ 53. For larger numbers, multiply a <a href="../reference/longlong.html">LongLong</a> by 2 in a loop.</p>
 <aside class="callout"><strong>Negative hexadecimal numbers</strong><p><code>&amp;HFFFF</code> is the <a href="../reference/integer.html">Integer</a> -1, as in VB6, because a hexadecimal number of up to four digits is an Integer. For 65535, write <code>&amp;HFFFF&amp;</code>.</p></aside>
 </section>
 <section id="example"><h2>Example</h2>

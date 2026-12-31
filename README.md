@@ -2,8 +2,9 @@
   <img src="media/logo.png" alt="UBE: Ube's Basic Experiment. Visual Basic, but out of the Kindergarten." width="800">
 </p>
 
-**UBE** (Ube's Basic Experiment) is a 64-bit compiler for the language of Visual Basic 6. It turns VB6 code into small,
-fast, native programs for Windows and Linux. The compiler is written in its own language and builds itself.
+**UBE** (Ube's Basic Experiment) is a 64-bit development suite for the language of Visual Basic 6. Its compiler,
+**UBE-Basic**, turns VB6 code into small, fast, native programs for Windows and Linux. The compiler is written in its own
+language and builds itself.
 
 ```vb
 Option Explicit
@@ -56,7 +57,7 @@ A project gets UBE's icon until it has one of its own. A single `.bas` file can 
 Visual Basic 6 made programming approachable: readable code, a form, a button, and a working program within minutes. But
 it stayed 32-bit, on one thread, on Windows.
 
-UBE asks how far that language can go when those limits are gone. It keeps what made VB6 pleasant to use, and adds
+UBE-Basic asks how far that language can go when those limits are gone. It keeps what made VB6 pleasant to use, and adds
 what a modern program needs.
 
 ## Goals
@@ -69,8 +70,8 @@ what a modern program needs.
 - **An IDE and a source-level debugger,** so that writing a program feels as it did in VB6.
 - **Anyone can build it.** With VB6 and LLVM you can go from the source code to the finished compiler, without scripts.
 
-UBE does not promise to behave exactly like VB6's runtime. The focus is on compatible syntax, computing power and
-logical behavior. Where VB6 is inaccurate or inconsistent, UBE does what makes sense.
+UBE-Basic does not promise to behave exactly like VB6's runtime. The focus is on compatible syntax, computing power and
+logical behavior. Where VB6 is inaccurate or inconsistent, UBE-Basic does what makes sense.
 
 ## Status
 
@@ -99,12 +100,12 @@ under development: expect changes, and don't rely on it for important work yet.
 | IDE (`ide/`): projects, code editor, form designer, checking while you write, running and debugging, on Windows and Linux | Works ([more](#the-ide)) |
 | macOS | Not yet |
 
-Some things only exist on one system. Linux has no COM, so a program there can use components made with UBE, but not
+Some things only exist on one system. Linux has no COM, so a program there can use components made with UBE-Basic, but not
 Windows' own.
 
-## Using UBE
+## Using UBE-Basic
 
-You need [LLVM](https://llvm.org) (clang and lld); UBE is developed with version 23. On Windows, install it in
+You need [LLVM](https://llvm.org) (clang and lld); UBE-Basic is developed with version 23. On Windows, install it in
 `C:\Program Files\LLVM` or have its `bin` folder in `PATH`. On Linux, `clang` and `ld.lld` must be in `PATH`.
 
 The latest compiler and IDE are in the `builds` folder, and work from there:
@@ -129,7 +130,7 @@ ubec <project.ube | project.vbp | module.bas> [output] [options]
 | `-debug` | A debug build: `Debug.Print` and `Debug.Assert` take effect, and the debugger can follow the program |
 | `-keep` | Keep the intermediate files |
 
-UBE reads VB6's `.vbp` projects. Its own `.ube` projects have the same format. The compiler needs the `std-lib` folder beside
+UBE-Basic reads VB6's `.vbp` projects. Its own `.ube` projects have the same format. The compiler needs the `std-lib` folder beside
 it or one folder up, so take that along if you move the compiler.
 
 A program always starts in `Sub Main` or `Function Main() As Long`. To start with a form, let `Sub Main` show it.
@@ -175,7 +176,7 @@ Like the compiler, it needs LLVM and the `std-lib` folder beside it or one folde
 
 ## Programs without an operating system
 
-With `-bare`, or `Bare=Yes` in the project file, UBE makes a program that needs no system: for boot loaders, small kernels and
+With `-bare`, or `Bare=Yes` in the project file, UBE-Basic makes a program that needs no system: for boot loaders, small kernels and
 firmware tools. `Main` is the first code in the file and nothing runs before it.
 
 ```vb
@@ -203,13 +204,13 @@ Working examples, with the 16-bit start for an old PC, are in [`tests/step12/bar
 VB6 is needed only for the first step. Run the commands in the root folder of the project.
 
 1. Open `bootstrap\UBE.vbp` in VB6 and make it. This gives `builds\ubec-seed.exe`, a first compiler.
-2. The seed compiles UBE:
+2. The seed compiles UBE-Basic:
 
    ```
    builds\ubec-seed.exe bootstrap\UBE64.ube builds\ubec.com
    ```
 
-3. From then on UBE compiles itself, for each form it comes in:
+3. From then on UBE-Basic compiles itself, for each form it comes in:
 
    ```
    builds\ubec.com bootstrap\UBE64NoConsole.ube builds\ubec.exe
@@ -221,9 +222,9 @@ VB6 is needed only for the first step. Run the commands in the root folder of th
 | `bootstrap` | The projects that build the compiler |
 | `compiler` | The compiler; `DESIGN.md` explains how it works |
 | `debugger` | The debugger's engine, and a console program that drives it from a script |
-| `ide` | The IDE, written in UBE; `DESIGN.md` explains it |
+| `ide` | The IDE, written in UBE-Basic; `DESIGN.md` explains it |
 | `host` | The small parts of the compiler that differ between systems |
-| `std-lib` | The standard library, written in UBE |
+| `std-lib` | The standard library, written in UBE-Basic |
 | `tests` | The tests |
 | `help` | The documentation |
 

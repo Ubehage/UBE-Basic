@@ -69,6 +69,8 @@ Private PerThread mDpi As Long               ' the last that DpiSeen saw
 Private PerThread mAway As Boolean          ' it is on a guest here, where that has nothing: the module that the guest is in gets it,
 Private PerThread mAwayHeld As Long         ' and so many buttons went down there
 Private PerThread mMouseIn As Boolean       ' the mouse is over a window of the program
+Public PerThread MouseCheck As Boolean     ' a window was shown, hidden, moved ..., or the capture ended: another one may be below the mouse,
+Private PerThread mCheckAt As LongLong      ' which RestingMouse tells at this time (0: since the last message)
 Private PerThread mFocusMoved As Boolean    ' X told of the focus
 Private PerThread mAwaySince As LongLong    ' since when another program has had it, as far as is known; 0: it has not
 Private PerThread mHover As LongLong        ' the window that wants to know when the mouse rests, and the place since when
@@ -469,6 +471,7 @@ Public Function Take(ByVal P As LongLong, ByVal hWnd As LongLong, ByVal First As
         Exit Function
     End If
     ' keys and the mouse
+    If MouseCheck Then If RestingIn(SysMilliseconds()) = 0 Then RestingMouse
     i = mInFirst
     Do While i < mInEnd
         If mInput(i).Raw Then
@@ -614,6 +617,7 @@ Private Function HowLong() As Long
     If mPostFirst < mPostEnd Or mInFirst < mInEnd Or mQuit Or PaintsWait Then Exit Function
     now = mShownAt
     wait = -1
+    If MouseCheck Then wait = RestingIn(now): If wait = 0 Then Exit Function
     For i = 0 To mTimerCount - 1
         If wait < 0 Or mTimers(i).Due - now < wait Then wait = IIf(mTimers(i).Due < now, 0, mTimers(i).Due - now)
     Next
@@ -694,7 +698,15 @@ Public Sub ReadX()
                     LastTime = e(7)
                     mMouseIn = True
                     MouseInput p, w, 512, 0
-                Case 7: mMouseIn = True: If MemLong(p + 80) = 0 Then MouseInput p, w, 512, 0
+                Case 7                                                     ' EnterNotify
+                    If MemLong(p + 80) <> 0 Then
+                        ' a grab begins or ends
+                    ElseIf mMouseIn And MemLong(p + 84) = 2 Then
+                        MouseCheck = True                                  ' (a window of the library's own on w is gone: the mouse was in w all the time)
+                    Else
+                        MouseInput p, w, 512, 0
+                    End If
+                    mMouseIn = True
                 Case 8
                     If MemLong(p + 80) = 0 And (MemLong(p + 84) <> 2 Or IntoGuest(w, p)) Then mMouseIn = False: MouseInput p, w, 675, 0      ' LeaveNotify
                 Case 9
@@ -975,6 +987,27 @@ Private Sub MouseInput(ByVal P As LongLong, ByVal w As WinData, ByVal Msg As Lon
     If mInEnd > mInFirst And Msg = 512 Then
         If mInput(mInEnd - 1).Msg = 512 And mInput(mInEnd - 1).Raw And mInput(mInEnd - 1).State = e.State And mInput(mInEnd - 1).Stroke = e.Stroke Then mInput(mInEnd - 1) = e: Exit Sub
     End If
+    Append mInput, mInFirst, mInEnd, e
+End Sub
+
+' How long RestingMouse waits yet, for what else changes: 10 ms in all.
+Private Function RestingIn(ByVal Now_ As LongLong) As LongLong
+    If mCheckAt = 0 Then mCheckAt = Now_ + 10
+    If mCheckAt > Now_ Then RestingIn = mCheckAt - Now_
+End Function
+
+' Windows changed (which ones does not matter), and the mouse rests: as in Windows, one WM_MOUSEMOVE, with its WM_SETCURSOR, tells the window that is
+' below it now, or the one that has the capture. When the mouse itself moved, that tells it. (tests/step9/resting)
+Private Sub RestingMouse()
+    Dim r As LongLong, c As LongLong, x As Long, y As Long, wx As Long, wy As Long, e As Entry, t As WinData
+    MouseCheck = False: mCheckAt = 0
+    If Not mMouseIn And CaptureWnd = 0 Or mAway Or mInEnd > mInFirst Then Exit Sub
+    XLib.XQueryPointer Dpy, RootWnd, r, c, x, y, wx, wy, e.State
+    e.X = x - OriginX: e.Y = y - OriginY
+    If CaptureWnd <> 0 Then Set t = WinOf(CaptureWnd) Else Set t = WindowAt(e.X, e.Y, Nothing)
+    If t Is Nothing Then Exit Sub
+    e.hWnd = TopOf(t).Handle: e.Msg = 512: e.Raw = True
+    e.When = Clock(): e.Stamp = e.When
     Append mInput, mInFirst, mInEnd, e
 End Sub
 

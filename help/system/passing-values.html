@@ -6,7 +6,7 @@
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../system/index.html">System calls and memory</a></p>
 <header class="page-head"><h1>Passing arguments to a DLL</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
-<p class="lede">The C equivalents of the UBE types, and how to pass strings, records and buffers.</p>
+<p class="lede">The C equivalents of the UBE-Basic types, and how to pass strings, records and buffers.</p>
 <!-- body -->
 <section id="overview">
 <p>The documentation of system functions uses the types of C. This page lists the equivalent types for a <a href="../reference/declare.html">Declare</a> statement, and explains how to pass strings, records and arrays.</p>
@@ -71,12 +71,12 @@ End Sub</code></pre>
 <pre class="output" data-output="buffer" data-varies><code>C:\WINDOWS</code></pre>
 <p>Functions that do not return the length end the text with a null character. Find its position with <code>InStr(Buffer, vbNullChar)</code> and keep the characters before it.</p>
 <h3>Functions that return a string</h3>
-<p>If a C function returns <code>char *</code> or <code>wchar_t *</code>, declare the return type <code>As LongPtr</code> on Windows and copy the text from that address. Use <code>As String</code> there only for functions that return a BSTR, because UBE frees the returned string afterwards. Memory that belongs to the C function cannot be freed this way, and the program crashes. On Linux, <code>As String</code> copies the text and does not free anything.</p>
+<p>If a C function returns <code>char *</code> or <code>wchar_t *</code>, declare the return type <code>As LongPtr</code> on Windows and copy the text from that address. Use <code>As String</code> there only for functions that return a BSTR, because UBE-Basic frees the returned string afterwards. Memory that belongs to the C function cannot be freed this way, and the program crashes. On Linux, <code>As String</code> copies the text and does not free anything.</p>
 <h3>Null pointers and empty strings</h3>
 <p><code>vbNullString</code> passes the address 0 (a null pointer), which many functions interpret as "not specified". <code>""</code> passes the address of an empty string.</p>
 </section>
 <section><h2 id="records">Records</h2>
-<p>Declare a C <code>struct</code> as a <a href="../reference/type.html">user-defined type</a> with the same fields in the same order. UBE uses the same memory layout as C, so no padding fields are needed. Pass the record without <code>ByVal</code>.</p>
+<p>Declare a C <code>struct</code> as a <a href="../reference/type.html">user-defined type</a> with the same fields in the same order. UBE-Basic uses the same memory layout as C, so no padding fields are needed. Pass the record without <code>ByVal</code>.</p>
 <p>This program determines the day of the week of a date. It passes a record to a Windows function that returns the time as one large number, and then calls a second function that converts this number into another record.</p>
 <pre data-example="record" data-target="windows"><code>Option Console
 Option Explicit
@@ -141,7 +141,7 @@ End Sub</code></pre>
 <p>The array is locked during the call: a <a href="../reference/redim.html">ReDim</a> of it, for example in a <a href="../system/callbacks.html">callback</a>, raises error 10. On Windows, a whole array, <code>Values() As Long</code>, is passed as a SAFEARRAY, as required by DLLs written for Visual Basic. On Linux this causes a compiler error.</p>
 </section>
 <section><h2 id="booleans">Boolean values</h2>
-<p>A C <code>BOOL</code> has 4 bytes, a <a href="../reference/boolean.html">Boolean</a> has 2. Declare it <code>As Long</code> and compare it with 0: <code>If IsWindow(h) &lt;&gt; 0 Then</code>. True is 1 in C and -1 in UBE, so do not compare such a value with <code>True</code>, and do not apply <a href="../reference/not.html">Not</a> to it.</p>
+<p>A C <code>BOOL</code> has 4 bytes, a <a href="../reference/boolean.html">Boolean</a> has 2. Declare it <code>As Long</code> and compare it with 0: <code>If IsWindow(h) &lt;&gt; 0 Then</code>. True is 1 in C and -1 in UBE-Basic, so do not compare such a value with <code>True</code>, and do not apply <a href="../reference/not.html">Not</a> to it.</p>
 </section>
 <section><h2 id="varargs">Variable number of arguments</h2>
 <p>Functions such as <code>printf</code> accept a variable number of arguments. Declare a <a href="../reference/paramarray.html">ParamArray</a> as the last parameter. Whole numbers are passed as 64-bit values, floating-point numbers as Double, and strings in the code page, or as UTF-16 with <code>Declare Unicode</code>. A Variant causes a compiler error: convert it with <a href="../reference/clng.html">CLng</a>, <a href="../reference/cdbl.html">CDbl</a> or <a href="../reference/cstr.html">CStr</a>.</p>

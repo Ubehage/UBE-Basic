@@ -18,7 +18,7 @@
 <section id="details"><h2>Details</h2>
 <ul>
 <li>Returns a <a href="../reference/double.html">Double</a>. In a right triangle, the tangent is the length of the side opposite the angle divided by the length of the side adjacent to it.</li>
-<li>UBE has no constant for pi; calculate it with <a href="../reference/atn.html">Atn</a>: <code>pi = 4 * Atn(1)</code>.</li>
+<li>UBE-Basic has no constant for pi; calculate it with <a href="../reference/atn.html">Atn</a>: <code>pi = 4 * Atn(1)</code>.</li>
 <li>The tangent of 90 degrees is undefined. Because pi cannot be stored exactly, <code>Tan</code> does not raise an error for this angle but returns a very large number, about 1.6E+16.</li>
 <li>An angle greater than about 9.2E+18 or less than about -9.2E+18 raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
 <li>A string that does not represent a number raises error 13 (Type mismatch). Null raises error 94 (Invalid use of Null).</li>

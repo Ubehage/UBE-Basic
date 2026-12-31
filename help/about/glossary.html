@@ -17,7 +17,7 @@
 <tr id="access-key"><td><strong>Access key</strong></td><td>The underlined letter of a control or menu, which activates it together with the Alt key. See <a href="../forms/focus.html">Focus and tab order</a>.</td></tr>
 <tr id="address"><td><strong>Address</strong></td><td>The number that identifies a location in memory. <a href="../reference/varptr.html">VarPtr</a> returns the address of a variable.</td></tr>
 <tr id="alignment"><td><strong>Alignment</strong></td><td>The rule that a value is stored at an address that is a multiple of its size. See <a href="../system/memory.html">Memory layout</a>.</td></tr>
-<tr id="ansi"><td><strong>ANSI</strong></td><td>A legacy text encoding that uses one byte for most characters and depends on a code page. UBE uses Unicode.</td></tr>
+<tr id="ansi"><td><strong>ANSI</strong></td><td>A legacy text encoding that uses one byte for most characters and depends on a code page. UBE-Basic uses Unicode.</td></tr>
 <tr id="argument"><td><strong>Argument</strong></td><td>A value that is passed to a procedure when it is called. In <code>Sqr(9)</code>, 9 is the argument. Compare <em>parameter</em>.</td></tr>
 <tr id="array"><td><strong>Array</strong></td><td>A variable that contains several elements of the same type, each identified by an index. See <a href="../language/arrays.html">Arrays</a>.</td></tr>
 <tr id="assertion"><td><strong>Assertion</strong></td><td>A condition that must be True at a certain point in a program. <a href="../reference/debug.html">Debug.Assert</a> checks it in debug builds.</td></tr>
@@ -41,7 +41,7 @@
 <tr id="collection"><td><strong>Collection</strong></td><td>An object that contains an ordered set of items. See <a href="../reference/collection.html">Collection</a>.</td></tr>
 <tr id="com"><td><strong>COM</strong></td><td>Component Object Model, the Windows standard through which programs use each other's objects. See <a href="../objects/com.html">Using COM objects</a>.</td></tr>
 <tr id="command-line-arguments"><td><strong>Command-line arguments</strong></td><td>The text that follows the program name when a program is started from a terminal or shortcut. <a href="../reference/command.html">Command</a> returns it.</td></tr>
-<tr id="compiler"><td><strong>Compiler</strong></td><td>A program that translates source code into an executable program. UBE is a compiler.</td></tr>
+<tr id="compiler"><td><strong>Compiler</strong></td><td>A program that translates source code into an executable program. The compiler of UBE is called UBE-Basic.</td></tr>
 <tr id="compiler-error"><td><strong>Compiler error</strong></td><td>An error that the compiler finds in the source code. No program is built. Compare <em>run-time error</em>. See <a href="../compiler/messages.html">Compiler errors and warnings</a>.</td></tr>
 <tr id="concatenation"><td><strong>Concatenation</strong></td><td>Joining strings end to end with the <a href="../reference/concatenation-operator.html">&amp; operator</a>.</td></tr>
 <tr id="condition"><td><strong>Condition</strong></td><td>An expression that is evaluated as True or False, as in <code>If Age &gt; 17 Then</code>.</td></tr>
@@ -87,9 +87,9 @@
 <tr id="key"><td><strong>Key</strong></td><td>A string that identifies an item of a collection.</td></tr>
 <tr id="keyword"><td><strong>Keyword</strong></td><td>A word with a defined meaning in the language, such as <code>Dim</code>. See <a href="../tables/reserved-words.html">Reserved words</a>.</td></tr>
 <tr id="lifetime"><td><strong>Lifetime</strong></td><td>The time during which a variable or object exists. See <a href="../language/scope.html">Scope and lifetime</a>.</td></tr>
-<tr id="linker"><td><strong>Linker</strong></td><td>The tool that combines compiled code and libraries into one program file. UBE uses the linker of LLVM.</td></tr>
+<tr id="linker"><td><strong>Linker</strong></td><td>The tool that combines compiled code and libraries into one program file. UBE-Basic uses the linker of LLVM.</td></tr>
 <tr id="literal"><td><strong>Literal</strong></td><td>A value that is written directly in the source code: <code>42</code>, <code>"Hello"</code>, <code>#12/31/2026#</code>.</td></tr>
-<tr id="llvm"><td><strong>LLVM</strong></td><td>A set of open-source tools that generate machine code. UBE requires it to build programs; the finished programs do not. See <a href="../learn/install.html">Install UBE</a>.</td></tr>
+<tr id="llvm"><td><strong>LLVM</strong></td><td>A set of open-source tools that generate machine code. UBE-Basic requires it to build programs; the finished programs do not. See <a href="../learn/install.html">Install UBE</a>.</td></tr>
 <tr id="local-variable"><td><strong>Local variable</strong></td><td>A variable that is declared in a procedure and is available only there. See <a href="../language/scope.html">Scope and lifetime</a>.</td></tr>
 <tr id="lock"><td><strong>Lock</strong></td><td>A mechanism that allows only one thread at a time to execute a section of code. See <a href="../reference/synclock.html">SyncLock</a>.</td></tr>
 <tr id="logic-error"><td><strong>Logic error</strong></td><td>An error in the reasoning of a program: it runs without a message but produces a wrong result.</td></tr>
@@ -122,7 +122,7 @@
 <tr id="record"><td><strong>Record</strong></td><td>A value of a user-defined type, or one entry of a record file or database.</td></tr>
 <tr id="recursion"><td><strong>Recursion</strong></td><td>A procedure that calls itself, directly or through other procedures. See <a href="../learn/recursion.html">Recursion</a>.</td></tr>
 <tr id="reference"><td><strong>Reference</strong></td><td>The value of an object variable. It identifies an object; several variables can refer to the same object.</td></tr>
-<tr id="reference-counting"><td><strong>Reference counting</strong></td><td>The method by which UBE determines when an object is no longer used and can be destroyed. See <a href="../objects/lifetime.html">The lifetime of an object</a>.</td></tr>
+<tr id="reference-counting"><td><strong>Reference counting</strong></td><td>The method by which UBE-Basic determines when an object is no longer used and can be destroyed. See <a href="../objects/lifetime.html">The lifetime of an object</a>.</td></tr>
 <tr id="regional-settings"><td><strong>Regional settings</strong></td><td>The settings of the computer for language, number format, date format and currency. See <a href="../platforms/locale.html">Regional settings</a>.</td></tr>
 <tr id="registry"><td><strong>Registry</strong></td><td>The database in which Windows stores settings.</td></tr>
 <tr id="return-value"><td><strong>Return value</strong></td><td>The value that a function passes back to its caller.</td></tr>
@@ -141,18 +141,20 @@
 <tr id="thread"><td><strong>Thread</strong></td><td>An independent sequence of execution within a program. Several threads can run at the same time. See <a href="../threads/index.html">Threads</a>.</td></tr>
 <tr id="twip"><td><strong>Twip</strong></td><td>The default unit of measurement on forms, 1/1440 inch. See <a href="../forms/coordinates.html">Coordinates</a>.</td></tr>
 <tr id="type-library"><td><strong>Type library</strong></td><td>A file that describes the classes of a COM component. See <a href="../objects/type-libraries.html">Type libraries</a>.</td></tr>
+<tr id="ube"><td><strong>UBE</strong></td><td>Ube's Basic Experiment, the name of the whole project: the compiler, the standard library, the debugger and the IDE. See <a href="../about/index.html">About UBE</a>.</td></tr>
+<tr id="ube-basic"><td><strong>UBE-Basic</strong></td><td>The compiler of UBE, and the language that it compiles: that of VB6 with some <a href="../migrate/new-features.html">additions</a>.</td></tr>
 <tr id="unhandled-error"><td><strong>Unhandled error</strong></td><td>A run-time error for which no error handler is active. It terminates the program.</td></tr>
 <tr id="unicode"><td><strong>Unicode</strong></td><td>The standard that assigns a number to the characters of all writing systems. See <a href="../language/unicode.html">Characters and bytes</a>.</td></tr>
 <tr id="user-defined-type"><td><strong>User-defined type</strong></td><td>A data type that combines several fields. See <a href="../reference/type.html">Type</a>.</td></tr>
-<tr id="utf-8-utf-16"><td><strong>UTF-8, UTF-16</strong></td><td>Two encodings of Unicode. UBE stores strings in memory as UTF-16 and writes text files as UTF-8.</td></tr>
+<tr id="utf-8-utf-16"><td><strong>UTF-8, UTF-16</strong></td><td>Two encodings of Unicode. UBE-Basic stores strings in memory as UTF-16 and writes text files as UTF-8.</td></tr>
 <tr id="variable"><td><strong>Variable</strong></td><td>A named storage location whose value can change. See <a href="../language/variables.html">Variables and constants</a>.</td></tr>
 <tr id="variant"><td><strong>Variant</strong></td><td>A data type that can contain a value of any other type. See <a href="../reference/variant.html">Variant</a>.</td></tr>
-<tr id="vb6"><td><strong>VB6</strong></td><td>Microsoft Visual Basic 6 (1998), the language that UBE implements.</td></tr>
+<tr id="vb6"><td><strong>VB6</strong></td><td>Microsoft Visual Basic 6 (1998), the language that UBE-Basic implements.</td></tr>
 <tr id="z-order"><td><strong>Z-order</strong></td><td>The order in which overlapping windows or controls are stacked. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
 </table>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../about/notation.html">Syntax notation</a><a href="../learn/index.html">Learn UBE</a><a href="../language/index.html">Language</a></div></section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../about/notation.html">Syntax notation</a><a href="../learn/index.html">Learn UBE-Basic</a><a href="../language/index.html">Language</a></div></section>
 <!-- /body -->
-<nav class="article-nav" aria-label="Previous and next page"><a href="../about/notation.html">&larr; Syntax notation</a><a class="next" href="../learn/index.html">Learn UBE &rarr;</a></nav>
+<nav class="article-nav" aria-label="Previous and next page"><a href="../about/notation.html">&larr; Syntax notation</a><a class="next" href="../learn/index.html">Learn UBE-Basic &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>
 </main></body></html>

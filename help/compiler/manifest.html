@@ -71,11 +71,11 @@ LongPathAware=1</code></pre>
 <tr><td><code>perMonitorV2</code></td><td>As <code>perMonitor</code>, but Windows scales the title bar, the menus and the scroll bars of the window. Requires Windows 10, version 1703; older versions use <code>perMonitor</code>.</td></tr>
 </tbody>
 </table>
-<p>With <code>perMonitor</code> and <code>perMonitorV2</code>, UBE continues to convert twips with the scale of the main screen and does not resize the controls. The program must do this itself in <code>DpiChanged</code>. For most programs, the default is therefore the best choice.</p>
+<p>With <code>perMonitor</code> and <code>perMonitorV2</code>, UBE-Basic continues to convert twips with the scale of the main screen and does not resize the controls. The program must do this itself in <code>DpiChanged</code>. For most programs, the default is therefore the best choice.</p>
 <p>With <code>GdiScaling=1</code>, a program remains unaware of the display scale, but Windows draws text and lines at the scale of each screen instead of enlarging them as a picture. According to Microsoft, bitmaps, icons and text within bitmaps are not improved. This setting requires Windows 10, version 1703. Do not combine it with a <code>DpiAwareness</code> other than <code>unaware</code>.</p>
 </section>
 <section id="paths"><h2>Long paths</h2>
-<p>The file statements and functions of UBE, for example <code>Open</code>, <code>MkDir</code>, <code>FileCopy</code> and <code>Dir</code>, accept paths of any length without this setting. <code>LongPathAware=1</code> removes the Windows limit of 259 characters in two other cases: <a href="../reference/chdir.html">ChDir</a>, and Windows functions that you call with <a href="../reference/declare.html">Declare</a>, such as <code>CreateFileW</code>.</p>
+<p>The file statements and functions of UBE-Basic, for example <code>Open</code>, <code>MkDir</code>, <code>FileCopy</code> and <code>Dir</code>, accept paths of any length without this setting. <code>LongPathAware=1</code> removes the Windows limit of 259 characters in two other cases: <a href="../reference/chdir.html">ChDir</a>, and Windows functions that you call with <a href="../reference/declare.html">Declare</a>, such as <code>CreateFileW</code>.</p>
 <p>Long paths must also be enabled on the computer. This requires Windows 10, version 1607, and the value <code>LongPathsEnabled</code> = 1 in this registry key:</p>
 <pre class="plain"><code>HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\FileSystem</code></pre>
 <p>Only an administrator can change this value. If it is 0, <code>LongPathAware</code> has no effect.</p>

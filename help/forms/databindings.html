@@ -81,7 +81,7 @@ End Property</code></pre>
 <table>
 <thead><tr><th>Component</th><th>Windows</th><th>Linux</th></tr></thead>
 <tbody>
-<tr><td>DLL, OCX</td><td>For all programs that support the data binding of ActiveX, including ADO</td><td>For UBE programs, as a shared library (<code>.so</code>)</td></tr>
+<tr><td>DLL, OCX</td><td>For all programs that support the data binding of ActiveX, including ADO</td><td>For UBE-Basic programs, as a shared library (<code>.so</code>)</td></tr>
 <tr><td>ActiveX EXE</td><td>As above, in a process of its own</td><td>Not available</td></tr>
 </tbody>
 </table>
@@ -95,7 +95,7 @@ Set Orders.DataSource = Source         ' an object of a data source class</code>
 </section>
 <section id="vb6"><h2>Differences from VB6</h2>
 <table>
-<thead><tr><th>Subject</th><th>VB6</th><th>UBE</th></tr></thead>
+<thead><tr><th>Subject</th><th>VB6</th><th>UBE-Basic</th></tr></thead>
 <tbody>
 <tr><td><code>CanPropertyChange</code> in a class that nothing is connected to</td><td>False</td><td>True, as in a user control</td></tr>
 <tr><td>A program that is asked by <code>CanPropertyChange</code> whether a property may change</td><td>Receives -1, which means any property</td><td>Receives the number of the property</td></tr>

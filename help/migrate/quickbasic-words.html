@@ -1,20 +1,20 @@
 <!doctype html>
 <html lang="en" data-doc-path="migrate/quickbasic-words.html" data-doc-root="../">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QuickBASIC keywords and their UBE equivalents - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QuickBASIC keywords and their UBE-Basic equivalents - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
 <body><a class="skip-link" href="#content">Skip to content</a>
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#migrate/quickbasic-words.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../migrate/index.html">Coming from another BASIC</a> / Coming from QuickBASIC</p>
-<header class="page-head"><h1>QuickBASIC keywords and their UBE equivalents</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<header class="page-head"><h1>QuickBASIC keywords and their UBE-Basic equivalents</h1><div class="metadata"><span class="badge ">Table</span></div></header>
 <p class="lede">Each QuickBASIC statement and function, and its replacement.</p>
 <!-- body -->
 <section id="overview">
-<p>These tables list the QuickBASIC keywords that have changed or are not supported, with their replacements in UBE. Keywords that are not listed, such as <code>FOR</code>, <code>MID$</code> and <code>KILL</code>, have the same meaning as in QuickBASIC and are described in the <a href="../reference/index.html">reference</a>.</p>
+<p>These tables list the QuickBASIC keywords that have changed or are not supported, with their replacements in UBE-Basic. Keywords that are not listed, such as <code>FOR</code>, <code>MID$</code> and <code>KILL</code>, have the same meaning as in QuickBASIC and are described in the <a href="../reference/index.html">reference</a>.</p>
 <p><strong>Not supported</strong> means that there is no direct equivalent, usually because the keyword depended on MS-DOS or on the hardware of the time.</p>
 </section>
 <section id="screen"><h2>Screen</h2>
 <table>
-<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><th>QuickBASIC</th><th>UBE-Basic</th></tr>
 <tr><td><code>PRINT a; b</code></td><td><code>Console.WriteLine a &amp; b</code>. See <a href="../reference/console.html">Console object</a>.</td></tr>
 <tr><td><code>PRINT a;</code></td><td><code>Console.WriteText a</code></td></tr>
 <tr><td><code>PRINT USING "##.##"; x</code></td><td><code>Console.WriteLine Format$(x, "0.00")</code>. See <a href="../reference/format.html">Format</a>. Use <a href="../reference/right.html">Right$</a> to align numbers in columns.</td></tr>
@@ -27,7 +27,7 @@
 </section>
 <section id="keyboard"><h2>Keyboard</h2>
 <table>
-<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><th>QuickBASIC</th><th>UBE-Basic</th></tr>
 <tr><td><code>INPUT "Name"; n$</code></td><td><code>Console.WriteText "Name? "</code>, then <code>n$ = Console.ReadLine</code></td></tr>
 <tr><td><code>INPUT x, y</code></td><td>Read a line and separate the values with <a href="../reference/split.html">Split</a></td></tr>
 <tr><td><code>LINE INPUT a$</code></td><td><code>a$ = Console.ReadLine</code></td></tr>
@@ -39,10 +39,10 @@
 </table>
 </section>
 <section id="graphics"><h2>Graphics</h2>
-<p>In UBE, a program draws on a form, not on the console. The lesson <a href="../learn/drawing.html">Drawing on a form</a> is an introduction.</p>
+<p>In UBE-Basic, a program draws on a form, not on the console. The lesson <a href="../learn/drawing.html">Drawing on a form</a> is an introduction.</p>
 <p>The syntax of <code>LINE</code>, <code>CIRCLE</code> and <code>PSET</code> is almost unchanged, but a color is an <a href="../reference/rgb.html">RGB</a> value instead of a color number. <a href="../reference/qbcolor.html">QBColor</a> converts a QuickBASIC color number. A form without <code>ScaleMode = 3</code> uses twips as the unit, not pixels.</p>
 <table>
-<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><th>QuickBASIC</th><th>UBE-Basic</th></tr>
 <tr><td><code>LINE (0, 0)-(99, 50), 4, BF</code></td><td><code>Line (0, 0)-(99, 50), QBColor(4), BF</code></td></tr>
 <tr><td><code>SCREEN</code>, <code>PCOPY</code></td><td>A form or a <a href="../forms/picturebox.html">PictureBox</a>; <a href="../forms/autoredraw.html">AutoRedraw and ClipControls</a></td></tr>
 <tr><td><code>PSET</code>, <code>PRESET</code>, <code>POINT</code></td><td><a href="../forms/pset-point.html">PSet and Point</a></td></tr>
@@ -57,7 +57,7 @@
 </section>
 <section id="sound"><h2>Sound</h2>
 <table>
-<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><th>QuickBASIC</th><th>UBE-Basic</th></tr>
 <tr><td><code>BEEP</code></td><td><a href="../reference/beep.html">Beep</a></td></tr>
 <tr><td><code>SOUND f, t</code></td><td>On Windows, <code>Declare Function Tone Lib "kernel32" Alias "Beep" (ByVal Frequency As Long, ByVal Milliseconds As Long) As Long</code></td></tr>
 <tr><td><code>PLAY</code>, <code>ON PLAY</code></td><td>Not supported. On Windows, the function <code>PlaySound</code> in <code>winmm</code> plays sound files.</td></tr>
@@ -65,7 +65,7 @@
 </section>
 <section id="data"><h2>Variables and data</h2>
 <table>
-<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><th>QuickBASIC</th><th>UBE-Basic</th></tr>
 <tr><td><code>DIM SHARED x</code></td><td><code>Private x As Long</code> at the top of the module</td></tr>
 <tr><td><code>SHARED x</code> in a procedure</td><td>Not needed; delete it. All procedures of the module can use a module variable.</td></tr>
 <tr><td><code>REM $DYNAMIC</code>, <code>REM $STATIC</code></td><td>Not needed; delete them. To change the size of an array at run time, use <a href="../reference/redim.html">ReDim</a>.</td></tr>
@@ -81,7 +81,7 @@
 </section>
 <section id="files"><h2>Files</h2>
 <table>
-<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><th>QuickBASIC</th><th>UBE-Basic</th></tr>
 <tr><td><code>OPEN "O", #1, "f"</code></td><td><code>Open "f" For Output As #1</code></td></tr>
 <tr><td><code>PRINT #1, USING ...</code></td><td><code>Print #1, Format$(...)</code></td></tr>
 <tr><td><code>FIELD</code>, <code>LSET</code>, <code>RSET</code> with a file</td><td>A <a href="../reference/type.html">Type</a> with <a href="../reference/get-file.html">Get #</a> and <a href="../reference/put-file.html">Put #</a></td></tr>
@@ -96,7 +96,7 @@
 </section>
 <section id="system"><h2>Programs and system</h2>
 <table>
-<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><th>QuickBASIC</th><th>UBE-Basic</th></tr>
 <tr><td><code>DECLARE SUB</code>, <code>DECLARE FUNCTION</code></td><td>Not needed; delete them</td></tr>
 <tr><td><code>REM $INCLUDE: 'f'</code></td><td>Add the file to the program as a module. See <a href="../learn/several-files.html">Programs with several files</a>.</td></tr>
 <tr><td><code>RUN "x"</code>, <code>CHAIN "x"</code></td><td><a href="../reference/shell.html">Shell</a>, followed by <code>End</code></td></tr>
@@ -112,7 +112,7 @@
 </section>
 <section id="hardware"><h2>Memory and hardware</h2>
 <table>
-<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><th>QuickBASIC</th><th>UBE-Basic</th></tr>
 <tr><td><code>VARPTR</code>, <code>VARPTR$</code>, <code>SADD</code></td><td><a href="../reference/varptr.html">VarPtr, StrPtr</a></td></tr>
 <tr><td><code>VARSEG</code>, <code>DEF SEG</code></td><td>Not supported. An address is a single number without a segment.</td></tr>
 <tr><td><code>PEEK</code>, <code>POKE</code></td><td><code>CopyMemory</code>, only for memory that belongs to the program. See <a href="../system/memory.html">Memory layout</a>.</td></tr>

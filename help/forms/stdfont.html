@@ -56,7 +56,7 @@ Heading.Size = 14</code></pre>
 <h3>The FontChanged event</h3>
 <p>To handle <code>FontChanged</code>, declare the variable with <code>WithEvents</code> in a class or a form. The parameter of your event procedure must also be declared <code>ByVal</code>. See <a href="../objects/events.html">Events and event procedures</a>.</p>
 <h3 id="ifont">IFont</h3>
-<p>In VB6, these members belong to the interface <code>IFont</code>, which is intended for code that uses the Windows API directly. In UBE, they are available in every font.</p>
+<p>In VB6, these members belong to the interface <code>IFont</code>, which is intended for code that uses the Windows API directly. In UBE-Basic, they are available in every font.</p>
 <table>
 <thead><tr><th>Member</th><th>Description</th></tr></thead>
 <tbody>
@@ -74,7 +74,7 @@ Heading.Size = 14</code></pre>
 lblName.Font.Clone Strong
 Strong.Bold = True
 Set lblTown.Font = Strong</code></pre>
-<p>On Linux, <code>hFont</code> can be used only with the members of UBE, not with functions of the system.</p>
+<p>On Linux, <code>hFont</code> can be used only with the members of UBE-Basic, not with functions of the system.</p>
 <h3>Differences from VB6</h3>
 <p>In VB6, <code>IsEqual</code> does not return a result. The compiler does not recognize <code>FontEvents</code> and <code>IFontEventsDisp</code>, the names of the event interface; declare the variable <code>WithEvents</code> as <code>StdFont</code>.</p>
 </section>
