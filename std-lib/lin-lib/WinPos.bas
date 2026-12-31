@@ -291,6 +291,7 @@ Public Function SetPos(ByVal w As WinData, ByVal After As LongLong, ByVal X As L
     If (Flags And 64) <> 0 Then w.Style = w.Style Or &H10000000
     If (Flags And 128) <> 0 Then w.Style = w.Style And Not &H10000000
     If (Flags And 199) <> 7 Or (Flags And 32) <> 0 Then
+        MouseCheck = True
         If w.IsTop And w.IsShown And Not IsState Then FitSheet w, w.W - w.OutLeft - w.OutRight, w.H - w.OutTop - w.OutBottom
         If w.IsTop And w.IsShown And w.Sheet = 0 Then FitSheet w, w.W - w.OutLeft - w.OutRight, w.H - w.OutTop - w.OutBottom
         XPlace w, IIf(raised, Flags And Not 4, Flags), IsState
@@ -632,5 +633,6 @@ End Sub
 Private Sub CaptureLost()
     CaptureWnd = 0
     XCapture False
+    MouseCheck = True
     WakeUp
 End Sub

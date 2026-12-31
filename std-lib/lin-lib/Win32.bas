@@ -526,6 +526,7 @@ Public Function SetWindowRgn(ByVal hWnd As LongPtr, ByVal hRgn As LongPtr, ByVal
         Next
         DeleteObject hRgn
     End If
+    MouseCheck = True
     FitDcs TopOf(w)
     If w.Host <> 0 Then
         ' (what it covers now may have been drawn before)
