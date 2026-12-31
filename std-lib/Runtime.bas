@@ -267,6 +267,7 @@ End Function
 
 Public AppExitCode As Long       ' App.ExitCode
 Public FormLoop As LongLong      ' as FilesAtEnd: runs the program after Main, while a form is loaded
+Public FormsGone As LongLong     ' where each thread has its own forms: the last form of the program is closed (SysApart)
 Public InsideGate As LongLong    ' in a program with a home: of the addresses that ObjInside reads
 Private mInsideHeld(0 To 511) As LongLong    ' what ObjInside gave threads that are not the home: the thread's block (0: a free place) and the object, counted
 Public MakeInside As LongLong    ' as FilesAtEnd: loads the form of the control whose address is its first argument (ObjInside)
@@ -274,7 +275,7 @@ Public FormMessage As LongLong   ' what DoEvents gives each message to, once the
 Public SessionOver As Boolean    ' the system ended the session (or a signal the program) and the forms are unloaded: see BoxOver
 Public GuiBlock As LongLong       ' the thread block of the home of the windows, 0 while there is none (Carry)
 Public HomeWaits As Long          ' not 0: the home waits for another thread, a lock or the like
-Public VisibleForms As Long
+Public PerFormThread VisibleForms As Long
 Public ComAtEnd As LongLong      ' as FilesAtEnd: the program leaves COM, once it used it
 Public ServeInstance As LongLong ' of a component (SysServe): where it is in memory, else 0,
 Public ServeObjects As LongLong  ' where the number of its objects is,
@@ -1876,6 +1877,12 @@ Public Sub ThreadExit(ByVal Status As Long, ByVal Block As LongLong)
         MemLongLong(rec + TR_DESCRIPTION) = StrCopy(MemLongLong(ThreadBlock + TB_DESCRIPTION))
         If MemLong(rec + TR_NUMBER) = 0 Then MemLong(rec + TR_NUMBER) = 5
         VarFree rec + TR_RESULT
+    End If
+    If ProjectHomes Then
+        ' (its forms are its own: it stays until they are closed, then its variables go, and last the hidden window)
+        If FormLoop <> 0 Then ObjDefault FormLoop, 0, 0
+        k = ProjectThreadEnd
+        If GuiAtEnd <> 0 Then k = ComCall(GuiAtEnd, -1, 0, 0)
     End If
     k = ProjectThreadEnd      ' frees what the PerThread variables hold
     ThreadArgsFree Block      ' before a Wait returns: what the arguments held is gone then

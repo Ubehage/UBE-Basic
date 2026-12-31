@@ -11,8 +11,8 @@ Private Const QUESTION As LongLong = &H6574536144554245^            ' (UBE's own
 Private Const DISP_E_EXCEPTION As Long = &H80020009
 
 Private RsTable(0 To 90) As LongLong
-Private mLoose() As LongLong      ' the DataSets that Look watches
-Private mLooseCount As Long
+Private PerFormThread mLoose() As LongLong      ' the DataSets that Look watches
+Private PerFormThread mLooseCount As Long
 
 Public Function FaceTable() As LongLong
     If RsTable(0) = 0 Then FillTable

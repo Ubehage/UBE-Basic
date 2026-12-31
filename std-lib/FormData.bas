@@ -12,25 +12,25 @@ Public Const PLAIN_CLASS As String = "UBE.FormNoDC"     ' HasDC False
 Private Const MAIN_CLASS As String = "UBE.Main"
 Private Const RING As Long = 32775        ' WM_APP + 7, to the hidden window
 
-Public GuiThread As Long                  ' the thread that has the forms, 0 before the first one
-Private mClosing As LongPtr               ' the one of a thread that no longer has the forms
-Public MainWindow As LongLong             ' the hidden window that owns every form without an owner
-Public Loaded As Collection               ' the loaded forms, in the order of loading
-Public ModalForm As LongLong              ' the newest form shown modally, or 0 (an address, as those below)
+Public PerFormThread GuiThread As Long                  ' the thread that has the forms, 0 before the first one
+Private PerFormThread mClosing As LongPtr               ' the one of a thread that no longer has the forms
+Public PerFormThread MainWindow As LongLong             ' the hidden window that owns every form without an owner
+Public PerFormThread Loaded As Collection               ' the loaded forms, in the order of loading
+Public PerFormThread ModalForm As LongLong              ' the newest form shown modally, or 0 (an address, as those below)
 Public FontTurn As Long                  ' counts the changes of the system's fonts
-Public ScreenPointer As Long              ' Screen.MousePointer
-Public ScreenIcon As StdPicture           ' and its MouseIcon
-Public PopupForm As LongLong              ' the form whose menu PopupMenu shows now
-Public Dragging As Boolean                ' a control is being dragged (Drags.bas)
+Public PerFormThread ScreenPointer As Long              ' Screen.MousePointer
+Public PerFormThread ScreenIcon As StdPicture           ' and its MouseIcon
+Public PerFormThread PopupForm As LongLong              ' the form whose menu PopupMenu shows now
+Public PerFormThread Dragging As Boolean                ' a control is being dragged (Drags.bas)
 Public DragProc As LongLong               ' Drags.DragMessage, from the first DragMode or Drag on
 Public OleProc As LongLong                ' OleDrag.OleMessage, from the first use of OLE drag and drop on
-Public DragCount As Long                  ' how many times OLE drag and drop took the mouse
-Public MenuKeyOver As Boolean             ' Shift+F10 asked for a menu, and the program wants none: letting F10 go does not open the menu bar
+Public PerFormThread DragCount As Long                  ' how many times OLE drag and drop took the mouse
+Public PerFormThread MenuKeyOver As Boolean             ' Shift+F10 asked for a menu, and the program wants none: letting F10 go does not open the menu bar
 Public SeeThroughs As Boolean             ' there is a UserControl with BackStyle 0
 Public DownloadProc As LongLong           ' Downloads.DownloadsHere, from the first AsyncRead on
 Public ControlProc As LongLong            ' Components.ControlMessage, from the first UserControl on
 Public CarryProc As LongLong              ' Carriers.CarryFocus, from the first ActiveX control on that others have
-Public Carried As Long                    ' how many of those there are
+Public PerFormThread Carried As Long                    ' how many of those there are
 Public PerThread Bares As Long            ' how many of those have no window in their container (Carrier.GoPlace)
 Public PerThread Shapeds As Long          ' how many of those have a window of the shape of what is drawn (Carrier.Reshape)
 Public PerThread BareFocus As LongLong    ' the window in such a one that has the focus, while the container has it for the control
@@ -39,30 +39,32 @@ Public NoteProc As LongLong               ' HostBinds.NoteEnd, from the first Ac
 Public LinkProc As LongLong               ' Links.LinkTell, from the first DDE link on
 Public DataProc As LongLong               ' Feeds.DataTell, from the first Data control on
 Public HostProc As LongLong               ' Hosts.HostKey, from the first ActiveX control on a form on
-Public MenuFrame As LongLong              ' the form that has menus of the object of an OLE container now, and
+Public PerFormThread MenuFrame As LongLong              ' the form that has menus of the object of an OLE container now, and
 Public MenuProc As LongLong               ' OleBox.GuestMenu, which looks for messages that are for those, and
-Public MenuResult As LongLong             ' what it answers
+Public PerFormThread MenuResult As LongLong             ' what it answers
 Public BoxProc As LongLong                ' OleBox.BoxKey, from the first OLE container on that has had an object
-Public AccessNow As Long                  ' the letter of Control.AccessPressed
-Private mPath() As LongLong               ' the UserControls that mFocus is in (VBControlExtender), the outermost first
-Private mPathCount As Long
+Public PerFormThread AccessNow As Long                  ' the letter of Control.AccessPressed
+Private PerFormThread mPath() As LongLong               ' the UserControls that mFocus is in (VBControlExtender), the outermost first
+Private PerFormThread mPathCount As Long
 Private mDpi As Long
-Private mActive As LongLong               ' the form that had Activate last: an MDI form for its children too
-Private mActiveChild As LongLong          ' the MDI child that had Activate last; it stays that while another window is active
-Private mFocus As LongLong                ' the form or control that had GotFocus last
-Private mFocusForm As LongLong            ' the form that has the focus now, or had it last; its events may still be to come (Screen.ActiveForm)
-Private mMoves() As LongLong              ' windows that got the focus since, oldest first: their events are to come
-Private mMoveCount As Long
-Private mTakenKey As Long                 ' a key that went down for the form alone: its KeyUp is nobody's
-Private mHover As LongLong                ' MouseHover: the form or control that the mouse is on, or 0
-Private mHoverWaits As Boolean            ' its resting is still to come; else it rested at this place of the window
-Private mHoverX As Long
-Private mHoverY As Long
-Public ByMessage As Boolean               ' a message is handled that is for no window of these: ADO's to its events (Feeds.FeInvoke)
-Private mLate As LongLong                 ' RINGs wait since then (SysMilliseconds): RingCame
-Private mRingAt As LongLong               ' the last one came then
-Private mRingsFrom As LongLong            ' and one after the other since then
-Private mRung As Long                     ' 1: it rang while there was no hidden window (FormDoor)
+Private mStartLock As LongLong            ' where each thread has its own forms (ProjectHomes): of MARK,
+Private mAllForms As Long                 ' and how many forms all of them have
+Private PerFormThread mActive As LongLong               ' the form that had Activate last: an MDI form for its children too
+Private PerFormThread mActiveChild As LongLong          ' the MDI child that had Activate last; it stays that while another window is active
+Private PerFormThread mFocus As LongLong                ' the form or control that had GotFocus last
+Private PerFormThread mFocusForm As LongLong            ' the form that has the focus now, or had it last; its events may still be to come (Screen.ActiveForm)
+Private PerFormThread mMoves() As LongLong              ' windows that got the focus since, oldest first: their events are to come
+Private PerFormThread mMoveCount As Long
+Private PerFormThread mTakenKey As Long                 ' a key that went down for the form alone: its KeyUp is nobody's
+Private PerFormThread mHover As LongLong                ' MouseHover: the form or control that the mouse is on, or 0
+Private PerFormThread mHoverWaits As Boolean            ' its resting is still to come; else it rested at this place of the window
+Private PerFormThread mHoverX As Long
+Private PerFormThread mHoverY As Long
+Public PerFormThread ByMessage As Boolean               ' a message is handled that is for no window of these: ADO's to its events (Feeds.FeInvoke)
+Private PerFormThread mLate As LongLong                 ' RINGs wait since then (SysMilliseconds): RingCame
+Private PerFormThread mRingAt As LongLong               ' the last one came then
+Private PerFormThread mRingsFrom As LongLong            ' and one after the other since then
+Private PerFormThread mRung As Long                     ' 1: it rang while there was no hidden window (FormDoor)
 
 ' ---------------------------------------------------------------- the start
 
@@ -80,7 +82,13 @@ Public Sub GuiStart()
     ' (a component can show its forms on another thread once none is loaded)
     If GuiThread <> 0 Then If ServeObjects = 0 And ServeApart = 0 Then RaiseNumber 5 Else If GuiStop(0, 0) = 2 Then RaiseNumber 5
     GuiThread = t
-    MARK = "UBE" & Hex$(SysInstance())
+    If ProjectHomes Then
+        SysLockEnter mStartLock
+        If MARK = "" Then MARK = "UBE" & Hex$(SysInstance())
+        SysLockLeave mStartLock
+    Else
+        MARK = "UBE" & Hex$(SysInstance())
+    End If
     If Loaded Is Nothing Then Set Loaded = New Collection
     ReDim mMoves(0 To 15): ReDim mPath(0 To 7)
     MakeClass FORM_CLASS, 40, 32512       ' CS_DBLCLKS, CS_OWNDC
@@ -99,7 +107,12 @@ Public Function GuiStop(ByVal A As LongLong, ByVal B As LongLong) As Long
     If mClosing <> 0 Then If Win32.IsWindow(mClosing) = 0 Then mClosing = 0
     If mClosing <> 0 Then GuiStop = 1
     If GuiThread = 0 Then Exit Function
-    If Loaded.Count > 0 Or Carried > 0 Then GuiStop = 2: Exit Function
+    If ProjectHomes Then
+        ' (at the thread's end its list is gone already)
+        If Not NoForms() Or Carried > 0 Then GuiStop = 2: Exit Function
+    Else
+        If Loaded.Count > 0 Or Carried > 0 Then GuiStop = 2: Exit Function
+    End If
     mLate = 0                             ' (its timer goes with the window, whose last messages come to CountedProc)
     If Win32.IsWindow(MainWindow) <> 0 Then
         If GuiThread = Win32.GetCurrentThreadId() Then
@@ -766,9 +779,19 @@ End Sub
 
 ' ---------------------------------------------------------------- messages
 
+' Where each thread has its own forms: one more (1) or less (-1) in the program. The first thread, which waits for the program's end, is told of the last.
+Public Sub CountForm(ByVal Way As Long)
+    Dim k As Long
+    If AtomicAdd(mAllForms, Way) = 0 Then If FormsGone <> 0 Then k = ComCall(FormsGone, -1)
+End Sub
+
 ' After Main, while a form is loaded (Runtime.FormLoop). Block -1 only asks how many there are, -2 the same and 1 more when this thread has
 ' the forms, 0 when it has not.
 Public Function FormsRun(ByVal Block As LongLong, ByVal A As LongLong, ByVal B As LongLong) As Long
+    If ProjectHomes Then
+        If Block = -1 Then FormsRun = AtomicAdd(mAllForms, 0): Exit Function
+        If Block = -2 And GuiThread <> 0 And NoForms() Then FormsRun = 1: Exit Function
+    End If
     If Block = -1 Then FormsRun = Loaded.Count: Exit Function
     If GuiThread <> Win32.GetCurrentThreadId() Then Exit Function
     If Block = -2 Then FormsRun = Loaded.Count + 1: Exit Function

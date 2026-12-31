@@ -2,10 +2,10 @@ Attribute VB_Name = "Tips"
 ' ToolTipText: one window of Windows' own kind shows the text of the control that the mouse rests on.
 Option Explicit
 
-Private mTip As LongLong          ' the window
-Private mWnd As LongLong          ' the window that the text belongs to now, the control in it, and the text
-Private mBox As LongLong
-Private mText As String
+Private PerFormThread mTip As LongLong          ' the window
+Private PerFormThread mWnd As LongLong          ' the window that the text belongs to now, the control in it, and the text
+Private PerFormThread mBox As LongLong
+Private PerFormThread mText As String
 
 ' Its window is gone, with the one that owned it.
 Public Sub TipGone()

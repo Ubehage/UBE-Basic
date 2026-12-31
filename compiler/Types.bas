@@ -163,6 +163,7 @@ Public Const DF_NEW As Long = 4         ' Dim x As New Class
 Public Const DF_ENUM As Long = 8        ' a member of an Enum (Parser.ParseEnumBlock)
 Public Const DF_STATIC As Long = 16     ' a Static local (also every Dim of a Static procedure)
 Public Const DF_PERTHREAD As Long = 64  ' PerThread: every thread has its own (a variable of a standard module)
+Public Const DF_FORMTHREAD As Long = 256 ' PerFormThread (std-lib only): the same where each thread has windows of its own (Compilation.ManyHomes), else one for all
 Public Const DF_CONTROL As Long = 128    ' a control of a form: cannot be Set, and a reference to it loads the form
 Public Const DF_WITHEVENTS As Long = 32 ' WithEvents Name As Class (a variable of a class)
 

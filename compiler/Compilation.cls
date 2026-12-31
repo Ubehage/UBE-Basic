@@ -2488,6 +2488,7 @@ Public Sub PlaceThreadVars(ByVal Diag As Diagnostics)
     For i = 0 To mVarCount - 1
         Set mm = mMod(mVarModule(i))
         n = mVarNode(i)
+        If ManyHomes Then If (mm.Flags(n) And DF_FORMTHREAD) <> 0 Then mm.Flags(n) = mm.Flags(n) Or DF_PERTHREAD
         If (mm.Flags(n) And DF_PERTHREAD) <> 0 Then
             TypeLayout mm.TypeId(n), sz, al, Diag
             If al < 8 Then al = 8               ' (as the other module variables)
@@ -2601,6 +2602,11 @@ End Sub
 ' programs whose module variables each thread has for itself.
 Public Property Get Carries() As Boolean
     Carries = HasThreads And Not (IsLive Or IsComponent Or OwnPerThread Or Bare)
+End Property
+
+' Each thread has windows of its own, and what the library knows of them (PerFormThread): its events must see the module variables of its thread.
+Public Property Get ManyHomes() As Boolean
+    ManyHomes = OwnPerThread
 End Property
 
 ' Whether procedure Node of library module M is one of those: the door of the windows it belongs to ("module.procedure"), else "". Its class says it, or

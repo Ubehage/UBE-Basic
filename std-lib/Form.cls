@@ -247,6 +247,7 @@ End Function
 ' It is loaded now.
 Friend Sub Enlist()
     Loaded.Put Me
+    If ProjectHomes Then CountForm 1
 End Sub
 
 ' It is made: Load.
@@ -627,7 +628,11 @@ Friend Sub TearDown()
     Next
     If back <> 0 Then If Win32.IsWindowVisible(back) <> 0 Then Win32.SetActiveWindow back
     For i = 1 To Loaded.Count
-        If Loaded.At(i) Is Me Then Loaded.TakeOut i: Exit For
+        If Loaded.At(i) Is Me Then
+            Loaded.TakeOut i
+            If ProjectHomes Then CountForm -1
+            Exit For
+        End If
     Next
 End Sub
 

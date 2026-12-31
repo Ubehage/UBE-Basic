@@ -1,0 +1,12 @@
+Type=OleExe
+Module=MHomes; MHomes.bas
+Form=FHomes.frm
+Class=HomeLane; HomeLane.cls
+Startup="Sub Main"
+Name="UbeHomes"
+Description="Each thread has its own forms, for tests of UBE itself"
+ExeName32="Homes.exe"
+MajorVer=1
+MinorVer=0
+ThreadPerObject=-1
+MaxNumberOfThreads=1

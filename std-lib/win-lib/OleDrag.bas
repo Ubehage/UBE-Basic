@@ -17,7 +17,7 @@ Private Const E_NOTIMPL As Long = &H80004001
 Private Const NO_FORMAT As Long = &H80040064                ' DV_E_FORMATETC
 Private Const NO_ADVICE As Long = &H80040003                ' OLE_E_ADVISENOTSUPPORTED
 
-Private mReady As Boolean
+Private PerFormThread mReady As Boolean
 Private mDataTable(0 To 11) As LongLong
 Private mSourceTable(0 To 4) As LongLong
 Private mTargetTable(0 To 6) As LongLong

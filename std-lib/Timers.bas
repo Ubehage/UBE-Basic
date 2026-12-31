@@ -2,8 +2,8 @@ Attribute VB_Name = "Timers"
 ' Windows' timers for the Timer controls. A tick may still come after its timer was stopped: only the ones that run are known here.
 Option Explicit
 
-Private mBox() As LongLong        ' the control of timer i, 0 when it does not run
-Private mCount As Long            ' numbers used so far (from 1)
+Private PerFormThread mBox() As LongLong        ' the control of timer i, 0 when it does not run
+Private PerFormThread mCount As Long            ' numbers used so far (from 1)
 
 Public Function StartTimer(ByVal Box As Control, ByVal Wait As Long) As Long
     If mCount = 0 Then ReDim mBox(0 To 15)

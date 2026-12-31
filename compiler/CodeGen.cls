@@ -5778,6 +5778,7 @@ Private Sub GenIf(ByVal Node As Long)
     If m.IsLibrary Then
         ' (as well: what only programs with windows and threads need)
         If m.Kind(m.A(Node)) = ND_NAME Then If LCase$(m.Text(m.A(Node))) = "projectcarried" Then GenBlock IIf(c.Carries, m.B(Node), m.C(Node)): Exit Sub
+        If m.Kind(m.A(Node)) = ND_NAME Then If LCase$(m.Text(m.A(Node))) = "projecthomes" Then GenBlock IIf(c.ManyHomes, m.B(Node), m.C(Node)): Exit Sub
     End If
     If m.IsLibrary And c.ComLevel = 0 Then
         ' (no object is of another program: neither is what would only be done with one)

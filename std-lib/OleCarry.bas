@@ -5,23 +5,23 @@ Attribute VB_Name = "OleCarry"
 Option Explicit
 
 ' what this program drags
-Private mFrom As Visual                   ' Nothing: nothing
-Private mData As DataObject
-Private mHeldKey As Long                  ' the mouse button that holds it (MK_...), 0 while none has gone down
-Private mEdit As LongLong                 ' the selected text of a window that the user drags, or 0
-Private mFirst As Long
-Private mLast As Long
-Private mMovedItself As Boolean           ' it went to another place in the same text
+Private PerFormThread mFrom As Visual                   ' Nothing: nothing
+Private PerFormThread mData As DataObject
+Private PerFormThread mHeldKey As Long                  ' the mouse button that holds it (MK_...), 0 while none has gone down
+Private PerFormThread mEdit As LongLong                 ' the selected text of a window that the user drags, or 0
+Private PerFormThread mFirst As Long
+Private PerFormThread mLast As Long
+Private PerFormThread mMovedItself As Boolean           ' it went to another place in the same text
 
 ' what is dragged over this program
-Private mOver As Visual                   ' the form or control under the mouse, or Nothing
-Private mSeen As DataObject
-Private mX As Single
-Private mY As Single
-Private mKeys As Long
-Private mMark As LongLong                 ' the window that shows where it would go, and the place there
-Private mMarkAt(0 To 3) As Long
-Private mMarkFrame As Boolean
+Private PerFormThread mOver As Visual                   ' the form or control under the mouse, or Nothing
+Private PerFormThread mSeen As DataObject
+Private PerFormThread mX As Single
+Private PerFormThread mY As Single
+Private PerFormThread mKeys As Long
+Private PerFormThread mMark As LongLong                 ' the window that shows where it would go, and the place there
+Private PerFormThread mMarkAt(0 To 3) As Long
+Private PerFormThread mMarkFrame As Boolean
 
 ' The left button goes down in the window hWnd (W and L: the message's). Not 0: the press began to drag something.
 Public Function DragPressed(ByVal hWnd As LongLong, ByVal W As LongLong, ByVal L As LongLong) As Long
