@@ -52,7 +52,7 @@ Loop</code></pre>
 <p>If a thread holds a lock and causes an event, the event procedure can enter the same lock, because the thread is waiting for this procedure. Its locks are transferred to the forms' thread for the duration of the call.</p>
 <h3 id="doevents">DoEvents on another thread</h3>
 <p>On a thread that is not the forms' thread, <code>DoEvents</code> returns the number of visible forms and yields the processor, but does not process the events of the windows. Only the forms' thread can do that. A worker thread does not need <code>DoEvents</code> to keep the windows responsive.</p>
-<h3 id="modal">Modal forms and message boxes</h3>
+<h3 id="modal">Modal forms</h3>
 <p><code>Show vbModal</code> suspends only the thread that calls it. As in every program, the user cannot operate the other forms until the modal form is closed; other threads can continue to change them.</p>
 </section>
 <section id="together"><h2>Statements that belong together</h2>

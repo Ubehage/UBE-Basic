@@ -101,7 +101,7 @@ End Sub</code></pre>
 <h3>Output</h3>
 <pre class="output" data-output="status"><code>Read more than 1000 times: True
 Strings with mixed letters: 0</code></pre>
-<p>Without the lock, the program displays a wrong count, raises error 14 or terminates with a fatal error, and not always with the same result.</p>
+<p>Without the lock, the program ends with error 5, error 14 or a fatal error, and not every time with the same one.</p>
 </section>
 <section><h2 id="lock">Protecting shared data with a lock</h2>
 <p>This program counts votes on four threads. Because two threads must not change a <a href="../reference/collection.html">Collection</a> at the same time, each thread locks it first. <code>SyncLock</code> allows one thread to enter the block; the other threads wait at that line until the lock is released.</p>
