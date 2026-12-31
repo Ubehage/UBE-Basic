@@ -505,8 +505,16 @@ VB6 runs the DLLs and controls of a group inside itself, so F5 always runs their
 - `-edit` (the build of F5) against `-debug`, measured 2026-12-30 on Windows: a console program that needs no COM 886272 to 956416 bytes (+8 %; 24576 of them, 2.6 %, let
   a change use COM later), a console program with Declares +5 %, programs with forms +4.6 and +4.7 %. The time was the same within the noise of the PC
   (3.0 to 4.4 s against 3.8 to 4.5 s for the smallest one). The folder kept while the program runs is about 16 MB; it goes when the program ends.
-- A change: clang and the linker took 170 to 260 ms for one procedure. Before that the compiler reads the program and makes its text; how long that takes alone was not
-  measured (a whole debug build of a small program with its std-lib already compiled takes 3 to 4 s, in which all of this is contained). Stage 6 is about hiding it.
+- A change, from the start of the compiler to the finished patch (2026-12-31; the PC was busy with other work, so these are upper limits). Before: every module of std-lib was
+  made and compared for each patch, and the projects of a group came one after another.
+
+  | | Before | Now |
+  |---|---|---|
+  | A small program with a form, on the PC itself | 5.3 s | 1.6 to 2.0 s |
+  | A DLL and a control of a group, both changed, Windows 11 in a virtual machine | 4.7 + 6.8 s | 3.1 s |
+  | The same, Linux Mint in a virtual machine | 9.9 + 13.3 s | 5.7 s |
+
+  What is left is reading the program and std-lib, their declarations (twice for a component), clang and the linker.
 
 ### Stages
 
@@ -519,12 +527,12 @@ Each is finished, tested on both systems and committed before the next. The test
 | 3 | Running procedures: locals, For, For Each, With, handlers, GoSub, recursion; the current line | for each kind a program changed in the middle; nothing lost or freed twice (counts of objects and strings) |
 | 4 | The IDE: comparing, the question, Cancel, mistakes, Immediate window | IDE tests and pictures on both systems |
 | 5 | Classes and forms: added variables, handlers; threads; DLLs and controls of the group | the same tests in objects; changes with eight threads calling the changed procedure |
-| 6 | The patch made ahead while the user reads or types, so that F5 finds it ready | time from F5 to the next statement |
+| 6 | (not made) The patch made ahead while the user reads or types, so that F5 finds it ready | time from F5 to the next statement |
 
 After stage 3 it is known whether the hard part holds: it does, on both systems (`tests/step10/debugger/running.txt`, `running-lanes.txt`). For stage 4 the editor
 must keep, from one patch to the next, how the lines of each file moved, and give it with `-moved` (`compiler/DESIGN.md`); without it a running procedure asks.
 
-**Where the work stands (2026-12-30).** Stages 1 to 5 are done and seen on both systems. What they take: in classes and forms new and removed variables
+**Where the work stands (2026-12-30).** Stages 1 to 5 are done and seen on both systems. Stage 6 is not made: a patch takes 2 to 3 s on Windows now (in the slower virtual machine with Linux up to 6 s for two projects), so it would save that much at most, and would cost a compilation of a second or more on several processors after every pause in the typing. What they take: in classes and forms new and removed variables
 (objects that exist get the new ones with their first value), Public and Private members and handlers of events; changes while several threads run; and
 the DLL and control projects of the group, each with the changes of its own (above, "The components of the group"). What still asks for a restart, because
 objects, programs or threads that exist would be wrong: another type of a variable, a WithEvents variable that is new or gone, other events of a class,
