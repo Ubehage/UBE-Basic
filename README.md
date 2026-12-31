@@ -82,7 +82,8 @@ under development: expect changes, and don't rely on it for important work yet.
 |---|---|
 | The language: types, arrays, classes, events, error handling, files, conditional compilation | Works |
 | VB6's functions for text, numbers, dates, money, files and settings | Works |
-| Threads (`CallNew`, `SyncLock`, `PerThread`) and inline assembly (`Asm`) | Works |
+| Threads (`CallNew`, `SyncLock`, `PerThread`); every thread can load and use forms and controls | Works |
+| Inline assembly (`Asm`) | Works |
 | Forms, menus, MDI, the standard controls, drawing, printing, clipboard, drag and drop | Works |
 | UserControls inside a program | Works |
 | COM on Windows: `CreateObject`, references to type libraries, events | Works |
