@@ -2066,9 +2066,10 @@ parameters and meaning of Windows' functions. Behind it stand these parts, each 
 - **Monitors:** libXrandr is loaded when it is there. The main monitor's corner is 0,0 as on Windows, so X's root coordinates are moved
   by `OriginX` and `OriginY` on the way in and out.
 - **Activation** uses the X server's own time (`ServerTime`), else window managers refuse the focus to a window opened by a program.
-- **Signals:** SIGTERM and SIGHUP ask the forms to close (`QueryUnload` with vbAppWindows). When they agree, they are unloaded and the program's code goes on, but not after an open
+- **Signals:** SIGTERM and SIGHUP ask the forms to close: `QueryUnload` has UnloadMode 3 (vbAppTaskManager) for SIGTERM, as another process asks for the end, and 2 (vbAppWindows) for
+  SIGHUP, as the session is ending. When they agree, they are unloaded and the program's code goes on, but not after an open
   MsgBox or InputBox: that has no answer then, and the program ends there as with End (`Runtime.BoxOver`; the same on Windows, which ends the program a moment later anyway).
-  A `DoEvents` loop takes messages too, so its forms are asked. The program is ended with the signal (143 in a shell) when it does not come to asking within 2 seconds (it computes or
+  A `DoEvents` loop takes messages too, so its forms are asked. The program is ended with the signal (143 in a shell, 129 for SIGHUP) when it does not come to asking within 2 seconds (it computes or
   waits), and when it still runs 2 seconds after its forms are gone (the loop goes on, or another thread computes or has a box open). What the forms' events do meanwhile has no limit: a
   `QueryUnload` may show a box, an `Unload` may write files. `Cancel = True` keeps the program alive, and the next signal asks again. A signal that comes before that is decided ends the
   program at once, and so does the first one when it has no window. `SysLin.EndState` says how far it is, `SysEndIn` sets a timer of the system that sends the signal again, and

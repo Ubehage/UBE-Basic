@@ -717,7 +717,7 @@ Public Function WindowProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As 
     If v Is Nothing Then
         If hWnd = MainWindow And MainWindow <> 0 Then
             If Msg = 17 Then                                  ' WM_QUERYENDSESSION
-                If EndSession() Then WindowProc = 1
+                If EndSession(W) Then WindowProc = 1
                 Exit Function
             ElseIf Msg = 22 And W <> 0 Then                   ' WM_ENDSESSION: it ends now
                 Runtime.SessionOver = True
@@ -766,12 +766,15 @@ Private Function MessageTold(ByVal hWnd As LongLong, ByRef Msg As Long, ByRef W 
     If Not f.IsMaking Then MessageTold = v.RaiseMessage(Msg, W, L, Result)
 End Function
 
-' Windows wants to end the session: True when every form lets itself be unloaded.
-Private Function EndSession() As Boolean
-    Dim f As Form
+' The session is ending, or on Linux another process asks the program to end (Signal 15, SIGTERM): True when every form lets itself be unloaded.
+' (Windows always gives 0 there.)
+Private Function EndSession(ByVal Signal As LongLong) As Boolean
+    Dim f As Form, mode As Integer
     EndSession = True
+    mode = vbAppWindows
+    If Signal = 15 Then mode = vbAppTaskManager
     For Each f In Loaded
-        If Not f.AskUnload(vbAppWindows) Then EndSession = False: Exit Function
+        If Not f.AskUnload(mode) Then EndSession = False: Exit Function
     Next
 End Function
 
