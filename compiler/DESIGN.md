@@ -2073,7 +2073,8 @@ parameters and meaning of Windows' functions. Behind it stand these parts, each 
   waits), and when it still runs 2 seconds after its forms are gone (the loop goes on, or another thread computes or has a box open). What the forms' events do meanwhile has no limit: a
   `QueryUnload` may show a box, an `Unload` may write files. `Cancel = True` keeps the program alive, and the next signal asks again. A signal that comes before that is decided ends the
   program at once, and so does the first one when it has no window. `SysLin.EndState` says how far it is, `SysEndIn` sets a timer of the system that sends the signal again, and
-  `XEvents.OnSignal` wakes every thread with windows: the one that has the forms asks. Test: `tests/step9/linux/threadend`.
+  `XEvents.OnSignal` wakes every thread with windows: the one that has the forms asks. The handlers (that one, `SysEndIn` and `SysEvents.EndCame`) may
+  come at any place in the program, also inside `malloc`: nothing in them may take a lock or memory, and a local array takes memory. A Type of plain fields lies on the stack. Test: `tests/step9/linux/threadend`.
 - **Only what is used:** a program carries a control's code only when it has the control: the shared code asks `Win32.EditClass()` and so on for the
   name of the class, which on Linux makes the class known on the way.
 - **Tests:** what is compared on Windows runs there with the control's or drawing's own test program (`tests/step9/linux/`); the forms' tests run on Linux in

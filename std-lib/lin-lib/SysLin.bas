@@ -11,6 +11,23 @@ Public EndNext As LongLong         ' what asks the forms then (XEvents.OnSignal)
 Public EndState As Long            ' a signal asked the program to end: 1 nobody has been asked yet, 2 forms or SysInfo's events are asked now, 3 all agreed; 0 none did
 Private mEndTimer As LongLong      ' SysEndIn's timer of the system
 Private mEndTimed As Boolean
+Private Type SigEvent                  ' struct sigevent: its way is SIGEV_SIGNAL (0)
+    Value As LongLong
+    Signal As LongLong
+    Rest1 As LongLong
+    Rest2 As LongLong
+    Rest3 As LongLong
+    Rest4 As LongLong
+    Rest5 As LongLong
+    Rest6 As LongLong
+End Type
+Private Type TimerTimes                ' struct itimerspec
+    EverySeconds As LongLong
+    EveryNanoseconds As LongLong
+    Seconds As LongLong
+    Nanoseconds As LongLong
+End Type
+Private Declare Function CSignal Lib "libc.so.6" Alias "signal" (ByVal Number As Long, ByVal Handler As LongPtr) As LongPtr
 Private Declare Function isatty Lib "libc.so.6" (ByVal Fd As Long) As Long
 Private Declare Function fstat Lib "libc.so.6" (ByVal Fd As Long, ByVal Buffer As LongPtr) As Long
 
@@ -489,18 +506,35 @@ Public Sub SysAbandon()
 End Sub
 
 ' The signal Number comes in so many milliseconds; 0: not at all. The program has to be gone by then, for a signal that comes while EndState is not 0
-' ends it. In a signal's handler too: nothing here may take a lock or memory.
+' ends it. In a signal's handler too: nothing here may take a lock or memory. So no array: its memory comes from malloc, whose lock the interrupted
+' code may hold, and then the program waits for itself.
 Public Sub SysEndIn(ByVal Number As Long, ByVal Milliseconds As Long)
-    Dim e(0 To 7) As LongLong, t(0 To 3) As LongLong, rc As LongLong
+    Dim e As SigEvent, t As TimerTimes, rc As LongLong
     If Not mEndTimed Then
         If Milliseconds = 0 Then Exit Sub
-        e(1) = Number                                       ' struct sigevent: the signal, and SIGEV_SIGNAL (0)
-        If syscall(222, CLOCK_MONOTONIC, VarPtr(e(0)), VarPtr(mEndTimer), 0) <> 0 Then Exit Sub       ' timer_create
+        e.Signal = Number
+        If syscall(222, CLOCK_MONOTONIC, VarPtr(e), VarPtr(mEndTimer), 0) <> 0 Then Exit Sub       ' timer_create
         mEndTimed = True
     End If
-    t(2) = Milliseconds \ 1000: t(3) = (Milliseconds Mod 1000) * 1000000
-    rc = syscall(223, mEndTimer, 0, VarPtr(t(0)), 0)        ' timer_settime
+    t.Seconds = Milliseconds \ 1000: t.Nanoseconds = (Milliseconds Mod 1000) * 1000000
+    rc = syscall(223, mEndTimer, 0, VarPtr(t), 0)           ' timer_settime
 End Sub
+
+' In a signal's handler: the signal ends the program when the handler is done.
+Public Sub SysEndNow(ByVal Number As Long)
+    Dim was As LongLong
+    was = CSignal(Number, 0)                                ' SIG_DFL
+    CRaise Number
+End Sub
+
+' What the system's functions left for the code that a signal's handler interrupts, which has to find it again.
+Public Property Get SysErrno() As Long
+    SysErrno = MemLong(ErrnoAt())
+End Property
+
+Public Property Let SysErrno(ByVal Value As Long)
+    MemLong(ErrnoAt()) = Value
+End Property
 
 Public Sub SysPause()
     Dim rc As Long

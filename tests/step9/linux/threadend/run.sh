@@ -1,5 +1,6 @@
 # run.sh program: what SIGTERM and SIGHUP do to a program with forms (compiler/DESIGN.md "Signals"). Each case is started and gets the signal after 1.5 seconds.
 # One line per case: how it must end (exit code; "lives" 4 seconds later), and within how many tenths of a second. The last line must be "wrong 0".
+# With "memory" the program takes and frees memory all the time: the signal's handler must not need any (each five times, as it depends on the moment).
 # Forms that are asked must hear why: UnloadMode 3 with SIGTERM, 2 with SIGHUP.
 p=${1:-./ThreadEnd}; bad=0; sig=TERM; mode=3
 now() { date +%s%N; }
@@ -30,6 +31,7 @@ for who in one own main; do
   one lives 39 45 1 $who show events stay
   one lives 39 45 3 $who show asks
 done
+for i in 1 2 3 4 5; do one 143 19 25 1 one show events memory; one 143 0 6 2 one show memory; one 143 0 6 1 one none memory; done
 sig=HUP; mode=2
 for who in one own main; do
   one 0 0 10 1 $who show

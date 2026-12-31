@@ -23,7 +23,6 @@ Private Declare Function CWrite Lib "libc.so.6" Alias "write" (ByVal Fd As Long,
 Private Declare Function access Lib "libc.so.6" (ByVal Path As LongPtr, ByVal Mode As Long) As Long
 Private Declare Function uname Lib "libc.so.6" (ByVal Buffer As LongPtr) As Long
 Private Declare Function sigaction Lib "libc.so.6" (ByVal Number As Long, ByVal NewAction As LongPtr, ByVal OldAction As LongPtr) As Long
-Private Declare Function CRaise Lib "libc.so.6" Alias "raise" (ByVal Number As Long) As Long
 
 Private Const TEXT_BYTES As Long = 16384            ' the longest notice of the kernel or udev, with room
 Private PerThread mWatch As SysWatch                ' every descriptor of this thread is closed by it
@@ -543,18 +542,17 @@ End Function
 ' The signal, on any thread and at any place in it: nothing here may take a lock or memory. A second one ends the program at once, and so does
 ' the first when no thread is left that could be asked.
 Private Sub EndCame(ByVal Number As Long)
-    Dim a(0 To 18) As LongLong, i As Long, n As Long, one As LongLong, fd As Long
+    Dim i As Long, n As Long, one As LongLong, fd As Long, e As Long
     If EndState = 0 Then
         For i = 0 To END_THREADS - 1
             If MemLong(mEndWakes + i * 4) <> 0 Then n = n + 1
         Next
     End If
     If n = 0 Then
-        If EndState = 0 And EndNext <> 0 Then CallEnd Number: Exit Sub
-        sigaction Number, VarPtr(a(0)), 0
-        CRaise Number
+        If EndState = 0 And EndNext <> 0 Then CallEnd Number Else SysEndNow Number
         Exit Sub
     End If
+    e = SysErrno
     EndState = 1
     mEndSignal = Number: mEndStays = 0: mEndAsked = n
     SysEndIn Number, 2000                           ' (as XEvents.OnSignal)
@@ -564,6 +562,7 @@ Private Sub EndCame(ByVal Number As Long)
         fd = MemLong(mEndWakes + i * 4)
         If fd <> 0 Then CWrite fd - 1, VarPtr(one), 8
     Next
+    SysErrno = e
 End Sub
 
 ' This thread's objects are asked, if a signal came since.

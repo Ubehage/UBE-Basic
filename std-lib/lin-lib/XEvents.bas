@@ -6,7 +6,6 @@ Private Declare Function CPoll Lib "libc.so.6" Alias "poll" (ByVal Fds As LongPt
 Private Declare Function eventfd Lib "libc.so.6" (ByVal Start As Long, ByVal Flags As Long) As Long
 Private Declare Function CRead Lib "libc.so.6" Alias "read" (ByVal Fd As Long, ByVal Buffer As LongPtr, ByVal Count As LongPtr) As LongPtr
 Private Declare Function sigaction Lib "libc.so.6" (ByVal Number As Long, ByVal NewAction As LongPtr, ByVal OldAction As LongPtr) As Long
-Private Declare Function CRaise Lib "libc.so.6" Alias "raise" (ByVal Number As Long) As Long
 Private Declare Function CWrite Lib "libc.so.6" Alias "write" (ByVal Fd As Long, ByVal Buffer As LongPtr, ByVal Count As LongPtr) As LongPtr
 
 Private Const END_WAIT As Long = 2000
@@ -200,12 +199,11 @@ End Sub
 
 ' Without a window nobody can be asked and the program ends. When it does not come to asking the forms within END_WAIT it ends too, and so it does
 ' when it still runs so long after all of them are gone. A second signal ends it at once. What the forms' events do has all the time that it needs.
+' (The handler, at any place in the program: nothing here may take a lock or memory, so no array. See SysLin.SysEndIn.)
 Private Sub OnSignal(ByVal Number As Long)
-    Dim a(0 To 18) As LongLong, one As LongLong, i As Long
-    If EndState <> 0 Or Not XServer.HasTops() Then
-        sigaction Number, VarPtr(a(0)), 0
-        CRaise Number
-    End If
+    Dim one As LongLong, i As Long, e As Long
+    If EndState <> 0 Or Not XServer.HasTops() Then SysEndNow Number: Exit Sub
+    e = SysErrno
     EndState = 1
     mSignal = Number
     mEnding = True
@@ -214,6 +212,7 @@ Private Sub OnSignal(ByVal Number As Long)
     For i = 0 To UBound(mEndFds)
         If mEndFds(i) <> 0 Then CWrite mEndFds(i), VarPtr(one), 8
     Next
+    SysErrno = e
 End Sub
 
 ' This thread is the one that asks: it has the forms, or the program has none.
