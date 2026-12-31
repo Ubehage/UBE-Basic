@@ -250,6 +250,18 @@ Behind the window:
 - `Assist` helps while writing: the list after a dot, the parameters of a call, the ends of blocks, the object and event lists. It asks `CodeModel` and
   `NameBook`, which read the last good check.
 
+### The Errors pane
+
+Every compilation (F5, Make, the changes in break mode) adds its messages at the end, each with its time; one without errors adds a row that says so. What was there stays, so the same
+error once more is a new row (owner, 2026-12-31). `MistakeBook` has the rows.
+
+- *New* are the rows of the newest compilation: bold, their icon in colour. All others are in the colour for lesser text, their icon too, so it does not hang on the colour alone.
+- *The check behind the editor* runs after every pause in the typing. It adds no row for what the newest compilation has said already (the same words at the same place). An error that it no longer finds is
+  not new any more. What only the check has found stands below everything, with the time it was first seen, and goes when it is corrected: half-written lines would fill the list otherwise.
+- The number in the pane's tab counts the errors that are true now.
+- *Places go with the text* (`LineTrail`), as breakpoints do: a double click or Enter on an old row goes to where that line is now.
+- *Clear* is in the pane's menu. Closing or opening a project clears it too. 1000 rows are kept (`MistakeBook.Limit`); the oldest go first.
+
 ### The mouse pointer
 
 The gaps between the panes are the main window itself, and its pointer is an arrow with two heads while the mouse is over one. A control whose MousePointer is 0 shows the pointer of
