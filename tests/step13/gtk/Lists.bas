@@ -4,6 +4,14 @@ Attribute VB_Name = "Lists"
 Option Explicit
 
 #If Win32 Then
+Private Declare Function SetCursorPos Lib "user32" (ByVal X As Long, ByVal Y As Long) As Long
+#Else
+Private Declare Function XOpenDisplay Lib "libX11.so.6" (ByVal Name As LongPtr) As LongPtr
+Private Declare Function XCloseDisplay Lib "libX11.so.6" (ByVal Dpy As LongPtr) As Long
+Private Declare Function XTestFakeMotionEvent Lib "libXtst.so.6" (ByVal Dpy As LongPtr, ByVal Screen As Long, ByVal X As Long, ByVal Y As Long, ByVal Delay As LongPtr) As Long
+#End If
+
+#If Win32 Then
 Private Declare Function GetForegroundWindow Lib "user32" () As LongPtr
 #End If
 Private mFile As Integer
@@ -55,7 +63,20 @@ Private Sub Fill()
     Next
 End Sub
 
+' The mouse goes away: an open list of GTK chooses what is below it.
+Private Sub MouseAway()
+#If Win32 Then
+    SetCursorPos 900, 600
+#Else
+    Dim d As LongPtr
+    d = XOpenDisplay(0)
+    XTestFakeMotionEvent d, -1, 900, 600, 0
+    XCloseDisplay d
+#End If
+End Sub
+
 Sub Main()
+    MouseAway
     If Command$ = "show" Or Command$ = "open" Or Command$ = "open2" Then
         Fill
         GLists.List1.ListIndex = 2
