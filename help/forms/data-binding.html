@@ -23,7 +23,7 @@ control.DataField = fieldName</code></pre>
 <li>If the user changes the text in a bound text box, its <code>DataChanged</code> property becomes <code>True</code>. The record is not changed yet.</li>
 <li>When the program moves to another record, the changed values are written to the previous record. The controls then display the new record, and <code>DataChanged</code> is reset to <code>False</code>.</li>
 </ol>
-<p>Moving the focus out of the text box does not save the value; only moving to another record does. To discard a change, set <code>DataChanged</code> to <code>False</code> before the move. These rules apply to a <code>Data</code> control and an ADO Recordset. In a data source that is written in UBE, the field changes immediately.</p>
+<p>Moving the focus out of the text box does not save the value; only moving to another record does. To discard a change, set <code>DataChanged</code> to <code>False</code> before the move. These rules apply to a <code>Data</code> control and an ADO Recordset. In a data source that is written in UBE-Basic, the field changes immediately.</p>
 <table>
 <thead><tr><th>Control</th><th>Bound property</th></tr></thead>
 <tbody><tr><td><a href="../forms/textbox.html">TextBox</a>, <a href="../forms/combobox.html">ComboBox</a>, <a href="../forms/listbox.html">ListBox</a></td><td><code>Text</code></td></tr>
@@ -43,7 +43,7 @@ People.MoveNext                         ' both boxes show the next person</code>
 <table>
 <thead><tr><th>Data source</th><th>Windows</th><th>Linux</th></tr></thead>
 <tbody>
-<tr><td>Classes and user controls written in UBE, in the program or in a <a href="../forms/databindings.html#programs">component</a></td><td>Supported</td><td>Supported</td></tr>
+<tr><td>Classes and user controls written in UBE-Basic, in the program or in a <a href="../forms/databindings.html#programs">component</a></td><td>Supported</td><td>Supported</td></tr>
 <tr><td>ADO Recordset</td><td>Supported: ADO is a component of Windows</td><td>Not available</td></tr>
 <tr><td><a href="../forms/data.html">Data</a> control</td><td>Requires the 64-bit Access Database Engine</td><td>Not available: error 429</td></tr>
 </tbody>

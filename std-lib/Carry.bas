@@ -215,7 +215,7 @@ End Sub
 ' Called at the start of a member when this thread is not the home: does it there. -1: this thread is to do it itself. Door 0: when there is no
 ' home, none is needed (nothing of the windows' thread can hang on it). Shape: which arguments may be objects of other programs.
 Public Function CarryCall(ByVal Proc As LongLong, ByVal Frame As LongLong, ByVal Door As LongLong, ByVal Shape As LongLong) As Long
-    Dim r(0 To 13) As LongLong, p As LongLong, last As LongLong, k As Long, offered As Boolean
+    Dim r(0 To 13) As LongLong, p As LongLong, last As LongLong, k As Long, offered As Boolean, once As Boolean
     CarryCall = -1
     p = VarPtr(r(0))
     Do
@@ -224,6 +224,7 @@ Public Function CarryCall(ByVal Proc As LongLong, ByVal Frame As LongLong, ByVal
             If Door = 0 Then Exit Do
             If mPast <> 0 Then If Not offered Then If Not TakesHome() Then offered = Offer()
             FindHome Door
+            once = (AtomicAdd(GuiBlock, 0) = ThreadBlock)
         End If
         If AtomicAdd(GuiBlock, 0) = ThreadBlock Then Exit Do
         If last <> SHUT Then
@@ -244,6 +245,13 @@ Public Function CarryCall(ByVal Proc As LongLong, ByVal Frame As LongLong, ByVal
         If r(12) <> 0 Then
             If ComCall(CrossProc, -1, CROSS_TAKE, Shape, Frame, p + CR_CROSS) <> 0 Then CarryCall = 1: ErrSet 430, "", ""
             k = ComCall(CrossProc, -1, CROSS_HAVE, Shape, Frame, p + CR_CROSS)
+        End If
+        If once And CarryCall = -1 Then
+            ' (it became the home for this member. When that leaves no window, as Screen.Width does, the next thread that opens one must not wait for it)
+            CarryInside 1
+            CarryCall = ComCall(Proc, -1, ThreadBlock, Frame)
+            CarryInside -1
+            CarryRest
         End If
         Exit Function
     End If
@@ -330,7 +338,6 @@ Private Sub FindHome(ByVal Door As LongLong)
     If AtomicAdd(mCalls, 0) = SHUT Then
         mDoor = Door
         If TakesHome() Then
-            mPast = 1
             k = AtomicExchange(GuiBlock, ThreadBlock)
             k = ComCall(Door, -1, DOOR_OPEN, 0)
             h = AtomicExchange(mCalls, NONE)
@@ -428,6 +435,7 @@ Public Sub CarryClaim(ByVal Door As LongLong)
         Exit Sub
     End If
     If AtomicAdd(mCalls, 0) = SHUT Then FindHome Door
+    If mOwn = 0 Then If TakesHome() Then If AtomicAdd(GuiBlock, 0) = ThreadBlock Then mPast = 1
 End Sub
 
 Private Sub Done(ByVal P As LongLong, ByVal Status As Long)
@@ -540,7 +548,7 @@ Public Sub CarryForDebugger()
     If p <> 0 Then
         If last = 0 Then mWaiting = MemLongLong(p + CR_NEXT) Else MemLongLong(last + CR_NEXT) = MemLongLong(p + CR_NEXT)
         DoCall p
-        If mWaiting <> 0 Then Ring
+        If mWaiting <> 0 Then Ring                     ' (a loop of the call's own may have used up the ring of one that still waits; without a call done, none is used up)
     End If
 End Sub
 #End If

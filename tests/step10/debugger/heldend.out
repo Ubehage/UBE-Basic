@@ -1,0 +1,34 @@
+> break HeldCall 38
+> start $prog
+  [breakpoint] HeldCall.First, line 38
+> end
+  [ended] exit code 0
+> start $prog
+  [breakpoint] HeldCall.First, line 38
+> ? FHeldCall.Text1.Text
+  = empty
+> end
+  [ended] exit code 0
+> start $prog
+  [breakpoint] HeldCall.First, line 38
+> do Leave = True
+> break FHeldCall 30
+> go
+  Debug.Print: the first one
+  [breakpoint] FHeldCall.Text1_Change, line 30
+> end
+  [ended] exit code 0
+> clear HeldCall 38
+> clear FHeldCall 30
+> break HeldCall 38
+> start $prog
+  [breakpoint] HeldCall.First, line 38
+> break FHeldCall 30
+> do FHeldCall.Text1.Text = "by hand"
+  [breakpoint] FHeldCall.Text1_Change, line 30
+  (held up)
+> stack
+  FHeldCall | Text1_Change | 30
+  HeldCall | First | 38
+> end
+  [ended] exit code 0

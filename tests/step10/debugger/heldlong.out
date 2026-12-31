@@ -1,0 +1,10 @@
+> break HeldCall 38
+> start $prog
+  [breakpoint] HeldCall.First, line 38
+> sleep 25000
+> do Leave = True
+> go
+  Debug.Print: the first one
+  Debug.Print: sees second
+  Debug.Print: second 1 
+  [ended] exit code 0

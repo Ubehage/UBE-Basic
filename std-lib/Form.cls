@@ -1857,6 +1857,7 @@ Public Sub Show(Optional Modal As Variant, Optional OwnerForm As Variant)
     Do While mModal
         NextMessage
     Loop
+    If ProjectCarried Then If isModal Then CarryRest
 End Sub
 
 ' Prints what is in it, with its controls, and ends the document.
@@ -1930,6 +1931,7 @@ Public Sub PopupMenu(ByVal Menu As Object, Optional Flags As Variant, Optional X
     If Not IsMissing(Y) Then p(1) = ToPixels(Units.TwipsY(CSng(Y)))
     Win32.ClientToScreen Handle, VarPtr(p(0))
     c.OpenPopup Me, f, p(0), p(1), d
+    If ProjectCarried Then CarryRest
 End Sub
 
 Public Sub Hide()

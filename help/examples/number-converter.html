@@ -125,7 +125,7 @@ I cannot read '12x'.</code></pre>
 <p>A function has one return value. <code>ReadNumber</code> uses it to report whether the text was a valid number, and returns the number itself through a <a href="../reference/byval-byref.html">ByRef</a> parameter.</p>
 <h3>Numbers that are too large</h3>
 <p>The largest <a href="../reference/longlong.html">LongLong</a> value is 9223372036854775807. A larger number raises <a href="../tables/error-numbers.html">error 6</a> (Overflow), and <code>On Error GoTo TooLarge</code> transfers execution to the end of the function. The return value is still False at that point, as for any other invalid text.</p>
-<aside class="callout"><strong>Built-in functions</strong><p>UBE provides <a href="../reference/hex.html">Hex</a> and <a href="../reference/oct.html">Oct</a>, and <code>CLng("&amp;HFF")</code> converts hexadecimal text. This example shows how such functions work, and also supports base 2.</p></aside>
+<aside class="callout"><strong>Built-in functions</strong><p>UBE-Basic provides <a href="../reference/hex.html">Hex</a> and <a href="../reference/oct.html">Oct</a>, and <code>CLng("&amp;HFF")</code> converts hexadecimal text. This example shows how such functions work, and also supports base 2.</p></aside>
 </section>
 <section id="try"><h2>Try it yourself</h2>
 <ul>

@@ -4,15 +4,15 @@
 <body><a class="skip-link" href="#content">Skip to content</a>
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/system-calls.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
-<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Going further</p>
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE-Basic</a> / Going further</p>
 <header class="page-head"><h1>Calling system functions</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Call functions of Windows or Linux with Declare.</p>
 <!-- body -->
 <section id="overview">
-<p>Windows and Linux provide thousands of functions that every program can call, for example to pause execution, to determine the amount of memory or to read the name of the user. The functions of an operating system are called its <strong>API</strong> (application programming interface). If UBE has no function for a task, the operating system probably has one. You declare it with a <a href="../reference/declare.html">Declare</a> statement and then call it like a procedure of your own.</p>
+<p>Windows and Linux provide thousands of functions that every program can call, for example to pause execution, to determine the amount of memory or to read the name of the user. The functions of an operating system are called its <strong>API</strong> (application programming interface). If UBE-Basic has no function for a task, the operating system probably has one. You declare it with a <a href="../reference/declare.html">Declare</a> statement and then call it like a procedure of your own.</p>
 </section>
 <section><h2 id="first">Declaring and calling a function</h2>
-<p>This program pauses for half a second. UBE has no statement for this, but both operating systems have a function.</p>
+<p>This program pauses for half a second. UBE-Basic has no statement for this, but both operating systems have a function.</p>
 <pre data-example="main"><code>Option Console
 Option Explicit
 
@@ -105,7 +105,7 @@ In use: 33 percent</code></pre>
 <p>The numbers depend on the computer and on the programs that are running.</p>
 </section>
 <section><h2 id="errors">Error handling</h2>
-<p>System functions do not raise run-time errors. A function indicates in its return value that it has failed, and <a href="../reference/err.html">Err.LastDllError</a> then contains the error code of the operating system. Read it immediately after the call. UBE itself raises an error only if it cannot find the library (error 53) or the function in the library (error 453).</p>
+<p>System functions do not raise run-time errors. A function indicates in its return value that it has failed, and <a href="../reference/err.html">Err.LastDllError</a> then contains the error code of the operating system. Read it immediately after the call. UBE-Basic itself raises an error only if it cannot find the library (error 53) or the function in the library (error 453).</p>
 </section>
 <section><h2 id="care">Avoiding crashes</h2>
 <p>The compiler checks the types in calls of your own procedures. For a system function it can only rely on your <code>Declare</code> statement. If the statement is wrong, the program may crash without an error message, and <a href="../reference/on-error.html">On Error</a> cannot handle this. Therefore:</p>

@@ -72,3 +72,11 @@ closed by a thread of its own while Main is in `DoEvents`, so the thread of the 
 A project with `ThreadPerObject`: each thread has its own module variables, so also its own `FHomes`. Six threads with a form each, with and without one of Main; modal forms on two threads; sixty threads one
 after the other, which must leave no handle of GDI; workers that use Main's form; two threads that use each other's at the same moment; and a form whose thread has ended (error 364). On Linux it is an
 ordinary program (the compiler says so). `Homes.txt` must say `wrong 0` in every line.
+
+## When Main has no window any more
+
+    ubec Rest.vbp Rest.exe
+
+Main uses `Screen`, `Forms`, `Printer`, `Clipboard`, `App`, forms that it closes, a `Load` that fails, controls of a closed form, modal forms, and boxes and a menu during which a timer or a thread closes the
+form. After each it computes without `DoEvents`, and a worker must show and close a form meanwhile. Then a worker reads and computes instead of Main, and seven threads do both at once. About 20 seconds;
+nothing may touch the keyboard, as a thread closes the boxes with Esc. `Rest.txt` must have no `HANGS` and end with `wrong 0`. Build it with `-debug` too.

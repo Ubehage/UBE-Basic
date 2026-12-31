@@ -833,7 +833,7 @@ Public Function GenerateEntry(ByVal Comp As Compilation, ByVal MainProc As Long,
     t.AppendLine DeclareOf(MainProc)
     t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ProgramStart"))
     t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "TlsStart"))
-    If c.MemberNamed("previnstance") Then t.AppendLine DeclareOf(c.NeedRuntime("AppData", "AppStart"))
+    If c.AsksPrevious Then t.AppendLine DeclareOf(c.NeedRuntime("AppData", "AppStart"))
     If c.ComAtStart Then t.AppendLine DeclareOf(c.NeedRuntime("SysCom", "SysComStart"))
     If c.LooksAtStart Then t.AppendLine DeclareOf(c.NeedRuntime("FarLooks", "LooksReady"))
     t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ForeignEnd"))
@@ -886,7 +886,7 @@ Public Function GenerateEntry(ByVal Comp As Compilation, ByVal MainProc As Long,
     t.AppendLine "  %tbi = load i64, ptr %tbslot, align 8"
     t.AppendLine "  %tb = inttoptr i64 %tbi to ptr"
     t.AppendLine "  %sl = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "TlsStart"))) & "(ptr %tb, i64 ptrtoint (ptr @ube.threadgone to i64))"
-    If c.MemberNamed("previnstance") Then
+    If c.AsksPrevious Then
         t.AppendLine "  %sp = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("AppData", "AppStart"))) & "(ptr %tb)"
     End If
     If c.ComAtStart Then t.AppendLine "  %sc = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("SysCom", "SysComStart"))) & "(ptr %tb)"
@@ -2987,7 +2987,8 @@ End Sub
 
 ' The tables of Late.bas for every class, with an adapter for each member the program calls by name: Names is "|name|name|"
 ' (see mLate) of all modules. A class that is not in the program takes its table with it when the linker drops it.
-Public Function GenerateLate(ByVal Comp As Compilation, ByVal Names As String, ByVal Diag As Diagnostics) As String
+' Part: 0 all of them; with -edit 1 those of the project, 2 those of std-lib: a patch seldom needs the second (Compilation.LateIsHad).
+Public Function GenerateLate(ByVal Comp As Compilation, ByVal Names As String, ByVal Diag As Diagnostics, ByVal Part As Long) As String
     Dim i As Long
     Set c = Comp
     Set d = Diag
@@ -3010,11 +3011,13 @@ Public Function GenerateLate(ByVal Comp As Compilation, ByVal Names As String, B
     For i = 0 To c.ModuleCount - 1
         If c.ClassWanted(i) And Not c.IsOutside(i) Then
             Set m = c.Module(i)
-            WriteLateTable i, Names
+            If Part = 0 Or m.IsLibrary = (Part = 2) Then WriteLateTable i, Names
         End If
     Next
-    WriteFieldTables Names
-    If c.DebugBuild Then WriteDebugGlobals
+    If Part < 2 Then
+        WriteFieldTables Names
+        If c.DebugBuild Then WriteDebugGlobals
+    End If
     mOut.Append mFuncs.ToText()
     mOut.Append mConsts.ToText()
     If mNeedObjHelpers Then mOut.Append ObjHelpers()
@@ -5651,7 +5654,13 @@ Private Sub GenStaticDim(ByVal Node As Long)
     Else
         k = c.FindStaticVar(mIdx, mProc, m.Text(Node))
         If k < 0 Then Err1 Node, "the Static local " & m.Text(Node) & " has no storage": Exit Sub
-        slot = ModuleVarRef(k)
+        If (m.Flags(c.VarNode(k)) And DF_PERTHREAD) <> 0 Then
+            ' (at the start of the procedure: the line may stand in a branch, and the debugger's frame has its address too)
+            slot = Replace(LocalSlot(m.Text(Node)), "%""v.", "%""st.")
+            mInit.AppendLine "  " & slot & " = getelementptr inbounds i8, ptr %tb, i64 " & (TB_OWN + c.VarThreadAt(k))
+        Else
+            slot = ModuleVarRef(k)
+        End If
     End If
     If c.Bare Then BareType Node, m.TypeId(Node), False: If mProcFailed Then Exit Sub
     i = AddLocal(m.Text(Node), m.TypeId(Node), slot, False, 0)

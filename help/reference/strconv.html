@@ -35,12 +35,12 @@
 <li><code>vbWide</code> cannot be combined with <code>vbNarrow</code>, nor <code>vbKatakana</code> with <code>vbHiragana</code>. <code>vbUnicode</code> and <code>vbFromUnicode</code> cannot be combined with any other value. An invalid combination, a value outside the range 0 to 255, or an invalid <code>localeId</code> raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
 <li>If <code>text</code> is Null, the result is Null.</li>
 <li>Assign the result of <code>vbFromUnicode</code> to a <a href="../reference/byte.html">Byte</a> array: <code>bytes = StrConv(text, vbFromUnicode)</code>. The code pages of Western languages use one byte for each character. A character that does not exist in the code page is replaced by a similar letter if there is one ("Ā" becomes "A"), otherwise by a question mark. <code>StrConv(bytes, vbUnicode)</code> performs the reverse conversion.</li>
-<li><a href="../reference/print-file.html">Text files</a> do not require <code>StrConv</code>, because UBE reads and writes them as UTF-8.</li>
+<li><a href="../reference/print-file.html">Text files</a> do not require <code>StrConv</code>, because UBE-Basic reads and writes them as UTF-8.</li>
 </ul>
 <h3>Windows and Linux</h3>
 <p>If <code>localeId</code> is omitted, the code page on Windows is that of the user's language. On Linux it is always Windows-1252 (Western European).</p>
 <h3>Differences from VB6</h3>
-<p>VB6 allows <code>vbWide</code>, <code>vbNarrow</code>, <code>vbKatakana</code> and <code>vbHiragana</code> only for East Asian languages. It also replaces characters outside the code page of the computer by question marks when it converts only the case. UBE has neither limitation.</p>
+<p>VB6 allows <code>vbWide</code>, <code>vbNarrow</code>, <code>vbKatakana</code> and <code>vbHiragana</code> only for East Asian languages. It also replaces characters outside the code page of the computer by question marks when it converts only the case. UBE-Basic has neither limitation.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program capitalizes a list of names, and converts a string to the bytes of the Western code page, as an older device might expect them.</p>

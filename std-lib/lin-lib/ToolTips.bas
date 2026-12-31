@@ -83,10 +83,12 @@ End Function
 
 ' A mouse message of the tool.
 Private Sub Relay(ByVal hWnd As LongPtr, ByVal D As TipData, ByVal Msg As Long)
+    Dim p As LongLong
     Select Case Msg
     Case 512, 160                              ' WM_MOUSEMOVE, WM_NCMOUSEMOVE
         If D.State = TIP_SHOWN Then
-            Win32.SetTimer hWnd, TIMER_END, 5000, 0
+            Win32.GetCursorPos VarPtr(p)
+            If p <> D.At Then D.At = p: Win32.SetTimer hWnd, TIMER_END, 5000, 0      ' (not for the message that the tip itself causes by coming up)
         ElseIf D.State <> TIP_DONE And D.Text <> "" Then
             D.State = TIP_WAITS
             Win32.SetTimer hWnd, TIMER_REST, 500, 0
@@ -138,6 +140,7 @@ Private Sub Appear(ByVal hWnd As LongPtr, ByVal D As TipData, ByVal X As Long, B
     wide = r(2) + 6: high = r(3) + 4
     s(0) = 40                                  ' MONITORINFO: the screen at 1 to 4
     at(0) = X: at(1) = Y
+    D.At = MemLongLong(VarPtr(at(0)))
     Win32.GetMonitorInfoW Win32.MonitorFromPoint(MemLongLong(VarPtr(at(0))), 2), VarPtr(s(0))                          ' MONITOR_DEFAULTTONEAREST
     If X + wide >= s(3) Then X = s(3) - 1 - wide
     If X < s(1) Then X = s(1)

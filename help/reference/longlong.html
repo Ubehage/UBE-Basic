@@ -22,7 +22,7 @@ Dim name^</code></pre>
 </section>
 <section id="details"><h2>Details</h2>
 <ul>
-<li>UBE performs all whole-number <a href="../language/arithmetic.html">calculations</a> in 64 bits, so the result of <code>a * b</code> is already a LongLong. A LongLong is not slower than a Long.</li>
+<li>UBE-Basic performs all whole-number <a href="../language/arithmetic.html">calculations</a> in 64 bits, so the result of <code>a * b</code> is already a LongLong. A LongLong is not slower than a Long.</li>
 <li>A result outside the range raises <a href="../tables/error-numbers.html">error 6</a> (Overflow).</li>
 <li>A whole-number literal that is too large for a Long, such as <code>3000000000</code>, is a LongLong.</li>
 <li><a href="../reference/len.html">Len</a>, <a href="../reference/instr.html">InStr</a>, <a href="../reference/lbound-ubound.html">LBound and UBound</a>, <a href="../reference/filelen.html">FileLen</a> and other functions return a LongLong.</li>
@@ -30,7 +30,7 @@ Dim name^</code></pre>
 <li>Directly after a number, <code>^</code> is the type character of LongLong, so write spaces around the <a href="../reference/power-operator.html">exponentiation operator</a>: <code>2 ^ -1</code> is 0.5, but <code>2^-1</code> is the LongLong 2 minus 1. After the name of a variable, spaces are not required: <code>n^2</code>.</li>
 </ul>
 <h3>Differences from VB6</h3>
-<p>VB6 does not have this type. It corresponds to LongLong in 64-bit Office, but UBE allows a LongLong to be assigned to a Long without a conversion function. Error 6 is raised only if the value does not fit.</p>
+<p>VB6 does not have this type. It corresponds to LongLong in 64-bit Office, but UBE-Basic allows a LongLong to be assigned to a Long without a conversion function. Error 6 is raised only if the value does not fit.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program calculates the size of a film collection in bytes. The total far exceeds the range of a Long.</p>

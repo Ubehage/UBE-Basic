@@ -1,0 +1,5 @@
+Type=Exe
+Module=Held; Held.bas
+Startup="Sub Main"
+Name="Held"
+Console=Yes

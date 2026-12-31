@@ -27,7 +27,7 @@ End Sub</code></pre>
 <li>It runs only once for each object. If <code>Class_Terminate</code> stores <code>Me</code> in a variable, the object continues to exist, but <code>Class_Terminate</code> does not run again.</li>
 </ul>
 <h3>Differences from VB6</h3>
-<p>In VB6, <code>Class_Terminate</code> can clear or change the error that the calling procedure is handling. In UBE, it cannot.</p>
+<p>In VB6, <code>Class_Terminate</code> can clear or change the error that the calling procedure is handling. In UBE-Basic, it cannot.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program creates a temporary file that is deleted automatically. The file is deleted however the procedure <code>Work</code> ends, even after an error.</p>

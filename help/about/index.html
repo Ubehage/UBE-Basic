@@ -9,8 +9,9 @@
 <p class="lede">What UBE is, who it is for and where to begin.</p>
 <!-- body -->
 <section id="overview">
-<p>UBE is a <a href="../about/glossary.html#compiler">compiler</a> for the language of Visual Basic 6. It translates source code into small, fast, native programs for 64-bit Windows and Linux.</p>
-<p>The name is short for <strong>Ube's Basic Experiment</strong>. The language is known for its readable syntax, which consists largely of English words. UBE makes it available on 64-bit computers and on Linux, and adds <a href="../threads/index.html">threads</a> for processors with several cores.</p>
+<p>UBE is a development suite for the language of Visual Basic 6. Its <a href="../about/glossary.html#compiler">compiler</a>, UBE-Basic, translates source code into small, fast, native programs for 64-bit Windows and Linux.</p>
+<p>UBE is short for <strong>Ube's Basic Experiment</strong> and is the name of the whole project: the compiler, its standard library, the <a href="../compiler/debugger.html">debugger</a> and the development environment (<a href="../compiler/ide.html">IDE</a>). <strong>UBE-Basic</strong> is the name of the compiler and of the language that it compiles.</p>
+<p>The language is known for its readable syntax, which consists largely of English words. UBE-Basic makes it available on 64-bit computers and on Linux, and adds <a href="../threads/index.html">threads</a> for processors with several cores.</p>
 <!-- children -->
 <ul class="topic-list">
 <li><a href="../about/status.html">Implementation status</a><small>The implementation status of each part of UBE on Windows and Linux.</small></li>
@@ -50,7 +51,7 @@ End Sub</code></pre>
 </table>
 </section>
 <section><h2 id="who">Who it is for</h2>
-<p>UBE is intended for programmers of every level:</p>
+<p>UBE-Basic is intended for programmers of every level:</p>
 <ul>
 <li><strong>Beginners</strong> can write useful programs without first learning about memory management, pointers or build systems.</li>
 <li><strong>Experienced programmers</strong> have access to <a href="../threads/index.html">threads</a>, <a href="../system/index.html">system calls</a>, memory addresses and <a href="../system/assembly.html">assembly</a>. Programs that do not need these features are not affected by them.</li>
@@ -59,15 +60,15 @@ End Sub</code></pre>
 </section>
 <section><h2 id="special">Characteristics</h2>
 <ul>
-<li><strong>One file.</strong> A program is a single file that runs from any folder. It needs no installation and no DLL of UBE.</li>
+<li><strong>One file.</strong> A program is a single file that runs from any folder. It needs no installation and no separate runtime DLL.</li>
 <li><strong>Small.</strong> The smallest programs are about 30 KB. A program contains <a href="../compiler/what-is-included.html">only the parts of the library that it uses</a>.</li>
-<li><strong>Fast.</strong> UBE generates machine code with <a href="../learn/install.html">LLVM</a>, which is the only other software that you have to install.</li>
+<li><strong>Fast.</strong> UBE-Basic generates machine code with <a href="../learn/install.html">LLVM</a>, which is the only other software that you have to install.</li>
 <li><strong>Two operating systems.</strong> The same source code can be built for <a href="../platforms/index.html">Windows and Linux</a>. MacOS is planned.</li>
-<li><strong>Written in its own language.</strong> The compiler and its library are written in UBE. You can read, change and <a href="../compiler/building-ube.html">build them yourself</a>.</li>
+<li><strong>Written in its own language.</strong> The compiler and its library are written in UBE-Basic. You can read, change and <a href="../compiler/building-ube.html">build them yourself</a>.</li>
 </ul>
 </section>
 <section><h2 id="vb6">Compatibility with VB6</h2>
-<p>The goal is to support the entire language, including forms and controls, and to provide a development environment (IDE) with a form designer and a debugger. The syntax is that of VB6. Where VB6 is inaccurate or inconsistent, UBE chooses the logical behavior and the better performance. The page of each keyword describes such differences.</p>
+<p>The goal is to support the entire language, including forms and controls, and to provide a development environment (IDE) with a form designer and a debugger. The syntax is that of VB6. Where VB6 is inaccurate or inconsistent, UBE-Basic chooses the logical behavior and the better performance. The page of each keyword describes such differences.</p>
 <aside class="callout"><strong>UBE is under development</strong><p>The language itself is nearly complete. You can write programs in the <a href="../learn/install.html#ide">IDE</a>, or in a text editor of your choice. See <a href="../about/status.html">Implementation status</a>.</p></aside>
 </section>
 <!-- /body -->

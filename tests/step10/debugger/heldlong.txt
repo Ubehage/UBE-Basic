@@ -1,0 +1,6 @@
+# A long stop while a call waits: afterwards the call is done, and the thread of the form still gets its messages
+break HeldCall 38
+start $prog
+sleep 25000
+do Leave = True
+go

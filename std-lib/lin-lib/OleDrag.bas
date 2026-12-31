@@ -40,6 +40,7 @@ Private PerFormThread mTime As LongLong
 Private PerFormThread mOver As Boolean                          ' OleCarry knows of it
 Private PerFormThread mAtLast As LongLong                       ' the place of the last message, and what it came to
 Private PerFormThread mDone As Long
+Private PerFormThread mHeld As Long                             ' the mouse buttons of the last message
 
 ' ---------------------------------------------------------------- the start
 
@@ -462,16 +463,18 @@ Private Sub Ends()
 End Sub
 
 Private Sub Moved(ByVal P As LongLong)
-    Dim from As LongLong, e As Long, x As Long, y As Long, action As LongLong
+    Dim from As LongLong, e As Long, x As Long, y As Long, action As LongLong, k As Long
     from = mFrom
     x = MemLongLong(P + 72) \ 65536 And 65535: y = MemLongLong(P + 72) And 65535
     mTime = MemLongLong(P + 80)
     mAtLast = PlaceAt(x - OriginX, y - OriginY)
     action = MemLongLong(P + 88)
-    If Not mOver Then mOver = True: DragEnters 1
+    If Not mOver Then mOver = True: mHeld = 1: DragEnters 1
     e = mMay Or EffectOf(action)
     If e = 0 Then e = 1
-    DragHovers mAtLast, KeysNow(), VarPtr(e), False
+    k = KeysNow()
+    If (k And 19) = 0 Then k = k Or mHeld Else mHeld = k And 19    ' the last message comes when the button is up already, but the drag still goes on
+    DragHovers mAtLast, k, VarPtr(e), False
     mDone = e
     Tell from, from, "XdndStatus", MemLongLong(P + 32), BitsOf(e) Or 2, 0, 0, ChosenOf(e, action)
 End Sub

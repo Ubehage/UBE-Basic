@@ -27,7 +27,7 @@ Unlock [#]fileNumber [, place]</code></pre>
 <li>A text file is always locked as a whole, regardless of <code>place</code>.</li>
 <li>A number less than 1, or a last number less than the first, raises <a href="../tables/error-numbers.html">error 63</a> (Bad record number). If the file is not open, <a href="../tables/error-numbers.html">error 52</a> (Bad file name or number) is raised.</li>
 <li>To prevent other programs from using the file from the moment it is opened, specify <code>Lock Read Write</code> in the <a href="../reference/open.html">Open</a> statement.</li>
-<li><strong>Linux:</strong> the locks apply only between programs built with UBE. Other programs ignore them.</li>
+<li><strong>Linux:</strong> the locks apply only between programs built with UBE-Basic. Other programs ignore them.</li>
 </ul>
 </section>
 <section id="example"><h2>Example</h2>

@@ -1,0 +1,20 @@
+# End while a call waits, inside the event of a call, after the Immediate window has used the form, and while an event is held up in it
+break HeldCall 38
+start $prog
+end
+start $prog
+? FHeldCall.Text1.Text
+end
+start $prog
+do Leave = True
+break FHeldCall 30
+go
+end
+clear HeldCall 38
+clear FHeldCall 30
+break HeldCall 38
+start $prog
+break FHeldCall 30
+do FHeldCall.Text1.Text = "by hand"
+stack
+end

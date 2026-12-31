@@ -11,7 +11,7 @@
 <section id="overview">
 <p>An interface defines which members a class provides, independently of how the class implements them. Code that uses only the interface works with every class that implements it, including classes that are written later. For an introduction, see the lesson <a href="../learn/interfaces.html">Interfaces and polymorphism</a>. The statement is described on the page <a href="../reference/implements.html">Implements</a>.</p>
 </section>
-<section><h2 id="model">Interfaces in UBE</h2>
+<section><h2 id="model">Interfaces in UBE-Basic</h2>
 <ul>
 <li>An interface is an ordinary class, usually with empty procedures.</li>
 <li>A class that implements the interface contains an <code>Implements</code> statement with the interface name, and a procedure named <code>Interface_Member</code> for each public member of the interface.</li>
@@ -91,7 +91,7 @@ Error 13: Type mismatch</code></pre>
 </ul>
 </section>
 <section><h2 id="inherit">Inheritance</h2>
-<p>In some languages, a class can inherit the code of another class. UBE, like VB6, does not support inheritance: <code>Implements</code> takes over the names of the members, not their code. To reuse the code of a class, store an object of that class in your class and forward the calls to it. This is called delegation:</p>
+<p>In some languages, a class can inherit the code of another class. UBE-Basic, like VB6, does not support inheritance: <code>Implements</code> takes over the names of the members, not their code. To reuse the code of a class, store an object of that class in your class and forward the calls to it. This is called delegation:</p>
 <pre><code>Implements Carrier
 Private mBase As New Bike               ' performs most of the work
 

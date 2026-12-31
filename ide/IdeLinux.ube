@@ -63,6 +63,7 @@ Module=IdeFiles; IdeFiles.bas
 Module=IdeMain; IdeMain.bas
 Module=LineCheck; LineCheck.bas
 Module=ChangeCheck; ChangeCheck.bas
+Module=Spelling; Spelling.bas
 Module=Looks; Looks.bas
 Module=OwnCopies; OwnCopies.bas
 Module=Theme; Theme.bas

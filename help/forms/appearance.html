@@ -50,14 +50,14 @@ object.Alignment [= number]</code></pre>
 <li>A constant, such as <code>vbRed</code>, <code>vbYellow</code> or <code>vbWhite</code>. <a href="../tables/colors.html">Colors</a> lists them all.</li>
 <li>The function <a href="../reference/rgb.html">RGB</a>: <code>RGB(255, 200, 0)</code> combines red, green and blue, each from 0 to 255.</li>
 <li>A hexadecimal literal, <code>&amp;H00BBGGRR</code>, with two digits each for blue, green and red, in this order. <code>&amp;H0000FFFF&amp;</code> is yellow. Form files use this notation.</li>
-<li>A system color, such as <code>vbButtonFace</code> or <code>vbWindowText</code>. Its value is negative and stands for the color that Windows uses for this purpose, so it follows the user's settings. On Linux, UBE uses the standard colors of Windows.</li>
+<li>A system color, such as <code>vbButtonFace</code> or <code>vbWindowText</code>. Its value is negative and stands for the color that Windows uses for this purpose, so it follows the user's settings. On Linux, UBE-Basic uses the standard colors of Windows.</li>
 </ul>
 <p>The default colors of forms, labels, frames, picture boxes, buttons, check boxes and option buttons are <code>vbButtonFace</code> and <code>vbButtonText</code>. Those of text boxes and all lists are <code>vbWindowBackground</code> and <code>vbWindowText</code>.</p>
 <p>A value that is not a valid color raises error 380 (Invalid property value).</p>
 </section>
 <section id="details"><h2>Details</h2>
 <ul>
-<li>In VB6, <code>Appearance</code> can be set only in the form file. In UBE, a program can also change it at run time.</li>
+<li>In VB6, <code>Appearance</code> can be set only in the form file. In UBE-Basic, a program can also change it at run time.</li>
 <li>If the program changes <code>Appearance</code> of a form, label or picture box, the colors also change: 0 sets <code>vbWindowBackground</code> and <code>vbWindowText</code>, 1 sets <code>vbButtonFace</code> and <code>vbButtonText</code>. Therefore set <code>BackColor</code> and <code>ForeColor</code> after <code>Appearance</code>.</li>
 <li>A label has its own background. On a form with a different color it appears as a gray rectangle. Set the same <code>BackColor</code> for the label, or set <code>BackStyle = 0</code>. Check boxes, option buttons and frames also have their own background, but no <code>BackStyle</code>.</li>
 <li>If you set the background color, also set the text color. Otherwise the text follows the user's settings and can be unreadable on your background on another computer.</li>

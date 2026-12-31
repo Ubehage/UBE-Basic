@@ -20,7 +20,8 @@ go
 # one more change of each
 change HalvesMain.bas 10         Debug.Print "again"; a.Sum
 patch $make $hereHalves.ube $prog -library $lib -edit e
-change part/Adder.cls 14     mSum = mSum - 1
+# (a member called by name that the DLL never called before)
+change part/Adder.cls 14     Dim o As Object: mSum = mSum - 1: If mSum < -9999 Then o.Unheard
 patchof part/Adder.cls $make $herepart/DebugPart.ube part.x -library $lib -edit ep
 go
 # what others see of the DLL needs a new start

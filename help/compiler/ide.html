@@ -42,7 +42,7 @@
 <li><strong>Make a copy of the whole library for this project.</strong> The dialog box shows the folder for the copy: <code>std-lib</code> in the folder of the project, unless you enter another one. The project uses the copy from then on, and all of its files can be changed. If the project already has its own library, this choice opens that library instead.</li>
 </ul>
 <p>The files with copied procedures are listed under "Library Copies" in the project list, and are saved with the project. The IDE writes the lines <code>LibraryCopy=</code> and <code>Library=</code>, which are described in <a href="../compiler/changing-library.html">Changing the standard library</a>.</p>
-<p>If a new version of UBE contains a changed version of a copied procedure, the IDE reports this when it opens the project. Project &gt; Compare with the Library displays both versions side by side, with the different lines highlighted. There you can keep your copy, or delete it and use the procedure of the library again.</p>
+<p>If a new version of UBE-Basic contains a changed version of a copied procedure, the IDE reports this when it opens the project. Project &gt; Compare with the Library displays both versions side by side, with the different lines highlighted. There you can keep your copy, or delete it and use the procedure of the library again.</p>
 </section>
 <section id="designer"><h2>Form designer</h2>
 <h3 id="colors">Custom colors</h3>
@@ -56,7 +56,7 @@
 <li>F5 compiles the DLL and control projects of the group that the program uses, and runs the program with them. They do not have to be made first. A project is used if a <code>Reference=</code> or <code>Object=</code> line or the text of a <a href="../reference/createobject.html"><code>CreateObject</code></a> call names it.</li>
 <li>Breakpoints, step commands and the call stack work across the projects. Code of a DLL or control can also be <a href="../compiler/change-code.html">changed while the program is stopped</a>.</li>
 <li>These builds are files such as <code>Parts.debug.dll</code> in the folder of their project. The IDE deletes them when it is closed. A file that you made, such as <code>Parts.dll</code>, is not changed.</li>
-<li>An <a href="../forms/component-projects.html">ActiveX EXE</a> of the group runs as a program of its own. Make it before you press F5.</li>
+<li>An <a href="../forms/component-projects.html">ActiveX EXE</a> of the group runs as a program of its own. Make it before you press F5; otherwise the program receives error 429 when it creates an object of it.</li>
 <li>The form designer displays a control of another project of the group as a box with its name until that project is made (File &gt; Make Program). The status line names the projects.</li>
 </ul>
 </section>
@@ -68,13 +68,14 @@
 </ul>
 </section>
 <section id="errors"><h2>Errors window</h2>
-<p>The Errors window keeps the messages of all compilations, from F5, Make and <a href="../compiler/change-code.html">changes in break mode</a>. Each compilation adds its messages at the end, with the time. If it finds no error, it adds a line that says so.</p>
+<p>The Errors window keeps the messages of all compilations, from F5, Make and <a href="../compiler/change-code.html">changes in break mode</a>. Each compilation adds its messages at the end of the list, so an error that is still there appears again. The Time column contains the time of the compilation, on every row. A compilation without errors adds a row such as "Shop: no errors", or "The changes of Shop: no errors" in break mode.</p>
 <ul>
-<li>The messages of the newest compilation are bold, with a colored icon. Older messages are dimmed. A message is also dimmed when the error has been corrected.</li>
-<li>The number in the tab is the number of current errors.</li>
-<li>The IDE also checks the code after each pause in typing. Errors that only this check has found are displayed at the end of the list and disappear when they are corrected.</li>
+<li>The messages of the newest compilation are bold, with a colored icon. Older messages are gray. A message also becomes gray when the error has been corrected.</li>
+<li>The compiler reports one error per procedure. Further errors in the same procedure are found when the first one has been corrected.</li>
+<li>The number in the tab is the number of errors that the code contains now.</li>
+<li>The IDE also checks the code after each pause in typing. It does not repeat errors that the last compilation has reported. Errors that only this check has found are displayed at the end of the list and disappear when they are corrected.</li>
 <li>A double-click or Enter moves the cursor to the line of the error, also if the line has moved since the compilation.</li>
-<li>Clear in the shortcut menu empties the list. It is also emptied when a project is opened or closed. The list keeps the last 1000 messages.</li>
+<li>Clear in the shortcut menu empties the list. It is also emptied when a project is opened or closed. The list keeps the last 1000 rows.</li>
 </ul>
 </section>
 <section id="appearance"><h2>Colors of the IDE</h2>

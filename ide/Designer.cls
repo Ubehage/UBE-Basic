@@ -30,6 +30,7 @@ Public BinName As String            ' the file of new pieces, as the head names 
 Public GridX As Long                ' twips
 Public GridY As Long
 Public ToGrid As Boolean
+Public Respelled As String          ' while Changed is raised: a name that got other capitals; the code follows
 Public Newest As FormItem           ' while Changed is raised: a control that AddControl has just made
 Public MayFit As Boolean            ' while Changed is raised for a command: controls that choose a size themselves may say so
 
@@ -1682,7 +1683,7 @@ Private Function PutName(ByVal It As FormItem, ByVal NewName1 As String) As Stri
     If NewName1 = It.Name Then Exit Function
     If Not IsLegalName(NewName1) Then PutName = "Not a legal object name: '" & NewName1 & "'": Exit Function
     Set all = Tree.All()
-    If LCase$(NewName1) <> LCase$(It.Name) Then Set same = SameName(NewName1, It, all, isGroup)
+    If LCase$(NewName1) <> LCase$(It.Name) Then Set same = SameName(NewName1, It, all, isGroup) Else Respelled = NewName1
     If It Is Tree.Root Then
         If Not same Is Nothing Then PutName = "'" & NewName1 & "' is a control name": Exit Function
         Tree.PutName It.Name, NewName1
@@ -1691,6 +1692,11 @@ Private Function PutName(ByVal It As FormItem, ByVal NewName1 As String) As Stri
         If LCase$(same.Class) <> LCase$(It.Class) Then PutName = "Control must be same type as rest of array": Exit Function
         isGroup = IntoArray(It, same, isGroup, all)
         Exit Function
+    ElseIf Respelled <> "" Then
+        ' (all of a control array)
+        For Each same In all
+            If LCase$(same.Name) = LCase$(NewName1) Then same.Name = NewName1
+        Next
     End If
     It.Name = NewName1
 End Function

@@ -1,0 +1,8 @@
+Type=Exe
+Form=FNames.frm
+Module=Module1; Module1.bas
+Class=Clock; Clock.cls
+Class=Shape; Shape.cls
+Class=Square; Square.cls
+Startup="Sub Main"
+Name="Names"

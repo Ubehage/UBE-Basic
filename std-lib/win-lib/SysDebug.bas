@@ -10,6 +10,11 @@ Private Declare Function ReadFile Lib "kernel32" (ByVal hFile As LongPtr, ByVal 
     ByVal lpRead As LongPtr, ByVal lpOverlapped As LongPtr) As Long
 Private Declare Function WriteFile Lib "kernel32" (ByVal hFile As LongPtr, ByVal lpBuffer As LongPtr, ByVal nBytes As Long, _
     ByVal lpWritten As LongPtr, ByVal lpOverlapped As LongPtr) As Long
+Private Declare Function CreateEventW Lib "kernel32" (ByVal lpAttributes As LongPtr, ByVal bManualReset As Long, ByVal bInitialState As Long, _
+    ByVal lpName As LongPtr) As LongPtr
+Private Declare Function GetOverlappedResult Lib "kernel32" (ByVal hFile As LongPtr, ByVal lpOverlapped As LongPtr, ByVal lpMoved As LongPtr, _
+    ByVal bWait As Long) As Long
+Private Declare Function GetLastError Lib "kernel32" () As Long
 Private Declare Function OpenFileMappingW Lib "kernel32" (ByVal dwDesiredAccess As Long, ByVal bInheritHandle As Long, ByVal lpName As LongPtr) As LongPtr
 Private Declare Function MapViewOfFile Lib "kernel32" (ByVal hMap As LongPtr, ByVal dwDesiredAccess As Long, ByVal dwHigh As Long, ByVal dwLow As Long, _
     ByVal nBytes As LongPtr) As LongPtr
@@ -28,27 +33,35 @@ Private Declare Function FlushInstructionCache Lib "kernel32" (ByVal hProcess As
 #End If
 
 Private Const READ_AND_WRITE As Long = &HC0000000
+Private Const FILE_FLAG_OVERLAPPED As Long = &H40000000
+Private Const ERROR_IO_PENDING As Long = 997
 Private Const FILE_MAP_WRITE As Long = 2
 
 ' The pipe Name, or 0 when no debugger listens there.
 Public Function SysDebugOpen(ByVal Name As String) As LongLong
     Dim h As LongLong, k As Long
     For k = 1 To 100
-        h = CreateFileW(StrPtr(Name), READ_AND_WRITE, 0, 0, 3, 0, 0)
+        h = CreateFileW(StrPtr(Name), READ_AND_WRITE, 0, 0, 3, FILE_FLAG_OVERLAPPED, 0)
         If h <> -1 Then SysDebugOpen = h: Exit Function
         If WaitNamedPipeW(StrPtr(Name), 100) = 0 Then Sleep 20
     Next
 End Function
 
+' (Overlapped: what a thread prints must not wait until the debugger says something to the one that is stopped, and reads)
 Private Function Move(ByVal Pipe As LongLong, ByVal At As LongLong, ByVal Bytes As LongLong, ByVal Reading As Boolean) As Boolean
-    Dim n As Long, ok As Long
+    Dim n As Long, ok As Long, o(0 To 3) As LongLong
+    o(3) = CreateEventW(0, 1, 0, 0)                     ' OVERLAPPED.hEvent
+    If o(3) = 0 Then Exit Function
     Do While Bytes > 0
-        If Reading Then ok = ReadFile(Pipe, At, Bytes, VarPtr(n), 0) Else ok = WriteFile(Pipe, At, Bytes, VarPtr(n), 0)
-        If ok = 0 Or n = 0 Then Exit Function
+        If Reading Then ok = ReadFile(Pipe, At, Bytes, 0, VarPtr(o(0))) Else ok = WriteFile(Pipe, At, Bytes, 0, VarPtr(o(0)))
+        If ok = 0 Then If GetLastError() <> ERROR_IO_PENDING Then Exit Do
+        n = 0
+        If GetOverlappedResult(Pipe, VarPtr(o(0)), VarPtr(n), 1) = 0 Or n = 0 Then Exit Do
         At = At + n
         Bytes = Bytes - n
     Loop
-    Move = True
+    ok = CloseHandle(o(3))
+    Move = (Bytes = 0)
 End Function
 
 ' A clock that all parts of the program share, finer than a statement takes that prints.

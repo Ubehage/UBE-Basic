@@ -339,8 +339,9 @@ End Function
 
 ' ---------------------------------------------------------------- tidying
 
-' The line as VB6 writes it when the cursor leaves it. Names: how the names are written that are known.
-Public Function TidyLine(ByVal Text As String, ByVal Names As NameBook, Optional ByVal Carried As Boolean) As String
+' The line as VB6 writes it when the cursor leaves it. Names: how the names are written that are known. GoesOnHere: a statement of the line before
+' goes on in it (its blanks stay).
+Public Function TidyLine(ByVal Text As String, ByVal Names As NameBook, Optional ByVal Carried As Boolean, Optional ByVal GoesOnHere As Boolean) As String
     Dim p() As Piece, n As Long, k As Long, out As String, t As String, before As String, gap As Long, need As Long
     Dim wasKind As Long, unary As Boolean, first As String, low As String, statement As Long, proper As String
     Dim head As Boolean, depth As Long, called As Boolean, lineSign As Boolean, follows As Long
@@ -366,7 +367,7 @@ Public Function TidyLine(ByVal Text As String, ByVal Names As NameBook, Optional
                 If proper <> "" Then t = proper
             End If
         Case PC_NAME
-            If Not Names Is Nothing And Left$(t, 1) <> "[" Then t = Names.Proper(t)
+            If Not Names Is Nothing And Left$(t, 1) <> "[" Then If before = "." Or before = "!" Then t = Names.ProperMember(t) Else t = Names.Proper(t)
         Case PC_NUMBER
             If Left$(t, 1) = "&" Then t = UCase$(t)
         Case PC_SIGN
@@ -390,6 +391,7 @@ Public Function TidyLine(ByVal Text As String, ByVal Names As NameBook, Optional
                 If Mid$(Text, p(k).At + p(k).Size, 1) = "(" Or t = "(" Then need = 0
             End If
             If gap > 1 And need = 1 And (t = "As" Or p(k).Kind = PC_COMMENT) Then need = gap
+            If GoesOnHere Then need = gap
             out = out & Space$(need)
         End If
         out = out & t
@@ -583,6 +585,20 @@ Public Function EndsInComment(ByVal Text As String) As Boolean
     If InStr(Text, "'") = 0 And InStr(1, Text, "rem", vbTextCompare) = 0 Then Exit Function
     n = Pieces(Text, p)
     If n > 0 Then EndsInComment = (p(n - 1).Kind = PC_COMMENT)
+End Function
+
+' The lines differ in the capitals of names and words only.
+Public Function IsSameCode(ByVal A As String, ByVal B As String) As Boolean
+    Dim p() As Piece, n As Long, k As Long
+    If Len(A) <> Len(B) Then Exit Function
+    If LCase$(A) <> LCase$(B) Then Exit Function
+    If InStr(A, """") > 0 Then
+        n = Pieces(A, p)
+        For k = 0 To n - 1
+            If p(k).Kind = PC_STRING Then If Mid$(A, p(k).At, p(k).Size) <> Mid$(B, p(k).At, p(k).Size) Then Exit Function
+        Next
+    End If
+    IsSameCode = True
 End Function
 
 ' The words of the language, for the list of all names.

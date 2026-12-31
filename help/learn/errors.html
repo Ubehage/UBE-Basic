@@ -4,7 +4,7 @@
 <body><a class="skip-link" href="#content">Skip to content</a>
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/errors.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
-<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Building programs</p>
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE-Basic</a> / Building programs</p>
 <header class="page-head"><h1>Error handling</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Handle run-time errors with On Error and Resume.</p>
 <!-- body -->
@@ -97,7 +97,7 @@ Main caught it: Division by zero</code></pre>
 <p>Write the handler in the procedure that can decide how to respond to the error. <code>Average</code> cannot know whether the program should ask for new values or terminate, but <code>Main</code> can.</p>
 </section>
 <section><h2 id="raise">Raising errors</h2>
-<p>A procedure can also <strong>raise</strong> an error itself, for example if an argument is invalid. The first argument of <code>Err.Raise</code> is the error number, and the third is the description. The second argument, which is omitted here, specifies the source of the error. Use numbers from 1000 upwards, so that they do not conflict with the error numbers of UBE:</p>
+<p>A procedure can also <strong>raise</strong> an error itself, for example if an argument is invalid. The first argument of <code>Err.Raise</code> is the error number, and the third is the description. The second argument, which is omitted here, specifies the source of the error. Use numbers from 1000 upwards, so that they do not conflict with the error numbers of UBE-Basic:</p>
 <pre data-example="raise"><code>Option Console
 Option Explicit
 

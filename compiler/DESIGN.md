@@ -1286,7 +1286,10 @@ question is which thread that is.
   Calls are done only where a message is taken from the queue, or in a wait: a message that is sent comes in the middle of something else. Doing them there too lost values that a worker set in a bound
   control while its record was being shown (`tests/step9/data/BindMain.bas`, "changed right after CancelUpdate", with Main on a worker).
 - **The two choices** are each in one place: `Carry.TakesHome` (who gets the home) and `Carry.CarryWait` (what comes through during a wait).
-- **Forms come back to Main:** without a form Main lets go of the home, else a worker's first form would wait for a Main that computes. Once Main has had forms, a worker that finds no home
+- **Main lets go of the home** when it has no form, else a worker's first form would wait for a Main that computes: after `Unload`, `DoEvents` and a wait; after what has a loop of its own, in which a timer or
+  a thread may close the last form (a modal `Show`, `MsgBox`, `InputBox`, `PopupMenu`); and after each member for which it became the home. `CarryCall` does such a member itself, as `Screen.Width`,
+  `Forms.Count` or a `Load` that fails leave no window behind. A new member with a loop of its own needs the same `CarryRest` at its end. Tested by `tests/step9/threads/Rest.vbp`.
+- **Forms come back to Main:** once Main has had forms (`mPast`; reading `Screen` does not count), a worker that finds no home
   offers it to Main for 0.2 seconds (`Offer`). Main takes it in `DoEvents` (`TakeOffer`, by `CarryRest`), not in a `Wait`: clicks are held back there, so a worker that waits until its form
   is closed would wait for ever. When Main computes or waits, the library's thread takes it. So no window is dead, and forms change their thread only when Main does not call DoEvents.
 - **A home that lets go** first waits until nobody is about to ring (`mRinging`): it may have done a call before the caller rang, and what rings would be gone.
@@ -1311,7 +1314,8 @@ question is which thread that is.
 - **In a debug build** the home has the call stack of who waits while it works for that thread (`DebugTalk.DebugLend`): an event that a worker caused stands above the worker's procedures, and
   a step into the statement goes into the event, and out of it back to the worker. A step over that the home does itself does not end in what it does for another meanwhile.
   At a stop the home does only what the stopped thread asks (`CarryForDebugger`, `DebugAsks`), and never waits in the debugger's lock (`SysLockTry`). What the Immediate window calls may meet a
-  breakpoint on the home: that then has the lock in the stopped thread's place (`Acting`, `ActWas`). Tested by `tests/step10/debugger/carried.txt`.
+  breakpoint on the home: that then has the lock in the stopped thread's place (`Acting`, `ActWas`). A call of another thread that waits stays waiting,
+  and no ring is sent for it: only a call that was done may have used one up. Tested by `carried.txt`, `heldform.txt`, `heldcall.txt`, `heldend.txt` and `heldlong.txt` in `tests/step10/debugger`.
 
 ### Each thread has its own windows
 
@@ -1915,6 +1919,10 @@ The list and the state are in `vb6-lang/26-system-events.md`; the test is `tests
   `Form.ClickedForHelp` takes it and sends WM_HELP, which finds the Label under the mouse.
 - **Dragging on Linux** is done by the window manager. `XEvents` makes Windows' messages of its notices (`TellPull`, `PullTurn`); a changed rectangle is
   set when the button is let go, as the window manager overrules it before.
+- **A mouse that rests while windows change:** Windows itself then sends one WM_MOUSEMOVE, with its WM_SETCURSOR before it, to the window that is below the
+  mouse now or has the capture; X tells nothing, as only top windows are X windows. Whatever shows, hides, moves, sizes or restacks a window, gives it
+  a shape or ends the capture sets `XEvents.MouseCheck`, and `RestingMouse` sends the message 10 ms later, once for all that changed. The pointer,
+  MouseEnter, MouseLeave and the tool tips follow from it. **Tested** in `tests/step9/resting`.
 
 - **Two connections to the X server:** libX11's serves the forms. What it does not tell comes over `XWire.cls`, which speaks the X protocol over the
   server's socket itself: for SysInfo `XNotices.bas` (looked at through `WatchFd`), for fingers `Fingers.bas` (looked at in `XEvents.ReadX` and
@@ -2509,7 +2517,7 @@ Every procedure of the program's own modules (not std-lib's, not what the compil
 - **A look in the error block** (`DebugFault`), before the error goes to a handler or the caller.
 - Its code is not optimized (`noinline optnone`): the time to compile stays small, and every variable is where its record says.
 
-**The map** is a piece of memory the debugger shares with the program: +0 "look at every statement" (the program's: a step or a watch is on), +1 a wish to
+**The map** is a piece of memory the debugger shares with the program: +0 "look at every statement" (the program's: a step or a watch is on, or a thread is stopped), +1 a wish to
 break (Ctrl+Break), +2 the error mode, +3 to +15 what the parts of a program need of each other, then from +16 a byte for each line of each module: 1 a breakpoint, 2 Run To Cursor. So breakpoints can be
 set and Break pressed while the program runs, with no thread of the debugger's in it. Until a debugger is there it is a constant piece
 of the program, whose first byte makes the first statement look for one.
@@ -2523,8 +2531,9 @@ an active handler; one inside a class stops at the line that called into the cla
 Break on All Errors: every one. After it Continue runs the statement again (VB6), Step the same, and "pass" gives the error to the program
 (VB6's Alt+F5).
 
-**Threads.** One thread talks at a time, under a lock. While it is stopped every other thread waits at its next statement. A step
-belongs to its thread; when it leaves the thread's last procedure, the next statement on that thread stops (the next event, as VB6).
+**Threads.** One thread talks at a time, under a lock. While it is stopped every other thread waits at its next statement: the map's first byte is set
+as long, so that each asks there. A step belongs to its thread; when it leaves the thread's last procedure, the next statement on that thread stops (the next event, as VB6).
+What the stopped thread needs of a window is carried to the home of the windows, which waits too and does only that ("Forms and threads"). The pipe is opened for both directions at once (overlapped): a line that is just being printed when another thread stops is shown then, not at the next command.
 
 **Break while no code runs.** In a `-debug` program with a debugger the forms' loop looks at the map instead of only waiting (`DebugIdle`; std-lib sees the
 constant `DebugBuild`). It stops there with no statement: the Immediate window works on what modules and forms hold, as in VB6.
@@ -2557,6 +2566,8 @@ Immediate window), `value` frame expression, `watch` ..., each answered with one
 member of Me, something of the module, something Public of another module, a function of the language. `?` or Print shows, `a = b`
 and `Set a = b` store, a name with arguments calls; breakpoints work in what the Immediate window calls. Arguments that are variables go ByRef. The language's numeric constants (vbRed) are in one text
 of the program (`LibraryConstants`).
+What they call may never be done: a loop, or a `SyncLock` on what a held thread has locked (every thread is held during a stop, and does not give it back). `Debugger.Execute` with a `Patience`
+then lets the program count as running: Break stops a loop, End ends the program, and the answer comes with `Answered`, as after a breakpoint in it. The IDE gives a line 0.3 seconds. Tested by `heldlock.txt`.
 
 **Watches** that break are looked at before every statement in their module and procedure: "when true" stops at each statement where it is true, "when
 changed" when the value is another than at the last look.
@@ -2603,6 +2614,14 @@ debugger's map (`places.txt`). `n/` is the same for patch n, with `patch.dll` or
 - Equal procedures are not folded into one (`/opt:noicf`; `ld.lld` does not do it).
 - The debugger's map is 4 MB larger than the lines need. (It is shared memory: what is not used costs nothing.)
 - The table of each procedure says where its lines are in the map, and that of a module lists its procedures.
+
+**What is not made again** (`Compilation.TakeHad`). The program has nearly all of std-lib already, and a change does not touch it. `made.txt` in each folder says which procedures,
+classes and members of it the program has. A patch starts with these as made: no text of such a module is written, compared or kept, and `PatchMaker` takes the newest folder that has
+one when it needs an old text. The first new wish for something of a module opens it (`OpenHad`): then all of it is made, as in a full build, and compared. The same holds for
+the tables for calls by name: with `-edit` those of std-lib's classes are a text of their own (`latestd.ll`), made again only when one of its classes is new (`LateIsHad`). None of this is
+done when the library is not the same one (other modules, procedures or members), when the project has copies of its procedures, or when a handler changes the library's
+own code (`ChangesMuch`).
+A component is read twice ("Components"): the second time std-lib's modules are not read again but put back as they were (`SourceModule.KeepNodes`, `PutBack`).
 
 **What has changed** (`compiler/PatchMaker.bas`). The texts are compared, definition by definition: all that decides what the program does is in them, so nothing
 can be overlooked. Two definitions are the same when they differ only in running numbers (`%t17`, `@str.4`), each kind moved by the same amount, and what a

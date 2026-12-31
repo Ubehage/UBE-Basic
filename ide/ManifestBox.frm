@@ -322,13 +322,13 @@ Private Sub Tell()
     Case 0: Note(1).Caption = "Right for most programs: it starts without a question."
     Case 1: Note(1).Caption = "An administrator is asked by Windows at each start; for other users it starts without a question."
     Case 2: Note(1).Caption = "Windows asks at each start; users who are not administrators need the password of one. Only for programs that change Windows itself."
-    Case Else: Note(1).Caption = "UBE does not know this value."
+    Case Else: Note(1).Caption = "UBE-Basic does not know this value."
     End Select
     Select Case DpiList.ListIndex
     Case 0: Note(2).Caption = "Forms get their size when the program starts. On a screen with another scale Windows enlarges them."
     Case 1: Note(2).Caption = "Every form has the right size, with texts that are a little blurred."
-    Case 2, 3: Note(2).Caption = "Windows enlarges nothing. UBE's forms do not change their size yet when they are moved to a screen with another scale."
-    Case Else: Note(2).Caption = "UBE does not know this value."
+    Case 2, 3: Note(2).Caption = "Windows enlarges nothing. UBE-Basic's forms do not change their size yet when they are moved to a screen with another scale."
+    Case Else: Note(2).Caption = "UBE-Basic does not know this value."
     End Select
     Notice.Caption = mPlan.Notice()
 End Sub

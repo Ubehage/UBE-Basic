@@ -75,12 +75,7 @@ Public Sub GuiStart()
     t = Win32.GetCurrentThreadId()
     If GuiThread = t Then Exit Sub
     If ProjectCarried Then
-        If ProjectHomes Then
-            CarryClaim AddressOf FormDoor
-        ElseIf GuiBlock <> ThreadBlock Then
-            CarryClaim AddressOf FormDoor
-            If GuiThread = t Then Exit Sub
-        End If
+        CarryClaim AddressOf FormDoor
     End If
     ' (a component can show its forms on another thread once none is loaded)
     If GuiThread <> 0 Then If ServeObjects = 0 And ServeApart = 0 Then RaiseNumber 5 Else If GuiStop(0, 0) = 2 Then RaiseNumber 5
@@ -829,10 +824,11 @@ Public Sub NextMessage()
     End If
 End Sub
 
-' A message was taken from the queue: also by DoEvents (Runtime.FormMessage; ObjDefault gives the thread's block first). Msg 0: DoEvents is done.
+' A message was taken from the queue: also by DoEvents (Runtime.FormMessage; ObjDefault gives the thread's block first). Msg 0: DoEvents is done, 1: a box is.
 Public Function MessageTaken(ByVal Block As LongLong, ByVal Msg As LongLong) As Long
     Dim k As Long
     If ProjectCarried Then
+        If Msg = 1 Then CarryRest: Exit Function
         If Msg = 0 Then
             If GuiThread <> Win32.GetCurrentThreadId() Then
                 If GuiThread <> 0 And DataProc <> 0 Then DataLook

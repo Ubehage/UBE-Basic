@@ -14,7 +14,7 @@
 <p>A program that consists of a single <code>.bas</code> file specifies the setting with <a href="../reference/set-directive.html">#Set</a>:</p>
 <pre class="syntax"><code>#Set VisualStyles = No</code></pre>
 <p>In a <code>.vbp</code> file that you also use with VB6, write the line in the section <a href="../tables/project-lines.html#ube"><code>[UBE]</code></a> at the end of the file. In the IDE, the setting is in the dialog box <a href="../compiler/ide.html#manifest">Look and Manifest</a>. To compare both looks without changing the project, build it with <a href="../compiler/command-line.html#set"><code>-set VisualStyles=0</code></a>.</p>
-<p>On Linux, UBE draws the controls itself. They look much the same as on Windows.</p>
+<p>On Linux, UBE-Basic draws the controls itself. They look much the same as on Windows.</p>
 </section>
 <section id="effect"><h2>Effect</h2>
 <table>
@@ -24,7 +24,7 @@
 <tr><td>Controls with <code>Appearance = 1</code> and a border</td><td>A thin line instead of the sunken edge</td></tr>
 <tr><td><code>BackColor</code> and <code>ForeColor</code></td><td>Applied as in the classic look, also to check boxes, option buttons and frames</td></tr>
 <tr><td>A picture button with a <code>BackColor</code> of its own</td><td>Flat, with a thin border</td></tr>
-<tr><td><a href="../reference/msgbox.html">Message boxes</a>, and the <a href="../forms/propertypage.html">property pages</a> of UBE</td><td>Drawn with visual styles; the property pages use the font Segoe UI</td></tr>
+<tr><td><a href="../reference/msgbox.html">Message boxes</a>, and the <a href="../forms/propertypage.html">property pages</a> of UBE-Basic</td><td>Drawn with visual styles; the property pages use the font Segoe UI</td></tr>
 </tbody>
 </table>
 <p>The setting does not affect the sizes, positions and fonts of your forms. The default font of a form remains <code>MS Sans Serif</code>. To use the font of current Windows programs, set the <a href="../forms/font-properties.html">Font properties</a> of the form and its controls to <code>Segoe UI</code>, size 9.</p>
@@ -73,7 +73,7 @@ End Sub</code></pre>
 <li>A DLL or OCX <a href="../forms/component-projects.html">component</a> has the look of the program that uses it. If its own project contains <code>VisualStyles=1</code>, it requests visual styles itself, but its controls still have the classic look in a program without them.</li>
 </ul>
 <h3>Differences from VB6</h3>
-<p>Programs built with VB6 have the classic look unless you add a manifest to them. In a VB6 program with a manifest, check boxes, option buttons and frames ignore some of their colors, and picture buttons keep the classic look. In UBE, the colors are applied, and all controls have the same look.</p>
+<p>Programs built with VB6 have the classic look unless you add a manifest to them. In a VB6 program with a manifest, check boxes, option buttons and frames ignore some of their colors, and picture buttons keep the classic look. In UBE-Basic, the colors are applied, and all controls have the same look.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This form has visual styles because the project file contains no <code>VisualStyles</code> line. To compare it with the classic look, build the program again with <code>ubec Ticket.ube Ticket.exe -set VisualStyles=0</code>.</p>

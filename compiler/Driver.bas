@@ -214,7 +214,7 @@ End Function
 
 Private Function LibraryLacks(ByVal What As String) As String
     LibraryLacks = "ubec: error: the standard library in " & mLibRoot & mLibFrom & " has no " & What & _
-        ", which this compiler needs: it may be the library of another version of UBE"
+        ", which this compiler needs: it may be the library of another version of UBE-Basic"
 End Function
 
 Private Sub Usage(ByVal Problem As String)
@@ -673,7 +673,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Set mComp = comp
     Dim work As String, llFiles() As String, gen As CodeGen, imports As String, late As String, files As Long
     Dim count As Long, k As Long, classes As Long, lateText As String, lateFor As String, lateDiag As Diagnostics, names As String
-    Dim asks As String, called As String, hosts As Boolean
+    Dim asks As String, called As String, hosts As Boolean, kept As String, stdText As String, stdImports As String
     If Not mUsed Is Nothing Then asks = mUsed.HostAsks(HostNames())
     work = EnvVar("TEMP")
     If work = "" Then work = EnvVar("TMPDIR")
@@ -683,7 +683,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     If Not mCheck Then MakeFolder work
     If Not mCheck Then mWork = work
     If mLog <> "" Then Say "work " & work        ' (the IDE removes it when it stops the compiler)
-    ReDim llFiles(0 To n + 3)
+    ReDim llFiles(0 To n + 4)
     ReDim mLlFiles(0 To n - 1)
     ReDim mImports(0 To n - 1)
     ReDim mGens(0 To n - 1)
@@ -697,7 +697,12 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     ' (compiler/DESIGN.md "Only what is used")
 #If UBE Then
     Dim noFit As String, level As Long
-    If mPatch <> "" Then noFit = comp.FitTo(ReadTextFile(EditFolder(0) & "abilities.txt")): level = comp.ComLevel: If noFit = "" Then noFit = comp.ShapeFault
+    If mPatch <> "" Then
+        noFit = comp.FitTo(ReadTextFile(EditFolder(0) & "abilities.txt"))
+        level = comp.ComLevel
+        If noFit = "" Then noFit = comp.ShapeFault
+        If FileExists(EditFolder(comp.PatchNumber - 1) & "made.txt") Then comp.HadText = ReadTextFile(EditFolder(comp.PatchNumber - 1) & "made.txt")
+    End If
 #End If
     comp.StartWants Whole Or mOwnLib
     If comp.ComLevel < 2 And Not mCheck Then
@@ -723,7 +728,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             Next
         Else
             ' the tables and adapters for members found by name when the program runs
-            late = ""
+            late = comp.HadLate
             classes = 0
             For i = 0 To n - 1
                 If Not mGens(i) Is Nothing Then late = late & mGens(i).LateNames
@@ -763,8 +768,18 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             If names <> "" Then
                 Set gen = New CodeGen
                 Set lateDiag = New Diagnostics
-                lateText = gen.GenerateLate(comp, "|" & late, lateDiag)
+                lateText = gen.GenerateLate(comp, "|" & late, lateDiag, IIf(mEdit = "", 0, 1))
                 gen.GiveWants
+                If mEdit <> "" Then
+                    ' (std-lib's are a text of their own, which most patches do not need)
+                    stdImports = gen.Imports
+                    stdText = ""
+                    If Not comp.LateIsHad Then
+                        Set gen = New CodeGen
+                        stdText = gen.GenerateLate(comp, "|" & late, lateDiag, 2)
+                        gen.GiveWants
+                    End If
+                End If
             End If
         End If
     Loop
@@ -784,6 +799,14 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         WriteTextFile llFiles(files), lateText
         imports = imports & gen.Imports
         files = files + 1
+        If stdText <> "" Then
+            llFiles(files) = work & PathSeparator() & "latestd.ll"
+            WriteTextFile llFiles(files), stdText
+            imports = imports & stdImports
+            files = files + 1
+        ElseIf mEdit <> "" Then
+            kept = kept & "latestd.ll|"
+        End If
     End If
     Set gen = New CodeGen
     llFiles(files) = work & PathSeparator() & "entry.ll"
@@ -791,7 +814,11 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     files = files + 1
     count = 0
     For i = 0 To n - 1
-        If comp.ModuleWanted(i) Then mJobMods(count) = i: count = count + 1
+        If comp.IsHad(i) Then
+            kept = kept & FileNameOf(mLlFiles(i)) & "|"
+        ElseIf comp.ModuleWanted(i) Then
+            mJobMods(count) = i: count = count + 1
+        End If
     Next
     RunJobs JOB_FINISH, count
     For k = 0 To count - 1
@@ -859,7 +886,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             files = files + 1
         End If
 #If UBE Then
-        If mPatch <> "" Then Compile = BuildPatch(work, llFiles, files, "", comp.Places, comp.Moved, imports, comp.ShapeText, comp.IsComponent, True)
+        If mPatch <> "" Then Compile = BuildPatch(work, llFiles, files, "", comp.Places, comp.Moved, imports, comp.ShapeText, comp.MadeText(called), kept, comp.IsComponent, True)
 #End If
         If mPatch = "" Then Compile = BuildLinux(work, llFiles, files, imports, OutputPath, comp.IsComponent)
     Else
@@ -868,7 +895,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             res.WriteRes resFile
         End If
 #If UBE Then
-        If mPatch <> "" Then Compile = BuildPatch(work, llFiles, files, resFile, comp.Places, comp.Moved, imports, comp.ShapeText, comp.IsComponent, False)
+        If mPatch <> "" Then Compile = BuildPatch(work, llFiles, files, resFile, comp.Places, comp.Moved, imports, comp.ShapeText, comp.MadeText(called), kept, comp.IsComponent, False)
 #End If
         If mPatch = "" Then Compile = BuildWindows(work, llFiles, files, imports, OutputPath, comp.ConsoleProgram, resFile, comp.IsComponent And Not comp.OutOfProcess)
     End If
@@ -878,6 +905,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         WriteTextFile EditFolder(0) & "places.txt", comp.DebugBytes & "|" & (comp.DebugBytes + MAP_ROOM)
         WriteTextFile EditFolder(0) & "abilities.txt", comp.Abilities
         WriteTextFile EditFolder(0) & "shapes.txt", comp.ShapeText
+        WriteTextFile EditFolder(0) & "made.txt", comp.MadeText(called)
         WriteTextFile EditFolder(0) & "paths.txt", mPaths
     End If
 #End If
@@ -969,7 +997,7 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     Set mUsed = New ComTypes
     mFar = ""
     n = Proj.Count
-    ReDim mMods(0 To n - 1)
+    If Server Is Nothing Then ReDim mMods(0 To n - 1)              ' (else those of the first time: std-lib's are used again, JOB_PARSE)
     ReDim mDiags(0 To n - 1)
     For i = 0 To n - 1
         Set mDiags(i) = New Diagnostics
@@ -980,6 +1008,7 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     ReDim mods(0 To n - 1)
     For i = 0 To n - 1
         Set mods(i) = mMods(i)
+        If Proj.Component And Server Is Nothing And mods(i).IsLibrary Then mods(i).KeepNodes        ' (a component is read a second time)
         Diag.AddAll mDiags(i)
         If mods(i).OptionConsole > 0 Then
             If OneFile And Not mods(i).IsLibrary Then
@@ -1177,6 +1206,9 @@ Private Sub DoJob(ByVal Kind As Long, ByVal K As Long)
     Select Case Kind
     Case JOB_PARSE
         If mProj.ModLibrary(K) Then
+            If Not mMods(K) Is Nothing Then
+                If mMods(K).Keeps Then mMods(K).PutBack: Exit Sub
+            End If
             Set mMods(K) = ParseOne(mProj, K, mDiags(K), mLibConsts)
         Else
             Set mMods(K) = ParseOne(mProj, K, mDiags(K), mUserConsts)
@@ -1526,7 +1558,7 @@ End Function
 ' What a tool's exit code says; -1: there is no such tool (Windows), 127: the same from the Linux shell.
 Private Function Failure(ByVal Tool As String, ByVal Code As Long, Optional ByVal Doing As String) As String
     If Code = -1 Or Code = 127 Then
-        Failure = Tool & " was not found. UBE needs LLVM (llvm.org)" & IIf(PathSeparator() = "\", ", in C:\Program Files\LLVM or on the PATH", ", on the PATH")
+        Failure = Tool & " was not found. UBE-Basic needs LLVM (llvm.org)" & IIf(PathSeparator() = "\", ", in C:\Program Files\LLVM or on the PATH", ", on the PATH")
     Else
         Failure = Tool & " failed (" & Code & ")" & IIf(Doing = "", "", " on " & Doing)
     End If
@@ -1662,7 +1694,7 @@ End Sub
 
 ' Makes the library with the procedures that have changed, and says its name: "patch file", or "patch none".
 Private Function BuildPatch(ByVal Work As String, ByRef LlFiles() As String, ByVal Count As Long, ByVal ResFile As String, ByVal Places As String, ByVal Moved As String, _
-    ByVal Imports As String, ByVal Shapes As String, ByVal Component As Boolean, ByVal Linux As Boolean) As Long
+    ByVal Imports As String, ByVal Shapes As String, ByVal Had As String, ByVal KeptNames As String, ByVal Component As Boolean, ByVal Linux As Boolean) As Long
     Dim a() As String, n As Long, k As Long, names As String, maps As String, why As String, files() As String, made As Long, objs As String, out As String, cmd As String, rc As Long
     Dim b() As Byte, c() As Byte, size As Long, libs As String
     a = Split(mPatch, ",")
@@ -1670,6 +1702,7 @@ Private Function BuildPatch(ByVal Work As String, ByRef LlFiles() As String, ByV
     For k = 0 To Count - 1
         names = names & FileNameOf(LlFiles(k)) & "|"
     Next
+    names = names & KeptNames
     For k = 0 To n - 1
         maps = maps & EditFolder(k) & "program.map|"
         If Not FileExists(EditFolder(k) & "program.map") Then BuildPatch = NoPatch("the folder " & EditFolder(k) & " is not of this program"): Exit Function
@@ -1692,7 +1725,7 @@ Private Function BuildPatch(ByVal Work As String, ByRef LlFiles() As String, ByV
             If ReadTextFile(LlFiles(k)) <> ReadTextFile(EditFolder(n - 1) & "typelib.ll") Then BuildPatch = NoPatch("what other programs see of it, or its resources, have changed"): Exit Function
         End If
     Next
-    why = MakePatch(names, Places, Moved, EditFolder(n - 1), Work & PathSeparator(), maps, mPatch, Linux, Imports, files, made)
+    why = MakePatch(names, Places, Moved, mEdit & PathSeparator(), n - 1, Work & PathSeparator(), maps, mPatch, Linux, Imports, files, made)
     If why <> "" Then BuildPatch = NoPatch(why): Exit Function
     If made = 0 Then Say "patch none": Exit Function
     If Imports <> "" Then
@@ -1719,6 +1752,7 @@ Private Function BuildPatch(ByVal Work As String, ByRef LlFiles() As String, ByV
     If rc <> 0 Then BuildPatch = NoPatch(Failure(IIf(Linux, "ld.lld", "lld-link"), rc)): Exit Function
     KeepTexts n, LlFiles, Count, ResFile
     WriteTextFile EditFolder(n) & "shapes.txt", Shapes
+    WriteTextFile EditFolder(n) & "made.txt", Had
     Say "patch " & out
 End Function
 #End If

@@ -8,6 +8,8 @@ Three projects with the same classes: `UbeLanes.vbp` (ThreadPerObject=-1), `UbeP
     ubec UbeOne.vbp UbeOne.exe
     ubec Threads.ube Threads.exe
 
+The three servers must also compile with `-debug` and give the same result: each thread has its own `Static n` (`Shared.Counted`).
+
 Run `Threads.exe` on a test machine with at least three processors, with the three servers beside it; nothing is registered. It writes a line per check
 and then how many were wrong (0). No server may run afterwards. `Threads.exe plates` does only the part with forms: a form on
 each of several threads, 122 modal ones at once, the handles that they leave, and a server that lives while a form is open though nobody uses its objects any more.

@@ -41,7 +41,7 @@ Console=Yes</code></pre>
 Module=Tools; ..\Shared\Tools.bas
 ExeName32="Shop.exe"
 Path32="Ready"</code></pre>
-<p><code>Path32=</code> specifies the folder for the program file. The folder must exist. Use <code>\</code> as the separator in paths; on Linux, UBE converts it to <code>/</code>. An output file that is specified on the command line is relative to the <a href="../about/glossary.html#current-folder">current folder</a>.</p>
+<p><code>Path32=</code> specifies the folder for the program file. The folder must exist. Use <code>\</code> as the separator in paths; on Linux, UBE-Basic converts it to <code>/</code>. An output file that is specified on the command line is relative to the <a href="../about/glossary.html#current-folder">current folder</a>.</p>
 </section>
 <section><h2 id="icon">Program icon</h2>
 <p>Windows displays the icon of a program file in Explorer and on the taskbar. To set it, assign an icon to a form and name this form in the project file:</p>
@@ -84,14 +84,14 @@ End Sub</code></pre>
 <section><h2 id="vb6">VB6 projects</h2>
 <p>A VB6 project file (<code>.vbp</code>) has the same format, and <code>ubec Shop.vbp Shop.exe</code> reads it without conversion. These projects require changes:</p>
 <ul>
-<li><strong>Projects that start with a form.</strong> A UBE program always starts in <code>Main</code>. The compiler error describes the required change: "a program starts in Sub Main, not in Form1: write Startup="Sub Main" and, in a module, Sub Main with the lines Form1.Show and End Sub".</li>
+<li><strong>Projects that start with a form.</strong> A UBE-Basic program always starts in <code>Main</code>. The compiler error describes the required change: "a program starts in Sub Main, not in Form1: write Startup="Sub Main" and, in a module, Sub Main with the lines Form1.Show and End Sub".</li>
 <li><strong>Projects with designers.</strong> A <code>Designer=</code> line, for example for a data environment or a data report, causes the error "Designer files are not supported yet".</li>
-<li><strong>Projects with OCX controls.</strong> UBE programs are 64-bit and can load only 64-bit OCX files.</li>
+<li><strong>Projects with OCX controls.</strong> UBE-Basic programs are 64-bit and can load only 64-bit OCX files.</li>
 </ul>
 <p>For more information, see <a href="../migrate/index.html">Coming from another BASIC</a>.</p>
 </section>
-<section><h2 id="ube">Lines that only UBE uses</h2>
-<p>VB6 refuses a <code>.vbp</code> file that contains a line it does not know, such as <code>Console=Yes</code>. If you want to open the project in both, write these lines at the end of the file, in a section named <code>[UBE]</code>. This applies, for example, to <code>Console=</code>, <code>Library=</code> and the lines for the <a href="../compiler/manifest.html">manifest</a>. VB6 ignores the section, and UBE reads its lines like all others:</p>
+<section><h2 id="ube">Lines that only UBE-Basic uses</h2>
+<p>VB6 refuses a <code>.vbp</code> file that contains a line it does not know, such as <code>Console=Yes</code>. If you want to open the project in both, write these lines at the end of the file, in a section named <code>[UBE]</code>. This applies, for example, to <code>Console=</code>, <code>Library=</code> and the lines for the <a href="../compiler/manifest.html">manifest</a>. VB6 ignores the section, and UBE-Basic reads its lines like all others:</p>
 <pre class="plain"><code>Type=Exe
 Module=Main; Main.bas
 Startup="Sub Main"

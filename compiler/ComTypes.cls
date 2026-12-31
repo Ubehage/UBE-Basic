@@ -286,7 +286,7 @@ Public Sub AddHost(ByVal Value As String, ByVal Place As String)
     If mIsPart Then Exit Sub
     If ForLinux Then
         If mLibKind(k) >= 32 And Not HasLinuxFile(file) Then Problems = Problems & Place & file & _
-            " is for Windows only: on Linux its controls give error 339, unless a component that UBE made of the same source (" & BaseOf(file) & ".so) is beside the program" & vbLf
+            " is for Windows only: on Linux its controls give error 339, unless a component that UBE-Basic made of the same source (" & BaseOf(file) & ".so) is beside the program" & vbLf
     ElseIf mLibKind(k) = 32 And Not HasClass64(k) Then
         Problems = Problems & Place & file & " is made for 32 bits: a 64-bit program cannot load it, and its controls give error 339" & vbLf
     End If

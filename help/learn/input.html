@@ -4,7 +4,7 @@
 <body><a class="skip-link" href="#content">Skip to content</a>
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/input.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
-<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / First steps</p>
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE-Basic</a> / First steps</p>
 <header class="page-head"><h1>Reading user input</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Read strings and numbers from the keyboard and validate them.</p>
 <!-- body -->
@@ -55,7 +55,7 @@ End Sub</code></pre>
 Which year is it now?
 This year you turn 36.</code></pre>
 <p>Use a <code>Double</code> for numbers with decimal places. The decimal separator in the input must be a point, as in <code>3.5</code>, regardless of the regional settings.</p>
-<aside class="callout"><strong>Commas in numbers</strong><p>UBE treats a comma in a number as a thousands separator, as in <code>1,000</code>. The input <code>3,5</code> is therefore converted to 35, without an error. If your users write a comma as the decimal separator, replace it with a point: <code>Length = Replace(Console.ReadLine, ",", ".")</code>.</p></aside>
+<aside class="callout"><strong>Commas in numbers</strong><p>UBE-Basic treats a comma in a number as a thousands separator, as in <code>1,000</code>. The input <code>3,5</code> is therefore converted to 35, without an error. If your users write a comma as the decimal separator, replace it with a point: <code>Length = Replace(Console.ReadLine, ",", ".")</code>.</p></aside>
 </section>
 <section><h2 id="wrong">Invalid input</h2>
 <p>If the input is not a number, it cannot be converted. Here the user enters <code>last year</code>:</p>

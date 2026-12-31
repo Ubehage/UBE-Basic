@@ -61,7 +61,7 @@ Set Image1.Picture = LoadPicture()   ' Clears the picture</code></pre>
 <p><code>LoadPictureOld</code> is a legacy function that accepts only the file name. Use <code>LoadPicture</code> in new code.</p>
 <p>Pictures can also be stored in the program itself instead of in separate files: the compiler includes the pictures that the <code>.frx</code> file of a <a href="../forms/form-files.html">form</a> contains. <a href="../forms/loadrespicture.html">LoadResPicture</a> reads pictures from a <a href="../forms/resources.html">resource file</a>.</p>
 <h3>Differences from VB6</h3>
-<p>VB6 does not load PNG files. If an icon file does not contain the size specified with <code>vbLPCustom</code>, UBE loads the nearest size.</p>
+<p>VB6 does not load PNG files. If an icon file does not contain the size specified with <code>vbLPCustom</code>, UBE-Basic loads the nearest size.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program lists the picture files in its folder and displays the one that the user selects. Large pictures are reduced, but keep their proportions. You supply the files: copy a few pictures to the folder of the program.</p>

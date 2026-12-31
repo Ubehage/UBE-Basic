@@ -315,6 +315,7 @@ End Sub
 ' asked does not go on with a wrong one, the program ends as with End.
 Public Sub BoxOver(ByVal Before As Boolean)
     If SessionOver And Not Before Then EndProgram 0
+    If ProjectCarried Then If FormMessage <> 0 Then ObjDefault FormMessage, 1, 0
 End Sub
 
 ' A handler returned Status, not 0: an unhandled error in it ends the program as in an event

@@ -1,0 +1,17 @@
+# What the Immediate window calls is not done soon: the program counts as running, Break stops it, and End ends it, also when it waits for a lock that a held thread has
+patience 300
+start $prog
+? Turns()
+wait 100
+pause
+wait
+stack
+do Enough = True
+go
+? 1 + 1
+? Guarded()
+wait 500
+end
+start $prog
+? 2 + 2
+go

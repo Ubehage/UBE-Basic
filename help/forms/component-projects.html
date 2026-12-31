@@ -9,7 +9,7 @@
 <p class="lede">Create components for other programs, and use those of others.</p>
 <!-- body -->
 <section id="overview">
-<p>A component is a file that provides classes or controls to other programs, which can be written in UBE, VB6, Office macros or a scripting language. This guide describes the types of component projects and how components are used on each operating system.</p>
+<p>A component is a file that provides classes or controls to other programs, which can be written in UBE-Basic, VB6, Office macros or a scripting language. This guide describes the types of component projects and how components are used on each operating system.</p>
 </section>
 <section id="kinds"><h2>Project types</h2>
 <table>
@@ -57,8 +57,8 @@ CompatibleEXE32="released\Shop.dll"</code></pre>
 </ul>
 </section>
 <section id="install"><h2>Installation and registration</h2>
-<p><strong>UBE programs</strong> search their own folder first. Copy the <code>.dll</code>, <code>.ocx</code> or <code>.so</code> file to the folder of the program; no installation is required.</p>
-<p>In a UBE program, create the objects by name with <a href="../reference/createobject.html">CreateObject</a>, or add the component to the project file to use its classes, constants and events like those of the program; see <a href="../objects/type-libraries.html">Type libraries</a>.</p>
+<p><strong>UBE-Basic programs</strong> search their own folder first. Copy the <code>.dll</code>, <code>.ocx</code> or <code>.so</code> file to the folder of the program; no installation is required.</p>
+<p>In a UBE-Basic program, create the objects by name with <a href="../reference/createobject.html">CreateObject</a>, or add the component to the project file to use its classes, constants and events like those of the program; see <a href="../objects/type-libraries.html">Type libraries</a>.</p>
 <p><strong>Other programs on Windows</strong> locate a component through the <a href="../about/glossary.html#registry">registry</a>. The following commands register a component:</p>
 <table>
 <thead><tr><th>Command</th><th>Effect</th></tr></thead>
@@ -85,11 +85,11 @@ CompatibleEXE32="released\Shop.dll"</code></pre>
 <p>The compiler reads the file through the registry or from the folder of the project. A form can then contain the control, and its properties, methods and events are used like those of a standard control. The method <code>ShowPropertyPages</code> opens the property pages of the control.</p>
 <ul>
 <li>32-bit controls, which include most controls from the time of VB6, cannot be loaded into a 64-bit program. The compiler displays a warning, and loading the control raises error 339.</li>
-<li>On Linux, only controls that were created with UBE are available: build the control project with <code>-target linux</code> and copy the <code>.so</code> file to the folder of the program. The line in the project file is the same.</li>
+<li>On Linux, only controls that were created with UBE-Basic are available: build the control project with <code>-target linux</code> and copy the <code>.so</code> file to the folder of the program. The line in the project file is the same.</li>
 </ul>
 </section>
 <section id="linux"><h2>Components on Linux</h2>
-<p>Linux does not support <a href="../about/glossary.html#com">COM</a>. UBE builds a <a href="../about/glossary.html#shared-library">shared library</a> from a DLL or control project, for example <code>Shop.so</code>, and UBE programs use it as on Windows, including with <code>CreateObject</code>. The library must be in the folder of the program or in a library folder of the system. Nothing is registered. A C program can also use it, through the exported function <code>DllGetClassObject</code>.</p>
+<p>Linux does not support <a href="../about/glossary.html#com">COM</a>. UBE-Basic builds a <a href="../about/glossary.html#shared-library">shared library</a> from a DLL or control project, for example <code>Shop.so</code>, and programs use it as on Windows, including with <code>CreateObject</code>. The library must be in the folder of the program or in a library folder of the system. Nothing is registered. A C program can also use it, through the exported function <code>DllGetClassObject</code>.</p>
 <p>An ActiveX EXE project becomes an ordinary program, and the compiler displays a warning. Other programs cannot create its objects; the attempt raises error 429.</p>
 </section>
 <section id="example"><h2>Example</h2>

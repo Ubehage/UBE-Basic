@@ -521,7 +521,7 @@ Public Function DebugStep(ByVal F As LongLong, ByVal P As LongLong) As Long
     If why = "" And more <> "" Then why = "watch"
 #If EditBuild Then
     ' (it was asked only because of a change, IsOld: from now on not at every statement)
-    If why = "" And StepMode = 0 And WatchCount = 0 And SkipFrame = 0 Then MemByte(Map + MAP_LOOK) = 0
+    If why = "" And StepMode = 0 And WatchCount = 0 And SkipFrame = 0 And Halted = 0 Then MemByte(Map + MAP_LOOK) = 0
 #End If
     If why <> "" Then DebugStep = Stopped(F, why, 0, more, 0)
     Leave
@@ -623,6 +623,7 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
     CardCount = 0
     was = Halted
     Halted = 1
+    MemByte(Map + MAP_LOOK) = 1              ' (every other thread comes to Enter at its next statement, and waits there)
     StepMode = 0
     SkipFrame = 0
     If What = 2 Then Stopped = -2
@@ -689,10 +690,10 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
         End If
     End If
 #If EditBuild Then
-    MemByte(Map + MAP_LOOK) = IIf(StepMode <> 0 Or WatchCount > 0 Or SkipFrame <> 0 Or LookOnce <> 0, 1, 0)
+    MemByte(Map + MAP_LOOK) = IIf(StepMode <> 0 Or WatchCount > 0 Or SkipFrame <> 0 Or LookOnce <> 0 Or was <> 0, 1, 0)
     LookOnce = 0
 #Else
-    MemByte(Map + MAP_LOOK) = IIf(StepMode <> 0 Or WatchCount > 0 Or SkipFrame <> 0, 1, 0)
+    MemByte(Map + MAP_LOOK) = IIf(StepMode <> 0 Or WatchCount > 0 Or SkipFrame <> 0 Or was <> 0, 1, 0)
 #End If
     Tell "run"
     Halted = was
