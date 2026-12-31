@@ -43,6 +43,7 @@ Private mTime As LongLong
 Private mOver As Boolean                          ' OleCarry knows of it
 Private mAtLast As LongLong                       ' the place of the last message, and what it came to
 Private mDone As Long
+Private mHeld As Long                             ' the mouse buttons of the last message
 
 ' ---------------------------------------------------------------- the start
 
@@ -532,19 +533,21 @@ Private Sub Ends()
 End Sub
 
 Private Sub Moved(ByVal P As LongLong)
-    Dim from As LongLong, e As Long, x As Long, y As Long, action As LongLong
+    Dim from As LongLong, e As Long, x As Long, y As Long, action As LongLong, k As Long
     from = mFrom
     x = MemLongLong(P + 72) \ 65536 And 65535: y = MemLongLong(P + 72) And 65535
     mTime = MemLongLong(P + 80)
     mAtLast = PlaceAt(x - OriginX, y - OriginY)
     action = MemLongLong(P + 88)
-    If Not mOver Then mOver = True: DragEnters 1
+    If Not mOver Then mOver = True: mHeld = 1: DragEnters 1
     e = mMay Or EffectOf(action)
     If e = 0 Then e = 1
+    k = KeysNow()
+    If (k And 19) = 0 Then k = k Or mHeld Else mHeld = k And 19    ' the last message comes when the button is up already, but the drag still goes on
 #If GtkControls Then
     GtkOffered = MemLongLong(P + 32)
 #End If
-    DragHovers mAtLast, KeysNow(), VarPtr(e), False
+    DragHovers mAtLast, k, VarPtr(e), False
 #If GtkControls Then
     GtkOffered = 0
 #End If
