@@ -2489,6 +2489,14 @@ debugger's map (`places.txt`). `n/` is the same for patch n, with `patch.dll` or
 - The debugger's map is 4 MB larger than the lines need. (It is shared memory: what is not used costs nothing.)
 - The table of each procedure says where its lines are in the map, and that of a module lists its procedures.
 
+**What is not made again** (`Compilation.TakeHad`). The program has nearly all of std-lib already, and a change does not touch it. `made.txt` in each folder says which procedures,
+classes and members of it the program has. A patch starts with these as made: no text of such a module is written, compared or kept, and `PatchMaker` takes the newest folder that has
+one when it needs an old text. The first new wish for something of a module opens it (`OpenHad`): then all of it is made, as in a full build, and compared. The same holds for
+the tables for calls by name: with `-edit` those of std-lib's classes are a text of their own (`latestd.ll`), made again only when one of its classes is new (`LateIsHad`). None of this is
+done when the library is not the same one (other modules, procedures or members), when the project has copies of its procedures, or when a handler changes the library's
+own code (`ChangesMuch`).
+A component is read twice ("Components"): the second time std-lib's modules are not read again but put back as they were (`SourceModule.KeepNodes`, `PutBack`).
+
 **What has changed** (`compiler/PatchMaker.bas`). The texts are compared, definition by definition: all that decides what the program does is in them, so nothing
 can be overlooked. Two definitions are the same when they differ only in running numbers (`%t17`, `@str.4`), each kind moved by the same amount, and what a
 numbered constant holds is the same; and in the place of a line in the map (CodeGen marks it with `;@`). A procedure of the project's own that differs goes

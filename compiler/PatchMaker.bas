@@ -114,20 +114,20 @@ Private Type MovedLines
 End Type
 Private Const IS_HEADER As Long = &H40000000     ' in the map of the statements: it begins a block that is another now
 
-' Names: the texts "m3-Calls.ll|entry.ll|...". Folders: where the texts of the program are that runs, and those of the changed one, with a separator
-' at the end. Moved: Compilation.Moved. Maps: the linker's lists "file|file|", first the program's, then those of its patches; Anchors: for each the address of dbg.program or
+' Names: the texts "m3-Calls.ll|entry.ll|...", also those of the library that are not made anew (Compilation.IsHad). Folder: where the texts of the program
+' are that runs, 0 to Newest under it, NewFolder: those of the changed one, both with a separator at the end. Moved: Compilation.Moved. Maps: the linker's lists "file|file|", first the program's, then those of its patches; Anchors: for each the address of dbg.program or
 ' UbePatch, with a comma between. Places: Compilation.Places. Imports: what the program calls of the system's libraries; only what the patch calls is
 ' left of it. Gives the texts of the patch in Files (Count = 0: nothing has changed); else the reason why not.
-Public Function MakePatch(ByVal Names As String, ByVal Places As String, ByVal Moved As String, ByVal OldFolder As String, ByVal NewFolder As String, ByVal Maps As String, ByVal Anchors As String, _
+Public Function MakePatch(ByVal Names As String, ByVal Places As String, ByVal Moved As String, ByVal Folder As String, ByVal Newest As Long, ByVal NewFolder As String, ByVal Maps As String, ByVal Anchors As String, _
     ByVal Linux As Boolean, ByRef Imports As String, ByRef Files() As String, ByRef Count As Long) As String
     Dim w() As String, a() As String, k As Long, n As Long, table As String, extern As String, entries As Long, before As LongLong, was As LongLong, s As String
-    Dim tables As String, tableCount As Long, mods As String, modCount As Long, more As Boolean, spots As String, seen As String
+    Dim tables As String, tableCount As Long, mods As String, modCount As Long, more As Boolean, spots As String, seen As String, was1 As Long
     Forget
     Count = 0
     mImports = vbLf & Imports: Imports = ""
-    s = ReadTextFile(OldFolder & "places.txt")
+    s = ReadTextFile(Folder & Newest & PathSeparator() & "places.txt")
     k = InStr(s, "|")
-    If k = 0 Then MakePatch = "the folder " & OldFolder & " is not of this program": Exit Function
+    If k = 0 Then MakePatch = "the folder " & Folder & Newest & " is not of this program": Exit Function
     mFree = CLng(Left$(s, k - 1)): mFreeEnd = CLng(Mid$(s, k + 1))
     w = Split(Names, "|")
     ReDim mFiles(0 To UBound(w) + 1)
@@ -135,10 +135,17 @@ Public Function MakePatch(ByVal Names As String, ByVal Places As String, ByVal M
     For k = 0 To UBound(w)
         If w(k) <> "" Then
             mFiles(mFileCount).Name = w(k)
-
-            If FileExists(OldFolder & w(k)) Then mTexts(2 * mFileCount).Size = ReadBytesFile(OldFolder & w(k), mTexts(2 * mFileCount).B)
-            mTexts(2 * mFileCount + 1).Size = ReadBytesFile(NewFolder & w(k), mTexts(2 * mFileCount + 1).B)
-            mFiles(mFileCount).Same = SameBytes(mFileCount)
+            If FileExists(NewFolder & w(k)) Then
+                ' (a patch has only the texts that were made for it: of the others an older one holds)
+                For was1 = Newest To 0 Step -1
+                    s = Folder & was1 & PathSeparator() & w(k)
+                    If FileExists(s) Then mTexts(2 * mFileCount).Size = ReadBytesFile(s, mTexts(2 * mFileCount).B): Exit For
+                Next
+                mTexts(2 * mFileCount + 1).Size = ReadBytesFile(NewFolder & w(k), mTexts(2 * mFileCount + 1).B)
+                mFiles(mFileCount).Same = SameBytes(mFileCount)
+            Else
+                mFiles(mFileCount).Same = True
+            End If
             If w(k) Like "m#*-*" Then
                 s = Mid$(w(k), 2, InStr(w(k), "-") - 2)
                 If InStr(Places, "|" & s & ":") > 0 Then
@@ -713,6 +720,8 @@ End Function
 Private Function SameDef(ByVal O As Long, ByVal D As Long) As Boolean
     If O < 0 Or D < 0 Then Exit Function
     If mDefs(D).Mate = O + 1 Then SameDef = mDefs(D).IsSame: Exit Function
+    ' (which members a component calls by name: only the compiler reads it, for programs that are made with the component)
+    If mDefs(D).Name = "ube.asks" Then SameDef = True: Exit Function
     mDefs(D).Mate = O + 1
     mDefs(D).IsSame = True                      ' (while it is looked at: it may name itself)
     SameDef = SameText(2 * mDefs(O).File, mDefs(O).At, mDefs(O).At + mDefs(O).Size, 2 * mDefs(D).File + 1, mDefs(D).At, mDefs(D).At + mDefs(D).Size, mDefs(D).File, True)

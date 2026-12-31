@@ -367,6 +367,10 @@ Public Sub KeepNodes()
     mWasCount = 0
 End Sub
 
+Public Property Get Keeps() As Boolean
+    Keeps = mKeeping
+End Property
+
 Private Sub NoteWas(ByVal Field As Long, ByVal Node As Long, ByVal Number As Long, ByVal Was As String)
     If Node >= mKeptCount Then Exit Sub          ' (a node made since then goes away)
     If mWasCount = 0 Then ReDim mWasField(0 To 63): ReDim mWasNode(0 To 63): ReDim mWasNumber(0 To 63): ReDim mWasText(0 To 63)

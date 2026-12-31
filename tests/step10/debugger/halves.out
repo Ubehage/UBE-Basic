@@ -29,7 +29,7 @@
 > change HalvesMain.bas 10         Debug.Print "again"; a.Sum
 > patch $make $hereHalves.ube $prog -library $lib -edit e
   changed
-> change part/Adder.cls 14     mSum = mSum - 1
+> change part/Adder.cls 14     Dim o As Object: mSum = mSum - 1: If mSum < -9999 Then o.Unheard
 > patchof part/Adder.cls $make $herepart/DebugPart.ube part.x -library $lib -edit ep
   changed
 > go
