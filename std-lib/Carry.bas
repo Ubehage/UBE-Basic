@@ -379,8 +379,8 @@ Public Sub CarryForDebugger()
     If p <> 0 Then
         If last = 0 Then mWaiting = MemLongLong(p + CR_NEXT) Else MemLongLong(last + CR_NEXT) = MemLongLong(p + CR_NEXT)
         DoCall p
+        If mWaiting <> 0 Then Ring
     End If
-    If mWaiting <> 0 Then Ring
 End Sub
 #End If
 
