@@ -64,3 +64,11 @@ A worker shows an MDI form; six threads make a child each and draw in it, while 
 
 Four threads read a property of a form without a pause, two seconds for each part: Main in `DoEvents`, Main in `Wait(1)`, and a modal form with a timer that draws. Then 300 forms, each opened and
 closed by a thread of its own while Main is in `DoEvents`, so the thread of the windows changes from form to form. `Fair.txt` must say `wrong 0`; a watch ends the program when it hangs.
+
+## Each thread its own forms
+
+    ubec Homes.vbp Homes.exe
+
+A project with `ThreadPerObject`: each thread has its own module variables, so also its own `FHomes`. Six threads with a form each, with and without one of Main; modal forms on two threads; sixty threads one
+after the other, which must leave no handle of GDI; workers that use Main's form; two threads that use each other's at the same moment; and a form whose thread has ended (error 364). On Linux it is an
+ordinary program (the compiler says so). `Homes.txt` must say `wrong 0` in every line.

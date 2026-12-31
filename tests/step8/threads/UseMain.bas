@@ -7,6 +7,8 @@ Private Declare Function WaitForSingleObject Lib "kernel32" (ByVal h As LongPtr,
 Private Declare Function CloseHandle Lib "kernel32" (ByVal h As LongPtr) As Long
 Private mCount As Long, mBad As Long
 Private mYielded As Long
+Private mModal As Long, mTold As Long
+Private Declare Sub Sleep Lib "kernel32" (ByVal Milliseconds As Long)
 
 Private Sub Check(ByVal What As String, ByVal Got As Variant, ByVal Wanted As Variant)
     mCount = mCount + 1
@@ -40,6 +42,39 @@ Public Sub YieldOn(ByVal Server As String, ByVal Milliseconds As Long)
     Dim o As Object
     Set o = CreateObject(Server & ".Lane")
     mYielded = o.Yield(Milliseconds)
+End Sub
+
+' A modal form on a thread of its own in the server, closed after so many milliseconds.
+Public Sub ModalOn(ByVal Milliseconds As Long)
+    Dim o As Object, n As Long
+    On Error Resume Next
+    Set o = CreateObject("UbeLanes.Lane")
+    n = o.ModalPlate(Milliseconds)
+    If Err.Number <> 0 Then n = Err.Number
+    If n <> 0 Then mTold = AtomicExchange(mModal, n)
+End Sub
+
+' Two modal forms at a time while a third thread has one too: each stops only its own thread, and nothing of them is left.
+Private Sub Plates()
+    Dim o As Object, t(1 To 2) As Thread, i As Long, k As Long, gdi As Long, windows As Long, lost As Long
+    Set o = CreateObject("UbeLanes.Lane")
+    Check "a third form", o.LoadPlate(True), 0
+    For i = 1 To 61
+        For k = 1 To 2: Set t(k) = CallNew ModalOn(10 * k + i Mod 7): Next
+        On Error Resume Next
+        If o.Mains <> 1 Then lost = lost + 1
+        If Err.Number <> 0 Then lost = lost + 1000
+        On Error GoTo 0
+        For k = 1 To 2: t(k).Wait: Next
+        Sleep IIf(i = 1, 300, 20)
+        If i = 1 Then gdi = o.Handles(0): windows = o.Handles(1)
+    Next
+    Check "modal forms, 122 on as many threads", mModal, 0
+    Check "the third thread goes on meanwhile", lost, 0
+    Sleep 300
+    Check "handles of GDI that they left", o.Handles(0) - gdi, 0
+    Check "and of windows", o.Handles(1) - windows, 0
+    Check "it unloads its own", o.LoadPlate(False), 0
 End Sub
 
 ' How long four objects take that work for half a second each, asked for by four threads.
@@ -110,15 +145,15 @@ Private Sub PerObject()
     On Error GoTo 0
     Check "a form on such a thread", b.LoadPlate(True), 0
     Set a = New UbeLanes.Lane
-    Check "another thread has to wait for its end", a.LoadPlate(True), 5
-    Check "it unloads it", b.LoadPlate(False), 0
-    Check "then it can", a.LoadPlate(True), 0
+    Check "and one on another thread at the same time", a.LoadPlate(True), 0
+    Check "the first unloads its own", b.LoadPlate(False), 0
     h = OpenThread(&H100000, 0, a.Thread)
     a.ClosePlate 700
     Set a = Nothing
     Check "a form keeps its thread", ThreadEnds(h, 300), False
     Check "until it is unloaded", ThreadEnds(h, 3000), True
     CloseHandle h
+    Plates
     Check "an object that fails", Left$(Problem("UbeLanes.Bad"), 4), "1234"
     Check "a class that is none", Left$(Problem("UbeLanes.Only"), 3), "429"
     s = Timer

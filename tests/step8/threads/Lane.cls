@@ -123,6 +123,20 @@ Public Sub ClosePlate(ByVal Milliseconds As Long)
     Plate.Closer.Enabled = True
 End Sub
 
+' The form of this thread is shown modally until its timer closes it; the error that gives.
+Public Function ModalPlate(ByVal Milliseconds As Long) As Long
+    On Error Resume Next
+    Plate.Closer.Interval = Milliseconds
+    Plate.Closer.Enabled = True
+    Plate.Show vbModal
+    ModalPlate = Err.Number
+End Function
+
+' The handles that the program has of GDI (0) and of windows and the like (1).
+Public Property Get Handles(ByVal Kind As Long) As Long
+    Handles = GetGuiResources(GetCurrentProcess(), Kind)
+End Property
+
 Public Property Get Process() As Long
     Process = GetCurrentProcessId()
 End Property
