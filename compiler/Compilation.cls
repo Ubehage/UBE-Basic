@@ -104,6 +104,7 @@ Private mVarNode() As Long
 Private mVarPublic() As Boolean
 Private mVarIsConst() As Boolean
 Private mVarThreadAt() As Long         ' PlaceThreadVars: per variable, where a PerThread one is in the thread's own part of its block
+Private mVarThreadSize() As Long       ' and its size
 Private mVarSym() As String           ' the symbol when it is not Module.Name (a Static local), else ""
 Private mVarCount As Long
 
@@ -2484,7 +2485,7 @@ End Property
 ' PerThread variables have their place in the thread's block, after what Runtime keeps there (vb6-lang/03-threads.md "PerThread").
 Public Sub PlaceThreadVars(ByVal Diag As Diagnostics)
     Dim i As Long, off As Long, sz As Long, al As Long, mm As SourceModule, n As Long
-    ReDim mVarThreadAt(0 To mVarCount)
+    ReDim mVarThreadAt(0 To mVarCount): ReDim mVarThreadSize(0 To mVarCount)
     If OwnPerThread Then
         ' (Static locals and the objects of predeclared classes too)
         For i = 0 To mVarCount - 1
@@ -2499,7 +2500,7 @@ Public Sub PlaceThreadVars(ByVal Diag As Diagnostics)
             TypeLayout mm.TypeId(n), sz, al, Diag
             If al < 8 Then al = 8               ' (as the other module variables)
             If Not PlaceNext(off, sz, al) Then Diag.Add mm.FileName, mm.NodeLine(n), "the PerThread variables take more than 2 GB": Exit Sub
-            mVarThreadAt(i) = off - sz
+            mVarThreadAt(i) = off - sz: mVarThreadSize(i) = sz
         End If
     Next
     If Not PlaceNext(off, 0, 8) Then Exit Sub
@@ -2638,8 +2639,49 @@ End Function
 ' What the program is made for, all of it: a patch must fit the program that runs (-edit).
 Public Property Get Abilities() As String
     Abilities = ComLevel & "|" & IIf(ComAtStart, 1, 0) & "|" & IIf(LooksAtStart, 1, 0) & "|" & IIf(CreatesByName, 1, 0) & "|" & IIf(HasPages, 1, 0) & "|" & _
-        IIf(HasLocks, 1, 0) & "|" & IIf(HasThreads, 1, 0) & "|" & ThreadFrees
+        IIf(HasLocks, 1, 0) & "|" & IIf(HasThreads, 1, 0) & "|" & ThreadFrees & "|" & ThreadBytes & ";" & ThreadText()
 End Property
+
+' The PerThread variables, each "name>type and size>place;". (A Static local is one where each thread has all variables for itself: OwnPerThread.)
+Private Function ThreadText() As String
+    Dim i As Long, sb As TextBuilder
+    Set sb = New TextBuilder
+    For i = 0 To mVarCount - 1
+        If IsThreadVar(i) Then sb.Append LCase$(VarSymbol(i)) & ">" & ThreadSort(i) & ">" & mVarThreadAt(i) & ";"
+    Next
+    ThreadText = sb.ToText()
+End Function
+
+Private Function IsThreadVar(ByVal i As Long) As Boolean
+    IsThreadVar = (mMod(mVarModule(i)).Flags(mVarNode(i)) And DF_PERTHREAD) <> 0
+End Function
+
+Private Function ThreadSort(ByVal i As Long) As String
+    Dim ty As Long, mm As SourceModule
+    Set mm = mMod(mVarModule(i))
+    ty = mm.TypeId(mVarNode(i))
+    If IsArrayType(ty) Then ThreadSort = "()": ty = ElemType(ty)
+    ' (the number of a class or a Type may be another one after a change, its name is the same)
+    If mm.TypeText(mVarNode(i)) = "" Then ThreadSort = ty & ThreadSort Else ThreadSort = LCase$(mm.TypeText(mVarNode(i))) & ThreadSort
+    ThreadSort = ThreadSort & "," & mVarThreadSize(i)
+End Function
+
+' The threads that run have the block that they started with, Had: each PerThread variable is where it was, those that are gone leave their place empty.
+' A new one has no place. The result: why the changed code does not fit.
+Private Function FitThreadVars(ByVal Had As String) As String
+    Dim i As Long, k As Long, w() As String, all As String
+    all = ";" & Had
+    For i = 0 To mVarCount - 1
+        If IsThreadVar(i) Then
+            k = InStr(all, ";" & LCase$(VarSymbol(i)) & ">")
+            If k = 0 Then FitThreadVars = "its PerThread variables have changed": Exit Function
+            w = Split(Mid$(all, k + 1, InStr(k + 1, all, ";") - k - 1), ">")
+            If w(1) <> ThreadSort(i) Then FitThreadVars = "the declaration of " & mMod(mVarModule(i)).Text(mVarNode(i)) & " has changed": Exit Function
+            mVarThreadAt(i) = CLng(w(2))
+        End If
+    Next
+    ThreadBytes = CLng(Split(Had, ";")(0))
+End Function
 
 ' The code is made for the program that runs, whose Abilities are Had: also when the changed code no longer needs one of them. The result: what
 ' the changed code needs and the program does not have.
@@ -2652,6 +2694,8 @@ Public Function FitTo(ByVal Had As String) As String
     For k = 6 To 0 Step -1
         If Val(now(k)) > Val(h(k)) Then FitTo = Split(NEW_ABILITIES, "|")(k)
     Next
+    If FitTo <> "" Then Exit Function
+    FitTo = FitThreadVars(h(8))
     If FitTo <> "" Then Exit Function
     ComLevel = Val(h(0))
     ComAtStart = (h(1) = "1")
