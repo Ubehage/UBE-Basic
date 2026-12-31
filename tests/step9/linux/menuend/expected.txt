@@ -1,11 +1,11 @@
 plain
-  QueryUnload 2
+  QueryUnload 3
   Unload event
   at the end: 0 forms
   ended with 124
 bar
   mnuFile
-  QueryUnload 2
+  QueryUnload 3
   Unload event
   DoEvents came back from the menu
   at the end: 0 forms
@@ -13,14 +13,14 @@ bar
 sub
   mnuFile
   mnuMore
-  QueryUnload 2
+  QueryUnload 3
   Unload event
   DoEvents came back from the menu
   at the end: 0 forms
   ended with 124
 popup
   mnuFile
-  QueryUnload 2
+  QueryUnload 3
   Unload event
   PopupMenu is over
   at the end: 0 forms
@@ -28,14 +28,14 @@ popup
 box
   mnuFile
   MsgBox
-  QueryUnload 2
+  QueryUnload 3
   Unload event
   ended with 124
 modal
   its popup menu
   mnuFile
-  QueryUnload 2
-  QueryUnload 2
+  QueryUnload 3
+  QueryUnload 3
   Unload event
   Unload event
   the popup menu is over
@@ -44,12 +44,12 @@ modal
   ended with 124
 ask
   MsgBox of Main
-  QueryUnload 2
+  QueryUnload 3
   Unload event
   ended with 124
 input
   InputBox of Main
-  QueryUnload 2
+  QueryUnload 3
   Unload event
   ended with 124
 unload
