@@ -20,6 +20,7 @@ End Sub
 Sub TakeLong(N As Long)
 End Sub
 
+' No error: a Declare takes both.
 Sub ToDeclare()
     Dim f As String * 4
     TakeStr f

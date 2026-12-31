@@ -1,6 +1,6 @@
 Attribute VB_Name = "WithGen"
 Option Explicit
-' With errors found when the code is made: one per procedure.
+' With errors found when the code is made: one per procedure, where nothing else is said.
 
 Private Type R
     A As Long
@@ -38,6 +38,7 @@ Inside:
     End With
 End Sub
 
+' No error: Resume may go back into a With that ran before.
 Sub ResumeInto()
     Dim x As R
     On Error GoTo Handler

@@ -10,6 +10,7 @@ Private Type Clash
     A As Long
 End Type
 
+' (allowed: a Type may have the name of a variable)
 Private Clash As Long
 
 Private Type Twice
