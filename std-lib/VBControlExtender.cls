@@ -280,7 +280,9 @@ Friend Sub CloseInside()
     If mTold Then mTold = False: c.RaiseHide
     c.Part
     DropWindow
+    If ProjectCarried Then SysLockEnter InsideGate       ' (another thread may be about to count it: Runtime.ObjInsideCounted)
     Set mInside = Nothing
+    If ProjectCarried Then SysLockLeave InsideGate
 End Sub
 
 Friend Sub Vanish()

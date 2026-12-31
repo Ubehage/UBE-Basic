@@ -9224,6 +9224,7 @@ Private Function HeldObject(ByVal V As String, ByVal VTy As Long, ByVal TempSlot
     AddRefValue r
     Hold = NewTempSlot(SK_OBJECT)
     Emit "store ptr " & r & ", ptr " & Hold & ", align 8"
+    If c.Carries And c.HasControls Then CheckStatus RuntimeCallRaw("InsideDone", "", "")
 End Function
 
 ' ---- UserControls of the program (compiler/DESIGN.md "UserControls")
@@ -9256,6 +9257,13 @@ Private Function InnerObject(ByVal P As String, ByVal K As Long) As String
     Dim fp As String, v As String, z As String, s As String, mk As String, ok As String, t As String, b As Long, pi As Long
     b = c.ClassBase(K)
     fp = NewTmp(): Emit fp & " = getelementptr inbounds i8, ptr " & P & ", i64 " & c.InnerPlace(K)
+    If c.Carries Then
+        ' (the home may close the form in between)
+        t = NewTempSlot(SK_OBJECT)
+        CheckStatus RuntimeCallRaw("ObjInsideCounted", "i64 " & PtrToInt(fp) & ", i64 " & PtrToInt(P), t)
+        InnerObject = LoadPtr(t)
+        Exit Function
+    End If
     v = NewTmp(): Emit v & " = load ptr, ptr " & fp & ", align 8"
     z = NewTmp(): Emit z & " = icmp eq ptr " & v & ", null"
     mk = NewLabel(): ok = NewLabel()

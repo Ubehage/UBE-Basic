@@ -221,6 +221,7 @@ End Function
 Private Sub InvokeInside(ByVal P As LongLong, ByVal R As LongLong, ByVal Kind As Long, ByVal Args As LongLong, ByVal Count As Long, _
     ByVal Names As LongLong, ByVal NameCount As Long, ByVal Out As LongLong, ByVal Depth As Long)
     ObjAddRef P
+    If ProjectCarried Then InsideDone
     On Error GoTo Failed
     Invoke P, R, Kind, Args, Count, Names, NameCount, Out, Depth
     ObjRelease P
@@ -838,6 +839,7 @@ End Sub
 
 Private Function InsideOf(ByVal Obj As LongLong) As LongLong
     If Not ObjForeign(Obj) Then InsideOf = ObjInside(StartOf(Obj))
+    If ProjectCarried Then InsideDone                ' (it is only compared)
 End Function
 
 ' ---------------------------------------------------------------- v(1) of a Variant: an array or an object
@@ -961,6 +963,7 @@ Public Function EachOver(ByVal Obj As LongLong) As CollectionEnum
         End If
     End If
     Invoke p, r, LK_READ, 0, 0, 0, 0, VarPtr(v), 0
+    If ProjectCarried Then InsideDone
     If Not IsObject(v) Then RaiseNumber 451
     p = MemLongLong(VarPtr(v) + 8)
     If p = 0 Then RaiseNumber 91

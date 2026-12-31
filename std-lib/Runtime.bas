@@ -267,6 +267,8 @@ End Function
 
 Public AppExitCode As Long       ' App.ExitCode
 Public FormLoop As LongLong      ' as FilesAtEnd: runs the program after Main, while a form is loaded
+Public InsideGate As LongLong    ' in a program with a home: of the addresses that ObjInside reads
+Private PerThread mInsideHeld As Object      ' the last one that ObjInside gave another thread than the home: it cannot go before the caller has counted it
 Public MakeInside As LongLong    ' as FilesAtEnd: loads the form of the control whose address is its first argument (ObjInside)
 Public FormMessage As LongLong   ' what DoEvents gives each message to, once there are forms
 Public SessionOver As Boolean    ' the system ended the session (or a signal the program) and the forms are unloaded: see BoxOver
@@ -2122,7 +2124,13 @@ Public Function ObjAsk(ByVal P As LongLong, ByVal ClassInfo As LongLong) As Long
         End If
     End If
     ObjAsk = ObjOwn(P, ClassInfo)
-    If ObjAsk <> 0 Then ObjAddRef ObjAsk: Exit Function
+    If ProjectCarried Then
+        If ObjAsk <> 0 Then ObjAddRef ObjAsk
+        InsideDone
+        If ObjAsk <> 0 Then Exit Function
+    Else
+        If ObjAsk <> 0 Then ObjAddRef ObjAsk: Exit Function
+    End If
     If [@Handled]("@FACES", "") Then
         ObjAsk = ObjStand(P, ClassInfo, False)
         If ObjAsk <> 0 Then Exit Function
@@ -2146,12 +2154,41 @@ Public Function ObjInside(ByVal Obj As LongLong) As LongLong
     If at = 0 Then Exit Function
     at = MemLongLong(ci + 56 + 16 * at)
     If at >= 0 Then Exit Function
+    If ProjectCarried Then
+        If AtomicAdd(GuiBlock, 0) <> ThreadBlock Then
+            at = ObjInsideCounted(Obj - at, Obj)
+            Set mInsideHeld = Nothing
+            MemLongLong(VarPtr(mInsideHeld)) = at
+            ObjInside = at
+            Exit Function
+        End If
+    End If
     ObjInside = MemLongLong(Obj - at)
     If ObjInside = 0 And MakeInside <> 0 Then
         ObjDefault MakeInside, Obj, 0
         ObjInside = MemLongLong(Obj - at)
     End If
 End Function
+
+' The same, counted for the caller, in a program with a home: that may close the form at any time, and the UserControl goes with it. Place has its address.
+Public Function ObjInsideCounted(ByVal Place As LongLong, ByVal Obj As LongLong) As LongLong
+    Dim k As Long, p As LongLong
+    For k = 1 To 1000
+        SysLockEnter InsideGate
+        p = MemLongLong(Place)
+        If p <> 0 Then ObjAddRef p
+        SysLockLeave InsideGate
+        If p <> 0 Then ObjInsideCounted = p: Exit Function
+        If MakeInside = 0 Then Exit Function
+        ObjDefault MakeInside, Obj, 0            ' (its form may be closed again before this thread goes on)
+    Next
+    RaiseNumber 364
+End Function
+
+' The caller of ObjInside has counted the object or is done with it.
+Public Sub InsideDone()
+    Set mInsideHeld = Nothing
+End Sub
 
 ' ObjCast of an object whose count goes along with its address: of another object (ObjInside) one is taken, and that of Obj given back.
 Public Function ObjTake(ByVal Obj As LongLong, ByVal ClassInfo As LongLong) As LongLong
@@ -2172,6 +2209,7 @@ Public Function ObjTake(ByVal Obj As LongLong, ByVal ClassInfo As LongLong) As L
     If p <> 0 And p <> Obj Then
         If ObjForeign(Obj) Or Not ObjSame(p, Obj) Then ObjAddRef p: ObjRelease Obj
     End If
+    If ProjectCarried Then InsideDone
     ObjTake = p
 End Function
 

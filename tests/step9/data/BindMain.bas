@@ -104,7 +104,7 @@ End Function
 
 ' Windows' own ADO, with records that are only in memory.
 Private Sub Ado()
-    Dim rs As Object, k As Long, b() As Byte, q As Object
+    Dim rs As Object, k As Long, b() As Byte, q As Object, lost As Long
     On Error Resume Next
     Set rs = CreateObject("ADODB.Recordset")
     On Error GoTo 0
@@ -139,12 +139,16 @@ Private Sub Ado()
         Check "AddNew", .Text, ""
         rs.CancelUpdate
         Check "CancelUpdate", .Text, "fromcode"
-        rs.Fields("Name").Value = "undone"
-        rs.CancelUpdate
-        .Text = "at once"
-        Settle
-        Check "changed right after CancelUpdate", .Text & " " & .DataChanged & " " & rs.Fields("Name").Value, "at once True fromcode"
-        .DataChanged = False
+        ' (on another thread than the windows' ADO tells of it by a message: that may come while the value is set)
+        For k = 1 To 500
+            rs.Fields("Name").Value = "undone"
+            rs.CancelUpdate
+            .Text = "at once"
+            If k Mod 50 = 0 Then Settle 0.05
+            If .Text <> "at once" Or Not .DataChanged Then lost = lost + 1
+            .DataChanged = False
+        Next
+        Check "changed right after CancelUpdate, lost", lost, 0
         rs.MoveLast: rs.MoveNext
         Check "past the end", .Text & " " & rs.EOF, " True"
         rs.MoveFirst

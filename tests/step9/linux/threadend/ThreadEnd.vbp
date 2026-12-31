@@ -1,0 +1,5 @@
+Type=Exe
+Module=TEnd; TEnd.bas
+Form=FEnd.frm
+Startup="Sub Main"
+Name="ThreadEnd"

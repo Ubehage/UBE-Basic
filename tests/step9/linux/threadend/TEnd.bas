@@ -1,0 +1,31 @@
+Attribute VB_Name = "TEnd"
+' What SIGTERM does to a program whose forms other threads use: run.sh.
+Option Explicit
+Private Declare Function memcpy Lib "libc.so.6" (ByVal A As LongPtr, ByVal B As LongPtr, ByVal N As LongPtr) As LongPtr
+
+Private Sub Does(ByVal What As String)
+    Dim n As Long
+    If InStr(What, "hidden") > 0 Then Load FEnd Else If InStr(What, "none") = 0 Then FEnd.Show
+    If InStr(What, "box") > 0 Then MsgBox "a box", , "ThreadEnd"
+    If InStr(What, "modal") > 0 Then FEnd.Hide: FEnd.Show vbModal
+    If InStr(What, "error") > 0 Then Err.Raise 1000, , "nobody handles this"
+    If InStr(What, "fault") > 0 Then memcpy 0, 0, 8
+    If InStr(What, "events") > 0 Then Do: DoEvents: Loop
+    If InStr(What, "computes") > 0 Then Do: n = n Xor 1: Loop
+End Sub
+
+Public Sub Work()
+    Does Command$
+End Sub
+
+' own: a worker does it all and Main waits, so the library's thread has the windows. main: Main has them, in DoEvents. one: Main does it alone.
+Sub Main()
+    Dim t As Thread, w As Single
+    If InStr(Command$, "one") > 0 Then Does Command$: Exit Sub
+    If InStr(Command$, "main") > 0 Then w = Screen.TwipsPerPixelX
+    Set t = CallNew Work
+    If w > 0 Then
+        Do While t.Running: DoEvents: Loop
+    End If
+    t.Wait
+End Sub

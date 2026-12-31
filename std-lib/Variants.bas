@@ -200,6 +200,7 @@ Public Function VarIsClass(ByVal V As LongLong, ByVal ClassInfo As LongLong) As 
     If VtOf(V) <> VT_OBJECT Then Exit Function
     If MemLongLong(V + 8) = 0 Then RaiseNumber 91
     VarIsClass = ObjCast(MemLongLong(V + 8), ClassInfo) <> 0
+    If ProjectCarried Then InsideDone
 End Function
 
 ' Set x = V for a variable of a class: the object's pointer for that class (counted; 0 for Nothing). Error 424
@@ -214,6 +215,7 @@ Public Function VarToObject(ByVal V As LongLong, ByVal ClassInfo As LongLong) As
     If p = 0 Then RaiseNumber 13
     ObjAddRef p
     VarToObject = p
+    If ProjectCarried Then InsideDone
 End Function
 
 ' ---------------------------------------------------------------- the default value of an object
@@ -245,6 +247,7 @@ Public Sub VarDefault(ByVal V As LongLong, ByVal Out As LongLong)
             If fn = 1 Then RaiseNumber 450
             MemZero Out, VAR_SIZE
             ObjDefault fn, p, Out
+            If ProjectCarried Then InsideDone
         End If
         VarMove VarPtr(t), Out
     Loop

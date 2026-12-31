@@ -9,6 +9,8 @@ Private Declare Function sigaction Lib "libc.so.6" (ByVal Number As Long, ByVal 
 Private Declare Function CRaise Lib "libc.so.6" Alias "raise" (ByVal Number As Long) As Long
 Private Declare Function CWrite Lib "libc.so.6" Alias "write" (ByVal Fd As Long, ByVal Buffer As LongPtr, ByVal Count As LongPtr) As LongPtr
 
+Private Const END_WAIT As Long = 2000
+
 Private Type Entry
     hWnd As LongLong
     Msg As Long
@@ -73,8 +75,8 @@ Private PerThread mHover As LongLong        ' the window that wants to know when
 Private PerThread mHoverTime As Long
 Private PerThread mHoverX As Long
 Private PerThread mHoverY As Long
-Private mEnding As Boolean        ' a signal asked the program to end
-Private mEndFd As Long            ' it wakes the thread that asks the windows then: the first that had one
+Private mEnding As Boolean        ' a signal asked the program to end, and the thread that has the forms has not seen it yet
+Private mEndFds(0 To 255) As Long ' the mWakers for the signal, which can take no lock
 Private PerThread mPartnersAt As LongLong   ' when the components had their turn last (Partners)
 Private PerThread mHeld() As LongLong      ' the windows that Turn disabled, in groups with a 0 before each
 Private PerThread mHeldCount As Long
@@ -84,10 +86,13 @@ Public PerThread BoxKeys As LongLong        ' takes the keys of a message box th
 Public PerThread ClipEvent As LongLong      ' gets the events of X that are for the clipboard and for drag and drop (0: nobody)
 
 Public Sub StartEvents()
+    Dim i As Long
     ReDim mPosted(0 To 63): ReDim mInput(0 To 63): ReDim mTimers(0 To 15)
     mWakeFd = eventfd(0, 2048)                                            ' EFD_NONBLOCK
-    If mEndFd = 0 Then mEndFd = mWakeFd
     SysLockEnter mLock
+    For i = 0 To UBound(mEndFds)
+        If mEndFds(i) = 0 Then mEndFds(i) = mWakeFd: Exit For
+    Next
     If mWakerCount = 0 Then ReDim mWakers(0 To 7) Else If mWakerCount > UBound(mWakers) Then ReDim Preserve mWakers(0 To mWakerCount * 2)
     mWakers(mWakerCount) = mWakeFd
     mWakerCount = mWakerCount + 1
@@ -190,33 +195,48 @@ Private Sub Catch(ByVal Number As Long)
     sigaction Number, VarPtr(a(0)), 0
 End Sub
 
-' Without a window nobody can be asked and the program ends. A second signal while it is too busy for the first ends it at once.
+' Without a window nobody can be asked and the program ends. When it does not come to asking the forms within END_WAIT it ends too, and so it does
+' when it still runs so long after all of them are gone. A second signal ends it at once. What the forms' events do has all the time that it needs.
 Private Sub OnSignal(ByVal Number As Long)
-    Dim a(0 To 18) As LongLong, one As LongLong
-    If mEnding Or Not XServer.HasTops() Then
+    Dim a(0 To 18) As LongLong, one As LongLong, i As Long
+    If EndState <> 0 Or Not XServer.HasTops() Then
         sigaction Number, VarPtr(a(0)), 0
         CRaise Number
     End If
+    EndState = 1
     mEnding = True
+    SysEndIn Number, END_WAIT
     one = 1
-    CWrite mEndFd, VarPtr(one), 8
+    For i = 0 To UBound(mEndFds)
+        If mEndFds(i) <> 0 Then CWrite mEndFds(i), VarPtr(one), 8
+    Next
 End Sub
+
+' This thread is the one that asks: it has the forms, or the program has none.
+Private Function AsksForms() As Boolean
+    AsksForms = True
+    If FormLoop <> 0 Then AsksForms = (ComCall(FormLoop, -1, -2, 0, 0) <> 0)
+End Function
 
 Private Sub AskEnd()
     Dim p As LongLong, rc As Long
     mEnding = False
-    If Not TellTops(17, 0, 0) Then Exit Sub                               ' WM_QUERYENDSESSION
+    EndState = 2
+    SysEndIn 0, 0
+    If Not TellTops(17, 0, 0) Then EndState = 0: Exit Sub                 ' WM_QUERYENDSESSION
     p = NextPartner(0)
     Do While p <> 0
-        If AskPartner(p, 6, 0) = 0 Then Exit Sub
+        If AskPartner(p, 6, 0) = 0 Then EndState = 0: Exit Sub
         p = NextPartner(p)
     Loop
+    EndState = 3
     p = NextPartner(0)
     Do While p <> 0
         rc = AskPartner(p, 7, 0)
         p = NextPartner(p)
     Loop
     TellTops 22, 1, 0                                                     ' WM_ENDSESSION
+    SysEndIn 15, END_WAIT
 End Sub
 
 ' False when one of the top windows answers 0.
@@ -331,6 +351,9 @@ Public Sub WakerGone(ByVal Fd As Long)
     For i = 0 To mWakerCount - 1
         If mWakers(i) = Fd Then mWakerCount = mWakerCount - 1: mWakers(i) = mWakers(mWakerCount): Exit For
     Next
+    For i = 0 To UBound(mEndFds)
+        If mEndFds(i) = Fd Then mEndFds(i) = 0: Exit For
+    Next
     SysLockLeave mLock
 End Sub
 
@@ -418,7 +441,7 @@ Public Function Take(ByVal P As LongLong, ByVal hWnd As LongLong, ByVal First As
     If Dpy = 0 Then Exit Function
     If First = 0 And Last = 0 Then Last = &H7FFFFFFF
     If WatchFd <> 0 Then ObjDefault WatchProc, 0, 0
-    If mEnding And mWakeFd = mEndFd Then AskEnd
+    If mEnding Then If AsksForms() Then AskEnd
     now = SysMilliseconds()
     If now - mShownAt >= 15 Then ShowDrawn: mShownAt = now
     ' the components, also while this loop has something to do all the time
