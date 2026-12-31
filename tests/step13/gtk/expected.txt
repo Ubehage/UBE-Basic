@@ -13,13 +13,13 @@ Wider 6900
 -- keys
 Text1 KeyPress 120
 Text1 KeyPress 97
-Text1 Change A
+Text1 Change AAnn
 Text1 KeyPress 98
-Text1 Change Ab
+Text1 Change AbAnn
 Text1 KeyUp F1
 Form KeyDown 35 0
-2 0
-0 2 Ab
+5 0
+0 5 AbAnn
 Text1 KeyPress 122
 Text1 Change z
 Text1 Change no
