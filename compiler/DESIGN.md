@@ -1281,8 +1281,10 @@ question is which thread that is.
 - **What other code of the home calls:** `CarryServe` when it rings; `CarryInside 1` and `-1` around a message; `CarryRest` where the program is between two statements (the home without a window lets go);
   `CarryWait` instead of `SysWaitWhile`.
 - **Nobody is kept waiting.** `CarryServe` does the calls that are there when it begins; those that come meanwhile ring again. On both systems a posted message comes before keys, the mouse, timers and
-  Paint, so a ring that always comes again would hold them back. `FormData.RingCame` sees to it: after 20 ms of rings, if one of those waits, the calls wait 10 ms (a timer, or any later message, ends that);
+  Paint, so a ring that always comes again would hold them back. `FormData.RingCame` sees to it: after 20 ms of rings, if one of those waits, the calls wait 10 ms (then a timer, or any later message, rings again);
   and in `DoEvents` (`CarryEvents`) after 10 ms, so `DoEvents` ends. A set that has its own door does the same in its own loop. `tests/step9/threads/Fair.vbp` measures it.
+  Calls are done only where a message is taken from the queue, or in a wait: a message that is sent comes in the middle of something else. Doing them there too lost values that a worker set in a bound
+  control while its record was being shown (`tests/step9/data/BindMain.bas`, "changed right after CancelUpdate", with Main on a worker).
 - **The two choices** are each in one place: `Carry.TakesHome` (who gets the home) and `Carry.CarryWait` (what comes through during a wait).
 - **Forms come back to Main:** without a form Main lets go of the home, else a worker's first form would wait for a Main that computes. Once Main has had forms, a worker that finds no home
   offers it to Main for 0.2 seconds (`Offer`). Main takes it in `DoEvents` (`TakeOffer`, by `CarryRest`), not in a `Wait`: clicks are held back there, so a worker that waits until its form

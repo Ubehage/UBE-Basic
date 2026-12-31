@@ -624,7 +624,8 @@ Public Function CountedProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As
     If hWnd = MainWindow And (Msg = RING Or (Msg = 275 And W = RING)) Then           ' WM_TIMER
         RingCame Msg = 275
     Else
-        If mLate <> 0 Then If SysMilliseconds() - mLate >= 10 Then RingCame True      ' (Paint may come all the time, and a timer only after it)
+        ' (Paint may come all the time, and a timer only after it. Only the ring: this message may be sent in the middle of something)
+        If mLate <> 0 Then If SysMilliseconds() - mLate >= 10 Then RingAgain
         was = CarryTurn
         CarryTurn = 0
         CountedProc = WindowProc(hWnd, Msg, W, L)
@@ -651,6 +652,14 @@ Private Sub RingCame(ByVal IsTurn As Boolean)
     End If
     If rests And Not IsTurn Then If Win32.SetTimer(MainWindow, RING, 10, 0) <> 0 Then mLate = now: Exit Sub
     CarryServe
+End Sub
+
+Private Sub RingAgain()
+    Win32.KillTimer MainWindow, RING
+    mLate = 0
+    mRingsFrom = SysMilliseconds()
+    mRingAt = mRingsFrom
+    Win32.PostMessageW MainWindow, RING, 0, 0
 End Sub
 
 ' Keys, the mouse, a timer or Paint are in the queue.
