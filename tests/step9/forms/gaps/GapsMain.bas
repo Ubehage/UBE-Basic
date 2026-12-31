@@ -14,6 +14,19 @@ Sub Main()
     LogName = "Gaps.txt"
     If Dir$(App.Path & "/" & LogName) <> "" Then Kill App.Path & "/" & LogName
     FGaps.Show
+#If Carried Then
+    ' GapsThread.ube: a second thread does all of it with Main's form
+    Dim worker As Thread
+    Set worker = CallNew Everything
+    If Command$ <> "wait" Then Do While worker.Running: DoEvents: Loop
+    worker.Wait
+#Else
+    Everything
+#End If
+    Unload FGaps
+End Sub
+
+Public Sub Everything()
     OfForm FGaps
     FGaps.Spot1.Look FGaps
     OfControls FGaps.Check1, FGaps.Label1, FGaps.Line1, FGaps.Shape1, FGaps.Timer1, FGaps
@@ -28,7 +41,6 @@ Sub Main()
     NewOnes
     Names
     Say Good & " good, " & Wrong & " wrong"
-    Unload FGaps
 End Sub
 
 Private Sub OfForm(ByVal F As VB.Form)
