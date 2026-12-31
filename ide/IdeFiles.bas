@@ -442,7 +442,7 @@ Public Sub SweepLeftovers()
     f = Dir$(JoinPath(base, "*-*"), vbDirectory)
     Do While f <> ""
         w = Split(f, "-")
-        Select Case w(0)
+        Select Case IIf(w(0) Like "make#*", "make", w(0))
         Case "make", "live", "check", "picture", "edit"          ' ("made": SweepMade)
             id = Val(w(1))
             If id > 0 Then If Not IsProcessThere(id) Then list.Add f

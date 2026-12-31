@@ -482,7 +482,7 @@ VB6 runs the DLLs and controls of a group inside itself, so F5 always runs their
 - A component that has not changed since the last run serves again. What it was made of is compared: the project's lines, the texts, the ages of other files, and the
   components that it uses. One that was changed while it ran is made anew. They are deleted when the IDE ends.
 - Breakpoints, the call stack and changed code go by a module's file, not only by its name: every project may have a `Module1`.
-- Changed code: one patch after the other, for each project that has changes. A component that the program has not loaded yet has no address. The compiler first makes the patch
+- Changed code: a patch for each project that has changes. The compilers for them run at the same time (`RunDesk.BeginOthers`); the program takes the patches one after another. A component that the program has not loaded yet has no address. The compiler first makes the patch
   for any address, only to learn whether the programs that use the component could go on with it, and then the whole component anew.
 - An ActiveX EXE of the group has to be made before, as it always had to: it is a program of its own.
 - The check while the user writes needs no made file either: on its own thread it first describes the components of the group whose texts have changed, as type libraries in

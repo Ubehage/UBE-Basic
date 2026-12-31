@@ -246,6 +246,7 @@ End Sub
 Public Sub CancelMake()
     If Not mJob.Runs Then Exit Sub
     mJob.Cancel
+    StopOthers
     If mPatching Then
         mPatching = False
         mTrying = False
@@ -392,14 +393,55 @@ Private Function Waits(ByVal How As String, ByVal Doc As ModuleDoc, ByVal Line A
     ' (a component that is not loaded yet has no address: any will do to find out whether its users can go on)
     mTrying = (at = "" And mNow.KnownAs <> "")
     If mTrying Then at = "4294967296"
-    problem = mJob.Begin(Work, mNow.Project, mNow.File, PathSeparator() = "/", "-edit """ & mNow.Edit & """ -patch " & at, , mNow.Moves, PartRows(False))
-    If problem <> "" Then MsgBox problem, vbExclamation, IDE_NAME: Exit Function
+    If mNow.Ahead Is Nothing Then
+        problem = mJob.Begin(Work, mNow.Project, mNow.File, PathSeparator() = "/", PatchOptions(mNow, at), , mNow.Moves, PartRows(False))
+        If problem <> "" Then MsgBox problem, vbExclamation, IDE_NAME: Exit Function
+        BeginOthers
+    Else
+        mJob.Tidy
+        Set mJob = mNow.Ahead
+        Set mNow.Ahead = Nothing
+    End If
     mPatching = True
     mFresh = ""
     mShown = 0
     MainWindow.StateChanged
     SayCompiling
 End Function
+
+Private Function PatchOptions(ByVal Part As RunPart, ByVal At As String) As String
+    PatchOptions = "-edit """ & Part.Edit & """ -patch " & At
+End Function
+
+' Several parts have changes: each has a compiler, all at the same time. What they say is taken one after another (Patched, Waits).
+Private Sub BeginOthers()
+    Dim r As RunPart, at As String, source As String, k As Long
+    For Each r In mParts
+        k = k + 1
+        If Not r Is mNow And r.Ahead Is Nothing Then
+            If r.IsChanged Then
+                at = BasesOf(r, source)
+                If at <> "" Then
+                    Set r.Ahead = New MakeJob
+                    r.Ahead.Purpose = "make" & k
+                    ' (if it cannot be started, that is said when its turn comes)
+                    If r.Ahead.Begin(Work, r.Project, r.File, PathSeparator() = "/", PatchOptions(r, at), , r.Moves, PartRows(False)) <> "" Then Set r.Ahead = Nothing
+                End If
+            End If
+        End If
+    Next
+End Sub
+
+' What they make is not wanted any more: the texts are to be others.
+Private Sub StopOthers()
+    Dim r As RunPart
+    For Each r In mParts
+        If Not r.Ahead Is Nothing Then
+            If r.Ahead.Runs Then r.Ahead.Cancel: r.Ahead.Tidy
+            Set r.Ahead = Nothing
+        End If
+    Next
+End Sub
 
 ' The compiler has made the changes, or says why not.
 Private Sub Patched(ByVal Said As String, ByVal Code As Long)
@@ -426,6 +468,7 @@ Private Sub Patched(ByVal Said As String, ByVal Code As Long)
             If BasesOf(mNow, source) <> "" Then why = mBug.ApplyPatch(Mid$(rows(k), 7), source)
         End If
     Next
+    If Code <> 0 Then StopOthers
     If Code <> 0 And why = "" Then
         ' mistakes in the code
         If n = 0 Then MainWindow.TakeMessages "ubec: error: the compiler ended with the code " & Code, True, mNow.Project: n = 1
@@ -444,6 +487,7 @@ Private Sub Patched(ByVal Said As String, ByVal Code As Long)
             Execute1 mThenText
             Exit Sub
         End If
+        StopOthers
         MainWindow.Say "The changes need a restart: " & why & "."
         Select Case MainWindow.AskChange(why)
         Case 1: Restart: Exit Sub
@@ -680,6 +724,7 @@ End Sub
 Private Sub mBug_Ended(ByVal ExitCode As Long)
     ' (it was ended from outside while the compiler worked for it)
     If mPatching Then mJob.Cancel: mPatching = False
+    StopOthers
     ProgramIsOn = False
     LetPartsGo
     MainWindow.LeaveBreak
