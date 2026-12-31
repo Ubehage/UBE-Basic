@@ -67,6 +67,16 @@
 <li>A program that <a href="../compiler/manifest.html#administrator">requires administrator rights</a> has the rights of the IDE when it is started from the IDE, and Windows does not ask for permission. To test it with administrator rights, start the IDE as administrator.</li>
 </ul>
 </section>
+<section id="errors"><h2>Errors window</h2>
+<p>The Errors window keeps the messages of all compilations, from F5, Make and <a href="../compiler/change-code.html">changes in break mode</a>. Each compilation adds its messages at the end, with the time. If it finds no error, it adds a line that says so.</p>
+<ul>
+<li>The messages of the newest compilation are bold, with a colored icon. Older messages are dimmed. A message is also dimmed when the error has been corrected.</li>
+<li>The number in the tab is the number of current errors.</li>
+<li>The IDE also checks the code after each pause in typing. Errors that only this check has found are displayed at the end of the list and disappear when they are corrected.</li>
+<li>A double-click or Enter moves the cursor to the line of the error, also if the line has moved since the compilation.</li>
+<li>Clear in the shortcut menu empties the list. It is also emptied when a project is opened or closed. The list keeps the last 1000 messages.</li>
+</ul>
+</section>
 <section id="appearance"><h2>Colors of the IDE</h2>
 <p>View &gt; Dark Colours switches between light and dark colors. Message boxes are those of the system and look the same in both cases. A form in the designer has the look that it will have in the program, not that of the IDE.</p>
 </section>
