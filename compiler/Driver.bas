@@ -214,7 +214,7 @@ End Function
 
 Private Function LibraryLacks(ByVal What As String) As String
     LibraryLacks = "ubec: error: the standard library in " & mLibRoot & mLibFrom & " has no " & What & _
-        ", which this compiler needs: it may be the library of another version of UBE"
+        ", which this compiler needs: it may be the library of another version of UBE-Basic"
 End Function
 
 Private Sub Usage(ByVal Problem As String)
@@ -1526,7 +1526,7 @@ End Function
 ' What a tool's exit code says; -1: there is no such tool (Windows), 127: the same from the Linux shell.
 Private Function Failure(ByVal Tool As String, ByVal Code As Long, Optional ByVal Doing As String) As String
     If Code = -1 Or Code = 127 Then
-        Failure = Tool & " was not found. UBE needs LLVM (llvm.org)" & IIf(PathSeparator() = "\", ", in C:\Program Files\LLVM or on the PATH", ", on the PATH")
+        Failure = Tool & " was not found. UBE-Basic needs LLVM (llvm.org)" & IIf(PathSeparator() = "\", ", in C:\Program Files\LLVM or on the PATH", ", on the PATH")
     Else
         Failure = Tool & " failed (" & Code & ")" & IIf(Doing = "", "", " on " & Doing)
     End If

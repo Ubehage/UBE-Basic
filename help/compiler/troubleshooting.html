@@ -27,7 +27,7 @@
 </section>
 <section><h2 id="llvm">LLVM is not found</h2>
 <pre class="plain"><code>ubec: error: could not start: llvm-lib /nologo /machine:x64 ... (Windows error 2)
-ubec: error: llvm-lib was not found. UBE needs LLVM (llvm.org), ...</code></pre>
+ubec: error: llvm-lib was not found. UBE-Basic needs LLVM (llvm.org), ...</code></pre>
 <p>The source code contains no errors, but LLVM, which creates the program file, is not installed or cannot be found. On Windows, UBE-Basic searches <code>C:\Program Files\LLVM\bin</code> first and then the folders of the <code>PATH</code>. On Linux, it searches the <code>PATH</code>. The following tools are required:</p>
 <table>
 <tr><th>Target system</th><th>Required LLVM tools</th></tr>
