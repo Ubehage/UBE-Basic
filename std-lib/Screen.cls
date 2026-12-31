@@ -7,7 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
-Attribute VB_Ext_KEY = "Fixed", "ActiveControl ActiveForm FontCount Height Width"
+Attribute VB_Ext_KEY = "Fixed", "ActiveControl ActiveForm FontCount Fonts Height Width"
 ' The primary screen and what is active on it (vb6-lang/24-app-and-globals.md "Screen object").
 Option Explicit
 
@@ -58,7 +58,9 @@ End Property
 Public Property Get ActiveControl() As Control
     Dim f As Form
     Set f = FormWithFocus()
-    If Not f Is Nothing Then Set ActiveControl = f.ActiveControl
+    ' (a minimised form shows none)
+    If f Is Nothing Then Exit Property
+    If f.WindowState <> vbMinimized Then Set ActiveControl = f.ActiveControl
 End Property
 
 Public Property Get MousePointer() As Integer

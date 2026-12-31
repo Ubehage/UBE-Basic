@@ -1280,18 +1280,11 @@ Private Sub AddEnum(ByVal mm As SourceModule, ByVal M As Long, ByVal Node As Lon
     Loop
 End Sub
 
-' Every member's value must be a constant whole number in the Long range. An Enum may not have the name
-' of a module of the same level (both the program's, or both std-lib's): Name.Member would mean either.
+' Every member's value must be a constant whole number in the Long range.
 Private Sub CheckEnums(ByVal Diag As Diagnostics)
-    Dim e As Long, mm As SourceModule, mem As Long, mi As Long, v As String, ty As Long
+    Dim e As Long, mm As SourceModule, mem As Long, v As String, ty As Long
     For e = 0 To mEnumCount - 1
         Set mm = mMod(mEnumModule(e))
-        mi = FindModule(mEnumName(e), mEnumModule(e))
-        If mi >= 0 Then
-            If mMod(mi).IsLibrary = mm.IsLibrary Then
-                Diag.Add mm.FileName, mm.NodeLine(mEnumNode(e)), "the name " & mm.Text(mEnumNode(e)) & " is given to a module and an Enum"
-            End If
-        End If
         mem = mm.A(mEnumNode(e))
         Do While mem <> 0
             If Not ConstValue(mm, mem, v, ty, 0) Then
@@ -1374,12 +1367,15 @@ Private Function FindEnumMember(ByVal E As Long, ByVal Name As String) As Long
     FindEnumMember = -1
 End Function
 
-' Name is both a module that code in FromModule sees and an Enum, a variable, a constant or a Function, and this is the one meant: the
-' program's names hide a std-lib module (CheckEnums refuses an Enum and a module at one level).
+' Name is both a module that code in FromModule sees and an Enum, a variable, a constant or a Function, and this is the one meant: what
+' FromModule declares itself hides every module, as in VB6, also its own; what other modules of the program declare hides only a module of std-lib.
 Public Function NameHidesModule(ByVal Name As String, ByVal FromModule As Long) As Boolean
     Dim i As Long, mi As Long, amb As Boolean
     mi = FindModule(Name, FromModule)
     If mi < 0 Then Exit Function
+    If FindVarInModule(Name, FromModule) >= 0 Or FindEnumInModule(Name, FromModule) >= 0 Then NameHidesModule = True: Exit Function
+    i = FindProcInModule(Name, FromModule)
+    If i >= 0 Then If mProcKind(i) = PK_GET Or (mMod(FromModule).Flags(mProcNode(i)) And PF_FUNCTION) <> 0 Then NameHidesModule = True: Exit Function
     If Not mMod(mi).IsLibrary Then Exit Function
     i = FindEnum(Name, FromModule, amb)
     If i >= 0 Then If Not mMod(mEnumModule(i)).IsLibrary Then NameHidesModule = True: Exit Function
@@ -3996,7 +3992,7 @@ End Function
 
 ' What an object of class M says when its property Name (in lower case) is used in a way that it has not (compiler/DESIGN.md "Late binding"): -1 the
 ' class is none of those that stand for VB6's own forms, controls and objects, 0 an ordinary read-only property, 2 one that only the design sets
-' (Attribute VB_Ext_KEY = "Fixed", "Name Name ..." of the class), 3 one that cannot be read either ("Unread"). "": whether it is such a class.
+' (Attribute VB_Ext_KEY = "Fixed", "Name Name ..." of the class; "-": none), 3 one that cannot be read either ("Unread"). "": whether it is such a class.
 Public Function Refuses(ByVal M As Long, ByVal Name As String) As Long
     Dim fixed As String, unread As String
     Refuses = -1

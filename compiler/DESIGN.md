@@ -461,7 +461,13 @@ The rules are in `vb6-lang/03-threads.md`. How they are built:
 
 One block is one LLVM inline assembly statement in Intel's form (`GenAsm`). Every variable is a memory operand (`*m`), so LLVM writes
 its address; an address that is only known at run time takes one of the registers the block leaves free. The registers the block
-names go into the list of what it changes: LLVM saves those that must be kept, also without `Uses`. `# line` marks between the
+names go into the list of what it changes: LLVM saves those that must be kept, also without `Uses`.
+`SaveAll` lists all registers that the system keeps (rbx, rsi, rdi, r12 to r15, xmm6 to xmm15), since the code that a block calls may change them
+without the block naming them. No register is then left for an address that is only known at run time: these addresses wait in the frame, and one
+register that the block does not name gets the address anew in front of each instruction that needs it (`AsmThroughFrame`; a `mov`, so the flags
+stay). A block that names so many registers that too few are left goes the same way; the error comes only when it names all of rbx, rsi, rdi and
+r8 to r15. rsp and rbp must be the same after a call as before it.
+`# line` marks between the
 instructions give the assembler's messages the user's file and line. A procedure with Asm is not inlined and has no red zone.
 Tested in `tests/step7/asm`, on Linux Mint too.
 
@@ -994,8 +1000,23 @@ m132), in std-lib's `Late.bas`.
   what extends it as such a class. `CodeGen.AddRefusals` puts one record per error and name (`Refusal`, without an adapter) where the use would be, only for the
   names that the program calls late. Differs from VB6 on purpose: `LinkMode` of a form and `Shortcut` of a menu can be set.
   The record of such a use holds the property's name, for VB6's message ("'hWnd' property is read-only"); CallByName gives the general text, as VB6.
-  Not the same: `Forms.Count = 1` is 438 (380), `Err.LastDllError = 1` 438 (450), `Controls(1, 2)` 450 (344), `Text1(1)` of a control that is in no array
-  385 (344), `Forms.Item = 1` 438 (450), an index for a property of Forms, Controls or a picture 451 (450), `x.Icon(1) = 1` 438 (385), `x.Index(1)` 343 (385).
+- **Errors of single members** (m186): two more notes, of a class or, as `Attribute Count.VB_Ext_KEY = ...`, of one member. `"Index"`: the error of an index too many
+  (`CodeGen.TooMany`; in the flags of the use, times `LF_TOOMANY`): 450 for Forms, Printers, control arrays and pictures, 344 for `Controls(1, 2)`, 1 where it
+  counts for nothing (the properties of a font, read). Without the note it is 385 for a property of VB6's own objects, unless that gives an object, which gets the
+  index; and 344 instead of 385 where the property is used as the default one (`Text1(1)`, `o(1)`). `"Let"`: the error of a Let of just this property (380
+  `Forms.Count = 1`, 450 `Err.LastDllError = 1`). A Sub of those objects has no value: `v = F.Hide` is 438 (`LF_NOTHING`). An object that is no picture is 481 for a property
+  that takes one (`LateObjectOr`), an unknown name of Ambient 445. All of it stands in the tables of late members, so a program without late calls holds nothing of it.
+  `Screen.ActiveControl` is Nothing while the form is minimized. A program with late calls grew by 2 KB for all this.
+  Left as they are, because VB6 has no rule there or the answer is worse:
+  - `Printers`: VB6 lets every use of its Item but `Printers(n)` fail in another way than those of `Forms` (450, 383); here they are as for `Forms` (438).
+  - CallByName with VbLet, an index and a property of a UserControl of the program without a Let: 451, as for every other class of the program (VB6 450 for this one).
+    The same with more arguments than a control array or Licenses take: 450 (438).
+  - `F.Controls.Item` alone on a line 438 (450, but 438 with arguments and for Forms), `Set F.Controls.Item = x` 438 (13), `col.Count 1, 2` 451 (450), `Set Text1(1) = x`
+    385 (344): VB6 answers these differently from object to object.
+  - `col.Add x, 2` with a number as the key: 13, as VB6 gives it early bound (late 457, which means something else).
+  - `hPal` of a picture is 0 and takes any number (VB6: automation error for a picture without a palette, which all are here).
+  - `Shortcut` of a menu can be read and set, on purpose; so can `LinkMode` of a form.
+  - Texts: 343 and 387 by CallByName and `Err.Number = 1` have the text of the error, not "Application-defined or object-defined error".
 - **A Let of an object by name** gives the member the object when its Let takes one (`LF_OBJECT`: `Image1.Picture = p`, a Variant of a class of the
   program), and else the value of its default member (`LetsObject`, `InvokeValue`). Another program's object gets the object, as from VB6.
 - **Not yet:** `CallNew` of a member found by name.

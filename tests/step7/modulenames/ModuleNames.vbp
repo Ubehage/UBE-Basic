@@ -1,0 +1,13 @@
+Type=Exe
+Module=ModuleNames; ModuleNames.bas
+Module=MVar; MVar.bas
+Module=MUdt; MUdt.bas
+Module=MCon; MCon.bas
+Module=MEnum; MEnum.bas
+Module=MFn; MFn.bas
+Module=MProp; MProp.bas
+Module=MOther; MOther.bas
+Module=MElse; MElse.bas
+Startup="Sub Main"
+ExeName32="ModuleNames.exe"
+Name="ModuleNamesTest"

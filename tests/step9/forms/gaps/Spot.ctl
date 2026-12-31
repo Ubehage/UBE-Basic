@@ -33,4 +33,6 @@ Public Sub Look(ByVal F As Form)
     On Error Resume Next
     UserControl.PaletteMode = 5
     Failed "UserControl: PaletteMode 5", 380
+    F.Tag = Ambient.Nonesuch
+    Failed "an unknown name of Ambient", 445
 End Sub

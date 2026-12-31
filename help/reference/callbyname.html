@@ -32,9 +32,9 @@ CallByName object, member, callType [, arguments]</code></pre>
 <table>
 <tr><th>Error</th><th>Cause</th></tr>
 <tr><td>438</td><td>The object has no such member, or an object of the standard library, such as a form, a control or a <a href="../reference/collection.html">Collection</a>, has a member that cannot be used with the specified <code>callType</code></td></tr>
-<tr><td>449</td><td>An argument is missing, or the new value for <code>VbLet</code> or <code>VbSet</code></td></tr>
-<tr><td>450</td><td>There are too many arguments, or a member of a class in the program cannot be used with the specified <code>callType</code>, for example <code>VbGet</code> with a method or <code>VbMethod</code> with a property</td></tr>
-<tr><td>451</td><td><code>VbLet</code> or <code>VbSet</code> was used, and the class in the program has no <code>Property Let</code> or <code>Property Set</code> for the property</td></tr>
+<tr><td>449</td><td>An argument of a member of a class in the program is missing, or the new value for <code>VbLet</code> or <code>VbSet</code></td></tr>
+<tr><td>450</td><td>There are too many arguments, an argument of a member of the standard library is missing, or a member of a class in the program cannot be used with the specified <code>callType</code>, for example <code>VbGet</code> with a method, <code>VbMethod</code> with a property, or <code>VbSet</code> with a property that has no <code>Property Set</code></td></tr>
+<tr><td>451</td><td><code>VbLet</code> was used, and the class in the program has no <code>Property Let</code> for the property</td></tr>
 <tr><td>382, 383, 385, 393, 394</td><td>The property of a form, a control, <code>App</code>, <code>Screen</code> or <code>Printer</code> cannot be set or read in this way. See <a href="../tables/readonly-properties.html">Properties that cannot be set at run time</a></td></tr>
 <tr><td>5</td><td><code>object</code> is <code>Nothing</code></td></tr>
 </table>

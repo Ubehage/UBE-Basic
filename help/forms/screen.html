@@ -34,7 +34,7 @@
 <p>To center a form on the screen, set its <code>StartUpPosition</code> property; see <a href="../forms/form.html">Form</a>. The same can be done in code:</p>
 <pre><code>Move (Screen.Width - Width) / 2, (Screen.Height - Height) / 2</code></pre>
 <h3 id="active">Active form and control</h3>
-<p><code>ActiveForm</code> is the form of the program that has the focus, or that had it last if the user has switched to another program. <code>ActiveControl</code> is the control on this form that has the focus, or Nothing if no control has it.</p>
+<p><code>ActiveForm</code> is the form of the program that has the focus, or that had it last if the user has switched to another program. <code>ActiveControl</code> is the control on this form that has the focus, or Nothing if no control has it or the form is minimized.</p>
 <ul>
 <li>Both change immediately when a statement such as <code>Show</code>, <code>SetFocus</code>, <a href="../forms/refresh-zorder.html#form-order"><code>ZOrder</code></a>, <code>Hide</code>, <code>Unload</code> or <a href="../reference/appactivate.html">AppActivate</a> activates another form. The events <code>LostFocus</code>, <code>Deactivate</code>, <code>Activate</code> and <code>GotFocus</code> occur later, after the running procedure has ended or in <a href="../reference/doevents.html">DoEvents</a>. In all four, <code>ActiveForm</code> is already the new form.</li>
 <li>While a <a href="../forms/mdiform.html">child form of an MDI form</a> is active, <code>ActiveForm</code> returns the child form. While a control of the MDI form itself has the focus, for example in a toolbar, it returns the MDI form.</li>

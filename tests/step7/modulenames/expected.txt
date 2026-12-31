@@ -1,0 +1,2 @@
+variable1one, Type3, constant6, Enum9, function0, property0, own name2, another module's function77 MOther
+77 MVar MFn MEnum, own function 0
