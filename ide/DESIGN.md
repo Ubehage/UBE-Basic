@@ -559,3 +559,108 @@ a change cannot be proved safe.
    variable or constant, an Enum's value, a changed parameter list of a procedure that is not running (its callers are made anew). Recommended: ask only when data or running calls would
    break. Example: adding `Public Sub Trace(s As String)` while stopped just works. The other way is to ask exactly where VB6 does.
 2. *A changed declaration in a running procedure.* VB6 asks for each. Recommended: take new and removed locals, ask only for a changed type.
+
+## Compared with VB6's IDE
+
+Audit of 2026-12-31, on the build of round 30, in "UBE Build W11" and "UBE Build Mint"; the context menus by mouse and Ctrl+F2 only on Mint. Nothing of what is missing has been built yet. *Seen*: tried and looked at in this audit or in the picture scripts of `tests/step11`. *Source*: known from the code, not tried in this audit.
+VB6's side is taken from its menus, its key lists and Microsoft's documentation of the same editor in VBA; VB6 itself was not opened for it.
+Rows that say *missing* are to be built in the order of the list below the tables, which is a proposal.
+
+### Menus
+
+| VB6 | UBE | Notes |
+|-----|-----|-----|
+| File: New, Open, Add, Remove, Save, Save As of project and module, four recent projects, Exit | seen | |
+| Make | seen | also "Make for the Other System" |
+| Make Project Group | missing | |
+| Print, Print Setup | missing | |
+| New Project | different, seen | five kinds in a list. No Data Project, IIS, DHTML, Addin and no wizards: they need Microsoft's own parts |
+| Open Project: Existing, Recent | different, seen | the system's dialog; the recent ones are in the menu |
+| Save Selection, Save Change Script | left out | data tools |
+| Edit: Undo to Outdent, Insert File | seen | Insert File: source |
+| List Properties/Methods, Quick Info, Parameter Info, Complete Word | seen | Quick Info and Complete Word: source. Complete Word and Ctrl+J in one list |
+| List Constants (Ctrl+Shift+J) and the list after `=` | missing | |
+| Bookmarks | seen | in the menu itself, not in a submenu |
+| Paste Link, Remove, Table, Refresh | left out | DDE links are set in Properties; the others are data tools |
+| View: Code, Object, Definition, Last Position, Immediate, Locals, Watch, Call Stack, Project, Properties, Toolbox | seen | Call Stack is a pane, not a dialog |
+| Object Browser (F2) | missing | |
+| Form Layout Window | missing | |
+| Property Pages (Shift+F4) | missing | the pages open from `(Custom)` in Properties |
+| Color Palette | missing | the colours are in Properties |
+| Toolbars | different | one toolbar with the commands of Standard, and the main ones of Debug and Edit |
+| Data View, Table, Zoom, Show Panes, Visual Component Manager | left out | data tools and Microsoft's repository |
+| Project: Add Form to Add User Document, Add File, Remove, Properties | seen | |
+| "Add Form" with templates and a tab Existing | missing | UBE adds an empty one at once |
+| References | missing | a `Reference=` line must be typed into the file |
+| Components (Ctrl+T) | missing | an `Object=` line must be typed into the file |
+| Data Report, Data Environment, WebClass, DHTML Page, More ActiveX Designers | left out | Microsoft's own designers |
+| Format | menu seen, commands in `tests/step11/designer` | "Tab Order" is UBE's |
+| Debug, Run | seen | Quick Watch is a question, not VB6's dialog. Add Watch has a check box for "all procedures" where VB6 has lists of procedures and modules |
+| Start With Full Compile | left out | the IDE always compiles everything (owner) |
+| Tools: Add Procedure, Procedure Attributes, Menu Editor, Options | seen | Add Procedure has no Event and no "All Local variables as Statics" |
+| Publish, SourceSafe | left out | Microsoft's own services |
+| Add-Ins, Add-In Manager | missing | a question for the owner |
+| Window: Split, Close, Next | seen | Split is side by side, not above and below; no list of the open windows |
+| Tile, Cascade, Arrange Icons | left out | the modules are tabs |
+| Help: Contents, Index, Search | missing | the help is not opened from the IDE |
+| About | seen | without a version number |
+
+### Keys and context menus
+
+| VB6 | UBE | Notes |
+|-----|-----|-----|
+| F1 on a word, F2, Ctrl+P, Ctrl+T, Ctrl+Shift+J | missing | nothing happens |
+| F6 to the other half | missing | |
+| Ctrl+F2 to the list of objects | missing | |
+| Shift+F10 | different | in the code the menu comes at the mouse, not at the cursor; on a form and in the Project window none comes |
+| Context menus of code, form, Project window, Watches | seen | also Errors and the tabs. Watches: source |
+| Context menus of Toolbox, Properties, Immediate, Locals, toolbar | missing | |
+| Ctrl+Y, Tab and Shift+Tab on a block, Ctrl+Z | seen | |
+| Ctrl+Up and Down, Insert, drag of text | source | |
+
+### Editor, windows, dialogs
+
+| VB6 | UBE | Notes |
+|-----|-----|-----|
+| the list after a dot | seen, one fault | after `Me.` in a form the library's inner procedures are offered too (`AddArray`, `ArrowsMove`) |
+| Find and Replace | seen | the last texts are not kept in a list |
+| Procedure View, Full Module View | missing | always the full module |
+| zoom (Ctrl and the wheel) | missing | not in VB6; every editor of today has it |
+| Options, Editor and Editor Format | different, seen | one page. Missing: Auto Indent, Drag-and-Drop, Full Module View, Procedure Separator, the colours, Margin Indicator Bar |
+| Options, General | seen | missing: Show ToolTips, Collapse Proj. Hides Windows |
+| Options, Docking and Advanced | left out | the panes have fixed places, there is one window |
+| Options, Environment | different, seen | missing: Prompt for Project, Show Templates For, Templates Directory |
+| start dialog | missing | the IDE starts empty |
+| Project Properties, General and Make | seen | |
+| Project Properties, Compile, Component, Debugging | missing | the compiler reads some of their lines |
+| Project window | seen | without the buttons View Code, View Object, Toggle Folders |
+| Properties | seen | with the description below |
+| Toolbox | seen | without tabs of the user's own |
+| Menu Editor, group projects | seen | |
+| command line | a project: seen | missing: /run, /runexit, /make, /out, /outdir, /cmd, /d. `ubec` does what /make, /outdir and /d do |
+
+### The order of building
+
+1. The fault after `Me.`; List Constants and the list after `=`.
+2. Components and References.
+3. Object Browser.
+4. Help: the menu, and F1 on a word.
+5. Keys and context menus; zoom.
+6. Options: the rest of Editor, Editor Format with the colours, General; Procedure View.
+7. Quick Watch, Add Watch, Add Procedure, About and the list in Find as in VB6.
+8. New Project and "Add Form" with templates; the start dialog.
+9. Print.
+10. Project Properties: Compile, Component, Debugging.
+11. Toolbox tabs, the buttons of the Project window, the list of windows, Split above and below.
+12. Make Project Group, the command line, Form Layout, Property Pages, Color Palette.
+
+The fault after `Me.` comes from `ClassMembers` in `CodeModel.cls`: it asks whether the form is a library module, not whether the module of the member's own procedure is one.
+A `Friend` procedure whose `ProcModule` is a library module should be left out. This is read in the source; the correction is not made or tested.
+
+### Questions for the owner
+
+- **Add-Ins:** VB6's add-ins are 32-bit COM programs and cannot load. Recommended: wait, and design our own later.
+- **Moving and docking the panes:** recommended: keep the fixed places.
+- **VB6's four toolbars:** recommended: keep the one.
+- **The page Compile:** which optimising choices UBE-Basic offers must be decided first.
+- **Beyond VB6:** folding of code, a list of all uses of a name, renaming everywhere. Not planned without the owner's word.
