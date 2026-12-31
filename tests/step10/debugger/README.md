@@ -21,7 +21,8 @@ here is a script, the `.out` beside it is what must be printed. The programs are
 | `heldform.txt` | HeldForm, `FBusy.frm` | the Immediate window works with a form of another thread that is held (it shows a window) |
 | `heldcall.txt` | HeldCall, `FHeldCall.frm` | one thread is stopped, a second waits for the form, whose thread computes and is held: that does only what the Immediate window asks for; then a stop inside the event of the waiting call |
 | `heldend.txt` | HeldCall | End from each of these: a call waits, the Immediate window has used the form, inside the event of a call, an event held up in the Immediate window |
-| `heldlong.txt` | HeldCall | after a stop of 25 seconds with a waiting call the thread of the form still gets its messages (they were lost when each round of the wait posted one) |
+| `heldlong.txt` | HeldCall | after a stop of 25 seconds with a waiting call that call is done, and the thread of the form gets its messages. The fault it is for (each round of the wait posted a message, until the queue was full) shows with `sleep 240000` |
+| `heldlock.txt` | HeldLock | what the Immediate window calls is in a loop, or wants a lock that a held thread has: the program counts as running after a moment, Break stops it, End ends it |
 | `carried.txt` | Carried | a thread uses the form of Main's thread: the event that it causes stands above it on the call stack; steps, questions and a breakpoint in it, also from the Immediate window |
 | `parts.txt` | Parts, `part/DebugPart` | a DLL made with `-debug`: one call stack over both, steps into and out of it, events; a form with a Timer |
 | `idle.txt` | Idle | Break while the program waits for an event |

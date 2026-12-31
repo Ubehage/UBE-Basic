@@ -20,6 +20,7 @@ Attribute VB_Exposed = False
 '   insert file N text: a new line before line N   remove file N   (for all three: only the text that the compiler gets)
 '   patch compiler arguments: compiles with the changed lines, and the program takes what has changed (it is made with -edit)
 '   patchof file compiler arguments: the same for the DLL or control that has this source file
+'   patience milliseconds: what do and ? ask for counts as running after that (-1, as at first: they wait)
 '   say text   # a remark
 Option Explicit
 
@@ -30,6 +31,7 @@ Private mModule As String
 Private mProc As String
 Private mLimit As Long
 Private mOver As Boolean
+Private mPatience As Long
 Private mFiles(0 To 9) As String      ' the changed sources, and their texts
 Private mTexts(0 To 9) As String
 Private mLines(0 To 9) As String      ' for each line, with a blank after it, where it was when the program took the last change; 0: it is new
@@ -38,6 +40,7 @@ Private Sub Class_Initialize()
     Set mDbg = New Debugger
     mModule = "*": mProc = "*"
     mLimit = 20000
+    mPatience = -1
 End Sub
 
 Public Sub Play(ByVal CommandLine As String)
@@ -125,6 +128,7 @@ Private Sub Perform(ByVal Text As String)
     Case "pause": mDbg.Break
     Case "sleep": If mDbg.State = dbgBreak Then PortSleep Val(w(1)) Else mDbg.Wait Val(w(1))
     Case "limit": mLimit = Val(w(1))
+    Case "patience": mPatience = Val(w(1))
     Case "runto"
         If mDbg.RunTo(w(1), Val(w(2))) Then WaitNow Else WriteOut "  that line is no statement"
     Case "next"
@@ -147,9 +151,9 @@ Private Sub Perform(ByVal Text As String)
     Case "value": WriteLocals mDbg.Value(rest, mFrame)
     Case "do", "?", "print"
         If LCase$(w(0)) <> "do" Then rest = Text
-        s = mDbg.Execute(rest, mFrame, isHeld)
+        s = mDbg.Execute(rest, mFrame, isHeld, mPatience)
         If isHeld Then
-            WriteOut "  (held up)"
+            WriteOut IIf(mDbg.State = dbgRunning, "  (it runs on)", "  (held up)")
         Else
             WriteShown s
         End If

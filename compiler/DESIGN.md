@@ -1311,7 +1311,8 @@ question is which thread that is.
 - **In a debug build** the home has the call stack of who waits while it works for that thread (`DebugTalk.DebugLend`): an event that a worker caused stands above the worker's procedures, and
   a step into the statement goes into the event, and out of it back to the worker. A step over that the home does itself does not end in what it does for another meanwhile.
   At a stop the home does only what the stopped thread asks (`CarryForDebugger`, `DebugAsks`), and never waits in the debugger's lock (`SysLockTry`). What the Immediate window calls may meet a
-  breakpoint on the home: that then has the lock in the stopped thread's place (`Acting`, `ActWas`). Tested by `tests/step10/debugger/carried.txt`.
+  breakpoint on the home: that then has the lock in the stopped thread's place (`Acting`, `ActWas`). A call of another thread that waits stays waiting,
+  and no ring is sent for it: only a call that was done may have used one up. Tested by `carried.txt`, `heldform.txt`, `heldcall.txt`, `heldend.txt` and `heldlong.txt` in `tests/step10/debugger`.
 
 ### What remains, and how to go on
 
@@ -2543,6 +2544,8 @@ Immediate window), `value` frame expression, `watch` ..., each answered with one
 member of Me, something of the module, something Public of another module, a function of the language. `?` or Print shows, `a = b`
 and `Set a = b` store, a name with arguments calls; breakpoints work in what the Immediate window calls. Arguments that are variables go ByRef. The language's numeric constants (vbRed) are in one text
 of the program (`LibraryConstants`).
+What they call may never be done: a loop, or a `SyncLock` on what a held thread has locked (every thread is held during a stop, and does not give it back). `Debugger.Execute` with a `Patience`
+then lets the program count as running: Break stops a loop, End ends the program, and the answer comes with `Answered`, as after a breakpoint in it. The IDE gives a line 0.3 seconds. Tested by `heldlock.txt`.
 
 **Watches** that break are looked at before every statement in their module and procedure: "when true" stops at each statement where it is true, "when
 changed" when the value is another than at the last look.

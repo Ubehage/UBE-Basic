@@ -46,6 +46,8 @@ Private mThenLine As Long
 Private mThenText As String
 Private mShown As Long                   ' the seconds in the status line
 
+Private Const PATIENCE As Long = 300     ' a line of the Immediate window that takes longer: the program runs, and can be stopped or ended
+
 Private Sub Class_Initialize()
     Set mBug = New Debugger
     Set mJob = New MakeJob
@@ -718,6 +720,8 @@ End Sub
 
 Private Sub mBug_Answered(ByVal Text As String)
     If Text <> "" Then MainWindow.PrintImmediate Text, True
+    MainWindow.StateChanged
+    MainWindow.Say "Break mode."
     ShowPlace
 End Sub
 
@@ -891,9 +895,9 @@ Public Sub PutValue(ByVal Key As String, ByVal Text As String)
     If State <> dskBreak Then Exit Sub
     e = Mid$(Key, 2)
     If Left$(e, 1) = "#" Then p = InStr(2, e, "#"): e = Mid$(e, p + 1)
-    s = mBug.Execute(e & " = " & Text, mFrame, held)
+    s = mBug.Execute(e & " = " & Text, mFrame, held, PATIENCE)
     If s <> "" Then MsgBox s, vbExclamation, IDE_NAME
-    FillPanes
+    If held Then RunsOn Else If State = dskBreak Then FillPanes
 End Sub
 
 ' A line of the Immediate window.
@@ -929,9 +933,17 @@ End Function
 
 Private Sub Execute1(ByVal Text As String)
     Dim s As String, held As Boolean
-    s = mBug.Execute(Text, mFrame, held)
+    s = mBug.Execute(Text, mFrame, held, PATIENCE)
     If s <> "" Then MainWindow.PrintImmediate s, True
-    If State = dskBreak And Not held Then FillPanes
+    If held Then RunsOn Else If State = dskBreak Then FillPanes
+End Sub
+
+' What was asked for is not done yet: unless a breakpoint has stopped it, the program runs until then.
+Private Sub RunsOn()
+    If State <> dskRunning Then Exit Sub
+    MainWindow.LeaveBreak
+    MainWindow.StateChanged
+    MainWindow.Say "The line runs. Break (Ctrl+Break) stops it, End ends the program."
 End Sub
 
 ' "name = value" for the tip at the mouse, "" when it has none.
