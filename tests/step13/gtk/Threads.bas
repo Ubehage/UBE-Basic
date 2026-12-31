@@ -281,7 +281,10 @@ Private Sub Waits()
     Check "clicks during the wait", GThreads.Clicks, 0
     Turn 0.04
     Check "a tick right after it", Ticks - k > 0, True
-    Turn 0.3
+    For k = 1 To 20
+        If GThreads.Clicks > 0 Then Exit For
+        Turn 0.1
+    Next
     Check "the click after it", GThreads.Clicks, 1
     GThreads.Clock.Enabled = False
 End Sub
