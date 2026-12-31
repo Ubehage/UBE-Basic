@@ -5,6 +5,7 @@ Begin VB.UserControl PropPane
    ClientLeft      =   0
    ClientTop       =   0
    ClientWidth     =   3900
+   MousePointer    =   1  'Arrow
    ScaleHeight     =   300
    ScaleMode       =   3  'Pixel
    ScaleWidth      =   260
@@ -12,6 +13,7 @@ Begin VB.UserControl PropPane
       Appearance      =   0  'Flat
       Height          =   1200
       Left            =   1200
+      MousePointer    =   3  'I-Beam
       MultiLine       =   -1  'True
       ScrollBars      =   3  'Both
       TabIndex        =   3

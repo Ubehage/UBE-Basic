@@ -2,6 +2,10 @@ Attribute VB_Name = "Drive"
 ' Works the mouse and the keyboard as a person would, from a script: a test tool that knows nothing about the IDE.
 '   click X Y [2] [right]    drag X1 Y1 X2 Y2    move X Y    wheel X Y Notches    wait Milliseconds
 '   type Text                key C-S-F8 or HOME, ENTER, A-f ... several in one line
+'   slide X1 Y1 X2 Y2 N      moves the mouse there in N steps
+'   press / release          the left button, where the mouse is
+'   pointer Name What        prints which mouse pointer is shown (arrow, ibeam, we, ns, wait, cross, all ...), and WRONG when it is not Name; What: a note
+'   pointerfile File         (Linux) where a library made for this test writes what SetCursor said (README.md)
 '   not Text                 (Windows) from here on the script ends before a key if the window in front has this in its title
 Option Explicit
 
@@ -22,10 +26,14 @@ Private Declare Sub mouse_event Lib "user32" (ByVal Flags As Long, ByVal DX As L
 Private Declare Sub keybd_event Lib "user32" (ByVal Key As Byte, ByVal Scan As Byte, ByVal Flags As Long, ByVal Extra As LongPtr)
 Private Declare Function VkKeyScanW Lib "user32" (ByVal Letter As Integer) As Integer
 Private Declare Sub Sleep Lib "kernel32" (ByVal Milliseconds As Long)
+Private Declare Function GetCursorInfo Lib "user32" (ByVal Info As LongPtr) As Long
+Private Declare Function LoadCursorW Lib "user32" (ByVal Instance As LongPtr, ByVal Name As LongPtr) As LongPtr
 Private Declare Function GetForegroundWindow Lib "user32" () As LongPtr
 Private Declare Function GetWindowTextW Lib "user32" (ByVal hWnd As LongPtr, ByVal Text As LongPtr, ByVal Room As Long) As Long
 #End If
 Private mNot As String
+Private mFile As String
+Private mWrong As Long, mGood As Long
 
 Private Const K_SHIFT As Long = 1
 Private Const K_CTRL As Long = 2
@@ -55,6 +63,17 @@ Public Sub Main()
                     Press IIf(InStr(s, "right") > 0, 3, 1), False: Rest 40
                 Next
             Case "move": At Val(w(1)), Val(w(2))
+            Case "slide"
+                For k = 0 To Val(w(5))
+                    At Val(w(1)) + (Val(w(3)) - Val(w(1))) * k / Val(w(5)), Val(w(2)) + (Val(w(4)) - Val(w(2))) * k / Val(w(5))
+                Next
+            Case "press": Press 1, True
+            Case "release": Press 1, False
+            Case "pointerfile": mFile = Trim$(Mid$(s, 13))
+            Case "pointer"
+                Rest 60
+                If ShownNow() = w(1) Then mGood = mGood + 1 Else mWrong = mWrong + 1
+                Console.WriteLine IIf(ShownNow() = w(1), "good   ", "WRONG  ") & ShownNow() & " " & Mid$(s, 9)
             Case "drag"
                 At Val(w(1)), Val(w(2)): Press 1, True: Rest 60
                 For k = 1 To 8
@@ -77,11 +96,39 @@ Public Sub Main()
         End If
     Loop
     Close #f
+    If mGood + mWrong > 0 Then Console.WriteLine mGood & " pointers right, " & mWrong & " wrong"
     Rest 100
 #If Linux Then
     XCloseDisplay mDisplay
 #End If
 End Sub
+
+' The mouse pointer that is on the screen.
+Private Function ShownNow() As String
+    Dim h As LongPtr, k As Long
+#If Linux Then
+    Dim f As Integer, s As String
+    f = FreeFile
+    Open mFile For Input As #f
+    If Not EOF(f) Then Line Input #f, s
+    Close #f
+    h = Val(s)
+#Else
+    Dim info(0 To 2) As LongPtr           ' CURSORINFO: size and flags, the handle, the place
+    info(0) = 24
+    If GetCursorInfo(VarPtr(info(0))) = 0 Then ShownNow = "none": Exit Function
+    If info(0) = 24 Then ShownNow = "hidden": Exit Function
+    h = info(1)
+#End If
+    For k = 0 To 8
+#If Linux Then
+        If h = Choose(k + 1, 32512, 32513, 32514, 32515, 32642, 32643, 32644, 32645, 32646) Then Exit For
+#Else
+        If h = LoadCursorW(0, Choose(k + 1, 32512, 32513, 32514, 32515, 32642, 32643, 32644, 32645, 32646)) Then Exit For
+#End If
+    Next
+    If k > 8 Then ShownNow = "other" & h Else ShownNow = Choose(k + 1, "arrow", "ibeam", "wait", "cross", "nwse", "nesw", "we", "ns", "all")
+End Function
 
 Private Sub Rest(ByVal Milliseconds As Long)
 #If Linux Then

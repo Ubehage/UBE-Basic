@@ -5,6 +5,7 @@ Begin VB.UserControl TabRow
    ClientLeft      =   0
    ClientTop       =   0
    ClientWidth     =   4800
+   MousePointer    =   1  'Arrow
    ScaleHeight     =   28
    ScaleMode       =   3  'Pixel
    ScaleWidth      =   320
