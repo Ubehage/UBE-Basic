@@ -96,6 +96,23 @@ Private Sub FormAlone()
     CloseHandle p
 End Sub
 
+' The last object goes and the next is wanted at once: the server that is about to end answers, or a new one does.
+Private Sub Churn(ByVal Server As String, ByVal WithForm As Boolean)
+    Dim o As Object, i As Long, bad As Long, first As String, n As Long
+    On Error Resume Next
+    For i = 1 To 200
+        Err.Clear
+        Set o = Nothing
+        Set o = CreateObject(Server & ".Lane")
+        If WithForm Then n = o.LoadPlate(True): n = o.LoadPlate(False)
+        If o.Mains <> 1 Or Err.Number <> 0 Then bad = bad + 1: If first = "" Then first = i & ": " & Err.Number & " " & Err.Description
+    Next
+    Set o = Nothing
+    On Error GoTo 0
+    If first <> "" Then Console.WriteLine first
+    Check "one object after the other, " & Server & IIf(WithForm, ", with a form", ""), bad, 0
+End Sub
+
 ' How long four objects take that work for half a second each, asked for by four threads.
 Private Function Four(ByVal Server As String) As Double
     Dim t(1 To 4) As Thread, i As Long, s As Double, warm As Object
@@ -220,6 +237,13 @@ Sub Main()
         ' (only the forms)
         Plates
         FormAlone
+        Console.WriteLine mCount & " checks, " & mBad & " wrong"
+        Exit Sub
+    End If
+    If Trim$(Command$) = "churn" Then
+        Churn "UbeLanes", False: Churn "UbeLanes", True
+        Churn "UbePool", False: Churn "UbePool", True
+        Churn "UbeOne", False: Churn "UbeOne", True
         Console.WriteLine mCount & " checks, " & mBad & " wrong"
         Exit Sub
     End If

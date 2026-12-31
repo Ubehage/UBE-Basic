@@ -2616,7 +2616,7 @@ End Sub
 ' Uses of windows by other threads than theirs are carried (std-lib's Carry). Not yet where windows belong to more than one thread: components and
 ' programs whose module variables each thread has for itself.
 Public Property Get Carries() As Boolean
-    Carries = HasThreads And Not (IsLive Or IsComponent Or Bare)
+    Carries = HasThreads And Not (IsLive Or Bare Or (IsComponent And Not (OutOfProcess And ManyHomes)))
 End Property
 
 ' Where an object of class M has the number of its thread (Carry.CarryOwner), 0: none, and by which door.
