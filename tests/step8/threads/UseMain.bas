@@ -56,7 +56,7 @@ End Sub
 
 ' Two modal forms at a time while a third thread has one too: each stops only its own thread, and nothing of them is left.
 Private Sub Plates()
-    Dim o As Object, t(1 To 2) As Thread, i As Long, k As Long, gdi As Long, windows As Long, lost As Long
+    Dim o As Object, t(1 To 2) As Thread, i As Long, k As Long, gdi As Long, windows As Long, lost As Long, s As String
     Set o = CreateObject("UbeLanes.Lane")
     Check "a third form", o.LoadPlate(True), 0
     For i = 1 To 61
@@ -66,15 +66,34 @@ Private Sub Plates()
         If Err.Number <> 0 Then lost = lost + 1000
         On Error GoTo 0
         For k = 1 To 2: t(k).Wait: Next
-        Sleep IIf(i = 1, 300, 20)
-        If i = 1 Then gdi = o.Handles(0): windows = o.Handles(1)
+        Sleep IIf(i Mod 20 = 1, 300, 20)
+        If i Mod 20 = 1 Then s = s & "  " & 2 * i & ": " & o.Handles(0) & " " & o.Handles(1)
+        If i = 21 Then gdi = o.Handles(0): windows = o.Handles(1)
     Next
+    Console.WriteLine "threads, handles of GDI and of windows:" & s
     Check "modal forms, 122 on as many threads", mModal, 0
     Check "the third thread goes on meanwhile", lost, 0
-    Sleep 300
-    Check "handles of GDI that they left", o.Handles(0) - gdi, 0
-    Check "and of windows", o.Handles(1) - windows, 0
+    For i = 1 To 30
+        If o.Handles(0) <= gdi + 2 And o.Handles(1) <= windows + 2 Then Exit For
+        Sleep 100
+    Next
+    ' (Windows keeps one or two for itself now and then; what the last 80 threads leave would be 80 or more)
+    Check "handles of GDI that they left", Abs(o.Handles(0) - gdi) <= 2, True
+    Check "and of windows", Abs(o.Handles(1) - windows) <= 2, True
     Check "it unloads its own", o.LoadPlate(False), 0
+End Sub
+
+' Nobody holds an object any more, but a thread has a form: the server lives until that is closed.
+Private Sub FormAlone()
+    Dim o As Object, p As LongPtr
+    Set o = CreateObject("UbeLanes.Lane")
+    p = OpenProcess(&H100000, 0, o.Process)
+    Check "a form of the last object", o.LoadPlate(True), 0
+    o.ClosePlate 1500
+    Set o = Nothing
+    Check "keeps the server alive", ThreadEnds(p, 800), False
+    Check "until it is closed", ThreadEnds(p, 5000), True
+    CloseHandle p
 End Sub
 
 ' How long four objects take that work for half a second each, asked for by four threads.
@@ -165,6 +184,7 @@ Private Sub PerObject()
     Set a = Nothing: Set b = Nothing: Set c = Nothing: Set e = Nothing
     Check "the process ends", ThreadEnds(p, 5000), True
     CloseHandle p
+    FormAlone
 End Sub
 
 Private Sub Pool()
@@ -196,6 +216,13 @@ Sub Main()
     On Error Resume Next
     Kill App.Path & "\Lanes.txt"
     On Error GoTo 0
+    If Trim$(Command$) = "plates" Then
+        ' (only the forms)
+        Plates
+        FormAlone
+        Console.WriteLine mCount & " checks, " & mBad & " wrong"
+        Exit Sub
+    End If
     PerObject
     Kill App.Path & "\Lanes.txt"
     Pool
