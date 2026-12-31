@@ -1,0 +1,5 @@
+Type=Exe
+Module=Blocks; Blocks.bas
+Startup="Sub Main"
+Name="Blocks"
+Console=Yes

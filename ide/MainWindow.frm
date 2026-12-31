@@ -2222,6 +2222,20 @@ Fault:
     Oops "Code_CaretMoved"
 End Sub
 
+' One Undo takes back a name's capitals in every module that got them with it.
+Private Sub Code_Repeated(Index As Integer, ByVal Back As Boolean, ByVal Link As Long)
+    On Error GoTo Fault
+    If mShown(Index) Is Nothing Then Exit Sub
+    If mShown(Index).Project Is Nothing Then Exit Sub
+    HoldCode True
+    RepeatOthers mShown(Index).Project.Docs, mShown(Index).Buffer, Back, Link
+    HoldCode False
+    Exit Sub
+Fault:
+    HoldCode False
+    Oops "Code_Repeated"
+End Sub
+
 Private Sub Code_Edited(Index As Integer)
     On Error GoTo Fault
     Edited1
@@ -2383,8 +2397,8 @@ Private Function MembersSpelled(ByVal Text As String, ByVal Book As NameBook, By
 End Function
 
 ' The capitals of declarations that were typed go to every place that means them, in all modules of the project (Spelling).
-Public Sub SpreadNames(ByVal D As ModuleDoc, ByRef Said() As SaidName, ByRef InLine() As Long, ByVal Count As Long)
-    Dim docs As Collection, doubts() As DoubtfulPlace, n As Long, k As Long, changed As Long, path As String, line As Long, note As String, last As Long, lastDoc As ModuleDoc, c As Long, own As String, one As ModuleDoc, isWide As Boolean
+Public Sub SpreadNames(ByVal D As ModuleDoc, ByRef Said() As SaidName, ByRef InLine() As Long, ByVal Count As Long, Optional ByVal IsTyped As Boolean = True)
+    Dim docs As Collection, doubts() As DoubtfulPlace, n As Long, k As Long, changed As Long, path As String, line As Long, note As String, last As Long, lastDoc As ModuleDoc, c As Long, own As String, isWide As Boolean, were() As Long, all As Collection
     If Not D.Project Is Nothing And D.CopyOf = "" Then Set docs = D.Project.Docs
     ' (of a whole module that was pasted, only what is in it)
     If Count > 40 Then Set docs = Nothing
@@ -2392,12 +2406,8 @@ Public Sub SpreadNames(ByVal D As ModuleDoc, ByRef Said() As SaidName, ByRef InL
         If Said(k).Seen = IN_PROJECT Then isWide = True
     Next
     HoldCode True
-    D.Buffer.BeginGroup True
-    If isWide And Not docs Is Nothing Then
-        For Each one In docs
-            If Not one Is D Then If one.OpenText() = "" Then one.Buffer.BeginGroup
-        Next
-    End If
+    If isWide Then Set all = docs
+    were = BeginTogether(all, D, IsTyped)
     changed = SpreadCapitals(docs, D, Said, InLine, Count, mHelp.Model.LibraryNames, doubts, n)
     own = LCase$(FullPath("", D.PlaceForCompiler))
     last = -1
@@ -2411,12 +2421,7 @@ Public Sub SpreadNames(ByVal D As ModuleDoc, ByRef Said() As SaidName, ByRef InL
             If LCase$(FullPath("", path)) = own Then lastDoc.Buffer.Change last, c, last, c + Len(doubts(k).Name), doubts(k).Name: changed = changed + 1
         End If
     Next
-    D.Buffer.EndGroup
-    If isWide And Not docs Is Nothing Then
-        For Each one In docs
-            If Not one Is D Then If Not one.Buffer Is Nothing Then one.Buffer.EndGroup
-        Next
-    End If
+    EndTogether all, D, were
     HoldCode False
     If changed = 0 Then Exit Sub
     Edited1
@@ -2437,7 +2442,7 @@ Private Sub SpreadOne(ByVal D As ModuleDoc, ByVal Name As String)
     a(0).Seen = IN_PROJECT
     If LCase$(Name) = LCase$(D.Name) Then a(0).IsType = True: a(0).IsWide = True Else a(0).IsObject = True
     mHelp.Model.Declares a(0)
-    SpreadNames D, a, at, 1
+    SpreadNames D, a, at, 1, False
 End Sub
 
 ' A changed line was left while a program is on: when it is certain that the program cannot take it, the user is asked now, as in VB6.
