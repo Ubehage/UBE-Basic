@@ -1,6 +1,7 @@
 Attribute VB_Name = "TEnd"
 ' What SIGTERM does to a program whose forms other threads use: run.sh.
 Option Explicit
+Public gQuiet As Boolean
 Private Declare Function memcpy Lib "libc.so.6" (ByVal A As LongPtr, ByVal B As LongPtr, ByVal N As LongPtr) As LongPtr
 
 Public Sub Say(ByVal What As String)
@@ -28,7 +29,7 @@ End Sub
 Sub Main()
     Dim t As Thread, w As Single
     If InStr(Command$, "one") > 0 Then Does Command$: Exit Sub
-    If InStr(Command$, "main") > 0 Then w = Screen.TwipsPerPixelX
+    If InStr(Command$, "main") > 0 Then w = 1: gQuiet = True: Load FEnd: Unload FEnd: gQuiet = False      ' (it has had a form: they come back to it)
     Set t = CallNew Work
     If w > 0 Then
         Do While t.Running: DoEvents: Loop
