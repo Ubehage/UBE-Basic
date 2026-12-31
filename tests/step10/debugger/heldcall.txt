@@ -1,0 +1,32 @@
+# One thread is stopped, another waits for the thread of the form, which is held while it computes: only what the Immediate window asks for is done there
+break HeldCall 38
+start $prog
+? FHeldCall.Text1.Text; FHeldCall.Changes
+do Seen = Rounds
+sleep 300
+? Rounds = Seen
+do FHeldCall.Caption = "asked"
+? FHeldCall.Caption
+? FHeldCall.Text1.Text; FHeldCall.Changes
+do Leave = True
+sleep 300
+? FHeldCall.Text1.Text; FHeldCall.Changes
+break FHeldCall 30
+go
+# (stopped in the event that the waiting call causes)
+stack
+otherstack
+? Text1.Text; Changes
+do FHeldCall.Caption = "inside"
+? FHeldCall.Caption
+over
+over
+? s; Changes
+clearall
+break HeldCall 42
+go
+? FHeldCall.Text1.Text; FHeldCall.Changes
+# (typed by the Immediate window: the event runs there and the other threads stay)
+do FHeldCall.Text1.Text = "by hand"
+? FHeldCall.Text1.Text; FHeldCall.Changes
+go

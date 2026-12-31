@@ -1,0 +1,52 @@
+> break HeldCall 38
+> start $prog
+  [breakpoint] HeldCall.First, line 38
+> ? FHeldCall.Text1.Text; FHeldCall.Changes
+  = empty 0 
+> do Seen = Rounds
+> sleep 300
+> ? Rounds = Seen
+  = True
+> do FHeldCall.Caption = "asked"
+> ? FHeldCall.Caption
+  = asked
+> ? FHeldCall.Text1.Text; FHeldCall.Changes
+  = empty 0 
+> do Leave = True
+> sleep 300
+> ? FHeldCall.Text1.Text; FHeldCall.Changes
+  = empty 0 
+> break FHeldCall 30
+> go
+  Debug.Print: the first one
+  [breakpoint] FHeldCall.Text1_Change, line 30
+> stack
+  FHeldCall | Text1_Change | 30
+  HeldCall | Second | 47
+> otherstack
+  another thread, begun with HeldCall | Second
+  another thread, begun with HeldCall | First
+> ? Text1.Text; Changes
+  = second 0 
+> do FHeldCall.Caption = "inside"
+> ? FHeldCall.Caption
+  = inside
+> over
+  [step] FHeldCall.Text1_Change, line 31
+> over
+  [step] FHeldCall.Text1_Change, line 32
+> ? s; Changes
+  = second 1 
+> clearall
+> break HeldCall 42
+> go
+  [breakpoint] HeldCall.First, line 42
+> ? FHeldCall.Text1.Text; FHeldCall.Changes
+  = second 1 
+> do FHeldCall.Text1.Text = "by hand"
+> ? FHeldCall.Text1.Text; FHeldCall.Changes
+  = by hand 2 
+> go
+  Debug.Print: sees by hand
+  Debug.Print: by hand 2 
+  [ended] exit code 0
