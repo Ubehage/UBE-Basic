@@ -21,6 +21,7 @@ Private mDpy As LongPtr
 Private mFile As Integer
 
 Public Sub Tell(ByVal Text As String)
+    If Text Like "* DragOver * 2" Then Exit Sub                             ' (how many moves there are over a control, or none, is by chance)
     If mFile <> 0 Then Print #mFile, Text
 End Sub
 

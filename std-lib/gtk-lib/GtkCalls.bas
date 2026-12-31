@@ -223,6 +223,7 @@ Public Declare Sub gtk_menu_button_popup Lib "~gtk" (ByVal button As LongPtr)
 Public Declare Sub gtk_menu_button_popdown Lib "~gtk" (ByVal button As LongPtr)
 Public Declare Sub gtk_widget_set_halign Lib "~gtk" (ByVal widget As LongPtr, ByVal how As Long)
 Public Declare Function gtk_event_controller_legacy_new Lib "~gtk" () As LongPtr
+Public Declare Function gdk_crossing_event_get_mode Lib "~gtk" (ByVal ev As LongPtr) As Long
 Public Declare Function gdk_event_get_event_type Lib "~gtk" (ByVal ev As LongPtr) As Long
 Public Declare Function gdk_event_get_modifier_state Lib "~gtk" (ByVal ev As LongPtr) As Long
 Public Declare Function gdk_event_get_position Lib "~gtk" (ByVal ev As LongPtr, ByVal x As LongPtr, ByVal y As LongPtr) As Long

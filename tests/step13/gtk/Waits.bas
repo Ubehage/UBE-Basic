@@ -71,6 +71,7 @@ Private Sub Act(ByVal X As Long, ByVal Y As Long, ByVal F As Long)
 End Sub
 Sub Main()
     Dim x As Long, y As Long
+    SetCursorPos 1100, 700              ' (away from where the form comes)
     GWaits.Show
     If Command$ = "show" Then Turn 8: Unload GWaits: Exit Sub
     AppActivate "Waits of GTK"

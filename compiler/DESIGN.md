@@ -2005,7 +2005,8 @@ program can catch. When GTK is there but does not load, the text names the file 
 - A modal form of either set, and MsgBox, hold the forms of both.
 - *Events wait for the end of a frame* (`GtkData.GtkCatch`). GDK collects the moves of the mouse and gives them to a window while it makes the next frame, before it draws, and there is no other
   frame until that one is done. A program that waited in MouseMove or Scroll (DoEvents, MsgBox, a drag) saw its form stand still. So GTK's own handler of a form's surface is
-  blocked, and gets every event a moment later, from the loop, in the same order. `Waits.vbp` measures it. What still runs inside a frame is Resize, when the user changes the size of
+  blocked, and gets every event a moment later, from the loop, in the same order; only what a menu that
+  opens or closes takes from the form (keyboard focus, crossings by a grab) does not wait, as the menu's surface gets the other half at once. `Waits.vbp` measures it. What still runs inside a frame is Resize, when the user changes the size of
   the form: a loop there shows the form again only after it.
 
 **Places and sizes** are the program's, in twips, to the pixel. GTK's layout is not used: each control is a widget in a cell with a layout of its own (`gtk_custom_layout_new`). The style
