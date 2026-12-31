@@ -18,4 +18,5 @@ End Enum
 Sub Main()
 End Sub
 
+' (allowed: an Enum may have the name of a constant)
 Const Twice = 1

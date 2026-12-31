@@ -27,7 +27,7 @@ End With</code></pre>
 <li>If the object is <a href="../reference/empty-null-nothing.html">Nothing</a>, accessing a member raises error 91 (Object variable or With block variable not set).</li>
 <li><code>With List(i)</code>, where <code>List</code> is a dynamic array of a user-defined type, locks the array until <code>End With</code>: <a href="../reference/redim.html">ReDim</a> inside the block raises error 10.</li>
 <li>Using a number or a string as <code>object</code> is a compiler error.</li>
-<li>Jumping into the block from outside with <a href="../reference/goto.html">GoTo</a> is a compiler error.</li>
+<li>Jumping into the block from outside is possible only if it can have been left while it ran; see <a href="../reference/goto.html">GoTo</a>.</li>
 </ul>
 </section>
 <section id="example"><h2>Example</h2>

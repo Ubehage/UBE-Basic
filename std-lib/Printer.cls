@@ -7,7 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
-Attribute VB_Ext_KEY = "Fixed", "FontCount"
+Attribute VB_Ext_KEY = "Fixed", "FontCount Fonts"
 ' A printer (vb6-lang/24-app-and-globals.md "Printer and Printers"). The object Printer is the user's default printer until the program sets
 ' another one, from Printers. What is drawn goes onto the page as on a form; a document begins with the first drawing.
 Option Explicit

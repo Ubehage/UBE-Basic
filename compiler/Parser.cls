@@ -337,22 +337,19 @@ Private Sub SkipNewlines()
     Loop
 End Sub
 
-' After a statement: the line must end (or a ":" follows). After an error, the rest is skipped.
+' After a statement: the line must end (or a ":" follows). After an error, the rest is skipped, but not the End of the procedure (Sub A(): x = )1: End Sub).
 Private Sub EndStatement()
-    If mFailed Then
-        Do While Kind() <> TK_NEWLINE And Kind() <> TK_EOF
-            Advance
-        Loop
-        mFailed = False
-        Exit Sub
-    End If
-    If Not AtStatementEnd() Then Fail "expected the end of the statement"
-    If mFailed Then
-        Do While Kind() <> TK_NEWLINE And Kind() <> TK_EOF
-            Advance
-        Loop
-        mFailed = False
-    End If
+    If Not mFailed And Not AtStatementEnd() Then Fail "expected the end of the statement"
+    If Not mFailed Then Exit Sub
+    Do While Kind() <> TK_NEWLINE And Kind() <> TK_EOF
+        If Kind() = TK_COLON And LowAt(1) = "end" Then
+            Select Case LowAt(2)
+            Case "sub", "function", "property": Exit Do
+            End Select
+        End If
+        Advance
+    Loop
+    mFailed = False
 End Sub
 
 Private Function LastInChain(ByVal Node As Long) As Long
@@ -526,10 +523,12 @@ Private Function TokText2(ByVal Word As String) As String
     TokText2 = UCase$(Left$(Word, 1)) & Mid$(Word, 2)
 End Function
 
-' What an attribute at Name.VB_... = value tells the users of a component about a member.
+' What an attribute at Name.VB_... = value tells the users of a component about a member; in the library also CodeGen.AddRefusals.
 Private Sub ReadNote()
-    If Not m.Exposed Then Exit Sub
+    If Not m.Exposed And Not m.IsLibrary Then Exit Sub
     If Kind() <> TK_IDENT Or LowAt(1) <> "." Or LowAt(3) <> "=" Then Exit Sub
+    If m.IsLibrary And LowAt(2) = "vb_ext_key" Then m.AddNote m.TokText(P), LCase$(m.TokText(P + 4)), m.TokText(P + 6)
+    If Not m.Exposed Then Exit Sub
     Select Case LowAt(2)
     Case "vb_description", "vb_vardescription": m.AddNote m.TokText(P), "vb_description", m.TokText(P + 4)
     Case "vb_usermemid", "vb_varusermemid": If LowAt(4) = "-" And KindAt(5) = TK_INTEGER Then m.AddNote m.TokText(P), "vb_usermemid", "-" & m.TokText(P + 5)

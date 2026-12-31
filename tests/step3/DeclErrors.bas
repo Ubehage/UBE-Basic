@@ -1,7 +1,6 @@
 Attribute VB_Name = "DeclErrors"
 Option Explicit
-' Step 3.5: what the compiler refuses in a program's Declares for now. One error in each procedure:
-' build it and compare with DeclErrors.txt.
+' Step 3.5: a program's Declares with Strings, which the compiler refused at first. DeclClass.ube uses this module; built by itself it has no error.
 
 Private Declare Function TakesText Lib "kernel32" Alias "lstrlenW" (ByVal Text As String) As Long
 Private Declare Function GivesText Lib "kernel32" Alias "GetCommandLineW" () As String

@@ -7,6 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = True
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Index", "450"
 ' A picture: a bitmap, an icon (or cursor) or a metafile (vb6-lang/24-app-and-globals.md "StdPicture"). Programs also call the class
 ' Picture, IPicture and IPictureDisp. Reading files is in Pictures.bas.
 Option Explicit

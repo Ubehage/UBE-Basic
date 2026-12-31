@@ -13,11 +13,11 @@
 <table>
 <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
 <tbody>
-<tr><td><code>ScrollBars</code></td><td>Integer</td><td>The scroll bars that can appear: 0 none, 1 horizontal, 2 vertical, 3 both (default).</td></tr>
+<tr><td><code>ScrollBars</code></td><td>Integer</td><td>The scroll bars that can appear: 0 none, 1 horizontal, 2 vertical, 3 both (default). Any other value raises error 380.</td></tr>
 <tr><td><code>MinWidth</code>, <code>MinHeight</code></td><td>Single</td><td>The minimum size of the page, in the units of its <code>ScaleMode</code>. If the window is smaller, scroll bars appear. The default is the size that is stored in the file.</td></tr>
 <tr><td><code>HScrollSmallChange</code>, <code>VScrollSmallChange</code></td><td>Single</td><td>The distance that the page scrolls when the user clicks an arrow of the scroll bar.</td></tr>
 <tr><td><code>ContinuousScroll</code></td><td>Boolean</td><td>True (default): the page scrolls while the user drags the scroll box. False: it scrolls when the scroll box is released.</td></tr>
-<tr><td><code>ViewportLeft</code>, <code>ViewportTop</code></td><td>Single</td><td>The position on the page that is displayed in the upper-left corner of the window. Read-only.</td></tr>
+<tr><td><code>ViewportLeft</code>, <code>ViewportTop</code></td><td>Single</td><td>The position on the page that is displayed in the upper-left corner of the window. Setting one of them scrolls the page, as <code>SetViewport</code> does for both.</td></tr>
 <tr><td><code>ViewportWidth</code>, <code>ViewportHeight</code></td><td>Single</td><td>The size of the visible part of the page. Read-only.</td></tr>
 <tr><td><code>Hyperlink</code></td><td>Object</td><td>Navigates to another page. See <a href="../forms/hyperlink.html">Hyperlink</a>.</td></tr>
 <tr><td><code>Parent</code></td><td>Object</td><td>The window that contains the page. Its members <code>Caption</code>, <code>Move</code> and others can be used as those of a <a href="../forms/form.html">Form</a>.</td></tr>

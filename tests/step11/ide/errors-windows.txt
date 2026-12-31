@@ -1,0 +1,134 @@
+== live
+click 600 300
+key F7
+wait 1500
+key C-HOME DOWN DOWN DOWN END ENTER
+type zz = 1
+key DOWN
+wait 2500
+== once
+key F5
+wait 16000
+== twice
+key F5
+wait 16000
+== moved
+key C-HOME DOWN END ENTER ENTER ENTER
+wait 1500
+== other
+key C-END
+type Sub Other()
+key ENTER
+type yy = 2
+key DOWN
+wait 2500
+key F5
+wait 16000
+== fixed
+key C-HOME DOWN DOWN DOWN DOWN DOWN DOWN DOWN S-DOWN DEL
+key C-END UP C-y
+wait 3500
+== runs
+key F5
+wait 30000
+== ended
+key A-F4
+wait 3000
+== old
+click 600 300
+key C-END
+click 100 589 2
+wait 1000
+== before
+click 600 300
+key C-END
+click 100 589
+wait 500
+== enter
+key ENTER
+wait 1000
+== menu
+click 100 608 right
+wait 800
+== cleared
+key DOWN ENTER
+wait 1000
+== many
+click 600 300
+key C-END
+key ENTER
+type Sub P1()
+key ENTER
+type z1 = 1
+key DOWN END
+key ENTER
+type Sub P2()
+key ENTER
+type z2 = 1
+key DOWN END
+key ENTER
+type Sub P3()
+key ENTER
+type z3 = 1
+key DOWN END
+key ENTER
+type Sub P4()
+key ENTER
+type z4 = 1
+key DOWN END
+key ENTER
+type Sub P5()
+key ENTER
+type z5 = 1
+key DOWN END
+key ENTER
+type Sub P6()
+key ENTER
+type z6 = 1
+key DOWN END
+key ENTER
+type Sub P7()
+key ENTER
+type z7 = 1
+key DOWN END
+key ENTER
+type Sub P8()
+key ENTER
+type z8 = 1
+key DOWN END
+key ENTER
+type Sub P9()
+key ENTER
+type z9 = 1
+key DOWN END
+key ENTER
+type Sub P10()
+key ENTER
+type z10 = 1
+key DOWN END
+key ENTER
+type Sub P11()
+key ENTER
+type z11 = 1
+key DOWN END
+key ENTER
+type Sub P12()
+key ENTER
+type z12 = 1
+key DOWN END
+wait 2500
+key F5
+wait 16000
+== more
+key F5
+wait 16000
+== question
+key C-o
+wait 1500
+type names\Names.ube
+wait 500
+key ENTER
+wait 1500
+== opened
+key A-n
+wait 3000

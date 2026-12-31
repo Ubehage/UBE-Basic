@@ -24,6 +24,7 @@ Public Sub Main()
     Hidden
     KeptTexts
     Restarts
+    ListedMistakes
     Speed
     Tidying
     Projects
@@ -31,6 +32,63 @@ Public Sub Main()
     Check "files the same after reading and writing: " & mSame & " of " & mFiles, mSame = mFiles And mFiles > 0
     Console.WriteLine mFiles & " files, " & mLines & " lines, tidying would change " & mFormatted & ", LineCheck objects to " & mTold
     Console.WriteLine mGood & " good, " & mWrong & " wrong"
+End Sub
+
+' What the book has: for each row !new or .old, the time, the text and the line.
+Private Function Listed(ByVal Book As MistakeBook) As String
+    Dim k As Long
+    For k = 0 To Book.Count - 1
+        Listed = Listed & IIf(Book.IsNew(k), "!", ".") & Book.Stamp(k) & " " & Book.Text(k) & IIf(Book.LineNow(k) >= 0, ":" & Book.LineNow(k), "") & " "
+    Next
+End Function
+
+Private Sub ListedMistakes()
+    Dim m As MistakeBook, b As TextBuffer, el As Long, ec As Long, k As Long, t As Double, more As Boolean
+    Set m = New MistakeBook: Set b = New TextBuffer
+    b.Take "zero" & vbCrLf & "one" & vbCrLf & "two" & vbCrLf & "three"
+    m.Begin False, "p": m.Add 1, "x", "a.bas", "a", 2, b, 1: m.Finish "1", "fine"
+    Check "a mistake", Listed(m) = "!1 x:1 " And m.FirstError = 0
+    m.Begin False, "p": m.Add 1, "x", "a.bas", "a", 2, b, 1: m.Finish "2", "fine"
+    Check "the same once more is another row", Listed(m) = ".1 x:1 !2 x:1 " And m.FirstError = 1
+    m.Begin True, "p": m.Add 1, "x", "a.bas", "a", 2, b, 1
+    Check "the check adds nothing that is known", Not m.Finish("3", "") And m.Count = 2
+    b.Change 0, 0, 0, 0, "new" & vbCrLf & "new" & vbCrLf, el, ec
+    Check "the lines go with the text", Listed(m) = ".1 x:3 !2 x:3 " And m.HasMoved() And Not m.HasMoved()
+    b.Change 3, 0, 3, 0, "before" & vbCrLf, el, ec
+    Check "a line put in right before", Listed(m) = ".1 x:4 !2 x:4 "
+    b.Change 4, 1, 4, 1, "q", el, ec
+    Check "typing in the line", Listed(m) = ".1 x:4 !2 x:4 " And Not (m.HasMoved() And m.HasMoved())
+    b.Undo el, ec: b.Undo el, ec
+    Check "and back with Undo", Listed(m) = ".1 x:3 !2 x:3 "
+    m.Begin True, "p": m.Add 1, "y", "a.bas", "a", 2, b, 0
+    Check "the check: one is gone, another came", m.Finish("4", "") And Listed(m) = ".1 x:3 .2 x:3 !4 y:0 " And m.FirstNew = 2
+    m.Begin True, "p": m.Add 1, "x", "a.bas", "a", 2, b, 0
+    Check "the same words at another place are another mistake", m.Finish("4b", "") And Listed(m) = ".1 x:3 .2 x:3 !4b x:0 "
+    m.Begin True, "other": more = m.Finish("5", "")
+    Check "what the check alone knew goes", more And Listed(m) = ".1 x:3 .2 x:3 " And m.FirstNew = -1
+    m.Begin False, "p": m.Finish "6", "fine"
+    Check "without a mistake", Listed(m) = ".1 x:3 .2 x:3 !6 fine " And m.FirstError = -1
+    m.Begin False, "p": m.Add 2, "w", "a.bas", "a", 2, b, 0: m.Finish "7", "fine"
+    Check "only a warning", Listed(m) = ".1 x:3 .2 x:3 .6 fine !7 w:0 !7 fine "
+    m.Begin False, "p": m.Add 1, "tool", "", "", 0, Nothing, 0: m.Finish "8", ""
+    m.Begin True, "p": m.Finish "9", ""
+    Check "the check knows nothing of tools", m.IsNew(m.Count - 1) And m.Text(m.Count - 1) = "tool" And m.LineNow(m.Count - 1) = -1
+    m.Clear
+    Check "cleared", m.Count = 0 And m.FirstNew = -1
+    t = Timer
+    For k = 1 To 1200
+        m.Begin False, "p": m.Add 1, "n" & k, "a.bas", "a", 1, b, k Mod 4: m.Finish CStr(k), ""
+    Next
+    Check "1000 are kept", m.Count = 1000 And m.Text(0) = "n201" And m.Text(999) = "n1200" And m.FirstError = 999
+    m.Begin False, "p"
+    For k = 1 To 1500: m.Add 1, "m" & k, "a.bas", "a", 1, b, 0: Next
+    m.Finish "z", ""
+    Check "of very many the first", m.Count = 1000 And m.Text(0) = "m1" And m.Text(999) = "m1000"
+    Console.WriteLine "1200 compilations and one with 1500 mistakes: " & Format$((Timer - t) * 1000, "0") & " ms"
+    t = Timer
+    For k = 1 To 100: b.Change 0, 0, 0, 0, vbCrLf, el, ec: Next
+    Console.WriteLine "100 lines put in before 1000 mistakes: " & Format$((Timer - t) * 1000, "0") & " ms"
+    Check "they moved", m.LineNow(999) = 100
 End Sub
 
 Private Sub Buffers()

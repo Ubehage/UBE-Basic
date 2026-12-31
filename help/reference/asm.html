@@ -16,7 +16,7 @@
 End Asm</code></pre>
 <dl>
 <dt><code>Uses</code></dt><dd>Registers that the block modifies and whose values must be restored afterwards.</dd>
-<dt><code>SaveAll</code></dt><dd>Restores all registers after the block.</dd>
+<dt><code>SaveAll</code></dt><dd>Restores all registers that must be preserved, even if the block does not name them. Use it for a block that calls machine code.</dd>
 <dt><code>instructions</code></dt><dd>One instruction per line in Intel syntax, with the destination operand first.</dd>
 </dl>
 </section>
@@ -34,7 +34,8 @@ End Asm</code></pre>
 <li>Can be modified freely on both systems: <code>rax</code>, <code>rcx</code>, <code>rdx</code>, <code>r8</code> to <code>r11</code>, <code>xmm0</code> to <code>xmm5</code>.</li>
 <li><code>rsi</code>, <code>rdi</code> and <code>xmm6</code> to <code>xmm15</code> can be modified freely on Linux but must be preserved on Windows. List them after <code>Uses</code> to make the block correct on both systems.</li>
 <li><code>rbx</code>, <code>rbp</code> and <code>r12</code> to <code>r15</code> must be preserved on both systems.</li>
-<li>The stack pointer <code>rsp</code> must have the same value at the end of the block as at the start.</li>
+<li><code>SaveAll</code> restores <code>rbx</code>, <code>rsi</code>, <code>rdi</code>, <code>r12</code> to <code>r15</code> and, on Windows, <code>xmm6</code> to <code>xmm15</code>. This includes changes made by code that the block calls.</li>
+<li>The stack pointer <code>rsp</code> must have the same value at the end of the block as at the start. After a <code>call</code> instruction, <code>rsp</code> and <code>rbp</code> must have the same values as before it.</li>
 </ul>
 <h3>Other rules</h3>
 <ul>

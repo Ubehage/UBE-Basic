@@ -173,6 +173,7 @@ Private Const EDIT_ROOM As Long = 4194304        ' with -edit the debugger's map
 Private Const DEBUG_ENTRY As String = "{ ptr, ptr, i64, i64, ptr, i64, i64, ptr, ptr, i64, i64, i64 }"
 Private Const FIELD_ENTRY As String = "{ ptr, ptr, i64, i64, i64, ptr, i64, i64, ptr }"
 Private mFieldTables As Boolean    ' this module has the tables of WriteFieldTables
+Private mLateOwner As Long           ' LateAdapter: the module of the procedure, or -1
 Private mLateUse() As String       ' GenerateLate: per procedure, what LateUse gave for it
 Private mRefusals As String        ' GenerateLate: "|number|" of every Refusal that is written
 Private mCollectPath As String     ' the same while CollectLabels walks
@@ -2946,6 +2947,7 @@ End Sub
 ' that), and those that only the design knows 393 or 394 when they are read; other classes' answer 438.
 Private Sub AddRefusals(ByVal K As Long, ByVal Names As String, ByVal All As Boolean, nm() As String, hash() As Long, uses() As String, ByRef n As Long)
     Dim i As Long, w As String, j As Long, r As Long, p() As String, k2 As Long, ty As Long, check As Long, marks As Long, own As Boolean, said As String
+    Dim x As Long, pn As Long
     For i = 0 To n - 1
         If uses(4 * i + PK_GET) <> "" And uses(4 * i + PK_LET) = "" And uses(4 * i + PK_SET) = "" And uses(4 * i + PK_PLAIN) = "" Then
             w = Replace(nm(i), STD_MARK, "")
@@ -2956,23 +2958,32 @@ Private Sub AddRefusals(ByVal K As Long, ByVal Names As String, ByVal All As Boo
                     r = c.Refuses(K, w)
                     own = (r >= 0)
                     r = IIfL(own, IIfL(r = 2, 382, 383), 438)
-                    ty = c.Module(c.ProcModule(c.SlotProc(K, j))).TypeId(c.ProcNode(c.SlotProc(K, j)))
+                    pn = c.ProcNode(c.SlotProc(K, j))
+                    x = TooMany(c.ProcModule(c.SlotProc(K, j)), pn, PK_GET)
+                    ty = c.Module(c.ProcModule(c.SlotProc(K, j))).TypeId(pn)
                     check = 0
                     said = IIfS(own, c.SlotName(K, j), "")
-                    If c.Module(c.ProcModule(c.SlotProc(K, j))).A(c.ProcNode(c.SlotProc(K, j))) <> 0 Then
+                    k2 = Val(c.Module(c.ProcModule(c.SlotProc(K, j))).NoteOf(c.Module(c.ProcModule(c.SlotProc(K, j))).Text(pn), "let"))
+                    If k2 <> 0 Then
+                        ' (the error of a Let that VB6 has for just this one)
+                        r = k2
+                        x = IIfL(r = 450, 451, 0)
+                        uses(4 * i + PK_SET) = Refusal(r, 0, "", 0)
+                    ElseIf c.Module(c.ProcModule(c.SlotProc(K, j))).A(pn) <> 0 Then
                         check = IIfL(own, 2, -1)
+                        x = 450
                     ElseIf c.IsClassType(ty) And Not own Then
                         check = -1
                     ElseIf c.IsClassType(ty) Then
-                        uses(4 * i + PK_SET) = Refusal(r, 0, said)
+                        uses(4 * i + PK_SET) = Refusal(r, 0, said, 385)
                         ' (a picture is a value here)
-                        If c.Module(ty - TY_CLASS).ModuleName <> "StdPicture" Then check = -1
+                        If c.Module(ty - TY_CLASS).ModuleName = "StdPicture" Then check = 3 Else check = -1
                     ElseIf ty = TY_VARIANT And Not own Then
                         check = -1
                     ElseIf ty <> TY_STRING And ty <> TY_VARIANT And own Then
                         check = 1
                     End If
-                    If check >= 0 Then uses(4 * i + PK_LET) = Refusal(r, check, said)
+                    If check >= 0 Then uses(4 * i + PK_LET) = Refusal(r, check, said, x)
                 End If
             End If
         End If
@@ -2981,7 +2992,7 @@ Private Sub AddRefusals(ByVal K As Long, ByVal Names As String, ByVal All As Boo
     If c.IsControlClass(K) Then Exit Sub
     p = Split(c.RefusedNames(K), " ")
     For i = 0 To UBound(p)
-        If p(i) = "" Then r = 0 Else r = c.Refuses(K, LCase$(p(i)))
+        If p(i) = "" Or p(i) = "-" Then r = 0 Else r = c.Refuses(K, LCase$(p(i)))
         If r >= 2 Then
             For marks = 0 To IIfL(c.HasCopies, 1, 0)
                 w = LCase$(p(i)) & IIfS(marks = 1, STD_MARK, "")
@@ -2991,8 +3002,8 @@ Private Sub AddRefusals(ByVal K As Long, ByVal Names As String, ByVal All As Boo
                     Next
                     If k2 = n Then
                         If n >= UBound(nm) Then ReDim Preserve nm(0 To n + 16): ReDim Preserve hash(0 To n + 16): ReDim Preserve uses(0 To 4 * n + 80)
-                        PutLate nm, hash, uses, n, w, PK_GET, Refusal(IIfL(r = 2, 393, 394), 0, p(i))
-                        PutLate nm, hash, uses, n, w, PK_LET, Refusal(IIfL(r = 2, 382, 383), 1, p(i))
+                        PutLate nm, hash, uses, n, w, PK_GET, Refusal(IIfL(r = 2, 393, 394), 0, p(i), 385)
+                        PutLate nm, hash, uses, n, w, PK_LET, Refusal(IIfL(r = 2, 382, 383), 1, p(i), 385)
                     End If
                 End If
             Next
@@ -3001,14 +3012,15 @@ Private Sub AddRefusals(ByVal K As Long, ByVal Names As String, ByVal All As Boo
 End Sub
 
 ' What stands where the use of a member would (LateUse) that is always error Number. Check 1: a value that is no number is error 13 before that; 2: a
-' missing index is error 385. Name: the property, for the message ("": the general one).
-Private Function Refusal(ByVal Number As Long, ByVal Check As Long, ByVal Name As String) As String
+' missing index is error 385; 3: a value that is no object is error 13. Name: the property, for the message ("": the general one). TooMany: the error with
+' an index too many, 0: the same.
+Private Function Refusal(ByVal Number As Long, ByVal Check As Long, ByVal Name As String, ByVal TooMany As Long) As String
     Dim w As String
-    w = Number & "." & Check & IIfS(Name = "", "", "." & Name)
+    w = Number & "." & Check & "." & TooMany & IIfS(Name = "", "", "." & Name)
     Refusal = "@late.no." & w
     If InStr(mRefusals, "|" & w & "|") > 0 Then Exit Function
     mRefusals = mRefusals & w & "|"
-    mConsts.AppendLine Refusal & " = internal constant { ptr, i64, i64, i64, ptr } { ptr null, i64 " & Number & ", i64 " & Check & ", i64 8, ptr " & IIfS(Name = "", "null", StringConst(Name)) & " }, align 8"
+    mConsts.AppendLine Refusal & " = internal constant { ptr, i64, i64, i64, ptr } { ptr null, i64 " & Number & ", i64 " & Check & ", i64 " & 8 + 65536 * TooMany & ", ptr " & IIfS(Name = "", "null", StringConst(Name)) & " }, align 8"
 End Function
 
 ' Use is what the member W is for one kind of call. The table is in the order of the hashes.
@@ -3110,13 +3122,50 @@ Private Function LateUse(ByVal K As Long, ByVal j As Long) As String
     End If
     If m.IsLibrary Then
         flags = flags Or 8
-        If pi >= 0 And kind <> PK_PLAIN Then If c.Refuses(c.ProcModule(pi), "") >= 0 Then flags = flags Or 32
+        If pi >= 0 Then
+            If c.Refuses(c.ProcModule(pi), "") >= 0 Then
+                If kind <> PK_PLAIN Then flags = flags Or 32 Else If (flags And 2) <> 0 Then flags = flags Or 256
+            End If
+            flags = flags Or 65536 * TooMany(c.ProcModule(pi), pn, kind)
+        End If
     End If
+    If pi < 0 Then
+        pn = c.FieldNode(K, c.SlotField(K, j))
+        If (m.Flags(pn) And DF_CONTROL) <> 0 Then flags = flags Or 128
+    End If
+    If kind = PK_GET Then If c.IsClassType(m.TypeId(pn)) Then flags = flags Or 64
     mStrCount = mStrCount + 1
     If n > 0 Then mConsts.AppendLine "@late.p." & mStrCount & " = internal constant [" & n & " x ptr] [" & list & "], align 8"
     LateUse = "@late.u." & mStrCount
     mConsts.AppendLine LateUse & " = internal constant { ptr, i64, i64, i64, ptr } { ptr " & fn & ", i64 " & n & ", i64 " & need & ", i64 " & flags & _
         ", ptr " & IIfS(n > 0, "@late.p." & mStrCount, "null") & " }, align 8"
+End Function
+
+' The error of VB6's own properties when what is Set to them is an object of another class than Ty: 0 the usual one (LateAdapter).
+Private Function OwnError(ByVal Ty As Long) As Long
+    If Not m.IsLibrary Then Exit Function
+    If ProcKindOfNode(mProc) < PK_LET Then Exit Function
+    If mLateOwner < 0 Then Exit Function
+    If c.Refuses(mLateOwner, "") < 0 Then Exit Function
+    Select Case c.Module(Ty - TY_CLASS).ModuleName
+    Case "StdPicture": OwnError = 481
+    Case "StdDataFormat": OwnError = 425
+    End Select
+End Function
+
+' What an index too many is for the property at node N of the library's class M (Late.TooMany): Attribute VB_Ext_KEY = "Index", "error" of the property or of
+' the class (1: it counts for nothing); 385 for one of VB6's own objects without any, unless what it gives may take the index; 0: that is asked.
+Private Function TooMany(ByVal M As Long, ByVal N As Long, ByVal Kind As Long) As Long
+    Dim mm As SourceModule, s As String, ty As Long
+    Set mm = c.Module(M)
+    s = mm.NoteOf(mm.Text(N), "index")
+    If s = "" Then s = mm.NoteOf("", "index")
+    If s <> "" Then TooMany = CLng(s): Exit Function
+    If c.Refuses(M, "") < 0 Or Kind <> PK_GET Or mm.A(N) <> 0 Then Exit Function
+    ty = mm.TypeId(N)
+    If ty = TY_VARIANT Then Exit Function
+    If c.IsClassType(ty) Then If c.Module(ty - TY_CLASS).ModuleName <> "StdPicture" Then Exit Function
+    TooMany = 385
 End Function
 
 ' The adapter of slot j of class K: i32 (thread block, object, list of arguments, result). It gives the member its arguments
@@ -3126,6 +3175,7 @@ Private Function LateAdapter(ByVal K As Long, ByVal j As Long) As String
     Dim decl As String, s As String, parts() As String, st As String, heapText As String
     If K < 0 Then pi = j Else pi = c.SlotProc(K, j)
     If pi >= 0 Then pn = c.ProcNode(pi) Else pn = c.FieldNode(K, c.SlotField(K, j))
+    If pi >= 0 Then mLateOwner = c.ProcModule(pi) Else mLateOwner = -1
     mProc = pn
     mIsFunction = False
     mResultType = TY_NONE
@@ -3279,7 +3329,11 @@ Private Function LateValue(ByVal P As Long, ByVal Ty As Long, ByVal Flags As Lon
             mGiven = mGiven & t & "|"
         ElseIf IsObj(Ty) Then
             t = NewTempSlot(SK_OBJECT)
-            CheckStatus RuntimeCallRaw("LateObject", arg & ", i64 " & ClassInfoInt(Ty - TY_CLASS), t)
+            If OwnError(Ty) <> 0 Then
+                CheckStatus RuntimeCallRaw("LateObjectOr", arg & ", i64 " & ClassInfoInt(Ty - TY_CLASS) & ", i32 " & OwnError(Ty), t)
+            Else
+                CheckStatus RuntimeCallRaw("LateObject", arg & ", i64 " & ClassInfoInt(Ty - TY_CLASS), t)
+            End If
             LateValue = LoadPtr(t)
             mGiven = mGiven & t & "|"
         ElseIf c.IsArrayType(Ty) Or c.IsUdtType(Ty) Or c.IsFixStr(Ty) Then
@@ -4200,7 +4254,7 @@ End Function
 Private Sub GenAsm(ByVal Node As Long)
     Dim ln As Long, nm As Long, t As String, k As Long, slot As String, ty As Long, v As String, vty As Long, i As Long, lines As String
     Dim ops() As String, opTy() As Long, opReg() As Boolean, n As Long, all As String, regs As String, clob As String, r As String, args As String, cons As String
-    Dim names() As String, opName() As String, cnt As Long, x As Long, reached As Long, need As Long, room As Long
+    Dim names() As String, opName() As String, cnt As Long, x As Long, reached As Long, need As Long, room As Long, base As String
     mHasAsm = True
     ReDim ops(0 To 7): ReDim opTy(0 To 7): ReDim opReg(0 To 7): ReDim opName(0 To 7)
     regs = "|" & m.Text(Node)
@@ -4257,7 +4311,7 @@ Private Sub GenAsm(ByVal Node As Long)
     ' that instructions change without naming them
     clob = "rax|rcx|rdx|r8|r9|r10|r11|xmm0|xmm1|xmm2|xmm3|xmm4|xmm5|"
     If c.TargetLinux Then clob = clob & "rsi|rdi|xmm6|xmm7|xmm8|xmm9|xmm10|xmm11|xmm12|xmm13|xmm14|xmm15|"
-    If m.Flags(Node) = 1 Then regs = regs & "rbx|rsi|rdi|"
+    If m.Flags(Node) = 1 Then regs = regs & "rbx|rsi|rdi|r12|r13|r14|r15|xmm6|xmm7|xmm8|xmm9|xmm10|xmm11|xmm12|xmm13|xmm14|xmm15|"
     AsmRegisters lines, regs
     regs = Mid$(regs, 2)
     Do While regs <> ""
@@ -4273,9 +4327,29 @@ Private Sub GenAsm(ByVal Node As Long)
     For i = 1 To 7
         If InStr("|" & clob, "|" & Choose(i, "rbx", "rsi", "rdi", "r12", "r13", "r14", "r15") & "|") > 0 Then room = room - 1
     Next
-    If need > room Then
-        Err1 Node, "this Asm block uses too many registers: " & need & " of its variables (ByRef parameters, PerThread variables, a class's own, module variables with an index) need a register each, and it leaves " & room & " of rbx, rsi, rdi and r12 to r15"
-        Exit Sub
+    ' none left (SaveAll: the code that the block calls may change every one): the addresses wait in the frame, and one register that the block
+    ' does not name gets the address anew at each instruction that needs it
+    If need > 0 And (need > room Or m.Flags(Node) = 1) Then
+        names = Split("r15 r14 r13 r12 rbx rdi rsi r11 r10 r9 r8")
+        r = "|"
+        If m.Flags(Node) <> 1 Then r = r & m.Text(Node)
+        AsmRegisters lines, r
+        For i = 0 To UBound(names)
+            If InStr(r, "|" & names(i) & "|") = 0 Then base = names(i): Exit For
+        Next
+        If base = "" Then
+            Err1 Node, "this Asm block uses every register: a variable whose address is only known when the program runs (a ByRef parameter, a PerThread variable, a class's own, a module variable with an index) needs one of rbx, rsi, rdi and r8 to r15"
+            Exit Sub
+        End If
+        all = AsmThroughFrame(all, opReg, n, base)
+        If InStr("|" & clob, "|" & base & "|") = 0 Then clob = clob & base & "|"
+        For i = 0 To n - 1
+            If opReg(i) Then
+                slot = NewPlainSlot()
+                Emit "store ptr " & ops(i) & ", ptr " & slot & ", align 8"
+                ops(i) = slot: opTy(i) = TY_LONGLONG: opReg(i) = False
+            End If
+        Next
     End If
     For i = 0 To n - 1
         If opReg(i) And Left$(ops(i), 1) = "@" Then
@@ -4290,6 +4364,29 @@ Private Sub GenAsm(ByVal Node As Long)
     all = Replace(Replace(Replace(all, "\", "\5C"), vbLf, "\0A"), """", "\22")
     Emit "call void asm sideeffect alignstack inteldialect """ & AsmBytes(all) & """, """ & cons & """(" & args & ")"
 End Sub
+
+' The lines of an Asm block with [Base] for each variable of OpReg, after an instruction that takes its address from the frame into Base. (It
+' changes no flags. It stands on the same line, behind the label, so that the assembler's messages keep their lines.)
+Private Function AsmThroughFrame(ByVal Lines As String, ByRef OpReg() As Boolean, ByVal Count As Long, ByVal Base As String) As String
+    Dim l() As String, k As Long, i As Long, p As Long, mark As String
+    l = Split(Lines, vbLf)
+    For k = 0 To UBound(l)
+        If Left$(l(k), 2) <> "# " Then
+            For i = 0 To Count - 1
+                mark = "${" & i & "}"
+                If OpReg(i) Then
+                    If InStr(l(k), mark) > 0 Then
+                        p = 0
+                        If Left$(l(k), 6) = ".Lube_" Then p = InStr(l(k), "}:") + 1
+                        l(k) = Left$(l(k), p) & " mov " & Base & ", qword ptr " & mark & "; " & Replace(Mid$(l(k), p + 1), mark, "[" & Base & "]")
+                        Exit For
+                    End If
+                End If
+            Next
+        End If
+    Next
+    AsmThroughFrame = Join(l, vbLf)
+End Function
 
 ' The characters that LLVM's text needs as UTF-8 bytes (a file's name).
 Private Function AsmBytes(ByVal Text As String) As String
@@ -6872,14 +6969,14 @@ Private Function GenCall(ByVal Pi As Long, ByVal Args As Long, ByVal Node As Lon
             vals(i) = ArgValue(pm, p, ValueNode, tys(i), temps(i))
         ElseIf ex(i) <> 0 Then
             If m.Kind(ex(i)) = ND_MISSING Then
-                If pm.Text3(p) <> "optional" Then Err1 ex(i), "the argument " & ArgName(pm, p) & " of " & pm.Text(pn) & " is not Optional and cannot be left out": Exit Function
+                If pm.Text3(p) <> "optional" Then Err1 ex(i), "the argument " & ArgName(pm, p) & " of " & ProcName(pm, pn) & " is not Optional and cannot be left out": Exit Function
                 vals(i) = DefaultArg(pm, p, tys(i), temps(i))
             Else
                 If pm.IsLibrary Then mBorrow = Not ChangedLater(ex, seq, k, n)
                 vals(i) = ArgValue(pm, p, ex(i), tys(i), temps(i))
             End If
         Else
-            If pm.Text3(p) <> "optional" Then Err1 Node, "the argument " & ArgName(pm, p) & " of " & pm.Text(pn) & " is missing": Exit Function
+            If pm.Text3(p) <> "optional" Then Err1 Node, "the argument " & ArgName(pm, p) & " of " & ProcName(pm, pn) & " is missing": Exit Function
             vals(i) = DefaultArg(pm, p, tys(i), temps(i))
         End If
         If mProcFailed Then Exit Function
@@ -7017,7 +7114,7 @@ Private Function MatchArgs(ByVal Pm As SourceModule, ByVal Pn As Long, ByVal Arg
         If (Pm.Flags(p) And PM_PARAMARRAY) <> 0 Then pa = i
         p = Pm.NextNode(p)
     Loop
-    If Extra > n Then Err1 Node, "too many arguments for " & Pm.Text(Pn): Exit Function
+    If Extra > n Then Err1 Node, "too many arguments for " & ProcName(Pm, Pn): Exit Function
     If (Pm.Flags(Pn) And PF_NONAMED) <> 0 And HasNamedArg(Args) Then
         Err1 Node, Pm.Text(Pn) & " takes no named arguments (as VB6)": Exit Function
     End If
@@ -7049,7 +7146,7 @@ Private Function MatchArgs(ByVal Pm As SourceModule, ByVal Pn As Long, ByVal Arg
                 k = k + 1: Seq(k) = pa
                 Exit Do
             End If
-            If pos > n - Extra Then Err1 Node, "too many arguments for " & Pm.Text(Pn): Exit Function
+            If pos > n - Extra Then Err1 Node, "too many arguments for " & ProcName(Pm, Pn): Exit Function
             i = pos
             Expr(i) = x
         End If
@@ -7067,6 +7164,17 @@ End Function
 ' The name a call gives parameter P (of module Pm): its own, or the one std-lib's UBE_ArgNames gives it.
 Private Function ArgName(ByVal Pm As SourceModule, ByVal P As Long) As String
     If Pm.B(P) <> 0 Then ArgName = Pm.Text(Pm.B(P)) Else ArgName = Pm.Text(P)
+End Function
+
+' The name of procedure Pn of Pm for a message: the program wrote Replace where the library has ReplaceBinary (SearchTwin) or JoinAny.
+Private Function ProcName(ByVal Pm As SourceModule, ByVal Pn As Long) As String
+    ProcName = Pm.Text(Pn)
+    If Not Pm.IsLibrary Then Exit Function
+    Select Case ProcName
+    Case "InStrBinary", "InStrRevBinary", "ReplaceBinary", "SplitBinary", "FilterBinary", "StrCompBinary": ProcName = Left$(ProcName, Len(ProcName) - 6)
+    Case "StrConvUser": ProcName = "StrConv"
+    Case "JoinAny", "FilterAny": ProcName = Left$(ProcName, Len(ProcName) - 3)
+    End Select
 End Function
 
 ' The named arguments of a built-in form with the parameters Names (lower case, separated by spaces):
@@ -7774,11 +7882,11 @@ Private Function GenCallNew(ByVal Node As Long, ByRef ResTy As Long, ByRef ResTe
         Else
             If x <> 0 Then
                 If m.Kind(x) = ND_MISSING Then
-                    If pm.Text3(pnode(i)) <> "optional" Then Err1 x, "the argument " & ArgName(pm, pnode(i)) & " of " & pm.Text(pn) & " is not Optional and cannot be left out": Exit Function
+                    If pm.Text3(pnode(i)) <> "optional" Then Err1 x, "the argument " & ArgName(pm, pnode(i)) & " of " & ProcName(pm, pn) & " is not Optional and cannot be left out": Exit Function
                     x = 0
                 End If
             ElseIf pm.Text3(pnode(i)) <> "optional" Then
-                Err1 Node, "the argument " & ArgName(pm, pnode(i)) & " of " & pm.Text(pn) & " is missing": Exit Function
+                Err1 Node, "the argument " & ArgName(pm, pnode(i)) & " of " & ProcName(pm, pn) & " is missing": Exit Function
             End If
             If isDecl Then box(i) = DeclBox(pm, pnode(i), x, byv(i), tys(i)) Else box(i) = OwnedBox(pm, pnode(i), x, tys(i))
         End If
@@ -7997,11 +8105,11 @@ Private Function GenDeclCall(ByVal Pi As Long, ByVal pm As SourceModule, ByVal p
     For k = 1 To total
         i = Seq(k)
         If Ex(i) = 0 Then
-            If pm.Text3(PNode(i)) <> "optional" Then Err1 Node, "the argument " & ArgName(pm, PNode(i)) & " of " & pm.Text(pn) & " is missing": Exit Function
+            If pm.Text3(PNode(i)) <> "optional" Then Err1 Node, "the argument " & ArgName(pm, PNode(i)) & " of " & ProcName(pm, pn) & " is missing": Exit Function
             DefaultDeclArg pm, PNode(i), ars(i)
         ElseIf m.Kind(Ex(i)) = ND_MISSING Then
             If PNode(i) = 0 Then Err1 Node, "an argument for the ParamArray of a Declare cannot be left out": Exit Function
-            If pm.Text3(PNode(i)) <> "optional" Then Err1 Ex(i), "the argument " & ArgName(pm, PNode(i)) & " of " & pm.Text(pn) & " is not Optional and cannot be left out": Exit Function
+            If pm.Text3(PNode(i)) <> "optional" Then Err1 Ex(i), "the argument " & ArgName(pm, PNode(i)) & " of " & ProcName(pm, pn) & " is not Optional and cannot be left out": Exit Function
             DefaultDeclArg pm, PNode(i), ars(i)
         Else
             GetDeclArg pm, PNode(i), Ex(i), byv(i), ChangedLater(Ex, Seq, k, total), ars(i)
@@ -13191,7 +13299,7 @@ Private Function TextForm(ByVal Pi As Long, ByVal Node As Long, ByRef Ty As Long
             If m.Kind(ex(i)) = ND_MISSING Then ex(i) = 0
         End If
         If ex(i) = 0 Then
-            If pm.Text3(p) <> "optional" Then Err1 Node, "the argument " & ArgName(pm, p) & " of " & pm.Text(pn) & " is missing": Exit Function
+            If pm.Text3(p) <> "optional" Then Err1 Node, "the argument " & ArgName(pm, p) & " of " & ProcName(pm, pn) & " is missing": Exit Function
             vals(i) = DefaultArg(pm, p, aty, ats)
         ElseIf pm.TypeId(p) = TY_STRING And GivesVariant(ex(i)) Then
             v = Eval(ex(i), vty, ts)
