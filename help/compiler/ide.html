@@ -6,7 +6,7 @@
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
 <header class="page-head"><h1>IDE</h1><div class="metadata"><span class="badge ">Tool</span></div></header>
-<p class="lede">Project settings, library copies, form designer tools and debugging in the IDE.</p>
+<p class="lede">Project settings, library copies, form designer tools, project groups and debugging in the IDE.</p>
 <!-- body -->
 <section id="overview">
 <p>The <strong>IDE</strong> (integrated development environment) combines an editor, a form designer, the compiler and the debugger in one program. Its layout, menus and keys follow those of Visual Basic 6. The lesson <a href="../learn/install.html#ide">Install UBE</a> describes how to start it and run a project. This page describes the features that VB6 does not have, or that work differently.</p>
@@ -49,6 +49,16 @@
 <p>The color list of the Properties window contains 48 colors, and below them 16 boxes for custom colors. Right-click one of these boxes to define its color, by hue, saturation and luminance or by red, green and blue. The custom colors are available in all projects.</p>
 <h3 id="tab-order">Tab order</h3>
 <p>Format &gt; Tab Order displays the <a href="../forms/focus-members.html"><code>TabIndex</code></a> of each control as a number on the control. Click the controls in the order in which Tab is to select them: the first one becomes 0, the next one 1, and so on. The other controls are renumbered. To begin again at 0, click a control that already has its new number. Press Esc or Enter to finish. Undo restores the previous numbers, one at a time.</p>
+</section>
+<section id="groups"><h2>Project groups</h2>
+<p>File &gt; Add Project opens another project beside the first one, for example a program together with the <a href="../forms/component-projects.html">DLL or control</a> that it uses. The group is saved as a <code>.vbg</code> file. Set as Start Up in the shortcut menu of a project selects the project that F5 starts.</p>
+<ul>
+<li>F5 compiles the DLL and control projects of the group that the program uses, and runs the program with them. They do not have to be made first. A project is used if a <code>Reference=</code> or <code>Object=</code> line or the text of a <a href="../reference/createobject.html"><code>CreateObject</code></a> call names it.</li>
+<li>Breakpoints, step commands and the call stack work across the projects. Code of a DLL or control can also be <a href="../compiler/change-code.html">changed while the program is stopped</a>.</li>
+<li>These builds are files such as <code>Parts.debug.dll</code> in the folder of their project. The IDE deletes them when it is closed. A file that you made, such as <code>Parts.dll</code>, is not changed.</li>
+<li>An <a href="../forms/component-projects.html">ActiveX EXE</a> of the group runs as a program of its own. Make it before you press F5.</li>
+<li>The form designer displays a control of another project of the group as a box with its name until that project is made (File &gt; Make Program). The status line names the projects.</li>
+</ul>
 </section>
 <section id="debugging"><h2>Running and debugging</h2>
 <ul>

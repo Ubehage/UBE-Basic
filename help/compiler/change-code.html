@@ -28,14 +28,18 @@
 <tr><td>Variable of a standard module</td><td>If it is new or was removed</td><td>If its type or its array bounds have changed, or if a <a href="../reference/perthread.html"><code>PerThread</code></a> variable was added</td></tr>
 <tr><td>Constant, <code>Enum</code>, <code>Declare</code></td><td>Yes</td><td></td></tr>
 <tr><td><code>Type</code></td><td>If it is new</td><td>If it was changed, because variables with the previous layout exist</td></tr>
-<tr><td>Class or form</td><td>Statements in its procedures, new Private procedures and constants</td><td>If a variable or a Public member was added, removed or declared differently</td></tr>
+<tr><td>Variable of a class or form</td><td>If it is new or was removed, Public or Private</td><td>If its type has changed, or if a <a href="../reference/withevents.html"><code>WithEvents</code></a> variable was added or removed</td></tr>
+<tr><td>Procedure or property of a class or form</td><td>If it is new, was changed or was removed, Public or Private</td><td>If it is Public and another class implements the class</td></tr>
+<tr><td>Event procedure, also <code>Class_Initialize</code> and <code>Class_Terminate</code></td><td>If it is new, was changed or was removed</td><td>If it is the first one in the program for a touch event, <code>DpiChanged</code>, <code>DataReceived</code> or an event of <a href="../forms/sysinfo.html"><code>SysInfo</code></a> or an ActiveX control</td></tr>
+<tr><td><code>Event</code>, <code>Implements</code></td><td></td><td>Yes</td></tr>
+<tr><td>DLL or control project of the <a href="../compiler/ide.html#groups">project group</a></td><td>The same changes as in the program</td><td>If something changed that other programs see, for example if a Public class has a new Public member</td></tr>
 <tr><td>Design of a form, project properties, new module</td><td></td><td>Yes</td></tr>
 </tbody>
 </table>
-<p>The compiler decides whether a change is possible. It accepts only changes that are certain to be safe, so in rare cases it requires a restart for a change that is listed as possible here. The support for classes and forms is still being extended.</p>
+<p>The compiler decides whether a change is possible. It accepts only changes that are certain to be safe, so in rare cases it requires a restart for a change that is listed as possible here.</p>
 </section>
 <section id="restart"><h2>When a restart is required</h2>
-<p>If the declaration alone shows that a restart is required, the IDE asks as soon as you leave the line: "This change needs a restart: the declaration of Total has changed." OK ends the program and keeps the change; F5 then starts the program with the new code. Cancel restores the previous text of the line.</p>
+<p>If the declaration alone shows that a restart is required, the IDE asks as soon as you leave the line: "This change needs a restart: the declaration of Total has changed." OK ends the program and keeps the change; F5 then starts the program with the new code. Cancel restores the previous text of the line. The question for a new <code>WithEvents</code> variable is: "This change needs a restart: a WithEvents variable is new, and there may be objects without it: Source."</p>
 <p>All other cases are detected when the program is to go on. The dialog box states the reason and contains three buttons:</p>
 <table>
 <thead><tr><th>Button</th><th>Effect</th></tr></thead>
@@ -51,8 +55,14 @@
 <tr><td>the declaration of <em>X</em> has changed</td><td>A variable, parameter or result has a different type or different array bounds.</td></tr>
 <tr><td>the parameters of <em>X</em> have changed, and it is running</td><td>The procedure is on the call stack.</td></tr>
 <tr><td>the Type <em>X</em> has changed</td><td>Variables of the <a href="../reference/type.html">user-defined type</a> exist.</td></tr>
-<tr><td>the variable <em>X</em> is new, and objects of the class may exist</td><td>A variable was added to a class or form.</td></tr>
-<tr><td>the members or variables of <em>X</em> have changed</td><td>A Public member of a class or form was added, removed or declared differently.</td></tr>
+<tr><td><em>X</em> is new, and WithEvents: the objects that exist have no place for its events</td><td>A <code>WithEvents</code> variable was added to a class or form.</td></tr>
+<tr><td><em>X</em> is WithEvents and is gone: the objects that exist still get its events</td><td>A <code>WithEvents</code> variable was removed.</td></tr>
+<tr><td>the events of <em>X</em> have changed</td><td>An <a href="../reference/event.html"><code>Event</code></a> statement was added, removed or changed.</td></tr>
+<tr><td>what <em>X</em> implements has changed</td><td>An <a href="../reference/implements.html"><code>Implements</code></a> statement was added, removed or changed.</td></tr>
+<tr><td>the Public members of <em>X</em> have changed, and <em>Y</em> implements it</td><td>The class <em>X</em> is the interface of the class <em>Y</em>.</td></tr>
+<tr><td>the Public members of <em>X</em> have changed, and other programs see it</td><td><em>X</em> is a Public class or control of a DLL or control project.</td></tr>
+<tr><td>what other programs see of it, or its resources, have changed</td><td>The type library or the resources of the program or component have changed.</td></tr>
+<tr><td>the members or variables of <em>X</em> have changed</td><td>The class was changed in another way that does not fit its existing objects.</td></tr>
 <tr><td>its PerThread variables have changed</td><td>The memory of these variables is reserved when a thread starts.</td></tr>
 <tr><td>the With or SyncLock block that <em>X</em> is in has changed or is gone</td><td>The procedure is running in this block.</td></tr>
 <tr><td>the error handler or GoSub that <em>X</em> is in has changed or is gone</td><td>The procedure is running in this handler or subroutine.</td></tr>
@@ -70,20 +80,28 @@
 <li>Breakpoints move with their lines, and the call stack displays the new line numbers.</li>
 <li>If a statement that uses changed code is entered in the Immediate window, for example <code>? Price(3)</code>, the changes are compiled first. If that is not possible, the statement is executed with the previous code, and the window displays a message.</li>
 </ul>
+<h3>Objects</h3>
+<ul>
+<li>A changed procedure applies to all objects of the class, including those that exist.</li>
+<li>Existing objects also have a new variable. It has its initial value: <code>Class_Initialize</code> is not executed again for them.</li>
+<li>Existing objects and forms call a new event procedure from then on. A new <code>Class_Initialize</code> takes effect for objects that are created later.</li>
+</ul>
+<h3>Several threads</h3>
+<p>When a program with several <a href="../threads/index.html">threads</a> is stopped, all of its threads are stopped, and a change applies to all of them. Each thread goes on with the new code at its next statement. A thread that is waiting in a long statement, for example while it reads a file, completes this statement first. A procedure counts as running if it is on the call stack of any thread.</p>
 <h3>Limitations</h3>
 <ul>
 <li>If the loop around the current line is new, or was replaced by another one, its <code>Next</code> raises error 92 (For loop not initialized), because the loop was never started. To avoid this, use Debug &gt; Set Next Statement to continue at the <code>For</code> line.</li>
-<li>If a calling procedure is stopped at the last statement of an <code>If</code> block, statements that you add at the end of this block are not executed until the block is executed again.</li>
+<li>If a calling procedure is stopped at the last statement of an <code>If</code> block, statements that you add at the end of this block are not executed until the block is executed again. The same applies to the other threads.</li>
 </ul>
 </section>
 <section id="vb6"><h2>Differences from VB6</h2>
 <ul>
-<li>In VB6, a new Public procedure, variable or constant, and a new or removed local variable in a running procedure require a restart. UBE accepts them.</li>
+<li>In VB6, a new Public procedure, variable or constant, a new or removed Public member of a class, and a new or removed local variable in a running procedure require a restart. UBE accepts them.</li>
 <li>VB6 does not accept typing while the program is running.</li>
 <li>The button "Go On without the Changes" does not exist in VB6.</li>
 </ul>
 </section>
-<section id="example"><h2>Example</h2>
+<section id="example"><h2>Example: a wrong calculation</h2>
 <p>This program adds five prices. The function <code>Price</code> contains an error: it should multiply by 2.5. To try it in the IDE, place this code in a standard module of a project.</p>
 <p class="file-name">Main.bas</p>
 <pre data-example="main" data-window><code>Option Explicit
@@ -108,7 +126,50 @@ End Function</code></pre>
 <li>Press F5. The program stops in the second iteration. <code>Total</code> is now 7: the 2 of the first iteration and 5 from the corrected function.</li>
 </ol>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/ide.html">IDE</a><a href="../learn/debugging.html">Lesson: Debugging</a><a href="../compiler/debugger.html">Debugger</a><a href="../compiler/debug-builds.html">Debug builds</a></div></section>
+<section id="class-example"><h2>Example: a new variable and property in a class</h2>
+<p>The class is to count its deposits. The object exists already when the class is changed.</p>
+<p class="file-name">Savings.ube</p>
+<pre data-example="class" data-file="Savings.ube" data-window><code>Type=Exe
+Module=Main; Main.bas
+Class=Account; Account.cls
+Name="Savings"
+Startup="Sub Main"</code></pre>
+<p class="file-name">Account.cls</p>
+<pre data-example="class" data-file="Account.cls"><code>Attribute VB_Name = "Account"
+Option Explicit
+
+Private mBalance As Currency
+
+Public Sub Deposit(ByVal Amount As Currency)
+    mBalance = mBalance + Amount
+End Sub
+
+Public Property Get Balance() As Currency
+    Balance = mBalance
+End Property</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="class" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Savings As New Account, i As Long
+
+    For i = 1 To 3
+        Savings.Deposit 100
+        Debug.Print Savings.Balance
+    Next i
+    MsgBox "Balance: " &amp; Savings.Balance
+End Sub</code></pre>
+<ol>
+<li>Set a breakpoint in the line with <code>Debug.Print</code>, and start the program with F5. It stops in the first iteration, after the first deposit.</li>
+<li>In the class, insert <code>Private mCount As Long</code> below <code>mBalance</code>, and <code>mCount = mCount + 1</code> in <code>Deposit</code>. At the end of the class, add a property:
+<pre><code>Public Property Get Count() As Long
+    Count = mCount
+End Property</code></pre></li>
+<li>In <code>Main</code>, extend the line with the breakpoint to <code>Debug.Print Savings.Balance; Savings.Count</code>.</li>
+<li>Press F5 twice. The Immediate window displays <code>100  0</code> and <code>200  1</code>: the object was created before the change, so the first deposit was not counted.</li>
+</ol>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/ide.html">IDE</a><a href="../compiler/ide.html#groups">Project groups</a><a href="../learn/debugging.html">Lesson: Debugging</a><a href="../compiler/debugger.html">Debugger</a><a href="../compiler/debug-builds.html">Debug builds</a></div></section>
 <!-- /body -->
 <nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/ide.html">&larr; IDE</a><a class="next" href="../compiler/debugger.html">Debugger &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>
