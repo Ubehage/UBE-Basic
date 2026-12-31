@@ -13,7 +13,7 @@ mnuView Click
 mnuSize Click
 mnuBig Click
 mnuFile Click
-z
+zWords
 -- shortcuts
 mnuFile Click
 mnuNew Click
