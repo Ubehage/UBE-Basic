@@ -5,6 +5,7 @@ Begin VB.UserControl ListPane
    ClientLeft      =   0
    ClientTop       =   0
    ClientWidth     =   3600
+   MousePointer    =   1  'Arrow
    ScaleHeight     =   160
    ScaleMode       =   3  'Pixel
    ScaleWidth      =   240
@@ -12,6 +13,7 @@ Begin VB.UserControl ListPane
       Appearance      =   0  'Flat
       Height          =   255
       Left            =   120
+      MousePointer    =   3  'I-Beam
       TabIndex        =   0
       TabStop         =   0   'False
       Top             =   1800
@@ -373,7 +375,7 @@ Private Sub UserControl_MouseMove(Button As Integer, Shift As Integer, X As Sing
         If k >= 0 And k <> mChosen And k < mTop + mRows Then Chosen = k
         Exit Sub
     End If
-    want = vbDefault
+    want = vbArrow
     If mShowsHeads And Y >= mTitleHigh And Y < HeadBottom Then
         For k = 1 To mColumns - 1
             If Abs(X - ColumnX(k)) < Dp(5) Then want = vbSizeWE

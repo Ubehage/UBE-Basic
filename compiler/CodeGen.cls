@@ -4247,7 +4247,7 @@ End Function
 Private Sub GenAsm(ByVal Node As Long)
     Dim ln As Long, nm As Long, t As String, k As Long, slot As String, ty As Long, v As String, vty As Long, i As Long, lines As String
     Dim ops() As String, opTy() As Long, opReg() As Boolean, n As Long, all As String, regs As String, clob As String, r As String, args As String, cons As String
-    Dim names() As String, opName() As String, cnt As Long, x As Long, reached As Long, need As Long, room As Long
+    Dim names() As String, opName() As String, cnt As Long, x As Long, reached As Long, need As Long, room As Long, base As String
     mHasAsm = True
     ReDim ops(0 To 7): ReDim opTy(0 To 7): ReDim opReg(0 To 7): ReDim opName(0 To 7)
     regs = "|" & m.Text(Node)
@@ -4304,7 +4304,7 @@ Private Sub GenAsm(ByVal Node As Long)
     ' that instructions change without naming them
     clob = "rax|rcx|rdx|r8|r9|r10|r11|xmm0|xmm1|xmm2|xmm3|xmm4|xmm5|"
     If c.TargetLinux Then clob = clob & "rsi|rdi|xmm6|xmm7|xmm8|xmm9|xmm10|xmm11|xmm12|xmm13|xmm14|xmm15|"
-    If m.Flags(Node) = 1 Then regs = regs & "rbx|rsi|rdi|"
+    If m.Flags(Node) = 1 Then regs = regs & "rbx|rsi|rdi|r12|r13|r14|r15|xmm6|xmm7|xmm8|xmm9|xmm10|xmm11|xmm12|xmm13|xmm14|xmm15|"
     AsmRegisters lines, regs
     regs = Mid$(regs, 2)
     Do While regs <> ""
@@ -4320,9 +4320,29 @@ Private Sub GenAsm(ByVal Node As Long)
     For i = 1 To 7
         If InStr("|" & clob, "|" & Choose(i, "rbx", "rsi", "rdi", "r12", "r13", "r14", "r15") & "|") > 0 Then room = room - 1
     Next
-    If need > room Then
-        Err1 Node, "this Asm block uses too many registers: " & need & " of its variables (ByRef parameters, PerThread variables, a class's own, module variables with an index) need a register each, and it leaves " & room & " of rbx, rsi, rdi and r12 to r15"
-        Exit Sub
+    ' none left (SaveAll: the code that the block calls may change every one): the addresses wait in the frame, and one register that the block
+    ' does not name gets the address anew at each instruction that needs it
+    If need > 0 And (need > room Or m.Flags(Node) = 1) Then
+        names = Split("r15 r14 r13 r12 rbx rdi rsi r11 r10 r9 r8")
+        r = "|"
+        If m.Flags(Node) <> 1 Then r = r & m.Text(Node)
+        AsmRegisters lines, r
+        For i = 0 To UBound(names)
+            If InStr(r, "|" & names(i) & "|") = 0 Then base = names(i): Exit For
+        Next
+        If base = "" Then
+            Err1 Node, "this Asm block uses every register: a variable whose address is only known when the program runs (a ByRef parameter, a PerThread variable, a class's own, a module variable with an index) needs one of rbx, rsi, rdi and r8 to r15"
+            Exit Sub
+        End If
+        all = AsmThroughFrame(all, opReg, n, base)
+        If InStr("|" & clob, "|" & base & "|") = 0 Then clob = clob & base & "|"
+        For i = 0 To n - 1
+            If opReg(i) Then
+                slot = NewPlainSlot()
+                Emit "store ptr " & ops(i) & ", ptr " & slot & ", align 8"
+                ops(i) = slot: opTy(i) = TY_LONGLONG: opReg(i) = False
+            End If
+        Next
     End If
     For i = 0 To n - 1
         If opReg(i) And Left$(ops(i), 1) = "@" Then
@@ -4337,6 +4357,29 @@ Private Sub GenAsm(ByVal Node As Long)
     all = Replace(Replace(Replace(all, "\", "\5C"), vbLf, "\0A"), """", "\22")
     Emit "call void asm sideeffect alignstack inteldialect """ & AsmBytes(all) & """, """ & cons & """(" & args & ")"
 End Sub
+
+' The lines of an Asm block with [Base] for each variable of OpReg, after an instruction that takes its address from the frame into Base. (It
+' changes no flags. It stands on the same line, behind the label, so that the assembler's messages keep their lines.)
+Private Function AsmThroughFrame(ByVal Lines As String, ByRef OpReg() As Boolean, ByVal Count As Long, ByVal Base As String) As String
+    Dim l() As String, k As Long, i As Long, p As Long, mark As String
+    l = Split(Lines, vbLf)
+    For k = 0 To UBound(l)
+        If Left$(l(k), 2) <> "# " Then
+            For i = 0 To Count - 1
+                mark = "${" & i & "}"
+                If OpReg(i) Then
+                    If InStr(l(k), mark) > 0 Then
+                        p = 0
+                        If Left$(l(k), 6) = ".Lube_" Then p = InStr(l(k), "}:") + 1
+                        l(k) = Left$(l(k), p) & " mov " & Base & ", qword ptr " & mark & "; " & Replace(Mid$(l(k), p + 1), mark, "[" & Base & "]")
+                        Exit For
+                    End If
+                End If
+            Next
+        End If
+    Next
+    AsmThroughFrame = Join(l, vbLf)
+End Function
 
 ' The characters that LLVM's text needs as UTF-8 bytes (a file's name).
 Private Function AsmBytes(ByVal Text As String) As String

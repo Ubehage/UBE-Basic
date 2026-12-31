@@ -250,6 +250,13 @@ Behind the window:
 - `Assist` helps while writing: the list after a dot, the parameters of a call, the ends of blocks, the object and event lists. It asks `CodeModel` and
   `NameBook`, which read the last good check.
 
+### The mouse pointer
+
+The gaps between the panes are the main window itself, and its pointer is an arrow with two heads while the mouse is over one. A control whose MousePointer is 0 shows the pointer of
+the form around it, as in VB6, and the form hears nothing any more once the mouse is on a control. So **every control on the main window has a pointer of its own**: vbArrow where there
+is no better one, never vbDefault; text fields inside the panes vbIbeam. An hourglass is `Screen.MousePointer`, which counts for all of them. A gap counts only between the
+panes that it separates (`GapAt`), and a pull ends when the mouse moves without its button (`Form_MouseMove`).
+
 ### Looks
 
 The IDE is built with the manifest that UBE gives every program: Windows, and on Linux the library (`lin-lib/Styles.bas`), gives its controls the look of today. `Looks.bas` does the rest, and every dialog calls `Dress` before it is filled:

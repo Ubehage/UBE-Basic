@@ -5,6 +5,7 @@ Begin VB.UserControl ToolPane
    ClientLeft      =   0
    ClientTop       =   0
    ClientWidth     =   1050
+   MousePointer    =   1  'Arrow
    ScaleHeight     =   400
    ScaleMode       =   3  'Pixel
    ScaleWidth      =   70

@@ -73,6 +73,9 @@ looked at:
 | `mistake` | Errors (1): unknown name zz, still `[break]` |
 | `ended` | `[design]`; no folder `edit-...` is left among the IDE's folders |
 
+`pointers-windows.txt` and `pointers-linux.txt` (with `demo/Demo.ube`) move the mouse from each gap to each pane and say which pointer is shown: every line must begin with `good`. On Linux
+the pointer cannot be asked for. There the IDE is made with a copy of the library (`-library`) whose `XEvents.Pointer` also writes `Handle` to the file `/tmp/core/pointer.txt`.
+
 `kin-linux.txt` and `kin-windows.txt` run the group `kin/Kin.vbg` (a program, a DLL and a control, each with a `Module1`), none of which has been made:
 
 | Picture | What it must show |

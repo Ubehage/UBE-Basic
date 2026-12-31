@@ -36,6 +36,7 @@ Begin VB.Form MainWindow
       ForeColor       =   &H80000008&
       Height          =   225
       Left            =   0
+      MousePointer    =   1  'Arrow
       ScaleHeight     =   15
       ScaleMode       =   3  'Pixel
       ScaleWidth      =   16
@@ -51,6 +52,7 @@ Begin VB.Form MainWindow
       BorderStyle     =   0  'None
       Height          =   330
       Left            =   0
+      MousePointer    =   1  'Arrow
       ScaleHeight     =   22
       ScaleMode       =   3  'Pixel
       ScaleWidth      =   1120
@@ -1187,7 +1189,10 @@ Private mDockWide As Long, mPropHigh As Long, mLowHigh As Long, mSplitPart As Si
 Private mSeeProject As Boolean, mSeeProps As Boolean, mSeeTools As Boolean, mSeeLow(0 To 1) As Boolean
 Private mLowPick(0 To 1) As Long
 Private mDrag As Long                    ' the gap that the mouse pulls: 1 dock, 2 project and properties, 3 low dock, 4 halves of the editor, 5 halves below
-Private mGapA As Long, mGapX As Long, mGapY As Long     ' where the gaps are
+Private mGapA As Long, mGapX As Long, mGapY As Long     ' where the gaps are: the left end of the editor, the dock's, the low dock's (0: it is not there),
+Private mGapP As Long, mGapH As Long, mGapL As Long     ' project and properties, the halves of the editor, the halves below (-1: it is not there)
+Private mGapTop As Long, mGapEnd As Long                ' the gaps of the upper part lie between these two, those below end at the status line
+Private mGapLast As Long
 Private mReady As Boolean
 
 Private mHelp As Assist
@@ -1434,8 +1439,9 @@ Private Sub Arrange()
     Place Tools1, 0, 0, w, t
     b = h - Dp(22)
     Place Status, 0, b, w, Dp(22)
+    mGapLast = b
     ' below: two halves
-    mGapY = 0
+    mGapY = 0: mGapP = -1: mGapH = -1: mGapL = -1
     If mSeeLow(0) Or mSeeLow(1) Then
         If mLowHigh > b - t - Dp(120) Then k = b - t - Dp(120) Else k = mLowHigh
         If k < Dp(60) Then k = Dp(60)
@@ -1446,6 +1452,7 @@ Private Sub Arrange()
         lowTop = b + g
         half = 0
     End If
+    If mSeeLow(0) And mSeeLow(1) Then mGapL = half - g
     y = b - lowTop - th
     If mSeeLow(0) Then
         Place LowTabs(0), 0, lowTop, half - g, th
@@ -1463,6 +1470,7 @@ Private Sub Arrange()
         LowTabs(1).Visible = False: LocalList.Visible = False: WatchList.Visible = False: CallList.Visible = False
     End If
     b = lowTop - g
+    mGapTop = t: mGapEnd = b
     ' on the right: the project over the properties
     wide = 0
     If mSeeProject Or mSeeProps Then
@@ -1475,6 +1483,7 @@ Private Sub Arrange()
         ph = mPropHigh
         If ph > b - t - Dp(80) Then ph = b - t - Dp(80)
         If ph < Dp(40) Then ph = Dp(40)
+        mGapP = b - ph - g
         Place ProjectList, x, t, wide, b - t - ph - g
         Place PropertyList, x, b - ph, wide, ph
     Else
@@ -1489,7 +1498,7 @@ Private Sub Arrange()
     If a > 0 Then a = a + g
     mGapA = a
     ' the editors
-    If mSplit Then half = a + CLng((x - g - a) * mSplitPart) Else half = x
+    If mSplit Then half = a + CLng((x - g - a) * mSplitPart): mGapH = half Else half = x
     Place Tabs(0), a, t, half - a, th
     Place Code(0), a, t + th, IIf(mForm(0), 0, half - a), b - t - th
     Place Stage(0), a, t + th, IIf(mForm(0), half - a, 0), b - t - th
@@ -1498,22 +1507,39 @@ Private Sub Arrange()
     Place Stage(1), half + g, t + th, IIf(mSplit And mForm(1), x - half - g, 0), b - t - th
 End Sub
 
-' Which gap is at X, Y.
+' Which gap is at X, Y; 0: none. A gap is only between the panes that it separates.
 Private Function GapAt(ByVal X As Long, ByVal Y As Long) As Long
-    If mGapY > 0 And Y >= mGapY - 1 And Y <= mGapY + Dp(5) Then GapAt = 3: Exit Function
-    If mGapY > 0 And Y > mGapY Then GapAt = 5: Exit Function
-    If X >= mGapX - 1 And X <= mGapX + Dp(5) And (mSeeProject Or mSeeProps) Then GapAt = 1: Exit Function
-    If X > mGapX Then GapAt = 2 Else If mSplit And X > mGapA Then GapAt = 4
+    If X < 0 Or X >= ScaleWidth Then Exit Function
+    If mGapY > 0 And InGap(Y, mGapY) Then
+        GapAt = 3
+    ElseIf mGapY > 0 And Y > mGapY Then
+        If Y < mGapLast And InGap(X, mGapL) Then GapAt = 5
+    ElseIf Y >= mGapTop And Y < mGapEnd Then
+        If InGap(X, mGapX) And (mSeeProject Or mSeeProps) Then
+            GapAt = 1
+        ElseIf X > mGapX Then
+            If InGap(Y, mGapP) Then GapAt = 2
+        ElseIf InGap(X, mGapH) Then
+            GapAt = 4
+        End If
+    End If
+End Function
+
+Private Function InGap(ByVal At As Long, ByVal Gap As Long) As Boolean
+    InGap = Gap >= 0 And At >= Gap - 1 And At <= Gap + Dp(5)
 End Function
 
 Private Sub Form_MouseMove(Button As Integer, Shift As Integer, X As Single, Y As Single)
     Dim b As Long
     On Error GoTo Fault
+    ' (the button went up where this window did not see it: another one had come up)
+    If (Button And 1) = 0 Then mDrag = 0
     If mDrag = 0 Then
+        ' (only for the gaps: every pane has a pointer of its own, so none takes this one)
         Select Case GapAt(X, Y)
         Case 1, 4, 5: MousePointer = vbSizeWE
         Case 2, 3: MousePointer = vbSizeNS
-        Case Else: MousePointer = vbDefault
+        Case Else: MousePointer = vbArrow
         End Select
         Exit Sub
     End If
@@ -2104,9 +2130,9 @@ Private Sub OwnLibrary(ByVal Project As ProjectDoc, ByVal Path As String, ByVal 
     Dim s As String, missing As String, d As ModuleDoc
     If Folder <> "" Then
         Folder = FullPath(Project.Folder, Folder)
-        MousePointer = vbHourglass
+        Screen.MousePointer = vbHourglass
         s = CopyFolder(LibraryOf(Project), Folder)
-        MousePointer = vbDefault
+        Screen.MousePointer = vbDefault
         If s <> "" Then MsgBox "The library was not copied: " & s, vbExclamation, IDE_NAME: Exit Sub
         Project.PutSetting "Library", WrittenPath(Project.Folder, Folder), True
         Path = FullPath(Folder, Replace(File, "/", PathSeparator()))
