@@ -2858,10 +2858,16 @@ version calls the form (block `dbg.over`) and then leaves through its own exit, 
   out or added; a handler or the place of a GoSub that is active and is no longer there.
 - *A known limit:* a procedure of another thread or a caller that stands at the end of the Then part of an If does not run lines that were added at the end of that part.
 
-**What the program was made for** (`Compilation.Abilities`, kept in `0/abilities.txt`): COM, objects made by name, property pages, locks, threads, and the PerThread
-variables that a thread releases when it ends. A patch is made for the same (`FitTo`), also when the changed code no longer needs one of them; so a program whose code was made
+**What the program was made for** (`Compilation.Abilities`, kept in `0/abilities.txt`): COM, objects made by name, property pages, locks, threads, and all PerThread
+variables with their types and places. A patch is made for the same (`FitTo`), also when the changed code no longer needs one of them; so a program whose code was made
 twice for COM gets a patch that is made once. When the changed code needs one that the program does not have, it is refused with that reason. A build with
 `-edit` for Windows always expects that a variable may hold an object of another program (`ComLevel` 1), so that a Declare `As Any` can be added.
+
+**PerThread variables** (`Compilation.FitThreadVars`). The block of a thread is as large as the program needed when the thread started, and the library's variables lie in it behind
+the program's own. So in a patch each variable is where the program has it. One that is gone leaves its place empty; what it holds is released when the thread ends, by the program's own
+`$threadvars`, which a patch never replaces. One that comes back with the same type is in its old place with its old value. A new one asks for a restart, also when nothing uses it yet, and so does
+another type, and a procedure of the library whose module has such variables to release and was not in the program. In a program where each thread has all variables for itself (`OwnPerThread`)
+this holds for every module variable and Static local.
 
 **A class or form that is changed.** The objects that exist keep their shape, and new ones get the same, so a patch lays the class out as the program has it.
 `shapes.txt` in the folders says how (`Compilation.ShapeText`): the place of each variable, the members and their places in the vtable, the event procedures.

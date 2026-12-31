@@ -47,6 +47,8 @@ callers, an error in the new version; objects are counted, so none is lost or re
 four threads are in the middle of. `running-twofold.txt` (Twofold) does it in a program whose code the compiler makes twice, because it needs COM; the only line that needs it goes and
 comes back. `needs.txt` (Needs, Windows only) makes changes that need what the running program was made without.
 
+`blocks.txt` (Blocks) changes the PerThread variables of a program with two threads: a new one, another type and other bounds are refused; one that is gone leaves the others where they are.
+
 `objects.txt` (program Objects, with `Vessel.cls`, `Bell.cls`, `Coin.cls`) changes classes while objects of them exist: variables of every kind come and go,
 Static ones, `Class_Initialize` and `Class_Terminate`, handlers, Public members called directly and by name; coins are counted, so nothing is lost. `objects-crowd.txt` (Crowd, `Target.cls`):
 eight threads use a new variable of the same objects. `objects-form.txt` (Forms, `FShape.frm`) does it with a form that is shown. All are run like `changes.txt`; `DebugScript` writes the file for `-moved` from the script's `change`, `insert` and `remove` lines.

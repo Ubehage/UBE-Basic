@@ -30,6 +30,7 @@ Private Const DOUBTS_MOST As Long = 400
 
 ' one module being looked through
 Private mRows() As String, mStart() As Long, mLow As String, mCount As Long
+Private mLinks As Long                  ' the last number for steps that belong together
 Private mTop As Long, mEnd As Long      ' the procedure of the last place, mTop -1: between procedures
 
 ' What the statement Text (all its lines as one) declares. InProc: it stands in a procedure; Block: "type" or "enum" when it is a row of such a block,
@@ -205,6 +206,54 @@ Public Function SpreadCapitals(ByVal Docs As Collection, ByVal Home As ModuleDoc
         Next
     End If
     Erase mRows: Erase mStart: mLow = ""
+End Function
+
+' Before SpreadCapitals and the like, for all texts that it may change: what it does there is one step. Home: the text of the declaration. WithLast:
+' its step is the last one, the typing.
+Public Function BeginTogether(ByVal Docs As Collection, ByVal Home As ModuleDoc, ByVal WithLast As Boolean) As Long()
+    Dim were() As Long, k As Long, d As ModuleDoc
+    Home.Buffer.BeginGroup WithLast
+    If Docs Is Nothing Then ReDim were(0 To 0): BeginTogether = were: Exit Function
+    ReDim were(0 To Docs.Count)
+    For Each d In Docs
+        k = k + 1
+        were(k) = -1
+        If Not d Is Home Then If d.OpenText() = "" Then d.Buffer.BeginGroup: were(k) = d.Buffer.StepsDone
+    Next
+    were(0) = IIf(WithLast, -1, Home.Buffer.StepsDone)
+    BeginTogether = were
+End Function
+
+' After it: when another text than Home was changed, the steps get the same number.
+Public Sub EndTogether(ByVal Docs As Collection, ByVal Home As ModuleDoc, ByRef Were() As Long)
+    Dim k As Long, d As ModuleDoc, others As Long
+    Home.Buffer.EndGroup
+    If Docs Is Nothing Then Exit Sub
+    For Each d In Docs
+        k = k + 1
+        If Were(k) >= 0 Then
+            d.Buffer.EndGroup
+            If d.Buffer.StepsDone > Were(k) Then
+                If others = 0 Then mLinks = mLinks + 1
+                others = others + 1
+                d.Buffer.LinkLast mLinks
+            End If
+        End If
+    Next
+    If others > 0 And Home.Buffer.StepsDone > Were(0) Then Home.Buffer.LinkLast mLinks
+End Sub
+
+' Undo (Back) or Redo has done the step Link in the text Done: the same step in the others, where nothing was changed since. How many.
+Public Function RepeatOthers(ByVal Docs As Collection, ByVal Done As TextBuffer, ByVal Back As Boolean, ByVal Link As Long) As Long
+    Dim d As ModuleDoc, l As Long, c As Long, ok As Boolean
+    For Each d In Docs
+        If Not d.Buffer Is Nothing Then
+            If Not d.Buffer Is Done And d.Buffer.NextLink(Back) = Link Then
+                If Back Then ok = d.Buffer.Undo(l, c) Else ok = d.Buffer.Redo(l, c)
+                If ok Then RepeatOthers = RepeatOthers + 1
+            End If
+        End If
+    Next
 End Function
 
 ' The text of B as one, in small letters, to search in it at once.

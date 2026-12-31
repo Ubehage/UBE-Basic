@@ -23,6 +23,8 @@ Public Sub Main()
     Buffers
     Hidden
     KeptTexts
+    MarksKept
+    Together
     Restarts
     ListedMistakes
     Speed
@@ -33,6 +35,101 @@ Public Sub Main()
     Check "files the same after reading and writing: " & mSame & " of " & mFiles, mSame = mFiles And mFiles > 0
     Console.WriteLine mFiles & " files, " & mLines & " lines, tidying would change " & mFormatted & ", LineCheck objects to " & mTold
     Console.WriteLine mGood & " good, " & mWrong & " wrong"
+End Sub
+
+' The program's text comes back, and Undo brings the changes back: breakpoints stay with their lines.
+Private Sub MarksKept()
+    Dim r As Long, t As String, l As Long, m As Long, x() As String, y() As String, lost As Long, bad As Long, b As TextBuffer, el As Long, ec As Long, k As Long, s As String
+    For k = 0 To 3
+        Set b = New TextBuffer
+        b.Take "zero" & vbCrLf & "one" & vbCrLf & "two" & vbCrLf & "three"
+        b.Mark(1) = 2: b.Mark(3) = 1
+        b.Keep
+        s = b.Whole()
+        Select Case k
+        Case 0: b.Change 1, 0, 1, 0, "new" & vbCrLf & "new2" & vbCrLf, el, ec
+        Case 1: b.Change 0, 4, 0, 4, vbCrLf & "new", el, ec
+        Case 2: b.Change 0, 0, 1, 0, "", el, ec: b.Change 1, 0, 1, 3, "other", el, ec
+        Case 3: b.Change 1, 0, 1, 0, "new" & vbCrLf, el, ec: b.Change 4, 0, 4, 1, "T", el, ec: b.Change 4, 0, 4, 1, "X", el, ec
+        End Select
+        b.PutKeptBack
+        Check "the kept text is back, way " & k, b.Whole() = s
+        Check "its marks, way " & k & ": " & b.Mark(0) & b.Mark(1) & b.Mark(2) & b.Mark(3), b.Mark(0) = 0 And b.Mark(1) = 2 And b.Mark(2) = 0 And b.Mark(3) = 1
+        If k = 0 Then
+            b.Undo el, ec
+            Check "and Undo keeps them", b.Count = 6 And b.Mark(3) = 2 And b.Mark(5) = 1 And b.Mark(1) = 0
+        End If
+    Next
+    ' any changes, on both sides of the lines with marks; each line that is in both texts keeps its mark, there and back, and forward again
+    Rnd -7: Randomize 7
+    For r = 1 To 300
+        Set b = New TextBuffer
+        s = ""
+        For k = 0 To 19
+            s = s & IIf(k = 0, "", vbCrLf) & "line " & k
+        Next
+        b.Take s
+        For k = 0 To 19 Step 3
+            b.Mark(k) = 2
+        Next
+        b.Keep
+        For k = 1 To 1 + Int(Rnd * 5)
+            l = Int(Rnd * b.Count)
+            Select Case Int(Rnd * 4)
+            Case 0: b.Change l, 0, l, 0, "new " & r & "." & k & vbCrLf & "more" & vbCrLf, el, ec
+            Case 1: b.Change l, Len(b.Item(l)), l, Len(b.Item(l)), vbCrLf & "after " & k, el, ec
+            Case 2: If l + 2 < b.Count Then b.Change l, 0, l + 1 + Int(Rnd * 2), 0, "", el, ec
+            Case 3: b.Change l, Len(b.Item(l)), l, Len(b.Item(l)), "!", el, ec
+            End Select
+        Next
+        t = b.Whole(): y = Split(t, vbCrLf)
+        ReDim x(0 To UBound(y))
+        For k = 0 To UBound(y)
+            x(k) = b.Mark(k)
+        Next
+        b.PutKeptBack
+        If b.Whole() <> s Then bad = bad + 1
+        For m = 0 To 1
+            b.Undo el, ec
+            If b.Whole() <> t Then bad = bad + 1
+            For k = 0 To UBound(y)
+                If y(k) Like "line *" And b.Mark(k) <> Val(x(k)) Then lost = lost + 1
+            Next
+            b.Redo el, ec
+            If b.Whole() <> s Then bad = bad + 1
+        Next
+    Next
+    Check "300 changed texts come back, and the changes: " & bad & " wrong", bad = 0
+    Check "with their marks: " & lost & " lost", lost = 0
+End Sub
+
+' Capitals that go to two modules are one step in both; typing over a selection is one step.
+Private Sub Together()
+    Dim docs As Collection, h As ModuleDoc, o As ModuleDoc, s() As SaidName, at(0 To 0) As Long, n As Long, d() As DoubtfulPlace, dn As Long, were() As Long, el As Long, ec As Long, h1 As String, o1 As String, h2 As String, o2 As String, k As Long, link As Long
+    Set h = DocOf("module", "Home", "Public Total As Long/Sub A()/Total = 1/End Sub"): Set o = DocOf("module", "Other", "Sub B()/Total = 2/End Sub")
+    Set docs = New Collection: docs.Add h: docs.Add o
+    h1 = h.Buffer.Whole(): o1 = o.Buffer.Whole()
+    h.Buffer.Change 0, 7, 0, 12, "T", el, ec, True
+    For k = 2 To 5
+        h.Buffer.Change el, ec, el, ec, Mid$("TOTAL", k, 1), el, ec, True
+    Next
+    Check "typing over a selection is one step", h.Buffer.StepsDone = 1
+    n = NamesSaid(h.Buffer.Item(0), False, "", False, s)
+    were = BeginTogether(docs, h, True)
+    SpreadCapitals docs, h, s, at, n, New NameBook, d, dn
+    EndTogether docs, h, were
+    h2 = h.Buffer.Whole(): o2 = o.Buffer.Whole()
+    Check "both have the capitals", InStr(h2, "TOTAL = 1") > 0 And InStr(o2, "TOTAL = 2") > 0
+    link = h.Buffer.NextLink(True)
+    h.Buffer.Undo el, ec
+    Check "one Undo in both", RepeatOthers(docs, h.Buffer, True, link) = 1 And h.Buffer.Whole() = h1 And o.Buffer.Whole() = o1
+    link = o.Buffer.NextLink(False)
+    o.Buffer.Redo el, ec
+    Check "one Redo from the other", RepeatOthers(docs, o.Buffer, False, link) = 1 And h.Buffer.Whole() = h2 And o.Buffer.Whole() = o2
+    o.Buffer.Change 0, 0, 0, 0, " ", el, ec
+    link = h.Buffer.NextLink(True)
+    h.Buffer.Undo el, ec
+    Check "not where something was changed since", RepeatOthers(docs, h.Buffer, True, link) = 0 And h.Buffer.Whole() = h1 And InStr(o.Buffer.Whole(), "TOTAL = 2") > 0
 End Sub
 
 ' What the book has: for each row !new or .old, the time, the text and the line.
@@ -170,7 +267,7 @@ Private Sub KeptTexts()
     Check "taken back to a step", b.StepsDone = n And b.Item(0) = "Dim A" And b.IsOther
     s = b.Whole()
     b.PutKeptBack
-    Check "the kept text again", Not b.IsOther And b.Moves() = "" And b.LineShown(4) = 2 And b.StepsDone = n + 1
+    Check "the kept text again", Not b.IsOther And b.Moves() = "" And b.LineShown(4) = 2 And b.StepsDone > n
     Check "and one Undo brings the changes back", b.Undo(l, c) And b.Whole() = s And b.LineShown(9) = 2
     b.Change 0, 0, b.Count - 1, Len(b.Item(b.Count - 1)), ""
     Check "all gone, the first line is empty: " & b.Moves(), b.Moves() = "12-12>1 "

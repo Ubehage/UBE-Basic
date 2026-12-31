@@ -44,6 +44,7 @@ Private Type Step
     Gone As String
     Came As String
     Group As Long
+    Link As Long                   ' the same number in several texts: undone and repeated together (Spelling.RepeatOthers); 0: alone
     CaretL As Long
     CaretC As Long
     GoneNotes As String            ' what hung on its lines before and what after, with NextLine() between; "": nothing
@@ -428,7 +429,7 @@ Public Sub Change(ByVal L1 As Long, ByVal C1 As Long, ByVal L2 As Long, ByVal C2
     mStepCount = mNow
     If Typing And mTyping And gone = "" And mStepCount > 0 And mSavedAt <> mNow Then
         k = mStepCount - 1
-        If mSteps(k).L1 = L1 And mSteps(k).Gone = "" And mSteps(k).C1 + Len(mSteps(k).Came) = C1 And InStr(mSteps(k).Came, vbLf) = 0 And Text <> " " Then
+        If mSteps(k).L1 = L1 And (mSteps(k).Gone = "" Or mSteps(k).Came <> "") And mSteps(k).C1 + Len(mSteps(k).Came) = C1 And InStr(mSteps(k).Came, vbLf) = 0 And Text <> " " Then
             mSteps(k).Came = mSteps(k).Came & Text
             DoChange L1, C1, L2, C2, Text, after, EndL, EndC
             Exit Sub
@@ -450,6 +451,8 @@ Private Sub NewStep(ByVal L1 As Long, ByVal C1 As Long, ByVal Gone As String, By
         .Gone = Gone: .GoneNotes = GoneNotes
         .Came = Came: .CameNotes = CameNotes
         .Group = mGroup
+        .Link = 0
+        If mStepCount > 0 Then If mSteps(mStepCount - 1).Group = mGroup Then .Link = mSteps(mStepCount - 1).Link
         .CaretL = CaretL: .CaretC = CaretC
     End With
     mStepCount = mStepCount + 1
@@ -468,6 +471,24 @@ Public Sub EndGroup()
     If mDepth > 0 Then mDepth = mDepth - 1
     mTyping = False
 End Sub
+
+' The last step belongs to those of other texts that get the same number.
+Public Sub LinkLast(ByVal Number As Long)
+    Dim k As Long
+    For k = mNow - 1 To 0 Step -1
+        If mSteps(k).Group <> mSteps(mNow - 1).Group Then Exit For
+        mSteps(k).Link = Number
+    Next
+End Sub
+
+' The number of the step that Undo (Back) or Redo does next.
+Public Property Get NextLink(ByVal Back As Boolean) As Long
+    If Back Then
+        If mNow > 0 Then NextLink = mSteps(mNow - 1).Link
+    ElseIf mNow < mStepCount Then
+        NextLink = mSteps(mNow).Link
+    End If
+End Property
 
 Public Sub StopTyping()
     mTyping = False
@@ -740,34 +761,101 @@ Public Property Get KeptItem(ByVal L As Long) As String
     KeptItem = mKept(L)
 End Property
 
-' The text that the program has is here again; one step for Undo, which brings the changes back.
+' The text that the program has is here again; one step for Undo, which brings the changes back. Only what differs is touched: the lines that stay keep
+' their bookmarks and breakpoints, also when it is undone.
 Public Sub PutKeptBack()
-    Dim a As Long, z As Long, k As Long, s As String
+    Dim ks() As Long, nows() As Long, n As Long, j As Long, k As Long, a As Long, nextNow As Long, nextKept As Long, marks() As Long, isLast As Boolean
     If Not IsOther Then Exit Sub
-    ' the lines at the beginning and at the end that are the same stay
-    Do While a < mCount - 1 And a < mKeptCount - 1
-        If mPool(mAt(a)) <> mKept(a) Or NotesHere(a) <> mKeptNotes(a) Then Exit Do
-        a = a + 1
-    Loop
-    Do While z < mCount - 1 - a And z < mKeptCount - 1 - a
-        If mPool(mAt(mCount - 1 - z)) <> mKept(mKeptCount - 1 - z) Or NotesHere(mCount - 1 - z) <> mKeptNotes(mKeptCount - 1 - z) Then Exit Do
-        z = z + 1
-    Loop
-    ' (hidden lines come in only with a line after them)
-    If z > 0 And mKeptNotes(mKeptCount - 1 - z) <> "" Then z = z - 1
-    For k = a To mKeptCount - 1 - z
-        s = s & mKept(k)
-        If k < mKeptCount - 1 - z Then
-            s = s & vbCrLf & mKeptNotes(k)
-            If mKeptNotes(k) <> "" And Right$(mKeptNotes(k), 1) <> vbLf Then s = s & vbCrLf
-        End If
+    Match
+    ReDim marks(0 To mKeptCount)
+    For k = 0 To mKeptCount - 1
+        If mNowAt(k) >= 0 Then marks(k) = mMarks(mAt(mNowAt(k)))
     Next
+    n = Steady(ks, nows)
     mTyping = False
     BeginGroup
-    Change a, 0, mCount - 1 - z, Len(Item(mCount - 1 - z)), s
+    nextNow = mCount: nextKept = mKeptCount: isLast = True
+    For j = n - 1 To -1 Step -1
+        If n = 0 Then Exit For
+        a = -1: k = -1
+        If j >= 0 Then a = nows(j): k = ks(j)
+        ' what is between this line that stays and the next one: first the new lines go, then those that were there come (each by itself, or the next
+        ' line would lose its marks)
+        If isLast Then
+            If nextNow > a + 1 Then Change a, Len(Item(a)), nextNow - 1, Len(Item(nextNow - 1)), ""
+            If nextKept > k + 1 Then Change a, Len(Item(a)), a, Len(Item(a)), vbCrLf & KeptRows(k + 1, nextKept - 1)
+        Else
+            If nextNow > a + 1 Then Change a + 1, 0, nextNow, 0, ""
+            If nextKept > k + 1 Then Change a + 1, 0, a + 1, 0, KeptRows(k + 1, nextKept - 1) & RowEnd(nextKept - 1)
+        End If
+        If a >= 0 Then If Item(a) <> mKept(k) Then Change a, 0, a, Len(Item(a)), mKept(k)
+        nextNow = a: nextKept = k: isLast = False
+    Next
+    If Not IsKept() Then Change 0, 0, mCount - 1, Len(Item(mCount - 1)), KeptRows(0, mKeptCount - 1)
     EndGroup
+    For k = 0 To mKeptCount - 1
+        If k < mCount Then mMarks(mAt(k)) = marks(k)
+    Next
+    RaiseEvent MarksChanged
     If Not IsOther Then Keep
 End Sub
+
+' The most lines of that text (Ks, from 0) that are still here in the same order with the same hidden lines, and where (Nows). How many.
+Private Function Steady(ByRef Ks() As Long, ByRef Nows() As Long) As Long
+    Dim ends() As Long, before() As Long, n As Long, k As Long, low As Long, high As Long, half As Long
+    ReDim ends(0 To mKeptCount): ReDim before(0 To mKeptCount): ReDim Ks(0 To mKeptCount): ReDim Nows(0 To mKeptCount)
+    For k = 0 To mKeptCount - 1
+        If mNowAt(k) >= 0 Then
+            If NotesHere(mNowAt(k)) = mKeptNotes(k) Then
+                ' (ends(i): the line that ends a row of i + 1 lines and is the first in the text now)
+                low = 0: high = n
+                Do While low < high
+                    half = (low + high) \ 2
+                    If mNowAt(ends(half)) < mNowAt(k) Then low = half + 1 Else high = half
+                Loop
+                before(k) = -1
+                If low > 0 Then before(k) = ends(low - 1)
+                ends(low) = k
+                If low = n Then n = n + 1
+            End If
+        End If
+    Next
+    If n > 0 Then k = ends(n - 1)
+    For low = n - 1 To 0 Step -1
+        Ks(low) = k: Nows(low) = mNowAt(k)
+        k = before(k)
+    Next
+    Steady = n
+End Function
+
+' The lines L1 to L2 of that text with their hidden lines, but what hangs on the last one.
+Private Function KeptRows(ByVal L1 As Long, ByVal L2 As Long) As String
+    Dim sb As TextBuilder, k As Long
+    Set sb = New TextBuilder
+    For k = L1 To L2
+        sb.Append mKept(k)
+        If k < L2 Then sb.Append RowEnd(k)
+    Next
+    KeptRows = sb.ToText()
+End Function
+
+' What follows line L of that text, up to the next line.
+Private Function RowEnd(ByVal L As Long) As String
+    RowEnd = vbCrLf & mKeptNotes(L)
+    If mKeptNotes(L) <> "" And Right$(mKeptNotes(L), 1) <> vbLf Then RowEnd = RowEnd & vbCrLf
+End Function
+
+' It is that text, letter by letter.
+Private Function IsKept() As Boolean
+    Dim k As Long
+    If mCount <> mKeptCount Then Exit Function
+    Place
+    For k = 0 To mCount - 1
+        If mPool(mAt(k)) <> mKept(k) Then Exit Function
+        If mNotes(mAt(k)) <> "" Or mKeptNotes(k) <> "" Then If NotesHere(k) <> mKeptNotes(k) Then Exit Function
+    Next
+    IsKept = True
+End Function
 
 ' For taking one edit back: Undo until as many steps are left.
 Public Property Get StepsDone() As Long

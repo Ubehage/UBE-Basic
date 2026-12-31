@@ -842,7 +842,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         Exit Function
     End If
 #If UBE Then
-    If mPatch <> "" And noFit = "" And comp.ComLevel > level Then noFit = comp.FitTo(level & "|0|0|0|0|0|0|")
+    If mPatch <> "" And noFit = "" And comp.ComLevel > level Then noFit = comp.FitTo(level & "|0|0|0|0|0|0||")
     If noFit <> "" Then
         If Not Keep Then RemoveFolder work
         Compile = NoPatch(noFit)

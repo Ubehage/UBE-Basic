@@ -1,0 +1,78 @@
+# variables that each thread has for itself (PerThread): the threads that run have the place for those that the program started with. A new one, another type
+# or other bounds need a new start; all else is taken, and the variables keep their values
+break Blocks 17
+start $prog
+# a new one: a number, a String, an object, an array
+change Blocks.bas 8 Public Gate As Long: Private PerThread mNew As Long
+change Blocks.bas 16         Count k: mNew = mNew + k: Debug.Print "new"; mNew
+patch $make $hereBlocks.ube $prog -library $lib -edit e
+change Blocks.bas 8 Public Gate As Long: Private PerThread mNew As String
+change Blocks.bas 16         Count k: mNew = mNew & k: Debug.Print "new " & mNew
+patch $make $hereBlocks.ube $prog -library $lib -edit e
+change Blocks.bas 8 Public Gate As Long: Private PerThread mNew As Collection
+change Blocks.bas 16         Count k: Set mNew = New Collection: Debug.Print "new"; mNew.Count
+patch $make $hereBlocks.ube $prog -library $lib -edit e
+change Blocks.bas 8 Public Gate As Long: Private PerThread mNew() As Long
+change Blocks.bas 16         Count k: ReDim mNew(0 To k): Debug.Print "new"; UBound(mNew)
+patch $make $hereBlocks.ube $prog -library $lib -edit e
+# one that nothing uses
+change Blocks.bas 16         Count k
+patch $make $hereBlocks.ube $prog -library $lib -edit e
+change Blocks.bas 8 Public Gate As Long
+# another type, of the same size and of another; other bounds
+change Blocks.bas 7 Private PerThread mLast As Double
+patch $make $hereBlocks.ube $prog -library $lib -edit e
+change Blocks.bas 7 Private PerThread mLast As Integer
+patch $make $hereBlocks.ube $prog -library $lib -edit e
+change Blocks.bas 7 Private PerThread mLast As LongLong
+change Blocks.bas 6 Private PerThread mName As String, mPair(1 To 3) As Long
+patch $make $hereBlocks.ube $prog -library $lib -edit e
+change Blocks.bas 6 Private PerThread mName As String, mPair(0 To 1) As Long
+patch $make $hereBlocks.ube $prog -library $lib -edit e
+# another one in the place of one that is gone: a String where a number was
+change Blocks.bas 6 Private PerThread mName As String, mPair(1 To 2) As Long
+change Blocks.bas 7 Private PerThread mText As String
+change Blocks.bas 13     mText = "text"
+change Blocks.bas 17         Debug.Print mName; k; mSum; mPair(1); mText
+change Blocks.bas 21     Debug.Print mName; mSum; mPair(1); mText
+change Blocks.bas 31     Debug.Print mName; mSum; mPair(1); mText
+change Blocks.bas 37     mText = mText & "."
+patch $make $hereBlocks.ube $prog -library $lib -edit e
+# those that go leave their place empty: the others stay where they are. First the one before all others, then a String
+change Blocks.bas 7 Private PerThread mLast As LongLong
+change Blocks.bas 13     mLast = 1000
+change Blocks.bas 17         Debug.Print mName; k; mPair(1); mLast
+change Blocks.bas 21     Debug.Print mName; mPair(1); mLast
+change Blocks.bas 31     Debug.Print mName; mPair(1); mLast
+change Blocks.bas 37     mLast = mLast + 1
+change Blocks.bas 5 
+change Blocks.bas 35 
+patch $make $hereBlocks.ube $prog -library $lib -edit e
+go
+change Blocks.bas 6 Private PerThread mPair(1 To 2) As Long
+change Blocks.bas 12 
+change Blocks.bas 17         Debug.Print "no name"; k; mPair(1); mLast
+change Blocks.bas 21     Debug.Print "no name"; mPair(1); mLast
+change Blocks.bas 25 
+change Blocks.bas 31     Debug.Print "no name"; mPair(1); mLast
+patch $make $hereBlocks.ube $prog -library $lib -edit e
+go
+value mLast
+# one that is there again: as another type, then as it was
+change Blocks.bas 6 Private PerThread mPair(1 To 2) As Long, mName As LongLong
+change Blocks.bas 17         Debug.Print mName; k; mPair(1); mLast
+patch $make $hereBlocks.ube $prog -library $lib -edit e
+change Blocks.bas 6 Private PerThread mPair(1 To 2) As Long, mName As String
+patch $make $hereBlocks.ube $prog -library $lib -edit e
+go
+# new variables that all threads share: of the module, and a Static one in a procedure that both threads call
+change Blocks.bas 8 Public Gate As Long: Private mShared As Long, mWords As String
+change Blocks.bas 37     mLast = mLast + 1: Static calls As Long, words As String: calls = calls + 1: words = words & "+": mShared = calls: mWords = words
+change Blocks.bas 31     Debug.Print mName; mPair(1); mShared; mWords
+patch $make $hereBlocks.ube $prog -library $lib -edit e
+go
+value mName
+value mShared
+clear Blocks 17
+go
+end
