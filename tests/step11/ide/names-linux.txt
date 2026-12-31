@@ -1,0 +1,58 @@
+== handler
+key F7
+wait 1500
+key C-END
+type private sub form_click()
+key ENTER
+wait 300
+type ticker_tick 1: me.txtname.text = module1.greeting & total: cmdgo_click
+key DOWN DOWN ENTER
+type private sub CMDGO_click()
+key ENTER
+type total = 1
+key DOWN DOWN ENTER
+type private sub TXTNAME_keypress(KEYASCII as integer)
+key ENTER
+type if keyascii=13 then form_click
+key DOWN DOWN
+wait 1500
+== retype
+key C-HOME DOWN DOWN RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT DEL DEL DEL DEL DEL DEL
+type TICKER
+key DOWN HOME RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT DEL DEL DEL DEL DEL
+type total
+key DOWN
+wait 800
+== undone
+key C-z
+wait 800
+== break
+type Total
+key DOWN
+wait 800
+key F8
+wait 32000
+key A-r
+wait 700
+== tip
+key ESC ESC
+wait 300
+move 400 400
+wait 300
+move 313 67
+wait 400
+move 315 68
+wait 1300
+== spread
+click 600 500
+key C-HOME DOWN DOWN RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT DEL DEL DEL DEL DEL DEL DEL DEL
+type GREETING
+key DOWN
+wait 1200
+key F8
+wait 2500
+== ended
+key A-r
+wait 400
+key e
+wait 2500

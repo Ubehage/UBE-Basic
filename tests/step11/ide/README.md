@@ -91,6 +91,18 @@ the pointer cannot be asked for. There the IDE is made with a copy of the librar
 | `menu`, `cleared` | the menu with Clear; then "No errors" |
 | `many`, `more` | twelve bold rows, then twelve pale ones and twelve new bold ones, the first of them is seen |
 
+`names-linux.txt` and `names-windows.txt` (with `names/Names.ube`) type names in small letters and give declarations other capitals:
+
+| Picture | What it must show |
+|-----|-----|
+| `handler` | `Form_Click`, `cmdGo_Click`, `txtName_KeyPress(KeyAscii As Integer)`, and in the lines `Ticker_Tick`, `Me.txtName.Text`, `Module1.Greeting`, `Total` |
+| `retype` | `TICKER` and `total` everywhere in the file |
+| `undone` | the uses are `Total` again, and the last word typed is gone |
+| `break`, `tip` | the Run menu says Continue; so does the tip of its button: "Continue (F5)" |
+| `spread` | `GREETING` in both lines; the step was made without compiling (no new row in the Errors pane) |
+
+An IDE ended by force leaves `<Name>.debug.*` in the folders of its projects. The next start must delete them, but no file `*.debug.*` of somebody else.
+
 `kin-linux.txt` and `kin-windows.txt` run the group `kin/Kin.vbg` (a program, a DLL and a control, each with a `Module1`), none of which has been made:
 
 | Picture | What it must show |

@@ -47,6 +47,22 @@ tips (all drawn by itself, so the keyboard stays where it is). `CodeText` splits
 cursor leaves it: keywords and known names get their case, operators their blanks. Tidying never touches texts, comments and the indentation,
 and keeps blanks that align `As` and comments.
 
+### The capitals of names
+
+A name has the capitals of its declaration, as in VB6: `Spelling.bas`, `NameBook`, `CodeModel`.
+
+- *When a line is left*, its names take the capitals of what they mean there: a variable of the procedure, one of the module, a public one, a member after a dot
+  (`CodeModel.MemberSpelled`), a control, an event procedure (`form_click` becomes `Form_Click`, `txtname_keypress` `txtName_KeyPress`: the object's name, then the event as
+  its class declares it), the parameters of a procedure that is an event's.
+- *When a declaration gets other capitals*, every use of it gets them too, in the whole project, also in files that are not open. The same for the name of a control or module
+  that gets other capitals in the Properties window. One Undo takes back the typing and all of this.
+- *What belongs together* is found by scope: a local variable in its procedure only, a private name in its module, a public one everywhere but where another of that name is
+  nearer. VB6 has one list of names for a whole project and gives a local `total` the capitals of any other `Total`; here two things of one name may be written differently.
+- A dotted name whose object is not clear from the text is asked of the compiler's tables (`DefinitionOf`). What stays unclear is left as it is.
+- Other capitals are no change of the program: in break mode nothing is compiled for them (`TextBuffer.IsOther`), except inside a string.
+- *Speed* (a module of 10,000 lines, in the virtual machine): leaving a line where no declaration changed under 1 ms; giving a public name with 910 uses other
+  capitals about 0.1 s, a private one with 1820 uses 0.3 s.
+
 **Input methods.** `CodeBox` shows the text that is being composed in its line, underlined, and moves the rest of the line; a selection goes when the composing begins, as in a text box.
 What comes of it arrives as keys, so lists and undo work as with typed text. `KeyAscii` holds no letter above 32767 (Korean, some Chinese) and no emoji: those are taken from
 `WindowMessage` (WM_CHAR).
@@ -293,6 +309,9 @@ The IDE is built with the manifest that UBE gives every program: Windows, and on
 - When the IDE is ended by force, the program that runs, the live controls and a compile (with LLVM's tools) end with it. What they left on the disk is
   removed when the IDE starts the next time (`IdeFiles.SweepLeftovers`, `DebugPort.PortSweep`): only folders and files whose name has the number of
   a process that no longer runs, never the texts that were not saved.
+- The programs for debugging (`<Name>.debug.*`) have no such number and lie in the projects' folders, where `App.Path` is right. So the IDE notes each one it makes, with its size and
+  time (`IdeFiles.NoteMade`, a file `made-<process>-<n>.txt` in its own folder). The next start deletes those whose IDE is gone, and only when size and time are still
+  as noted: a file that somebody else has written since then stays.
 - Lines with a yes or no (Unattended, ThreadPerObject, RequireLicenseKey) are read as the compiler reads them (`ManifestPlan.IsYes`) and are written only when the user changes them.
 - Every event of the windows has a guard: an error in the IDE itself goes to `Oops`, which keeps the texts, says once what happened, and goes on.
 
@@ -516,11 +535,8 @@ programs see of a component. Known limits:
 - A loop with no counterpart in the new text goes on, and its Next gives error 92.
 - A line in the Immediate window makes the patch only when it names a procedure of the project; otherwise it runs the code as it was.
 - On Windows a form first shown after going on from break mode can open behind the IDE.
-- The Run menu says "Start" in break mode, where VB6 says "Continue".
 - The designer shows a control of the group alive only after its project was made; F5 does not need that.
 - An ActiveX EXE of the group is not run with it: it must be made before, as in VB6 where it runs in a program of its own.
-- When the IDE is ended by force, `<Name>.debug.*` stays in the project folders until the next F5 writes over it; the folders in the temporary folder are
-  removed by the next start of the IDE or the debugger.
 
 ### Recommendation
 

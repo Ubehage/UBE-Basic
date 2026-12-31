@@ -132,6 +132,7 @@ Private Sub AddPart(ByVal Project As ProjectDoc)
         r.File = JoinPath(folder, Project.Name & ".debug" & IIf(r.KnownAs = "", ".exe", Right$(r.KnownAs, 4)))
     End If
     r.Edit = NewEditFolder(mParts.Count + 1)
+    NoteMade r.File, False
     mParts.Add r
 End Sub
 
@@ -263,6 +264,7 @@ Private Sub Made(ByVal Said As String, ByVal Code As Long)
     Dim n As Long, k As Long, args As String, before As String
     mSaid = mSaid & Said
     If mStarts And Code = 0 Then
+        NoteMade mNow.File, True
         If Not mNow Is mParts(mParts.Count) Then
             For k = 1 To mParts.Count
                 If mParts(k) Is mNow Then
@@ -502,7 +504,9 @@ Private Function GoneStill() As Collection
             If FolderExists(CStr(v)) Then GoneStill.Add v
         ElseIf FileExists(CStr(v)) Then
             Kill CStr(v)
-            If FileExists(CStr(v)) Then GoneStill.Add v
+            If FileExists(CStr(v)) Then GoneStill.Add v Else ForgetMade CStr(v)
+        Else
+            ForgetMade CStr(v)
         End If
     Next
 End Function

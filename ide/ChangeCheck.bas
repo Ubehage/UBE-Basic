@@ -55,7 +55,7 @@ Private Function IsOtherHeader(ByVal NowRows As String, ByVal Kept As String) As
 End Function
 
 ' A line with those that it goes on in, on one line; Past: the last of them. Kept: of the text that the program has.
-Private Function Joined(ByVal Buffer As TextBuffer, ByVal L As Long, ByVal Kept As Boolean, ByRef Past As Long) As String
+Public Function Joined(ByVal Buffer As TextBuffer, ByVal L As Long, ByVal Kept As Boolean, ByRef Past As Long) As String
     Dim n As Long
     n = IIf(Kept, Buffer.KeptCount, Buffer.Count)
     If Kept Then Joined = Buffer.KeptItem(L) Else Joined = Buffer.Item(L)
