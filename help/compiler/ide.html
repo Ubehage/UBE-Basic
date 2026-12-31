@@ -56,7 +56,7 @@
 <li>F5 compiles the DLL and control projects of the group that the program uses, and runs the program with them. They do not have to be made first. A project is used if a <code>Reference=</code> or <code>Object=</code> line or the text of a <a href="../reference/createobject.html"><code>CreateObject</code></a> call names it.</li>
 <li>Breakpoints, step commands and the call stack work across the projects. Code of a DLL or control can also be <a href="../compiler/change-code.html">changed while the program is stopped</a>.</li>
 <li>These builds are files such as <code>Parts.debug.dll</code> in the folder of their project. The IDE deletes them when it is closed. A file that you made, such as <code>Parts.dll</code>, is not changed.</li>
-<li>An <a href="../forms/component-projects.html">ActiveX EXE</a> of the group runs as a program of its own. Make it before you press F5.</li>
+<li>An <a href="../forms/component-projects.html">ActiveX EXE</a> of the group runs as a program of its own. Make it before you press F5; otherwise the program receives error 429 when it creates an object of it.</li>
 <li>The form designer displays a control of another project of the group as a box with its name until that project is made (File &gt; Make Program). The status line names the projects.</li>
 </ul>
 </section>
@@ -68,7 +68,7 @@
 </ul>
 </section>
 <section id="errors"><h2>Errors window</h2>
-<p>The Errors window keeps the messages of all compilations, from F5, Make and <a href="../compiler/change-code.html">changes in break mode</a>. Each compilation adds its messages at the end of the list, so an error that is still there appears again. The Time column contains the time of the compilation, on every row. A compilation without errors adds a row such as "Shop: no errors".</p>
+<p>The Errors window keeps the messages of all compilations, from F5, Make and <a href="../compiler/change-code.html">changes in break mode</a>. Each compilation adds its messages at the end of the list, so an error that is still there appears again. The Time column contains the time of the compilation, on every row. A compilation without errors adds a row such as "Shop: no errors", or "The changes of Shop: no errors" in break mode.</p>
 <ul>
 <li>The messages of the newest compilation are bold, with a colored icon. Older messages are gray. A message also becomes gray when the error has been corrected.</li>
 <li>The compiler reports one error per procedure. Further errors in the same procedure are found when the first one has been corrected.</li>

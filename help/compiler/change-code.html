@@ -22,7 +22,7 @@
 <table>
 <thead><tr><th>Change</th><th>The program goes on</th><th>A restart is required</th></tr></thead>
 <tbody>
-<tr><td>Statements</td><td>Always, also in the procedure that is running and in its callers</td><td>If a <code>With</code> or <code>SyncLock</code> block around the current line, the active error handler or the <code>GoSub</code> being executed was changed or removed</td></tr>
+<tr><td>Statements</td><td>Always, also in the procedure that is running and in its callers</td><td>If the current line is now in a new or changed <code>With</code> or <code>SyncLock</code> block, if the <code>SyncLock</code> block around it was removed, or if the active error handler or the <code>GoSub</code> being executed was removed. A <code>With</code> block around the current line can be removed</td></tr>
 <tr><td>Local variable</td><td>If it is new or was removed, also in a running procedure</td><td>If its type has changed and the procedure is running</td></tr>
 <tr><td>Procedure of a standard module</td><td>If it is new, Public or Private, or is no longer used</td><td>If its parameters or the type of its result have changed while it is running</td></tr>
 <tr><td>Variable of a standard module</td><td>If it is new or was removed</td><td>If its type or its array bounds have changed, or if a <a href="../reference/perthread.html"><code>PerThread</code></a> variable was added</td></tr>
@@ -64,7 +64,7 @@
 <tr><td>what other programs see of it, or its resources, have changed</td><td>The type library or the resources of the program or component have changed.</td></tr>
 <tr><td>the members or variables of <em>X</em> have changed</td><td>The class was changed in another way that does not fit its existing objects.</td></tr>
 <tr><td>its PerThread variables have changed</td><td>The memory of these variables is reserved when a thread starts.</td></tr>
-<tr><td>the With or SyncLock block that <em>X</em> is in has changed or is gone</td><td>The procedure is running in this block.</td></tr>
+<tr><td>the With or SyncLock block that <em>X</em> is in has changed or is gone</td><td>The current line of the procedure is in a block that is new or changed, or was in a <code>SyncLock</code> block that was removed.</td></tr>
 <tr><td>the error handler or GoSub that <em>X</em> is in has changed or is gone</td><td>The procedure is running in this handler or subroutine.</td></tr>
 <tr><td>it uses COM now, and was made without it</td><td>The changed code uses a part of the library that the program was built without.</td></tr>
 </tbody>
