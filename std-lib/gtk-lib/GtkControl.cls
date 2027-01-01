@@ -565,7 +565,8 @@ End Function
 Friend Sub EnabledChanged()
     If mCell = 0 Then Exit Sub
     If Not IsOn Then LeaveFocus
-    gtk_widget_set_sensitive mCell, -CLng(IsOn)
+    ' (the focus may be in a frame: GTK tells at once where it goes)
+    If IsContainer Or GtkFocus = ObjPtr(Me) Then gtk_widget_set_sensitive mCell, -CLng(IsOn) Else SetsSensitive mCell, -CLng(IsOn)
     ShowFace
 End Sub
 

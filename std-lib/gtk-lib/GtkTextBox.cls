@@ -14,7 +14,8 @@ Shows DataSource DataField DataMember DataChanged DataFormat
 
 Public Event Change()
 
-Private mText As String           ' until there is a widget
+Private mText As String           ' until there is a widget; then what GTK has, when mKnown
+Private mKnown As Boolean         ' GTK told of no change since
 Private mAlign As Long
 Private mBorder As Long
 Private mMulti As Boolean
@@ -81,12 +82,13 @@ Friend Sub Build()
     mQuiet = True
     PutAll mText
     mQuiet = False
-    mText = ""
+    mText = "": mKnown = False
     Listen IIf(mMulti, mBuffer, w), "changed", ObjPtr(Me), sgChanged
 End Sub
 
 Friend Sub Ended()
     mView = 0: mBuffer = 0
+    mText = "": mKnown = False
 End Sub
 
 Private Sub PutLook()
@@ -138,13 +140,22 @@ Private Sub PutAll(ByVal Text As String)
 End Sub
 
 Private Function TextNow() As String
-    If Widget = 0 Then
-        TextNow = mText
-    ElseIf mMulti Then
-        TextNow = Replace(TextOfBuffer(mBuffer), vbLf, vbCrLf)
-    Else
-        TextNow = GtkText(gtk_editable_get_text(Widget))
+    If Widget <> 0 And Not mKnown Then
+        mKnown = True                                           ' (before it is read: a change that GTK tells meanwhile counts)
+        If mMulti Then mText = Replace(TextOfBuffer(mBuffer), vbLf, vbCrLf) Else mText = GtkText(gtk_editable_get_text(Widget))
     End If
+    TextNow = mText
+End Function
+
+' GTK takes it as it is: no line ends, no Chr$(0), no half characters.
+Private Function IsPlain(ByRef Text As String) As Boolean
+    Dim i As Long, c As Long
+    If mMulti Or Len(Text) > 200 Then Exit Function
+    For i = 1 To Len(Text)
+        c = AscW(Mid$(Text, i, 1)) And &HFFFF&
+        If c < 32 Or c >= &HD800& Then Exit Function
+    Next
+    IsPlain = True
 End Function
 
 ' What is selected, in characters of GTK; without a selection both are the cursor.
@@ -347,6 +358,7 @@ End Sub
 
 Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
     If What = sgChanged Then
+        mKnown = False
         If Not mQuiet Then mAltered = True: Written
     ElseIf What = sgGroup Then
         mGroup = True
@@ -379,6 +391,7 @@ Public Property Let Text(ByVal NewText As String)
     mQuiet = True                                               ' (GTK tells twice: the old text went, the new one came)
     PutAll NewText
     mQuiet = False
+    If IsPlain(NewText) And Widget <> 0 Then mText = NewText: mKnown = True
     Altered
     RaiseEvent Change
 End Property

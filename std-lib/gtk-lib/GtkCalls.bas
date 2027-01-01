@@ -18,6 +18,7 @@ Public Declare Sub gtk_style_context_remove_provider_for_display Lib "~gtk>" (By
 Public Declare Function gtk_widget_get_visible Lib "~gtk" (ByVal widget As LongPtr) As Long
 Public Declare Sub gtk_widget_set_visible Lib "~gtk" (ByVal widget As LongPtr, ByVal isOn As Long)
 Public Declare Sub gtk_widget_set_sensitive Lib "~gtk" (ByVal widget As LongPtr, ByVal isOn As Long)
+Public Declare Sub SetsSensitive Lib "~gtk>" Alias "gtk_widget_set_sensitive" (ByVal widget As LongPtr, ByVal isOn As Long)
 Public Declare Function gtk_widget_grab_focus Lib "~gtk" (ByVal widget As LongPtr) As Long
 Public Declare Function gtk_widget_is_ancestor Lib "~gtk" (ByVal widget As LongPtr, ByVal ancestor As LongPtr) As Long
 Public Declare Sub gtk_widget_size_allocate Lib "~gtk" (ByVal widget As LongPtr, ByVal place As LongPtr, ByVal baseLine As Long)

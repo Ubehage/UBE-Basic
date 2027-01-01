@@ -2013,6 +2013,9 @@ There are three kinds, by the library's name in the Declare:
 One queue for all, so each thread's calls are done in its order, and a call that waits comes after all that was sent before it. Several calls in a row cost one change of threads, when they are sent.
 `GtkRun(AddressOf P, block)` runs a whole procedure of the library there and waits: for what has to be done in one go (taking an event, giving it to GTK, starting).
 Most properties never get there: Caption, Left, Enabled, Value, ListIndex, List, Font and so on are fields of the object, and the text of a text box is asked for only when GTK said that it changed.
+Measured in the two VMs (`Owners cost`, Windows / Linux, microseconds for one use, on the form's own thread; in brackets the set before, when GTK ran on that thread): read Caption, Left, Text 0 (0, 0, 0.7); write Caption
+7 / 3 (6 / 4), Enabled 4 / 2 (9 / 3), Text 500 / 450 (280 / 340), SelStart 280 / 180 (87 / 85); read SelStart, a call that waits and nothing else, 16 / 42 (1). What is dear is GTK's own work for a new text or cursor, and
+that it draws meanwhile, which it did not when the program kept its thread busy. A use from another thread costs 60 to 300 more, as for the other set.
 
 Only what is `PerThread` is GTK's thread's own; `PerFormThread` is one variable for all in a program that starts no thread, so the library's code that runs on GTK's thread may use none of these.
 
