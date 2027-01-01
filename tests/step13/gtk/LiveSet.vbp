@@ -1,0 +1,6 @@
+Type=Exe
+Module=LiveMain1; LiveSet.bas
+Form=GBare.frm
+Startup="Sub Main"
+Name="LiveSet"
+GtkControls=1

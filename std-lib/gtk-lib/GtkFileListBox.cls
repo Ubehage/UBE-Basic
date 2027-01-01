@@ -165,6 +165,10 @@ Public Property Get MultiSelect() As Integer
     MultiSelect = OwnKind
 End Property
 
+Friend Function TakeDesign(ByVal Name As String, ByRef Value As Variant) As Boolean
+    If Name = "multiselect" Then MultiSelect = Value: TakeDesign = True Else TakeDesign = ListDesign(Name, Value)
+End Function
+
 Friend Property Let MultiSelect(ByVal NewKind As Integer)
     OwnKind = NewKind
 End Property

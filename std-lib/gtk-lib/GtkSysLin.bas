@@ -314,6 +314,11 @@ End Sub
 Public Function DrawWork() As Boolean
 End Function
 
+' (GDK takes only its own events here.)
+Public Function MayStep() As Boolean
+    MayStep = True
+End Function
+
 Public Function EnterCode() As Long
 End Function
 

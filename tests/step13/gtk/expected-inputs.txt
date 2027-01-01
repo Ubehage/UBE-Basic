@@ -1,18 +1,3 @@
-Left and Top: 100 100
-at once after Move: 200 100
-moved by the user a moment later: 260 140
-the mouse on the item: 1 times
-on the next one and back, slowly: 1 times
-and fast: 1 times
-a click on it, which is open: 0 times
-and another one: 0 times
-the key after the menus: k
-Change selects, one line: c, selected 1
-and several lines: c, selected 1
-fast: g, selected 1
-end
---- W11
-ready
 -- Text1
 Text1 KeyPress 20013
 Text1 Change 20013

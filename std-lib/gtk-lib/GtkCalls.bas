@@ -339,7 +339,7 @@ Public Declare Function g_main_context_iteration Lib "~glib" (ByVal context As L
 Public Declare Sub gtk_widget_set_size_request Lib "~gtk" (ByVal widget As LongPtr, ByVal wide As Long, ByVal high As Long)
 
 Public Declare Function gtk_widget_get_frame_clock Lib "~gtk" (ByVal widget As LongPtr) As LongPtr
-Public Declare Function gdk_frame_clock_get_frame_counter Lib "~gtk" (ByVal clock As LongPtr) As LongPtr
+Public Declare Sub gtk_widget_unset_state_flags Lib "~gtk" (ByVal widget As LongPtr, ByVal flags As Long)
 Public Declare Function gtk_widget_paintable_new Lib "~gtk" (ByVal widget As LongPtr) As LongPtr
 Public Declare Function gdk_paintable_get_intrinsic_width Lib "~gtk" (ByVal paintable As LongPtr) As Long
 Public Declare Function gdk_paintable_get_intrinsic_height Lib "~gtk" (ByVal paintable As LongPtr) As Long

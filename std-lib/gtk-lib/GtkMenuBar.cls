@@ -241,6 +241,7 @@ Friend Sub OpenPopup(ByVal M As GtkMenu, ByVal Flags As Long, ByVal X As Long, B
     Hook p, M
     mPopup = p
     gtk_popover_popup p
+    GtkSys.Ask
     Do While mPopup <> 0 And mForm <> 0
         GtkSys.GuestWait
     Loop

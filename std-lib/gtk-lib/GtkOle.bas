@@ -104,6 +104,7 @@ End Function
 ' The form or control at a place of the screen; none while its form waits for another one.
 Public Function GtkFaceAt(ByVal Px As Long, ByVal Py As Long) As GtkOleFace
     Dim f As GtkForm, x As Double, y As Double, v As GtkVisual
+    If GtkForms Is Nothing Then Exit Function                ' (GTK may not be loaded)
     Set f = GtkFormOfWindow(GtkSys.TopWindowAt(Px, Py))
     If f Is Nothing Then Exit Function
     If Not f.CanBeUsed Then Exit Function

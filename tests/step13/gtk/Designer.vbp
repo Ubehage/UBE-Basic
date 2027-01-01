@@ -1,0 +1,7 @@
+Type=Exe
+Module=Designer1; Designer.bas
+Form=FDesigner.frm
+Module=DebugPort; ../../../debugger/DebugPort.bas
+Class=LiveLink; ../../../ide/LiveLink.cls
+Startup="Sub Main"
+Name="Designer"

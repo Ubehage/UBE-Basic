@@ -1,0 +1,26 @@
+GtkCommandButton: picture
+GtkCheckBox: picture
+GtkTextBox: picture
+GtkShape: picture
+GtkPictureBox: picture
+GtkForm: picture
+GtkTextBox: refused nonsense, picture
+GtkComboBox: picture
+GtkFrame: picture
+GtkLabel: picture
+GtkOptionButton: picture
+GtkHScrollBar: picture
+pictures that came by themselves since: 0
+GtkCommandButton.Caption: 1 picture(s); a second later, asked again with nothing changed: the same picture
+GtkCommandButton.Enabled: 1 picture(s); a second later, asked again with nothing changed: the same picture
+GtkCommandButton.Enabled: 1 picture(s); a second later, asked again with nothing changed: the same picture
+GtkCommandButton.BackColor: 1 picture(s); a second later, asked again with nothing changed: the same picture
+GtkCommandButton.ForeColor: 1 picture(s); a second later, asked again with nothing changed: the same picture
+GtkCheckBox.Value: 1 picture(s); a second later, asked again with nothing changed: the same picture
+GtkCheckBox.Enabled: 1 picture(s); a second later, asked again with nothing changed: the same picture
+GtkTextBox.Enabled: 1 picture(s); a second later, asked again with nothing changed: the same picture
+GtkTextBox.BackColor: 1 picture(s); a second later, asked again with nothing changed: the same picture
+GtkShape.FillColor: 1 picture(s); a second later, asked again with nothing changed: the same picture
+GtkPictureBox.BackColor: 1 picture(s); a second later, asked again with nothing changed: the same picture
+GtkForm.BackColor: 1 picture(s); a second later, asked again with nothing changed: the same picture
+GtkOptionButton.Enabled: 1 picture(s); a second later, asked again with nothing changed: the same picture

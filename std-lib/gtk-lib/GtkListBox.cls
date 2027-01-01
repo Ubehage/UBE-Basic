@@ -138,6 +138,16 @@ Public Property Get Style() As Integer
     Style = mStyle
 End Property
 
+Friend Function TakeDesign(ByVal Name As String, ByRef Value As Variant) As Boolean
+    TakeDesign = True
+    Select Case Name
+    Case "style": Style = Value
+    Case "integralheight": IntegralHeight = Value
+    Case "multiselect": MultiSelect = Value
+    Case Else: TakeDesign = ListDesign(Name, Value)
+    End Select
+End Function
+
 Friend Property Let Style(ByVal NewStyle As Integer)
     If NewStyle < 0 Or NewStyle > 1 Then RaiseNumber 380
     mStyle = NewStyle

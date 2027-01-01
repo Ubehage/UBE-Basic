@@ -488,6 +488,16 @@ Public Property Get MultiLine() As Boolean
     MultiLine = mMulti
 End Property
 
+Friend Function TakeDesign(ByVal Name As String, ByRef Value As Variant) As Boolean
+    TakeDesign = True
+    Select Case Name
+    Case "multiline": MultiLine = Value
+    Case "scrollbars": ScrollBars = Value
+    Case "hideselection": HideSelection = Value
+    Case Else: TakeDesign = False
+    End Select
+End Function
+
 Friend Property Let MultiLine(ByVal NewMulti As Boolean)
     mMulti = NewMulti
 End Property

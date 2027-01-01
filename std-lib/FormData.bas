@@ -155,11 +155,7 @@ Public Function FormDoor(ByVal What As Long, ByVal Milliseconds As Long) As Long
             End If
         ElseIf Win32.PeekMessageW(VarPtr(msg(0)), MainWindow, RING, RING, 1) = 0 Then
             If Milliseconds < 0 Or Milliseconds > 1000 Then Milliseconds = 1000
-#If GtkControls Then
-            Win32.MsgWaitForMultipleObjects 0, 0, 0, Milliseconds, &H78          ' and QS_TIMER: GTK draws by one
-#Else
             Win32.MsgWaitForMultipleObjects 0, 0, 0, Milliseconds, &H68          ' QS_POSTMESSAGE, QS_PAINT, QS_SENDMESSAGE
-#End If
         End If
 #If GtkControls Then
         GtkHolds = False

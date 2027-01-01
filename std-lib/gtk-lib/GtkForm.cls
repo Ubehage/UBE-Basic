@@ -749,6 +749,10 @@ Private Function FormKey(ByVal Symbol As Long, ByVal Code As Long, ByVal State A
 End Function
 
 Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
+    Signal = FormSignal(What, A, B, C, X, Y)
+End Function
+
+Friend Function FormSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
     Dim f As GtkForm, v As GtkVisual, m As GtkMenuBar
     Select Case What
     Case sgMenuOpens, sgMenuCloses, sgMenusStale
@@ -762,7 +766,7 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
         AreaIs mNewW, mNewH
         If mArea <> 0 Then gtk_widget_queue_allocate mArea
     Case sgClose
-        Signal = 1
+        FormSignal = 1
         If mHolds = 0 Then UnloadNow vbFormControlMenu
     Case sgActive
         If gtk_window_is_active(Widget) = 0 Then Exit Function
@@ -783,7 +787,7 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
         RaiseDeactivate
     Case sgFormKey
         ' (without a control that has the focus the keys are the form's own)
-        If FormKey(A, B, C) Then Signal = 1 Else If mFocused = 0 And Widget <> 0 Then If KeyGoes(A, B, C) Then Signal = 1
+        If FormKey(A, B, C) Then FormSignal = 1 Else If mFocused = 0 And Widget <> 0 Then If KeyGoes(A, B, C) Then FormSignal = 1
     Case sgKeyUp
         If mFocused = 0 Then RaiseKeyUp KeyCodeOf(A, B), ShiftIn(C)
     Case sgFormPress
@@ -792,9 +796,9 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
         If v Is Nothing Or mFocused = 0 Then Exit Function
         If Not TypeOf v Is GtkControl Then Exit Function
         If Not GtkControlAt(ObjPtr(v)).TakesFocus Then Exit Function
-        If Not MayLeave(GtkControlAt(ObjPtr(v))) Then Signal = 1
+        If Not MayLeave(GtkControlAt(ObjPtr(v))) Then FormSignal = 1
     Case Else
-        Signal = SharedSignal(What, A, B, C, X, Y)
+        FormSignal = SharedSignal(What, A, B, C, X, Y)
     End Select
 End Function
 
@@ -835,6 +839,7 @@ Public Sub Show(Optional Modal As Variant, Optional OwnerForm As Variant)
     StartModal
     If Not IsMissing(OwnerForm) Then PutOwner OwnerForm
     ShowNow
+    GtkSys.Ask
     Do While mModal
         GtkSys.GuestWait
     Loop

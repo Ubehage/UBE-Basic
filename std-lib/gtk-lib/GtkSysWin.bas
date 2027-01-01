@@ -1,9 +1,9 @@
 Attribute VB_Name = "GtkSys"
 ' GTK's work on Windows (GtkSysLin.bas has the same procedures for Linux). GTK has no loop of its own here: a hidden window does what GLib's main
-' context has to do, whenever a message or GLib's own timer says so. So it goes on in every loop there is, also those of Windows (MsgBox, menus,
-' a window that is dragged), and none of them is changed.
-' GDK takes all messages from the thread's queue while it works, also those that are not its own; keys and the mouse of other windows are put back
-' then, so that the loop they are for sees them.
+' context has to do, after each message that the thread takes, and when one of GLib's handles or its next time is due. So it goes on in every loop
+' there is, also those of Windows (MsgBox, menus, a window that is dragged), none of them is changed, and a thread without work sleeps.
+' GDK takes all messages from the thread's queue while it works, also those of other windows. So GTK gets no turn while the next message is one of
+' theirs: the loop takes that first. What still comes in between is given to its window at once, as the loop would do it (Deliver).
 Option Explicit
 
 Private Declare Function RegisterClassExW Lib "user32" (ByVal wc As LongPtr) As Integer
@@ -23,10 +23,12 @@ Private Declare Function GetClientRect Lib "user32" (ByVal h As LongPtr, ByVal p
 Private Declare Function EnableWindow Lib "user32" (ByVal h As LongPtr, ByVal isOn As Long) As Long
 Private Declare Function GetWindowLongPtrW Lib "user32" (ByVal h As LongPtr, ByVal at As Long) As LongPtr
 Private Declare Function SetWindowLongPtrW Lib "user32" (ByVal h As LongPtr, ByVal at As Long, ByVal v As LongPtr) As LongPtr
-Private Declare Function SetTimer Lib "user32" (ByVal h As LongPtr, ByVal id As LongPtr, ByVal ms As Long, ByVal proc As LongPtr) As LongPtr
-Private Declare Function KillTimer Lib "user32" (ByVal h As LongPtr, ByVal id As LongPtr) As Long
-Private Declare Function GetQueueStatus Lib "user32" (ByVal flags As Long) As Long
+Private Declare Function GetKeyboardState Lib "user32" (ByVal keys As LongPtr) As Long
+Private Declare Function SetKeyboardState Lib "user32" (ByVal keys As LongPtr) As Long
+Private Declare Function IsDialogMessageW Lib "user32" (ByVal h As LongPtr, ByVal Msg As LongPtr) As Long
+Private Declare Function GetGUIThreadInfo Lib "user32" (ByVal thread As Long, ByVal info As LongPtr) As Long
 Private Declare Function GetCurrentThreadId Lib "kernel32" () As Long
+Private Declare Function CreateEventW Lib "kernel32" (ByVal security As LongPtr, ByVal manual As Long, ByVal isOn As Long, ByVal name As LongPtr) As LongPtr
 Private Declare Function RegisterWaitForSingleObject Lib "kernel32" (ByVal wait As LongPtr, ByVal handle As LongPtr, ByVal proc As LongPtr, ByVal data As LongPtr, _
     ByVal ms As Long, ByVal flags As Long) As Long
 Private Declare Function UnregisterWaitEx Lib "kernel32" (ByVal wait As LongPtr, ByVal done As LongPtr) As Long
@@ -36,16 +38,24 @@ Private Declare Function g_setenv Lib "~glib" (ByVal name As LongPtr, ByVal valu
 Private Declare Function RevokeDragDrop Lib "ole32" (ByVal hWnd As LongPtr) As Long
 
 Private Const WM_WORK As Long = 32845
+Private Const KEEPS As Long = 36         ' LongLongs of a kept message: window, message, wParam, lParam, the 256 bytes of the keys' state
+Private Const HANDLES As Long = 16       ' the most of GLib's that are waited for (GtkData.Turn 1 gives no more)
 Private mTurn As LongLong
 Private mWin As LongLong
 Private mHook As LongLong
 Private mSentHook As LongLong
 Private mInside As Long                  ' GDK may be taking messages now
 Private mAsked As Boolean                ' WM_WORK is on its way
-Private mWait As LongLong
+Private mWaits(0 To 15) As LongLong      ' HANDLES: the system's waits for GLib's handles and its next time
+Private mWaitCount As Long
+Private mNever As LongLong               ' an event that never comes
 Private mForms As LongLong
-Private mKept() As LongLong              ' messages of other windows that GDK took: window, message, wParam, lParam
+Private mLooks As Boolean                ' this turn leaves the other windows' messages to the loop
+Private mWorked As LongLong              ' the last turn (SysMilliseconds)
+Private mKept() As LongLong              ' messages of other windows that GDK took and that have to wait
 Private mKeptCount As Long
+Private mQuit As Boolean                 ' and WM_QUIT
+Private mQuitCode As Long
 
 ' ---------------------------------------------------------------- what is different here
 
@@ -210,7 +220,8 @@ Public Sub GuestStart(ByVal Turn As LongPtr)
     Dim wc(0 To 9) As LongLong, name As String
     mTurn = Turn
     name = "UBE.Guest"
-    ReDim mKept(0 To 63)
+    ReDim mKept(0 To 8 * KEEPS - 1)
+    mNever = CreateEventW(0, 1, 0, 0)
     MemLong(VarPtr(wc(0))) = 80
     wc(1) = AddressOf HiddenProc
     wc(3) = SysInstance()
@@ -222,6 +233,7 @@ Public Sub GuestStart(ByVal Turn As LongPtr)
     Ask
 End Sub
 
+' GTK gets a turn with the next messages. (Once before a loop: after that each message that is taken asks.)
 Public Sub Ask()
     If mAsked Then Exit Sub
     mAsked = True
@@ -249,45 +261,126 @@ End Sub
 
 Private Function HiddenProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As LongPtr, ByVal L As LongPtr) As LongPtr
     If Msg = WM_WORK Then
-        Work
-    ElseIf Msg = 275 Then
-        KillTimer mWin, 1
         mAsked = False
-        Ask
+        If mInside = 0 Then Work                             ' (else GDK took it, and the turn that it is in looks for more at its end)
     Else
         HiddenProc = DefWindowProcW(hWnd, Msg, W, L)
     End If
 End Function
 
 Private Sub Work()
-    Dim n As Long, was As Long, r As Long, wait As Long, h As LongLong, f(0 To 32) As LongLong
-    mAsked = False
-    was = mInside
-    mInside = 1
-    n = ComCall(mTurn, -1, 0, 0^)
-    mInside = was
-    If was = 0 And Not GtkHolds Then
-        n = mKeptCount: mKeptCount = 0
-        For r = 0 To n - 1
-            PostMessageW mKept(4 * r), mKept(4 * r + 1), mKept(4 * r + 2), mKept(4 * r + 3)
-        Next
-    End If
+    Dim r As Long, wait As Long, h As LongLong, f(0 To 32) As LongLong, m(0 To 5) As LongLong
+    Step True
     wait = ComCall(mTurn, -1, 1, VarPtr(f(0)))
-    If mWait <> 0 Then UnregisterWaitEx mWait, 0: mWait = 0
+    For r = 0 To mWaitCount - 1
+        UnregisterWaitEx mWaits(r), 0
+    Next
+    mWaitCount = 0
     If wait = 0 Then
-        ' (a posted message comes before keys, the mouse and painting: those must have their turn)
-        If GetQueueStatus(39) = 0 Then Ask Else mAsked = True: SetTimer mWin, 1, 10, 0        ' QS_KEY, QS_MOUSE, QS_PAINT
+        ' (a message that waits asks when the loop takes it; a posted one of this window would come before keys, the mouse and painting)
+        If Not GtkHolds Then If Win32.PeekMessageW(VarPtr(m(0)), 0, 0, 0, 0) <> 0 Then Exit Sub
+        Ask
         Exit Sub
     End If
     For r = 0 To f(0) - 1
-        If f(1 + 2 * r) <> 19981206 Then h = f(1 + 2 * r): Exit For                          ' (G_WIN32_MSG_HANDLE: a message, which a hook sees)
+        h = f(1 + 2 * r)
+        If h <> 19981206 And mWaitCount < HANDLES Then WaitFor h, wait: wait = -1             ' (G_WIN32_MSG_HANDLE: a message, which a hook sees)
     Next
-    If h <> 0 Then
-        RegisterWaitForSingleObject VarPtr(mWait), h, AddressOf OnWait, mWin, wait, 8        ' WT_EXECUTEONLYONCE
-    ElseIf wait > 0 Then
-        SetTimer mWin, 1, wait, 0
-    End If
+    If wait > 0 Then WaitFor mNever, wait
 End Sub
+
+' GLib's handle, or Milliseconds (-1: any time), on a thread of the system.
+Private Sub WaitFor(ByVal Handle As LongLong, ByVal Milliseconds As Long)
+    If RegisterWaitForSingleObject(VarPtr(mWaits(mWaitCount)), Handle, AddressOf OnWait, mWin, Milliseconds, 8) <> 0 Then mWaitCount = mWaitCount + 1  ' WT_EXECUTEONLYONCE
+End Sub
+
+' GTK does what waits. Looks: as long as no other window's message is the next one.
+Private Sub Step(ByVal Looks As Boolean)
+    Dim n As Long, was As Long, r As Long, before As Boolean, old() As LongLong
+    was = mInside: before = mLooks
+    mInside = 1: mLooks = Looks And Not GtkHolds
+    n = ComCall(mTurn, -1, 0, 0^)
+    mInside = was: mLooks = before
+    If mQuit Then mQuit = False: Win32.PostQuitMessage mQuitCode
+    If mKeptCount = 0 Or GtkHolds Then Exit Sub
+    old = mKept
+    n = mKeptCount: mKeptCount = 0
+    For r = 0 To n - 1
+        GiveKept VarPtr(old(r * KEEPS))
+    Next
+End Sub
+
+' GtkData.Turn, before each thing that GTK does. Keys and the mouse of other windows come first, whatever it has to do; their other messages do so for
+' 10 milliseconds, as they may come without an end.
+Public Function MayStep() As Boolean
+    Dim m(0 To 5) As LongLong
+    MayStep = True
+    If mLooks Then
+        If Win32.PeekMessageW(VarPtr(m(0)), 0, 0, 0, 0) <> 0 Then
+            If m(0) <> 0 And m(0) <> mWin Then
+                If Not IsGdk(m(0)) Then MayStep = Not IsInput(MemLong(VarPtr(m(1)))) And SysMilliseconds() - mWorked >= 10
+            End If
+        End If
+    End If
+    If MayStep Then mWorked = SysMilliseconds()
+End Function
+
+Private Function IsInput(ByVal Msg As Long) As Boolean
+    IsInput = (Msg >= 256 And Msg <= 265) Or (Msg >= 512 And Msg <= 526) Or (Msg >= 160 And Msg <= 173)
+End Function
+
+' A message of another window, which GDK took: what the loop would do with it. This is inside GetMessage's hook: the keys' state is the message's.
+Private Sub Deliver(ByVal Msg As LongLong)
+    Dim was As Long, h As LongLong, c(0 To 7) As Integer
+    was = mInside
+    mInside = 0
+    If MemLong(Msg + 8) >= 256 And MemLong(Msg + 8) <= 265 Then
+        h = Win32.GetAncestor(MemLongLong(Msg), 2)                                            ' GA_ROOT
+        If GetClassNameW(h, VarPtr(c(0)), 8) <> 6 Or c(0) <> 35 Then h = 0                    ' "#32770": MsgBox, a dialog of Windows
+    End If
+    If h <> 0 Then h = IsDialogMessageW(h, Msg)
+    If h = 0 Then ObjDefault FormMessage, Msg, 0
+    mInside = was
+End Sub
+
+' It cannot be given now: the program waits for another thread, or a loop of Windows (a menu, a scroll bar that is held) looks for it in the queue.
+Private Sub Keep(ByVal Msg As LongLong)
+    Dim at As Long, i As Long
+    If MemLong(Msg + 8) = 275 Or MemLong(Msg + 8) = FormData.RING Then                        ' (one of each is enough)
+        For i = 0 To mKeptCount - 1
+            at = i * KEEPS
+            If mKept(at) = MemLongLong(Msg) And mKept(at + 1) = MemLong(Msg + 8) And mKept(at + 2) = MemLongLong(Msg + 16) Then Exit Sub
+        Next
+    End If
+    at = mKeptCount * KEEPS
+    If at > UBound(mKept) Then ReDim Preserve mKept(0 To 2 * at - 1)
+    mKept(at) = MemLongLong(Msg): mKept(at + 1) = MemLong(Msg + 8)
+    mKept(at + 2) = MemLongLong(Msg + 16): mKept(at + 3) = MemLongLong(Msg + 24)
+    GetKeyboardState VarPtr(mKept(at + 4))
+    mKeptCount = mKeptCount + 1
+End Sub
+
+Private Sub GiveKept(ByVal From As LongLong)
+    Dim m(0 To 5) As LongLong, keys(0 To 31) As LongLong, k As Long
+    k = MemLong(From + 8)
+    If k = 275 Or k = FormData.RING Or LoopHolds() Then
+        PostMessageW MemLongLong(From), k, MemLongLong(From + 16), MemLongLong(From + 24)
+        Exit Sub
+    End If
+    m(0) = MemLongLong(From): m(1) = k: m(2) = MemLongLong(From + 16): m(3) = MemLongLong(From + 24)
+    GetKeyboardState VarPtr(keys(0))
+    SetKeyboardState From + 32
+    Deliver VarPtr(m(0))
+    SetKeyboardState VarPtr(keys(0))
+End Sub
+
+Private Function LoopHolds() As Boolean
+    Dim i(0 To 8) As LongLong                                 ' GUITHREADINFO: flags at 4, the window that holds the mouse at 24
+    MemLong(VarPtr(i(0))) = 72
+    If GetGUIThreadInfo(GetCurrentThreadId(), VarPtr(i(0))) = 0 Then Exit Function
+    LoopHolds = (MemLong(VarPtr(i(0)) + 4) And 30) <> 0       ' GUI_INMOVESIZE, GUI_INMENUMODE, GUI_SYSTEMMENUMODE, GUI_POPUPMENUMODE
+    If i(3) <> 0 Then If Not IsGdk(i(3)) Then LoopHolds = True
+End Function
 
 ' (on a thread of the system)
 Private Sub OnWait(ByVal Window As LongPtr, ByVal TimedOut As Byte)
@@ -302,7 +395,7 @@ End Function
 
 ' A message was taken from the queue, by whoever.
 Private Function OnGet(ByVal Code As Long, ByVal W As LongPtr, ByVal L As LongPtr) As LongPtr
-    Dim h As LongLong, m As Long
+    Dim h As LongLong, m As Long, c(0 To 5) As LongLong
     If Code >= 0 And W = 1 Then
         h = MemLongLong(L): m = MemLong(L + 8)
         Select Case m
@@ -311,20 +404,22 @@ Private Function OnGet(ByVal Code As Long, ByVal W As LongPtr, ByVal L As LongPt
         End Select
         If mInside = 0 Then
             If h <> mWin Then Ask
-        ElseIf h <> 0 And h <> mWin Then
-            Select Case m
-            Case 256 To 265, 512 To 526, 275, FormData.RING
-                ' (a timer only while the program waits; a call of another thread comes when GTK is done)
-                If m = 275 And Not GtkHolds Then
-                ElseIf m = FormData.RING And h <> MainWindow Then
-                ElseIf Not IsGdk(h) Then
-                    If 4 * mKeptCount + 3 > UBound(mKept) Then ReDim Preserve mKept(0 To 8 * mKeptCount + 7)
-                    mKept(4 * mKeptCount) = h: mKept(4 * mKeptCount + 1) = m
-                    mKept(4 * mKeptCount + 2) = MemLongLong(L + 16): mKept(4 * mKeptCount + 3) = MemLongLong(L + 24)
-                    mKeptCount = mKeptCount + 1
-                    MemLong(L + 8) = 0
+        ElseIf m = 18 Then
+            mQuit = True: mQuitCode = MemLong(L + 16)
+        ElseIf h <> 0 And h <> mWin And m <> 0 Then
+            If Not IsGdk(h) Then
+                c(0) = h: c(1) = MemLongLong(L + 8): c(2) = MemLongLong(L + 16): c(3) = MemLongLong(L + 24): c(4) = MemLongLong(L + 32): c(5) = MemLongLong(L + 40)
+                MemLong(L + 8) = 0                                          ' WM_NULL for GDK
+                If m = 15 Then                                              ' WM_PAINT: it may always come
+                    Deliver VarPtr(c(0))
+                ElseIf GtkHolds Then
+                    Keep VarPtr(c(0))
+                ElseIf IsInput(m) And LoopHolds() Then
+                    Keep VarPtr(c(0))
+                Else
+                    Deliver VarPtr(c(0))
                 End If
-            End Select
+            End If
         End If
     End If
     OnGet = CallNextHookEx(mHook, Code, W, L)
@@ -354,6 +449,7 @@ Private Function RunAll(ByVal Block As LongLong, ByVal A As LongLong, ByVal B As
     If Block = -1 Then RunAll = Loaded(): Exit Function
     If GtkThread <> SysThreadId() Then Exit Function
     If Block = -2 Then RunAll = Loaded() + 1: Exit Function
+    Ask
     Do While Loaded() > 0
         GuestWait
     Loop
@@ -368,17 +464,12 @@ End Function
 ' Waits for a message and does what it says.
 Public Sub GuestWait()
     Dim m(0 To 5) As LongLong
-    Ask
     If GetMessageW(VarPtr(m(0)), 0, 0, 0) <= 0 Then Exit Sub
     ObjDefault FormMessage, VarPtr(m(0)), 0
 End Sub
 
 ' DoEvents: until nothing waits.
 Public Sub GuestTurn()
-    Dim n As Long, was As Long
-    was = mInside
-    mInside = 1
-    n = ComCall(mTurn, -1, 0, 0^)
-    mInside = was
+    Step False
     Ask
 End Sub

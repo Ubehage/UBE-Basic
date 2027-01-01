@@ -54,6 +54,8 @@ Public Enum GtkSignals
     sgComposed
     sgGroup               ' the user's action on a text, of several changes
     sgGroupEnds
+    sgPainted             ' GTK has drawn a frame (GtkStage)
+    sgLooks               ' something looks different now: A GTK's picture of it
 End Enum
 
 Public GtkForms As Collection            ' the loaded forms, in the order of loading
@@ -92,6 +94,7 @@ Public GtkReleases As LongLong           ' and how often GTK heard that a button
 Public GtkPressesCame As LongLong        ' how many presses the system gave to GDK (GtkSys counts them), and how many of these a surface told of: GDK keeps one that
 Public GtkPressesTold As LongLong        ' closes a menu to itself
 Private mNoHandler As Boolean            ' GTK's handler was not found: said once
+Public GtkPutOff As Long                 ' how many timers there are for what the library puts off to the next turn
 Public GtkHolds As Boolean               ' the thread waits for another one and only draws (FormData.FormDoor): keys, the mouse and timers come after it
 Private mHeldAny As Boolean              ' some of these came
 Private mTimes() As Long                 ' the timers among them, by GLib's numbers
@@ -482,6 +485,8 @@ Private Function OnTime(ByVal Data As LongPtr) As Long
         mTimeCount = mTimeCount + 1
         Exit Function
     End If
+    ' (the block is gone after it)
+    If MemLongLong(Data + 16) = 0 Then GtkPutOff = GtkPutOff - 1
     OnTime = Tell(Data, 0, 0, 0, 0, 0)
 End Function
 
@@ -547,10 +552,12 @@ Public Function TimeStart(ByVal Owner As LongLong, ByVal Every As Long, ByRef Bl
     MemLongLong(Block) = Owner
     MemLongLong(Block + 8) = What
     MemLongLong(Block + 16) = Every
+    If Every = 0 Then GtkPutOff = GtkPutOff + 1
     TimeStart = g_timeout_add(Every, AddressOf OnTime, Block)
 End Function
 
 Public Sub TimeEnds(ByVal Id As Long, ByVal Block As LongLong)
+    If MemLongLong(Block + 16) = 0 Then GtkPutOff = GtkPutOff - 1
     Id = g_source_remove(Id)
     SysFree Block
 End Sub
@@ -647,7 +654,10 @@ Private Function Turn(ByVal What As Long, ByVal Place As LongLong) As Long
     Select Case What
     Case 0
         If mHeldAny And Not GtkHolds Then LetThrough
-        Do While g_main_context_iteration(0, 0) <> 0 And i < 50: i = i + 1: Loop
+        For i = 1 To 50
+            If Not GtkSys.MayStep() Then Exit For
+            If g_main_context_iteration(0, 0) = 0 Then Exit For
+        Next
     Case 1
         i = g_main_context_prepare(0, VarPtr(p))
         MemLongLong(Place) = g_main_context_query(0, p, VarPtr(wait), Place + 8, 16)

@@ -119,6 +119,10 @@ Friend Property Get OwnStyle() As Long
     OwnStyle = mStyle
 End Property
 
+Friend Function TakeDesign(ByVal Name As String, ByRef Value As Variant) As Boolean
+    If Name = "style" Then Style = Value: TakeDesign = True
+End Function
+
 Friend Property Let Style(ByVal NewStyle As Integer)
     If NewStyle < 0 Or NewStyle > 1 Then RaiseNumber 380
     mStyle = NewStyle

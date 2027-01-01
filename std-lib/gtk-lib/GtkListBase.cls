@@ -918,6 +918,28 @@ Public Property Get Sorted() As Boolean
     Sorted = mSorted
 End Property
 
+Friend Function ListDesign(ByVal Name As String, ByRef Value As Variant) As Boolean
+    ListDesign = True
+    Select Case Name
+    Case "sorted": Sorted = Value
+    Case "list": mGivenItems = WithLength(Value): FirstItems VarPtr(mGivenItems(0))
+    Case "itemdata": mGivenData = WithLength(Value): FirstData VarPtr(mGivenData(0))
+    Case Else: ListDesign = False
+    End Select
+End Function
+
+Private mGivenItems() As Byte     ' List and ItemData as FrxTexts reads them: the length in 8 bytes, then what the .frx has
+Private mGivenData() As Byte
+
+Private Function WithLength(ByRef Value As Variant) As Byte()
+    Dim b() As Byte, a() As Byte
+    a = Value
+    ReDim b(0 To UBound(a) + 12)                                              ' (four more: an empty one is a count of 0)
+    MemLongLong(VarPtr(b(0))) = UBound(a) + 1
+    If UBound(a) >= 0 Then MemCopy VarPtr(b(8)), VarPtr(a(0)), UBound(a) + 1
+    WithLength = b
+End Function
+
 Friend Property Let Sorted(ByVal NewSorted As Boolean)
     mSorted = NewSorted
 End Property

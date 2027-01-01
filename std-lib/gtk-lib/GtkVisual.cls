@@ -337,6 +337,11 @@ Friend Function KeyGoes(ByVal Symbol As Long, ByVal Code As Long, ByVal State As
     TakeText out
 End Function
 
+' For the IDE's designer: a property that only the .frm can set (Name in small letters). False: it is none of those.
+Friend Function TakeDesign(ByVal Name As String, ByRef Value As Variant) As Boolean
+    If Name = "hasdc" Then HasDC = Value: TakeDesign = True
+End Function
+
 ' It is a text, which is in Inner.
 Friend Sub WritesIn(ByVal Inner As LongLong)
     mWriter = WriterOf(Inner, mWriterId)
