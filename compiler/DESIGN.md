@@ -2081,16 +2081,41 @@ the program starts without GTK. The first use of a GtkForm raises error 53, "Thi
 program can catch. When GTK is there but does not load, the text names the file that it needs in vain: `GtkSys.MissingFile` reads what the DLLs import; a GTK that lacks a function gives 453 with its name. Texts go as UTF-8 through `U` and `GtkText`, whatever the program's code page.
 
 **One loop.** GTK has no loop of its own any more: GLib's main context says what it waits for, and does its work when it is asked to.
-- *Windows* (`GtkSysWin.bas`): a hidden window does that work when a message comes to it. Two hooks of the thread (WH_GETMESSAGE, WH_CALLWNDPROCRET) and one wait of the system's thread pool
-  on GLib's own handle and time send it that message. So GTK's forms live in every loop there is: DoEvents, MsgBox, the menus and the dragging of windows, a modal form
-  of the other set. GDK empties the thread's queue while it works; keys and the mouse that are for other windows are kept and posted again.
+- *Windows* (`GtkSysWin.bas`): a hidden window does that work when a message comes to it. So GTK's forms live in every loop there is: DoEvents, MsgBox, the menus and the dragging of windows, a
+  modal form of the other set. That message is posted when the thread has taken any message (the hook WH_GETMESSAGE) or a window of GDK got one directly (WH_CALLWNDPROCRET), when one of GLib's
+  handles is signalled or its next time has come (one wait of the system's thread pool for each handle, `WaitFor`). Nobody else asks, so a thread without work sleeps; `GtkSys.Ask` is called once
+  before a loop that begins with no message.
+- *GDK empties the thread's queue while it works*, also of messages for other windows. So GTK gets no turn while the next message is a key or the mouse of another window (`MayStep` looks at the
+  queue without taking it), and for 10 ms not while it is any other message of theirs; the loop that it is for takes it, and that asks again. What comes between this look and GDK's own is
+  given to its window at once inside the hook (`Deliver`), by the procedure that the program's loop calls for it, or by IsDialogMessage in a box of Windows: the state of Shift is the one that belongs to
+  the key, and nothing is posted again. Only two kinds wait in a list with the keys' state (`Keep`): what comes while the program waits for another thread, and keys and the mouse while a loop
+  of Windows itself (a menu, a scroll bar that is held) looks for them in the queue; that loop gets them posted. `Loops.vbp` tests it: fast keys with Shift in one set while the other works.
 - *Linux* (`GtkSysLin.bas`): GTK is one more partner in the list of `Partners.bas`, which all loops of lin-lib serve. An epoll descriptor stands for all that GLib waits for.
 - A modal form of either set, and MsgBox, hold the forms of both.
 - *Events wait for the end of a frame* (`GtkData.GtkCatch`). GDK collects the moves of the mouse and gives them to a window while it makes the next frame, before it draws, and there is no other
   frame until that one is done. A program that waited in MouseMove or Scroll (DoEvents, MsgBox, a drag) saw its form stand still. So GTK's own handler of a form's surface is
-  blocked, and gets every event a moment later, from the loop, in the same order; only what a menu that
-  opens or closes takes from the form (keyboard focus, crossings by a grab) does not wait, as the menu's surface gets the other half at once. `Waits.vbp` measures it. What still runs inside a frame is Resize, when the user changes the size of
-  the form: a loop there shows the form again only after it.
+  blocked, and what comes between `flush-events` and `resume-events` of the frame clock, and what comes behind it, is given a moment later, from the loop, in the same order; only what a menu that
+  opens or closes takes from the form (keyboard focus, crossings by a grab) does not wait, as the menu's surface gets the other half at once. `Waits.vbp` measures it.
+- *Nothing waits for a time that was guessed.* What the library has to know about GTK, GDK or the window manager it hears from a signal or an event:
+
+| Question | Answered by |
+|---|---|
+| Is the shown window there? (`WaitShown`) | Windows: `present` is enough. X11: XGetWindowAttributes says IsViewable; asked again when X's descriptor has something |
+| Where is the window after a move? | the ConfigureNotify whose serial is not before that of the move; until then the place that was asked for |
+| How wide is the frame of a window that is not shown yet? | PropertyNotify of `_NET_FRAME_EXTENTS` on a window of the library's; not asked when `_NET_SUPPORTED` does not have the request |
+| Has another program taken PRIMARY? | the SelectionClear, and XFixes' event: late when X still names that same window as the owner, and then GDK does not get it |
+| Did a click on the open item of a submenu close it? | GDK keeps such a press to itself: fewer presses were told by it than X or Windows gave it (`GtkPressesCame`, `GtkPressesTold`) |
+| Did the keys go to the menu bar after a menu closed? | `notify::focus-widget` of the window, when there was no input since |
+| Is the picture for the designer ready? | `after-paint` of the frame clock, when nothing is put off (`GtkPutOff`); `invalidate-contents` of the control's GtkWidgetPaintable says which one changed |
+
+**Show, Resize.** Show returns when the window is mapped; until then GTK is held as while the program waits for another thread (`GtkHolds`), so no timer and no event of the program runs inside it.
+Activate and GotFocus come from the loop after that. Resize comes from the loop too, after the frame in which GTK laid the window out, and the controls are laid out again after it; so
+DoEvents in Resize shows the form. A Resize that the program's own Move, Width or Height causes comes at once, as in VB6.
+
+**How many pixels a unit has** is GDK's scale of the surface, before there is one that of the monitor (Windows: the whole part of dpi / 96). The user's text scale is only in GTK's own font and in
+what the library draws with text (`gtk-xft-dpi`); ScaleWidth, Width and places stay the same.
+**Another theme, font or text scale** while the program runs: `notify` of GtkSettings, collected until the next turn. System colors are read anew, what is drawn on a form or picture box without a BackColor
+of its own has the new background (also in the picture of AutoRedraw, where a pixel has the old background's color), and Paint comes.
 
 **Places and sizes** are the program's, in twips, to the pixel. GTK's layout is not used: each control is a widget in a cell with a layout of its own (`gtk_custom_layout_new`). The style
 sheet of the library takes the theme's smallest sizes away (`min-height: 0`); what still does not fit is cut off at the cell's edge. GTK 4 has no function for the
@@ -2109,7 +2134,7 @@ widget of the area (`FloorOf`). What a program draws through `hDC` is seen after
 
 **Menus** are GMenu models (`GtkMenuRow`, one for each menu) and actions, shown by a GtkPopoverMenuBar above the form's area; its height is added to the window's, the area keeps its size. Each menu's
 Click comes when it opens, before its items are filled in. Changes are collected until the next turn of the loop. The chosen item's Click comes after the menu is closed. PopupMenu
-waits in a loop of its own until then. When a menu closes, GTK gives the keys to its title; the control with the focus gets them back (`KeysBack`), once more a moment later for Windows.
+waits in a loop of its own until then. When a menu closes, GTK gives the keys to its title; the control with the focus gets them back (`KeysBack`), on Windows once more when GTK does it later.
 On Windows GDK also leaves the keyboard with a menu that was closed inside another one, although it is not seen any more: `LetGo` unrealizes the closed menus then, and GTK makes new surfaces when
 they open again.
 
@@ -2120,12 +2145,13 @@ picture is half as solid when the button is off. **Pointers of the program's own
 **The mouse on a list:** GTK chooses the item only after the control has heard that the button is up, so MouseUp waits for the next turn of the loop (`sgReleased`): Click, then MouseUp, as in VB6.
 An item that is chosen again gives Click too; the second press of a double click gives DblClick and MouseUp, without MouseDown and Click (m147).
 
-**Keys.** KeyPress needs the character before GTK's widget has it: `TypedText` gives every key to an input context of its own (gtk_im_context_simple), so that a dead key gives nothing, and with
-the next one a single character. A character that the program changes is put into the text by the control (`TakeCharacter`). Without a control that can have the focus the keys are
-the form's.
-
-**Selected text on Linux** is X's PRIMARY too. When code takes one selection away and makes another at the same time of X, GDK hears late that the first is gone and believes it of the second, and
-GTK takes that away. `GtkSys.KeepChoice` remembers what code selected; when GDK says that PRIMARY is another program's while X says that it is this one's, it is selected again.
+**Keys.** KeyDown and KeyUp come from the key. For a text box that can be written in, KeyPress comes from what GTK's input method gives: the signal `commit` of the widget's GtkIMContext, found among the
+widget's controllers (`GtkData.WriterOf`). GTK's own handler of it stays blocked; the library raises KeyPress for each character and gives GTK the text that the program left, with the handler open for
+that moment. So GTK itself puts the text in, in place of the selected one, in one Undo step, and dead keys, Chinese, emoji and Ctrl+Shift+U work as in every program of GTK. A character above FFFF gives two
+KeyPress, as it has two in a String. While a text is being composed KeyDown has the KeyCode 229, as on Windows, and no KeyPress comes for Enter, Esc and Backspace, which are the input method's then; otherwise
+these, Tab and Ctrl with a letter give KeyPress from the key. Controls without text, and a locked one, have no context of GTK's: they keep a simple one of the library's, for dead keys.
+Change comes once for what the user did once, also when typed text replaces a selected one. Without a control that can have the focus the keys are the form's.
+**MaxLength** is kept by GTK in one line, and by the buffer's `insert-text` with MultiLine, where a line end counts two characters as in VB6.
 
 **Data binding** is the library's: `GtkBinding` inherits DataBinding and says how the value of one of these controls is read and set. There is no Data control in this set: a source is an object
 that the program gives (an ADO Recordset, a class or a UserControl that is a data source). A DataSource named in the .frm is kept, but has nobody to answer.
@@ -2144,8 +2170,7 @@ the topmost window there may be that program's picture of the data. GTK counts t
 list that is empty gets a row for a moment, to be asked. With Columns GTK gives the rows all of the height, so none is cut off.
 
 **Both sets in one program:** Screen.ActiveForm and ActiveControl are Objects in such a program, and give the form of either set that has the focus or had it last; Screen.MousePointer
-is for both. Show returns when GTK has done what a shown window brings with it (`GtkForm.Settle`, at most 0.3 s): Activate and GotFocus are over then, as in VB6, and on Linux GDK does not
-take the focus back from a form that is shown next.
+is for both.
 A GtkForm gets Deactivate, and its control LostFocus, when a form of the other set becomes the active one.
 
 **Threads** (stage 8). Every thread may use forms and controls of GTK. It is the mechanism of the other set (section "Forms and threads"): `GtkVisual`, `GtkControlArray` and `GtkControlList`
@@ -2157,8 +2182,7 @@ have the same door, `FormData.FormDoor`, and one thread, the home, has the windo
 - *While the home waits* for another thread it only draws (`DOOR_WAIT`, `GtkHolds`): the events of the forms' surfaces stay in the list of `GtkCatch`, and a GtkTimer that is due is noted; both come
   right after the wait (`LetThrough`). The windows of menus and open lists are not caught otherwise; a hook on the signal `event` (`OnAnySurface`) catches them from the first event that comes during a wait, so an item
   chosen there runs its Click after it too. What the library itself puts off to the loop (`TimeStart` with 0) still runs, as drawing depends on it.
-- On Windows GDK also takes the messages of the hidden window while it works; `GtkSysWin.OnGet` keeps a ring for afterwards, as it does keys and the mouse, and during a wait the timers of the
-  other set too.
+- On Windows GDK also takes the messages of the hidden window while it works; during a wait for another thread they are kept until after it, with the keys, the mouse and the timers of the other set.
 - Tested by `Threads.vbp`: Main's form used by a thread, six threads with forms of their own, locks, modal forms, a wait that draws, menus and lists used during a wait, four threads without a pause, a form after Main's end. `Rests.vbp`: Main has only read Screen or Forms, or shown a box, and
   computes: a worker's first form does not wait for it; and MsgBox, InputBox and PopupMenu whose form a timer or a thread closes.
 
@@ -2167,49 +2191,15 @@ nothing. A window that was shown keeps 2 KB (Linux) or 7 KB (Windows) for ever; 
 the model of every submenu and section, so `GtkMenuRow` empties it, and there is no section before the first line; it keeps every style name, so names are used again; GDK on Windows keeps
 the icons of a window, so they are given to the window directly (`GtkSys.PutIcons`). The controls made by code live until GTK's window is gone: it still tells them things then.
 
-**The rebuilding after the review of 2026-12-31: DESIGN ONLY, NOTHING OF IT IS BUILT OR TRIED YET.** The paragraphs around this one describe the code as it is; each is replaced when its part is
-built and seen. What is said here of GTK's and GDK's insides is from memory and has to be checked first.
+**The pictures for the designer** come from a program made with `-live` (`std-lib/Lives.bas`), which the IDE starts. `Spot` is one control in it: its number, size, the picture that was sent last and whether it is
+old. It is no form. `FormSpot` holds a `LiveSpot`, the form on which a control of the other set stands; that class is unchanged, so a live program without this set is the same to the byte. `GtkSpot` has a
+control or form of GTK. All of these stand on one window that nobody sees, `GtkStage`. Animations and the blinking cursor are off there, and the window does not look inactive, so the first picture is the
+last one until something changes. The library does first what it had put off, then GTK draws a frame; when `after-paint` has come and nothing was put off meanwhile, the pictures are taken. A control that
+a later frame changes sends another picture. Properties are set by the class's own list of what it knows (`TakeDesign`); the names of the others come back with the answer (`refused`). Tests: `Designer.vbp`
+with `LiveSet.vbp`.
 
-*Which signal answers which question*
-
-| Question | Answered by | Instead of |
-|---|---|---|
-| Has the shown window come? | Windows: `present` is enough. X11: XGetWindowAttributes says IsViewable, asked again when X's descriptor has something | `Settle`, 300 ms |
-| Is the form active, has a control the focus? | `notify::is-active` and the focus controller, from the loop: Activate, then GotFocus | the same |
-| Where is the window after a move? | the signal `xevent` of GdkX11Display: a ConfigureNotify whose serial is not before that of the move; until then the place that was asked for | 500 ms |
-| How wide is the frame? | PropertyNotify of `_NET_FRAME_EXTENTS` on a window of our own; not asked when `_NET_SUPPORTED` does not have the request; one limit for a manager that never answers | 50 x 2 ms |
-| Has another program taken PRIMARY? | `xevent`: a SelectionClear while X still names that same window as the owner is late, and GDK does not get it | `KeepChoice` |
-| Is a submenu opened by a click on its own open item? | which submenu of that menu was open at the press; forgotten at the next event after the release | 100 ms |
-| Did the keys go to the menu bar after a menu closed? | `notify::focus-widget` of the window, while no menu is open | `KeysBack` a second time |
-| Is the picture for the designer ready? | `after-paint` of the frame clock; `invalidate-contents` of the control's GtkWidgetPaintable says which control changed later | 3 frames, 500 ms |
-| How many pixels has a unit? | GDK's scale of the surface (before there is one: of the monitor), and `notify::scale-factor`. The text scale is only in ScreenDpi and GTK's own font size | `ScreenDpi \ 96` |
-| Is the theme another one? | `notify` of GtkSettings, collected until the next turn: colors, font and scale are read anew | nothing |
-| Which character was typed? | an emission hook on `commit` of GtkIMContext | an input context of the library's own |
-
-*Who sleeps on what.* Linux: as now, one epoll descriptor among the partners. Windows: every loop sleeps in the system's wait for messages. The hidden window gets its message only when a message
-was taken, when one of GLib's handles is signalled or when GLib's time has come (waits of the thread pool, one for EACH handle; now only the first is watched); a loop asks once when it begins, not
-before each message, which is why an idle program was busy. GDK takes the whole queue when it is asked to work and has no event of its own waiting, so before each step of GLib's the queue is looked
-at without removing: while there is a key or the mouse for a window that is not GDK's, GLib waits, and the hook asks again when that input was taken by the loop. For a message that comes between that
-look and GDK's own there is the hook of the thread: the loop's own procedure gets it there, at once, with the state of Shift that belongs to it. Nothing is posted again. (To be tried: a loop
-of the program's inside that hook.) This is a list of handles, a time and a procedure, so that the library's one wait ("Forms and threads") can take it over.
-
-*Keys.* KeyDown comes from the key. For a text box that can be written in, KeyPress comes from the hook on `commit`: the widget's own handler, found by its data, stays blocked; the hook raises
-KeyPress for each character and then gives GTK the text that the program left, with the handler open for that moment. So GTK itself puts it in, in place of the selected text, and nothing is lost when the
-program says 0. Enter, Esc, Tab, Backspace and Ctrl with a letter give KeyPress from the key, but not between `preedit-start` and `preedit-end`. Controls without text, and a locked one, have no context
-of GTK's: they keep a simple one of the library's, for dead keys.
-
-*Resize* is raised from the loop after the frame that laid the window out; then the controls are laid out again. (Resize that the program's own Move causes comes at once, as now.)
-*Show* returns when the window is mapped. What GTK tells meanwhile waits, as while the program waits for another thread (`GtkHolds`), so no timer and no event of the program runs inside it.
-*Backgrounds.* What is drawn on is clear where it has the color of the background, when the program set no BackColor; another theme changes these pixels in the picture in memory too, and Paint comes.
-*MaxLength* with MultiLine is kept by the buffer's `insert-text`, a line end counted as two.
-*Events held back* (`GtkCatch`): only those that come between `flush-events` and `resume-events` of the frame clock, those behind them, and all while the program waits for another thread. When GTK's
-handler is not found, a warning of GLib says so.
-*Widgets of our own:* check and option boxes get a GtkLabel as their child; a drop-down list is a GtkMenuButton with a label and the list of `GtkListBase` in its popover, as the other combo boxes, so that
-nothing has to be looked for in GtkDropDown.
-*The designer:* `Spot`, a small class that is no form, has the number, size, sent picture and flags; `GtkSpot` inherits it, and `FormSpot` holds a `LiveSpot`. LiveSpot itself stays as it is: a live program
-without the set must stay the same to the byte. The live program turns `gtk-enable-animations` and the blinking cursor off, draws what waits before it asks for a frame, sends another picture when a later
-frame changes a control, and reports a property that cannot be set.
-*Deprecated functions* are replaced by their successors of GTK 4.10 to 4.14 (`compute_point`, `load_from_string`). That raises the oldest GTK that works, now probably 4.8: a question for the owner.
+**The oldest GTK that works is 4.6** (Ubuntu 22.04; Debian 12 has 4.8): nothing newer is called. Functions that later
+versions call deprecated but still have are kept for that reason. Tried with 4.14 (Mint 22) and 4.24 (Windows); 4.6 only by its list of functions.
 
 **The designer and the property window** (stage 7; nothing of it is in `ide/` yet; its steps follow this list). What they need:
 - *Is the set there?* The project has the line, and GTK is installed: the first file of `GtkSys.GtkFiles` loads. The IDE never loads it itself; the live program below says so, or how the file is
@@ -2235,11 +2225,8 @@ frame changes a control, and reports a property that cannot be set.
 
 *The steps of stage 7.* Each ends with a build that passes `tests/step11` unchanged and with a commit; a project without the line looks and works as before after each of them. Those for
 the compiler and std-lib (1 and 2) do not touch `ide/`.
-1. **What a form of the set looks like, from the library.** `std-lib/gtk-lib/GtkLives.bas`: `Lives.LiveMain` calls it when the program is made with `GtkControls=1`. It has the questions `gtknew` (a number, the
-   lines of a control or form as in the file, its size in dots, the class it stands on), `gtksize`, `gtkdrop`; the answer is the control's real size, and the picture by the way that `Lives` has for the others
-   (memory that both see, 32-bit with alpha). One hidden form holds the controls, made with `Controls.Add` and the reader of the form's file; it is shown out of sight as described above and without a button
-   in the task bar (Windows: `WS_EX_TOOLWINDOW`; Linux: `_NET_WM_STATE_SKIP_TASKBAR`). The first answer says whether GTK is there, or the text of error 53. *Test:* `tests/step13/gtk/Looks.vbp`, a program that
-   starts a second one with `-live` and asks for every class; sizes compared, pictures looked at, both systems; and once without GTK's files.
+1. **What a form of the set looks like, from the library.** Built (see "The pictures for the designer" above), with the questions that `Lives` has for the other controls. Still open: the whole form from its
+   `.frm` lines, and the test without GTK's files.
 2. **Is GTK installed?** `GtkFiles` gets a twin that only looks for the file and loads nothing, as the IDE needs the answer at once: on Windows the project's folder, then the folders of `PATH`; on Linux the list
    of `ldconfig -p`. Found: the set is offered; the live program has the last word, since a file can be there and one that it needs not. *Test:* with the files, with none, with `vcruntime140_1.dll` taken away.
 3. **The project's switch.** `ProjectBox.frm`, page Make or Components: a check box "Controls drawn by GTK", which writes or removes `GtkControls=1` (`ProjectDoc.PutSetting`), off in a new project and not to be
@@ -2289,7 +2276,8 @@ libraries, offer their source, and let the user replace the files, which is so w
 **Stages:** 1 the loop, form, label, buttons, check and option boxes, frame, text box, timer; 2 list and combo boxes; 3 scroll bars; 4 picture box and image; 5 menus; 6 drive, folder and
 file lists, shape and line, drag and drop, data binding; 7 the designer and the IDE; 8 calls from other threads. The tests are in `tests/step13/gtk`.
 
-**State (2027-01-01):** stages 1 to 6 and 8 are written and pass their tests on both systems, with OLE drag and drop; their unsound parts are being rebuilt (see "The rebuilding" above). Decided by the
+**State (2027-01-01):** stages 1 to 6 and 8 are written and pass their tests on both systems, with OLE drag and drop. After the review of 2026-12-31 these parts were built anew: the loop on Windows, scale, theme, Show,
+Resize, MaxLength, keys, every wait by the clock, the designer's pictures. Somebody else has not tested them yet. Decided by the
 owner (2027-01-01): the names (`GtkControls=1`, `GtkCommandButton` and the others, `GtkForm_Load`), Windows' own title bar, and GTK's own font where a program sets none. The set is published when the
 rebuilding is done and somebody else has tested it. The places of these in the code: `GtkKinds.bas` and `GtkLib.ube`, `GtkSys.BeforeStart` (`GTK_CSD`), and `GtkData.GtkFont`.
 
