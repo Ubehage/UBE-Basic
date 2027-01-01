@@ -11,6 +11,7 @@ Public Sub PrintsOpen(ByVal P As Printer)
     P.NextOpen = mFirst
     mFirst = ObjPtr(P)
     SysLockLeave mLock
+    If ProjectCarried Then JobEnd = AddressOf JobsEnd: JobOpened ObjPtr(P)
 End Sub
 
 Public Sub PrintsClosed(ByVal P As Printer)
@@ -23,7 +24,18 @@ Public Sub PrintsClosed(ByVal P As Printer)
     Loop
     If a <> 0 Then If before = 0 Then mFirst = P.NextOpen Else PrinterAt(before).NextOpen = P.NextOpen
     SysLockLeave mLock
+    ' (last: another thread may have it after this)
+    If ProjectCarried Then JobClosed ObjPtr(P)
 End Sub
+
+' (Carry.CarryLeave) The thread ends that has begun this document.
+Public Function JobsEnd(ByVal Address As LongLong) As Long
+    Dim p As Printer
+    On Error Resume Next
+    Set p = PrinterAt(Address)
+    p.EndDoc
+    JobClosed Address
+End Function
 
 ' The program ends: what is not finished is printed.
 Public Function PrintsEnd(ByVal Block As LongLong, ByVal A As LongLong, ByVal B As LongLong) As Long
@@ -31,6 +43,7 @@ Public Function PrintsEnd(ByVal Block As LongLong, ByVal A As LongLong, ByVal B 
     On Error Resume Next
     Do While mFirst <> 0
         at = mFirst
+        If ProjectCarried Then JobTaken at
         PrinterAt(at).EndDoc
         If mFirst = at Then Exit Do
     Loop

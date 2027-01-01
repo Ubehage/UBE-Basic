@@ -2078,10 +2078,8 @@ Private Sub WriteBody(ByVal Tb As TextBuilder, ByVal T As Long, ByRef F As TlbFu
     slot = SlotNumber(T, F)
     If made > 0 Then Tb.Append "Dim [@f](0 To " & (made * CELLS - 1) & ") As LongLong" & vbLf
     Tb.Append "Dim [@h] As Long" & vbLf & pre
-    ' (in a program with windows and threads: it may live on the windows' thread, which may want this thread's locks meanwhile)
-    Tb.Append "Dim [@w] As Long" & vbLf & "If ProjectCarried Then [@w] = CarryAbroad()" & vbLf
     Tb.Append "[@h] = ComCall(ObjPtr(Me), " & slot & args & ")" & vbLf
-    Tb.Append "If ProjectCarried Then CarryBack [@w]" & vbLf & done
+    Tb.Append done
     If made > 0 Then
         Tb.Append "ComDone VarPtr([@f](0)), " & made & ", " & IIf(Status, "[@h]", "0") & ", ObjPtr(Me), " & IdText & who & vbLf
     ElseIf Status Then

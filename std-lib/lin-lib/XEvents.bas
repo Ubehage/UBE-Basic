@@ -224,9 +224,17 @@ End Function
 Private Sub AskEnd()
     Dim p As LongLong, rc As Long
     mEnding = False
+    ' (each thread that has forms hears the signal, and one asks)
+    If ProjectCarried Then If AtomicCompareExchange(EndState, 2, 1) <> 1 Then Exit Sub
     EndState = 2
     SysEndIn 0, 0
     If Not TellTops(17, mSignal, 0) Then EndState = 0: Exit Sub           ' WM_QUERYENDSESSION
+    If ProjectCarried Then
+        ' (the forms of each other thread are asked there; one that does not come to it in time ends the program, as above)
+        SysEndIn mSignal, END_WAIT
+        If Not AskHomes(AddressOf HomeEnds, 17) Then SysEndIn 0, 0: EndState = 0: Exit Sub
+        SysEndIn 0, 0
+    End If
     p = NextPartner(0)
     Do While p <> 0
         If AskPartner(p, 6, mSignal) = 0 Then EndState = 0: Exit Sub
@@ -240,7 +248,16 @@ Private Sub AskEnd()
     Loop
     TellTops 22, 1, 0                                                     ' WM_ENDSESSION
     SysEndIn mSignal, END_WAIT
+    If ProjectCarried Then AskHomes AddressOf HomeEnds, 22
 End Sub
+
+' (Carry.AskHomes) The top windows of this thread get the message at Frame + 8.
+Private Function HomeEnds(ByVal Block As LongLong, ByVal Frame As LongLong) As Long
+    If MemLongLong(Frame + 8) = 22 Then TellTops 22, 1, 0: Exit Function
+    SysEndIn 0, 0
+    If Dpy <> 0 Then If Not TellTops(17, mSignal, 0) Then MemLongLong(Frame + 16) = 0
+    SysEndIn mSignal, END_WAIT
+End Function
 
 ' False when one of the top windows answers 0.
 Private Function TellTops(ByVal Msg As Long, ByVal A As LongLong, ByVal B As LongLong) As Boolean

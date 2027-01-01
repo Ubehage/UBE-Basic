@@ -94,6 +94,7 @@ Private mFixBack As String          ' the call being made: "address,length,slot|
 ' when the procedure starts, before anything else, and freed on both ways out.
 Private Const HEAP_LOCAL As Long = 65536
 Private Const SMALL_LOCAL As Long = 256
+Private mRaises As Long            ' how many CallAtHome has written in this module
 Private mObjects As String         ' its arguments that may be or hold objects of other programs: number:kind:type;... (NoteObject)
 Private mFrameBytes As Long         ' the storage in the frame so far: beyond HEAP_LOCAL only what is smaller than SMALL_LOCAL goes there
 Private Const TA_ARGS As Long = 32     ' the first argument in CallNew's block, 24 bytes each (Runtime.ThreadArgs)
@@ -2158,8 +2159,8 @@ Private Sub GenProcBody(ByVal Node As Long, ByVal sym As String, ByVal linkage A
     mOut.Append carrier
 End Sub
 
-' A member of a window's class (Compilation.DoorOf) that is called on another thread than the windows' (std-lib's Runtime.GuiBlock). Away: at its start, the
-' arguments are put into a frame and Carry.CarryCall has Carrier called on that thread, which calls the member with them. S: its parameters.
+' A member of a window's class (Compilation.DoorOf) that is called on another thread than the object's, or while it has none. Away: at its start, the
+' arguments are put into a frame and Carry.CarryHome has Carrier called on that thread, which calls the member with them. S: its parameters.
 Private Sub CarryAway(ByVal Node As Long, ByVal Sym As String, ByVal S As String, ByRef Away As String, ByRef Carrier As String)
     Dim p() As String, i As Long, n As Long, ty As String, frame As String, args As String, door As String, needs As Boolean
     Dim w As TextBuilder, t As TextBuilder, home As String, shape As String
@@ -2179,17 +2180,13 @@ Private Sub CarryAway(ByVal Node As Long, ByVal Sym As String, ByVal S As String
     frame = "{ " & frame & " }"
     w.AppendLine "  %cq.f = alloca " & frame & ", align 16"
     w.AppendLine "  %cq.r = alloca i32, align 4"
-    If c.ManyHomes Then
-        ' (the number of the object's thread, and of this one)
-        w.AppendLine "  %cq.oa = getelementptr inbounds i8, " & p(1) & ", i64 " & c.HomeAt(mIdx)
-        w.AppendLine "  %cq.g = load i64, ptr %cq.oa, align 8"
-        i = c.FindVarQualified(c.FindModule("Carry", -1), "HomeNumber", mIdx)
-        w.AppendLine "  %cq.ta = getelementptr inbounds i8, ptr %tb, i64 " & (TB_OWN + c.VarThreadAt(i))
-        w.AppendLine "  %cq.t = load i64, ptr %cq.ta, align 8"
-    Else
-    w.AppendLine "  %cq.g = load atomic i64, ptr " & ModuleVarRef(c.FindVarQualified(c.FindModule("Runtime", -1), "GuiBlock", mIdx)) & " monotonic, align 8"
-    w.AppendLine "  %cq.t = ptrtoint ptr %tb to i64"
-    End If
+    ' (the number of the object's thread, and of this one)
+    w.AppendLine "  %cq.oa = getelementptr inbounds i8, " & p(1) & ", i64 " & c.HomeAt(mIdx)
+    w.AppendLine "  %cq.oi = ptrtoint ptr %cq.oa to i64"
+    w.AppendLine "  %cq.g = load atomic i64, ptr %cq.oa monotonic, align 8"
+    i = c.FindVarQualified(c.FindModule("Carry", -1), "HomeNumber", mIdx)
+    w.AppendLine "  %cq.ta = getelementptr inbounds i8, ptr %tb, i64 " & (TB_OWN + c.VarThreadAt(i))
+    w.AppendLine "  %cq.t = load i64, ptr %cq.ta, align 8"
     w.AppendLine "  %cq.e = icmp eq i64 %cq.g, %cq.t"
     w.AppendLine "  br i1 %cq.e, label %cq.here, label %cq.away, !prof !{!""branch_weights"", i32 1000, i32 1}"
     w.AppendLine "cq.away:"
@@ -2210,8 +2207,8 @@ Private Sub CarryAway(ByVal Node As Long, ByVal Sym As String, ByVal S As String
     home = "0"
     If needs Then home = "ptrtoint (ptr " & ThunkOf(c.NeedRuntime(Split(door, ".")(0), Split(door, ".")(1))) & " to i64)"
     w.AppendLine "  %cq.fi = ptrtoint ptr %cq.f to i64"
-    w.AppendLine "  %cq.s = call i32 " & ProcRef(c.NeedRuntime("Carry", IIfS(c.ManyHomes, "CarryHome", "CarryCall"))) & "(ptr %tb, i64 ptrtoint (ptr " & SymRef(Sym & ".carry") & " to i64), i64 %cq.fi, i64 " & _
-        home & ", i64 " & shape & IIfS(c.ManyHomes, ", i64 %cq.g", "") & ", ptr %cq.r)"
+    w.AppendLine "  %cq.s = call i32 " & ProcRef(c.NeedRuntime("Carry", "CarryHome")) & "(ptr %tb, i64 ptrtoint (ptr " & SymRef(Sym & ".carry") & " to i64), i64 %cq.fi, i64 " & _
+        home & ", i64 " & shape & ", i64 %cq.oi, ptr %cq.r)"
     w.AppendLine "  %cq.v = load i32, ptr %cq.r, align 4"
     w.AppendLine "  %cq.h = icmp eq i32 %cq.v, -1"
     w.AppendLine "  br i1 %cq.h, label %cq.here, label %cq.done"
@@ -5797,6 +5794,7 @@ Private Sub GenIf(ByVal Node As Long)
         ' (as well: what only programs with windows and threads need)
         If m.Kind(m.A(Node)) = ND_NAME Then If LCase$(m.Text(m.A(Node))) = "projectcarried" Then GenBlock IIf(c.Carries, m.B(Node), m.C(Node)): Exit Sub
         If m.Kind(m.A(Node)) = ND_NAME Then If LCase$(m.Text(m.A(Node))) = "projecthomes" Then GenBlock IIf(c.ManyHomes, m.B(Node), m.C(Node)): Exit Sub
+        If m.Kind(m.A(Node)) = ND_NAME Then If LCase$(m.Text(m.A(Node))) = "projectlanes" Then GenBlock IIf(c.OwnPerThread, m.B(Node), m.C(Node)): Exit Sub
     End If
     If m.IsLibrary And c.ComLevel = 0 Then
         ' (no object is of another program: neither is what would only be done with one)
@@ -10032,7 +10030,9 @@ Private Sub GenRaise(ByVal Node As Long)
     Dim lst As String, z As String, lp As String, cl As String, dn As String
     Dim f As String, o As String, op As String, fp As String, argList As String, s As String, bad As String
     Dim cs As String, sc As String, cok As String, cbad As String, cv As String, efail As String, cp As String, em As SourceModule, outer As Long, lockMark As Long
+    Dim away As Boolean, parts() As String, notes As String
     ei = c.FindEvent(mIdx, m.Text(Node))
+    If c.Carries And Not m.IsLibrary Then away = (c.HomeAt(mIdx) <> 0)
     If ei >= 0 Then If c.IsControlClass(mIdx) Then If Not c.EventIsOwn(mIdx, ei) Then ei = -1
     If ei < 0 Then Err1 Node, m.ModuleName & " has no event named " & m.Text(Node): Exit Sub
     en = c.EventNode(mIdx, ei)
@@ -10090,9 +10090,15 @@ Private Sub GenRaise(ByVal Node As Long)
     fp = NewTmp(): Emit fp & " = inttoptr i64 " & f & " to ptr"
     argList = "ptr %tb, ptr " & op
     p = em.A(en)
+    ReDim parts(0 To n + 2)
+    parts(1) = "ptr %me"
+    parts(2) = "ptr " & op
+    notes = mObjects: mObjects = ""
     i = 0
     Do While p <> 0
         i = i + 1
+        k = Len(argList)
+        If away Then NoteObject i + 2, em.TypeId(p), IIfL((em.Flags(p) And PM_BYVAL) <> 0, 0, 2)
         If (em.Flags(p) And PM_BYVAL) <> 0 Then
             If em.TypeId(p) = TY_STRING Then
                 ' this handler's own copy
@@ -10133,10 +10139,16 @@ Private Sub GenRaise(ByVal Node As Long)
         Else
             argList = argList & ", ptr " & vals(i)
         End If
+        parts(i + 2) = Mid$(argList, k + 3)
         p = em.NextNode(p)
     Loop
-    s = NewTmp()
-    Emit s & " = call i32 " & fp & "(" & argList & ")"
+    If away Then
+        s = CallAtHome(fp, argList, parts, i + 2)
+    Else
+        s = NewTmp()
+        Emit s & " = call i32 " & fp & "(" & argList & ")"
+    End If
+    mObjects = notes
     ReleaseValue op
     bad = NewTmp(): Emit bad & " = icmp ne i32 " & s & ", 0"
     efail = NewLabel()
@@ -10153,6 +10165,72 @@ End Sub
 
 ' The event En of Em, a UserControl's own, was raised with the arguments Vals: now ObjectEvent of what its form sees of it
 ' (Components.TellObjectEvent), with references to the arguments.
+' The handler Fp of an event of this form or UserControl is called, on the thread of the form (compiler/DESIGN.md "Forms and threads"): this one waits. Parts: what raises
+' it, and the N - 1 arguments, the handler's object first, each with its type. Gives the status.
+Private Function CallAtHome(ByVal Fp As String, ByVal Args As String, Parts() As String, ByVal N As Long) As String
+    Dim t As TextBuilder, i As Long, ty As String, tys As String, all As String, frame As String, res As String, shape As String, carrier As String
+    Dim a As String, slot As String, own As String, v As String, go As String, here As String, done As String
+    mTmp = mTmp + 1
+    mRaises = mRaises + 1
+    carrier = m.SymbolName & ".$raise." & mRaises
+    frame = "%evr." & mTmp: res = "%evs." & mTmp
+    ReDim Preserve Parts(0 To N)
+    Parts(0) = "ptr %tb"
+    For i = 1 To N
+        tys = tys & Left$(Parts(i), InStr(Parts(i), " ") - 1) & ", "
+    Next
+    ' (the handler comes last: the places of the arguments are those of a member's)
+    tys = "{ " & tys & "ptr }"
+    Set t = New TextBuilder
+    t.AppendLine "define internal i32 " & SymRef(carrier) & "(i64 %tbi, i64 %fi) #0 {"
+    t.AppendLine "  %tb = inttoptr i64 %tbi to ptr"
+    t.AppendLine "  %f = inttoptr i64 %fi to ptr"
+    mAlloca.AppendLine "  " & frame & " = alloca " & tys & ", align 16"
+    mAlloca.AppendLine "  " & res & " = alloca i32, align 4"
+    a = NewTmp(): Emit a & " = getelementptr inbounds i8, ptr %me, i64 " & c.HomeAt(mIdx)
+    slot = PtrToInt(a)
+    v = NewTmp(): Emit v & " = load atomic i64, ptr " & a & " monotonic, align 8"
+    a = NewTmp(): Emit a & " = getelementptr inbounds i8, ptr %tb, i64 " & (TB_OWN + c.VarThreadAt(c.FindVarQualified(c.FindModule("Carry", -1), "HomeNumber", c.FindModule("Carry", -1))))
+    own = NewTmp(): Emit own & " = load i64, ptr " & a & ", align 8"
+    a = NewTmp(): Emit a & " = icmp eq i64 " & v & ", " & own
+    go = NewLabel(): here = NewLabel(): done = NewLabel()
+    EmitTerm "br i1 " & a & ", label %" & here & ", label %" & go
+    StartBlock go
+    For i = 1 To N + 1
+        If i <= N Then ty = Left$(Parts(i), InStr(Parts(i), " ") - 1) Else ty = "ptr"
+        a = NewTmp(): Emit a & " = getelementptr inbounds " & tys & ", ptr " & frame & ", i32 0, i32 " & (i - 1)
+        If i <= N Then Emit "store " & Parts(i) & ", ptr " & a Else Emit "store ptr " & Fp & ", ptr " & a
+        t.AppendLine "  %a" & i & " = getelementptr inbounds " & tys & ", ptr %f, i32 0, i32 " & (i - 1)
+        t.AppendLine "  %v" & i & " = load " & ty & ", ptr %a" & i
+        If i > 1 And i <= N Then all = all & ", " & ty & " %v" & i
+    Next
+    t.AppendLine "  %r = call i32 %v" & (N + 1) & "(ptr %tb" & all & ")"
+    t.AppendLine "  ret i32 %r"
+    t.AppendLine "}"
+    mOut.Append t.ToText()
+    shape = CrossShape(Parts)
+    If shape = "" Then
+        shape = "0"
+    Else
+        mOut.AppendLine SymRef(carrier & ".shape") & " = internal constant " & shape
+        shape = "ptrtoint (ptr " & SymRef(carrier & ".shape") & " to i64)"
+    End If
+    ' (no door: the event of a form that is not loaded needs no thread of its own)
+    a = PtrToInt(frame)
+    v = NewTmp(): Emit v & " = call i32 " & ProcRef(c.NeedRuntime("Carry", "CarryHome")) & "(ptr %tb, i64 ptrtoint (ptr " & SymRef(carrier) & " to i64), i64 " & a & _
+        ", i64 0, i64 " & shape & ", i64 " & slot & ", ptr " & res & ")"
+    v = NewTmp(): Emit v & " = load i32, ptr " & res & ", align 4"
+    a = NewTmp(): Emit a & " = icmp eq i32 " & v & ", -1"
+    EmitTerm "br i1 " & a & ", label %" & here & ", label %" & done
+    StartBlock here
+    v = NewTmp(): Emit v & " = call i32 " & Fp & "(" & Args & ")"
+    Emit "store i32 " & v & ", ptr " & res & ", align 4"
+    EmitTerm "br label %" & done
+    StartBlock done
+    CallAtHome = NewTmp()
+    Emit CallAtHome & " = load i32, ptr " & res & ", align 4"
+End Function
+
 Private Sub GenObjectEvent(ByVal em As SourceModule, ByVal En As Long, Vals() As String)
     Dim n As Long, p As Long, i As Long, list As String, names As String, r As String, x As String, ty As Long, z As String, s As String
     p = em.A(En)

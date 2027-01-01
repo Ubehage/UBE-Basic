@@ -10,6 +10,7 @@ Attribute VB_Exposed = False
 Attribute VB_Ext_KEY = "Index", "450"
 Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
 Attribute VB_Ext_KEY = "Carried", "All"
+Attribute VB_Ext_KEY = "Homes", "-"
 ' What Forms gives a program: items by number from 0.
 Option Explicit
 

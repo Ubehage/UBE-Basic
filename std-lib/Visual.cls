@@ -9,7 +9,8 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Attribute VB_Ext_KEY = "Fixed", "Name"
 Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
-Attribute VB_Ext_KEY = "Carried", "Ready"
+Attribute VB_Ext_KEY = "Carried", "Ready mFont_FontChanged UnloadNow DropControl AskUnload UnloadAsked Block ShowHere ShowFor RaiseObject !Show"
+Attribute VB_Ext_KEY = "Homes", "Loads"
 ' What every form and control has (vb6-lang/20-forms.md "Common members of forms and controls"): Form and Control extend it.
 Option Explicit
 
@@ -720,7 +721,7 @@ Friend Function SharedMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As 
         End If
     Case 32                                        ' WM_SETCURSOR, inside the window
         If (L And 65535) <> 1 Then Exit Function
-        p = ScreenPointer: Set i = ScreenIcon
+        p = ScreenPointer: If ProjectCarried Then Set i = ScreenIconNow() Else Set i = ScreenIcon
         If p = 0 Then p = mPointer: Set i = mMouseIcon
         If p = 0 Then Set f = FormOf()
         Do While p = 0

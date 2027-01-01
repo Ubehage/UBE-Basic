@@ -9,6 +9,7 @@ Public Type Spot
 End Type
 
 Public Gate As New Collection
+Public Own As Boolean
 Public What As String, Rounds As Long, Going As Boolean, Order As String
 Private mGood As Long, mBad As Long, mMain As Long, mReady As Long, mHits As Long
 
@@ -117,6 +118,15 @@ End Sub
 
 ' ---------------------------------------------------------------- lists while forms come and go
 
+' Who uses a form that was closed loads it again, and lives as long as that is open.
+Private Sub CloseSmall()
+    Dim i As Long
+    On Error Resume Next
+    For i = Forms.Count - 1 To 0 Step -1
+        If Forms(i).Name = "FSmall" Then Unload Forms(i)
+    Next
+End Sub
+
 Public Sub ComesAndGoes()
     Dim f As FSmall, i As Long, c As Control
     For i = 1 To Rounds
@@ -145,6 +155,7 @@ Public Sub Lists()
         If n > 100000000 Then n = 0
 again:
     Loop
+    CloseSmall
     AtomicMore mHits
     Exit Sub
 Gone:
@@ -240,6 +251,7 @@ Public Sub OneCall()
     On Error GoTo Oops
     FBreak.Text1.Text = What
     Say "after the call, loaded " & Forms.Count
+    If Own Then Unload FBreak
     Exit Sub
 Oops:
     Say "OneCall: " & Err.Number & " " & Err.Description
@@ -253,6 +265,7 @@ Public Sub UsesOne()
         FSmall.Text1.Text = "use " & i
         If i Mod 7 = 0 Then Unload FSmall
     Next
+    Unload FSmall
     AtomicMore mHits
     Exit Sub
 Oops:
@@ -346,7 +359,7 @@ Sub Main()
         End
     Case "event", "unload", "error", "own"  ' what Text1_Change does then
         What = Trim$(Command$)
-        If What = "own" Then What = "event": Unload FBreak: FBreak.Hide: Unload FBreak: Set u = CallNew OneCall Else Set u = CallNew OneCall
+        If What = "own" Then What = "event": Own = True: Unload FBreak: FBreak.Hide: Unload FBreak: Set u = CallNew OneCall Else Set u = CallNew OneCall
         u.Wait
         Say "Main goes on, loaded " & Forms.Count
         For i = 1 To Forms.Count: Unload Forms(0): Next
@@ -360,8 +373,9 @@ Sub Main()
         Rounds = 50: mReady = 0: What = "close"
         For i = 1 To 5: Set t(i) = CallNew OneOfTwenty: Next
         For i = 1 To 5
-            Unload FBreak
-            t(i).Wait
+            Do
+                Unload FBreak
+            Loop Until t(i).Wait(50)
         Next
         Say "closed, all " & mHits
         Do While Forms.Count > 0: Unload Forms(0): Loop

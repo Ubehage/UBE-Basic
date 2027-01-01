@@ -8,7 +8,7 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
-Attribute VB_Ext_KEY = "Carried", "?"
+Attribute VB_Ext_KEY = "Carried", "? Class_Terminate"
 ' The recordset of a Data control (vb6-lang/22-controls-b.md "Data control"; compiler/DESIGN.md "The Data control"). What the program gets as
 ' Data1.Recordset stands before DAO's own object and gives all calls on to it (DataSets.bas); for those that leave the current record, or change it,
 ' Before and After raise the events and move the values between the controls and the record. Data controls that got the same recordset share it.

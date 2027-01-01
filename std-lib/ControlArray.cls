@@ -10,6 +10,7 @@ Attribute VB_Exposed = False
 Attribute VB_Ext_KEY = "Index", "450"
 Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
 Attribute VB_Ext_KEY = "Carried", "All"
+Attribute VB_Ext_KEY = "Homes", "Loads"
 ' A control array (vb6-lang/20-forms.md "Control arrays"): the controls of one name on a form, each with an Index. The form has one
 ' of these per array, for as long as the form object lives. An element that is unloaded stays here: a program that kept it has the
 ' same object again after the next Load.
@@ -32,6 +33,10 @@ Friend Sub Start(ByVal Form As LongLong, ByVal ArrayName As String, ByVal Table 
     mOffset = Offset
     ReDim mAt(0 To 7): ReDim mBox(0 To 7)
 End Sub
+
+Friend Property Get FormAddress() As LongLong
+    FormAddress = mForm
+End Property
 
 Friend Sub Orphan()
     mForm = 0

@@ -11,6 +11,7 @@ Public Const FORM_CLASS As String = "UBE.Form"
 Public Const PLAIN_CLASS As String = "UBE.FormNoDC"     ' HasDC False
 Private Const MAIN_CLASS As String = "UBE.Main"
 Private Const RING As Long = 32775        ' WM_APP + 7, to the hidden window
+Private Const POINTED As Long = 32776     ' and this: Screen.MousePointer was changed by another thread
 
 Public PerFormThread GuiThread As Long                  ' the thread that has the forms, 0 before the first one
 Private PerFormThread mClosing As LongPtr               ' the one of a thread that no longer has the forms
@@ -18,8 +19,9 @@ Public PerFormThread MainWindow As LongLong             ' the hidden window that
 Public PerFormThread Loaded As Collection               ' the loaded forms, in the order of loading
 Public PerFormThread ModalForm As LongLong              ' the newest form shown modally, or 0 (an address, as those below)
 Public FontTurn As Long                  ' counts the changes of the system's fonts
-Public PerFormThread ScreenPointer As Long              ' Screen.MousePointer
-Public PerFormThread ScreenIcon As StdPicture           ' and its MouseIcon
+Public ScreenPointer As Long             ' Screen.MousePointer
+Public ScreenIcon As StdPicture          ' and its MouseIcon. Where there are several threads: read with ScreenIconNow, changed with PutScreenIcon
+Private mIconGate As LongLong
 Public PerFormThread PopupForm As LongLong              ' the form whose menu PopupMenu shows now
 Public PerFormThread Dragging As Boolean                ' a control is being dragged (Drags.bas)
 Public DragProc As LongLong               ' Drags.DragMessage, from the first DragMode or Drag on
@@ -49,7 +51,10 @@ Private PerFormThread mPathCount As Long
 Private mDpi As Long
 Private PerFormThread mThread As Long     ' this thread, once it waited or rang
 Private mStartLock As LongLong            ' where each thread has its own forms (ProjectHomes): of MARK,
-Private mAllForms As Long                 ' and how many forms all of them have
+Private mAllGate As LongLong              ' of the loaded forms of all threads, in the order of loading, and how many there are
+Private mAllForms() As LongLong
+Private mAllCount As Long
+Private mFront As LongLong                ' the one of them that has the focus, or had it last
 Private PerFormThread mActive As LongLong               ' the form that had Activate last: an MDI form for its children too
 Private PerFormThread mActiveChild As LongLong          ' the MDI child that had Activate last; it stays that while another window is active
 Private PerFormThread mFocus As LongLong                ' the form or control that had GotFocus last
@@ -142,22 +147,23 @@ Public Function FormDoor(ByVal What As Long, ByVal Milliseconds As Long) As Long
     Case DOOR_OPEN
         If Loaded Is Nothing Then Set Loaded = New Collection
         FormMessage = AddressOf MessageTaken
-    Case DOOR_COUNT: FormDoor = Loaded.Count + Carried
+    Case DOOR_ROOT: FormDoor = RootOf()
+    Case DOOR_FIRST: FormDoor = FirstOf()
+    Case DOOR_LOOSE: FormDoor = IsLoose()
+    Case DOOR_GIVE: GiveAll
+    Case DOOR_POINT
+        at = RingBlock - ThreadBlock
+        If MemLongLong(VarPtr(MainWindow) + at) <> 0 Then Win32.PostMessageW MemLongLong(VarPtr(MainWindow) + at), POINTED, 0, 0
     Case DOOR_RING
-        If ProjectHomes Then
-            ' (another thread's: its variables are in its block)
-            at = RingBlock - ThreadBlock
-            k = AtomicExchange(MemLong(VarPtr(mRung) + at), 1)
-            If MemLongLong(VarPtr(MainWindow) + at) <> 0 Then
-                Win32.PostMessageW MemLongLong(VarPtr(MainWindow) + at), RING, 0, 0
-            Else
-                SysWakeAll VarPtr(mRung) + at
-                If WakeThread <> 0 Then k = ComCall(WakeThread, -1, MemLong(VarPtr(mThread) + at))
-            End If
-            Exit Function
+        ' (another thread's: its variables are in its block)
+        at = RingBlock - ThreadBlock
+        k = AtomicExchange(MemLong(VarPtr(mRung) + at), 1)
+        If MemLongLong(VarPtr(MainWindow) + at) <> 0 Then
+            Win32.PostMessageW MemLongLong(VarPtr(MainWindow) + at), RING, 0, 0
+        Else
+            SysWakeAll VarPtr(mRung) + at
+            If WakeThread <> 0 Then k = ComCall(WakeThread, -1, MemLong(VarPtr(mThread) + at))
         End If
-        k = AtomicExchange(mRung, 1)
-        If MainWindow <> 0 Then Win32.PostMessageW MainWindow, RING, 0, 0 Else SysWakeAll VarPtr(mRung)
     Case DOOR_WAIT
         ' (the ring last: what comes after it was looked for ends the wait)
         If CrossProc <> 0 Then If ComCall(CrossProc, -1, CROSS_WAIT, 0, 0, 0) <> 0 Then Exit Function
@@ -168,7 +174,9 @@ Public Function FormDoor(ByVal What As Long, ByVal Milliseconds As Long) As Long
             Else
                 Win32.DispatchMessageW VarPtr(msg(0))
             End If
-        ElseIf Win32.PeekMessageW(VarPtr(msg(0)), MainWindow, RING, RING, 1) = 0 Then
+        ElseIf Win32.PeekMessageW(VarPtr(msg(0)), MainWindow, RING, POINTED, 1) <> 0 Then
+            If MemLong(VarPtr(msg(1))) = POINTED Then ShowPointer
+        Else
             If Milliseconds < 0 Or Milliseconds > 1000 Then Milliseconds = 1000
             Win32.MsgWaitForMultipleObjects 0, 0, 0, Milliseconds, &H68          ' QS_POSTMESSAGE, QS_PAINT, QS_SENDMESSAGE
         End If
@@ -180,9 +188,75 @@ Public Function FormDoor(ByVal What As Long, ByVal Milliseconds As Long) As Long
         Else
             Win32.MsgWaitForMultipleObjects 0, 0, 0, Milliseconds, &H4FF         ' QS_ALLINPUT
         End If
-    Case DOOR_CLOSE: GuiStop 0, 0
     End Select
 End Function
+
+' DOOR_ROOT. Nothing here may wait or run code of the program. An object that is just going is not counted any more: 0 then.
+Private Function RootOf() As Long
+    Dim o As Object, at As LongLong, here1 As LongLong, c As Control, f As Form, a As ControlArray
+    at = DoorObject
+    DoorObject = 0
+    If Not ObjTryAddRef(at) Then RootOf = 1: Exit Function
+    Do
+        MemLongLong(VarPtr(o)) = at                                         ' (its count goes along)
+        here1 = 0
+        If TypeOf o Is Control Then
+            Set c = o: here1 = c.FormAddress
+        ElseIf TypeOf o Is ControlArray Then
+            Set a = o: here1 = a.FormAddress
+        ElseIf TypeOf o Is Form Then
+            Set f = o
+            Set c = f.Host()
+            If Not c Is Nothing Then here1 = ObjPtr(c)
+        End If
+        If here1 = 0 Then Exit Do
+        If Not ObjTryAddRef(here1) Then here1 = 0: Exit Do
+        Set o = Nothing
+        at = here1
+    Loop
+    If Not TypeOf o Is Form Then RootOf = 1
+    DoorObject = at
+    MemLongLong(VarPtr(o)) = 0
+End Function
+
+Private Function FirstOf() As Long
+    Dim f As Form, c As ChildForm
+    Set f = FormObject(DoorObject)
+    DoorObject = 0
+    If Not TypeOf f Is ChildForm Then Exit Function
+    Set c = f
+    On Error GoTo failed
+    DoorObject = c.FrameReady()
+    Exit Function
+failed:
+    DoorNumber = Err.Number: DoorSource = Err.Source: DoorText = Err.Description
+    FirstOf = 1
+End Function
+
+' (A printer is a thread's for one member only.)
+Private Function IsLoose() As Long
+    Dim v As Visual, f As Form, o As Object
+    MemLongLong(VarPtr(o)) = DoorObject
+    ObjAddRef DoorObject
+    If TypeOf o Is Form Then
+        Set f = o
+        If Not f.IsLoaded Then If f.Host() Is Nothing Then IsLoose = 1
+    ElseIf TypeOf o Is Visual Then
+        If Not TypeOf o Is Control Then IsLoose = 1
+    End If
+End Function
+
+Private Sub GiveAll()
+    Dim f As Form, c As Control, a As ControlArray
+    If Not TypeOf VisualAt(DoorObject) Is Form Then Exit Sub
+    Set f = FormObject(DoorObject)
+    For Each c In f.Items
+        MemLongLong(ObjPtr(c) + OBJ_HOME) = DoorNumber
+    Next
+    For Each a In f.ArrayList
+        MemLongLong(ObjPtr(a) + OBJ_HOME) = DoorNumber
+    Next
+End Sub
 
 ' What a window without an icon of its own shows: the program's icon, else the system's.
 Public Function ProgramIcon() As LongLong
@@ -236,7 +310,18 @@ End Function
 
 ' The form that has the focus, or had it last, if it is still loaded: an MDI child, or the MDI form when a control of its own has it.
 Public Function FormWithFocus() As Form
-    Set FormWithFocus = FormObject(mFocusForm)
+    Dim i As Long
+    If ProjectLanes Then
+        Set FormWithFocus = FormObject(mFocusForm)
+    ElseIf ProjectCarried Then
+        SysLockEnter mAllGate
+        For i = 0 To mAllCount - 1
+            If mAllForms(i) = mFront Then Set FormWithFocus = FormObject(mFront): Exit For
+        Next
+        SysLockLeave mAllGate
+    Else
+        Set FormWithFocus = FormObject(mFocusForm)
+    End If
 End Function
 
 ' Twips to the nearest pixel, and back.
@@ -641,21 +726,30 @@ End Sub
 
 ' ---------------------------------------------------------------- their windows
 
-' WindowProc where other threads use the windows (Carry.CarryInside).
+' WindowProc where other threads use the windows (Carry.UseForm).
 Public Function CountedProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As LongPtr, ByVal L As LongPtr) As LongPtr
-    Dim was As LongLong
-    CarryInside 1
+    Dim was As LongLong, v As Visual, f As Form, used(0 To 1) As LongLong
     If hWnd = MainWindow And (Msg = RING Or (Msg = 275 And W = RING)) Then           ' WM_TIMER
         RingCame Msg = 275
+    ElseIf hWnd = MainWindow And Msg = POINTED Then
+        ShowPointer
     Else
         ' (Paint may come all the time, and a timer only after it. Only the ring: this message may be sent in the middle of something)
         If mLate <> 0 Then If SysMilliseconds() - mLate >= 10 Then RingAgain
         was = CarryTurn
         CarryTurn = 0
-        CountedProc = WindowProc(hWnd, Msg, W, L)
+        Set v = VisualOf(hWnd)
+        If Not v Is Nothing Then Set f = v.FormOf()
+        If Not f Is Nothing Then Set f = f.RealForm()
+        If f Is Nothing Then
+            CountedProc = WindowProc(hWnd, Msg, W, L)
+        Else
+            UseForm VarPtr(used(0)), ObjPtr(f)
+            CountedProc = WindowProc(hWnd, Msg, W, L)
+            FormUsed VarPtr(used(0))
+        End If
         CarryTurn = was
     End If
-    CarryInside -1
 End Function
 
 ' RING is a posted message, and those come before keys, the mouse, timers and Paint. When other threads call without a pause, these get a turn after
@@ -793,17 +887,47 @@ End Sub
 
 ' ---------------------------------------------------------------- messages
 
-' In a program with threads: one more (1) or less (-1) in the program. The first thread, which waits for the program's end, is told of the last.
-Public Sub CountForm(ByVal Way As Long)
-    Dim k As Long
-    If AtomicAdd(mAllForms, Way) = 0 Then If FormsGone <> 0 Then k = ComCall(FormsGone, -1)
+' In a program with threads: F is loaded, or no longer. The first thread of a server, which waits for the program's end, is told of the last.
+Public Sub CountForm(ByVal F As Form, ByVal Comes As Boolean)
+    Dim i As Long, k As Long, n As Long
+    SysLockEnter mAllGate
+    If Comes Then
+        If mAllCount = 0 Then ReDim mAllForms(0 To 15)
+        If mAllCount > UBound(mAllForms) Then ReDim Preserve mAllForms(0 To 2 * mAllCount - 1)
+        mAllForms(mAllCount) = ObjPtr(F)
+        mAllCount = mAllCount + 1
+    Else
+        For i = 0 To mAllCount - 1
+            If k > 0 Then mAllForms(i - 1) = mAllForms(i) Else If mAllForms(i) = ObjPtr(F) Then k = 1
+        Next
+        mAllCount = mAllCount - k
+    End If
+    n = mAllCount
+    SysLockLeave mAllGate
+    If n = 0 Then If FormsGone <> 0 Then k = ComCall(FormsGone, -1)
 End Sub
+
+Public Function AllForms() As Collection
+    Dim i As Long, c As Collection
+    If ProjectLanes Then
+        If Loaded Is Nothing Then Set Loaded = New Collection
+        Set AllForms = Loaded
+        Exit Function
+    End If
+    Set c = New Collection
+    SysLockEnter mAllGate
+    For i = 0 To mAllCount - 1
+        c.Put FormObject(mAllForms(i))
+    Next
+    SysLockLeave mAllGate
+    Set AllForms = c
+End Function
 
 ' After Main, while a form is loaded (Runtime.FormLoop). Block -1 only asks how many there are, -2 the same and 1 more when this thread has
 ' the forms, 0 when it has not.
 Public Function FormsRun(ByVal Block As LongLong, ByVal A As LongLong, ByVal B As LongLong) As Long
     If ProjectHomes Then
-        If Block = -1 Then FormsRun = AtomicAdd(mAllForms, 0): Exit Function
+        If Block = -1 Then FormsRun = AtomicAdd(mAllCount, 0): Exit Function
         If Block = -2 And GuiThread <> 0 And NoForms() Then FormsRun = 1: Exit Function
     End If
     If Block = -1 Then FormsRun = Loaded.Count: Exit Function
@@ -831,11 +955,9 @@ End Sub
 Public Function MessageTaken(ByVal Block As LongLong, ByVal Msg As LongLong) As Long
     Dim k As Long
     If ProjectCarried Then
-        If Msg = 1 Then CarryRest: Exit Function
+        If Msg = 1 Then CarryServe: Exit Function
         If Msg = 0 Then
             If GuiThread <> Win32.GetCurrentThreadId() Then
-                If GuiThread <> 0 And DataProc <> 0 Then DataLook
-                CarryRest
                 Exit Function
             End If
         End If
@@ -843,7 +965,6 @@ Public Function MessageTaken(ByVal Block As LongLong, ByVal Msg As LongLong) As 
     If GuiThread = Win32.GetCurrentThreadId() Then
         If Msg = 0 Then
             If DataProc <> 0 Then k = ComCall(DataProc, -1, 0, 3, 0)
-            If ProjectCarried Then CarryRest
             Exit Function
         End If
         If Not KeyDone(Msg) Then
@@ -977,10 +1098,13 @@ End Function
 
 ' A window got the focus. Its events come from the message loop, not from inside the statement that moved the focus; Screen knows it at once (as VB6).
 Public Sub FocusCame(ByVal hWnd As LongLong)
-    Dim k As Long, v As Visual, f As Form
+    Dim k As Long, v As Visual, f As Form, i As LongLong
     If hWnd <> -1 Then Set v = VisualOf(hWnd)
     If Not v Is Nothing Then Set f = v.FormOf()
-    If Not f Is Nothing Then mFocusForm = ObjPtr(f.RealForm())
+    If Not f Is Nothing Then
+        mFocusForm = ObjPtr(f.RealForm())
+        If ProjectCarried Then i = AtomicExchange(mFront, mFocusForm)
+    End If
     If mMoveCount > UBound(mMoves) Then ReDim Preserve mMoves(0 To mMoveCount * 2)
     mMoves(mMoveCount) = hWnd
     mMoveCount = mMoveCount + 1
@@ -1119,6 +1243,26 @@ Public Function CursorOf(ByVal Pointer As Long) As LongLong
     End Select
     CursorOf = Win32.LoadCursorW(0, 32500 + n)
 End Function
+
+' Screen's pointer changed.
+Public Sub ScreenPointed()
+    ShowPointer
+    If ProjectCarried Then TellHomes DOOR_POINT
+End Sub
+
+Public Function ScreenIconNow() As StdPicture
+    SysLockEnter mIconGate
+    Set ScreenIconNow = ScreenIcon
+    SysLockLeave mIconGate
+End Function
+
+Public Sub PutScreenIcon(ByVal NewIcon As StdPicture)
+    Dim was As StdPicture
+    SysLockEnter mIconGate
+    Set was = ScreenIcon
+    Set ScreenIcon = NewIcon
+    SysLockLeave mIconGate
+End Sub
 
 ' A MousePointer or MouseIcon changed: seen at once when the mouse is over a window of the program, also while it rests.
 ' While a button is held down it is the pointer of the control that has the mouse, wherever the mouse is.

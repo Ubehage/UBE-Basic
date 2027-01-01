@@ -24,6 +24,7 @@ Public MainHasAsm As Boolean           ' its Main has an Asm block
 Public ThreadBytes As Long             ' the size of all PerThread variables
 Public HasLocks As Boolean             ' LookForLocks
 Public HasThreads As Boolean           ' LookForLocks: the program starts threads
+Public HadAbilities As String          ' of a patch: what the program that runs was made for
 Public HasControls As Boolean          ' it has UserControls
 Private Const OWN_CONTROL As String = "UserControl"      ' the FormKind of their modules
 Private Const OWN_PAGE As String = "PropertyPage"        ' and that of a property page's
@@ -2209,17 +2210,20 @@ Private Sub LayoutFields(ByVal M As Long, ByVal Diag As Diagnostics)
     off = OBJ_HEADER
     If mClassBase(M) >= 0 Then off = mClassSize(mClassBase(M))
     mIfaceStart(M) = off
+    If ManyHomes Then
+        ' (right behind the header, so that std-lib finds it in every object: Carry.OBJ_HOME)
+        If mClassBase(M) >= 0 Then mHomeAt(M) = mHomeAt(mClassBase(M))
+        If mHomeAt(M) = 0 And mm.IsLibrary And mClassBase(M) < 0 Then
+            If mm.NoteOf("", "carriedby") <> "" And mm.NoteOf("", "homes") <> "-" Then
+                mHomeAt(M) = off: off = off + 8
+                mIfaceStart(M) = off
+            End If
+        End If
+    End If
     off = off + 8 * mClassIfaceCount(M)
     ' a class with events: the address of its list of connections (compiler/DESIGN.md "Events")
     If mClassEventCount(M) > 0 Then
         If OwnsEventList(M) Then mEventListOffset(M) = off: off = off + 8 Else mEventListOffset(M) = mEventListOffset(mClassBase(M))
-    End If
-    ' (whether it has a second thread is not known yet)
-    If ManyHomes Then
-        If mClassBase(M) >= 0 Then mHomeAt(M) = mHomeAt(mClassBase(M))
-        If mHomeAt(M) = 0 And mm.IsLibrary Then
-            If mm.NoteOf("", "carriedby") <> "" And mm.NoteOf("", "homes") = "" Then mHomeAt(M) = off: off = off + 8
-        End If
     End If
     If HasShape(M) Then
         mMoreAt(M) = off: off = off + 8
@@ -2615,25 +2619,27 @@ Public Sub TakeCom()
 End Sub
 
 ' Uses of windows by other threads than theirs are carried (std-lib's Carry). Not yet in libraries (ActiveX DLL and OCX) and in what the IDE runs at design time.
+' (LookForLocks is before the layout of the classes, which depends on it.)
 Public Property Get Carries() As Boolean
     Carries = HasThreads And Not (IsLive Or Bare Or (IsComponent And Not OutOfProcess))
 End Property
 
-' Where an object of class M has the number of its thread (Carry.CarryOwner), 0: none, and by which door.
+' Where an object of class M has the number of its thread (Carry.CarryHome), 0: none.
 Public Property Get HomeAt(ByVal M As Long) As Long
     HomeAt = mHomeAt(M)
 End Property
 
-Public Function HomeDoor(ByVal M As Long) As String
-    Do While HomeDoor = ""
-        HomeDoor = mMod(M).NoteOf("", "carriedby")
+' An object of class M belongs to nobody when it is made, and to the thread that loads it: a form and what is on it.
+Public Function LoadsHome(ByVal M As Long) As Boolean
+    Do While M >= 0
+        If LCase$(mMod(M).NoteOf("", "homes")) = "loads" Then LoadsHome = True: Exit Function
         M = mClassBase(M)
     Loop
 End Function
 
-' Each thread has windows of its own, and what the library knows of them (PerFormThread): its events must see the module variables of its thread.
+' Each thread has windows of its own, and what the library knows of them (PerFormThread).
 Public Property Get ManyHomes() As Boolean
-    ManyHomes = OwnPerThread
+    ManyHomes = OwnPerThread Or Carries
 End Property
 
 ' Whether procedure Node of library module M is one of those: the door of the windows it belongs to ("module.procedure"), else "". Its class says it, or
@@ -2655,7 +2661,11 @@ Public Function DoorOf(ByVal M As Long, ByVal Node As Long, ByRef Needs As Boole
     name = LCase$(mMod(M).Text(Node))
     Needs = InStr(marks, "?") = 0
     If mMod(M).IsClass And name = "class_terminate" Then
+        ' (most objects can go on any thread, and who lets one go is not to wait for a busy one)
+        If InStr(" " & marks & " ", " class_terminate ") = 0 Then If Not LoadsHome(M) Then Exit Function
         Needs = False
+    ElseIf InStr(" " & marks & " ", " !" & name & " ") > 0 Then
+        Exit Function                                       ' (it sees to that itself)
     ElseIf InStr(" " & marks & " ", " " & name & " ") = 0 Then
         If Not mMod(M).IsClass Or (mMod(M).Flags(Node) And PF_PUBLIC) = 0 Then Exit Function
     End If
@@ -2741,6 +2751,8 @@ End Function
 Public Sub LookForLocks()
     Dim i As Long, n As Long
     If IsLive Then HasLocks = True: HasThreads = True
+    ' (the objects of the program that runs have the shape that they have: FitTo)
+    If HadAbilities <> "" Then If Split(HadAbilities, "|")(6) = "1" Then HasThreads = True
     For i = 0 To mModCount - 1
         If Not mMod(i).IsLibrary Then
             For n = 1 To mMod(i).NodeCount - 1

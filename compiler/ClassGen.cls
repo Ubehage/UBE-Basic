@@ -18,6 +18,8 @@ Attribute VB_Exposed = False
 ' helpers (declarations, string constants), so nothing is declared twice.
 Option Explicit
 
+Private Const TB_OWN As Long = 160      ' (as CodeGen's)
+
 Private cg As CodeGen
 Private c As Compilation
 Private d As Diagnostics
@@ -501,11 +503,18 @@ Private Sub WriteNew(ByVal HasTerm As Boolean)
     t.AppendLine "  store i64 1, ptr %rc, align 8"
     CountObject "add"
     If c.HomeAt(M) > 0 And c.Carries Then
-        t.AppendLine "  %hs = call i32 " & cg.ProcRef(c.NeedRuntime("Carry", "CarryOwner")) & "(ptr %tb, i64 ptrtoint (ptr " & _
-            cg.ThunkOf(c.NeedRuntime(Split(c.HomeDoor(M), ".")(0), Split(c.HomeDoor(M), ".")(1))) & " to i64), ptr %slot)"
-        t.AppendLine "  %hn = load i64, ptr %slot, align 8"
+        ' (1: nobody's. Of a thread with windows it is that one's, unless it is something that is loaded)
         t.AppendLine "  %ha = getelementptr inbounds i8, ptr %o, i64 " & c.HomeAt(M)
-        t.AppendLine "  store i64 %hn, ptr %ha, align 8"
+        If c.LoadsHome(M) Then
+            t.AppendLine "  store i64 1, ptr %ha, align 8"
+        Else
+            k = c.FindVarQualified(c.FindModule("Carry", -1), "HomeNumber", M)
+            t.AppendLine "  %hb = getelementptr inbounds i8, ptr %tb, i64 " & (TB_OWN + c.VarThreadAt(k))
+            t.AppendLine "  %hc = load i64, ptr %hb, align 8"
+            t.AppendLine "  %hz = icmp eq i64 %hc, 0"
+            t.AppendLine "  %hn = select i1 %hz, i64 1, i64 %hc"
+            t.AppendLine "  store i64 %hn, ptr %ha, align 8"
+        End If
     End If
     For k = 0 To c.ClassIfaceCount(M) - 1
         t.AppendLine "  %if" & k & " = getelementptr inbounds i8, ptr %o, i64 " & c.IfaceOffset(M, k)

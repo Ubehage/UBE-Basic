@@ -78,9 +78,12 @@ Sub Main()
             If Paints < 15 Then Wrong = Wrong + 1
         End Select
         Over = 1
-        For i = 1 To 4: t(i).Wait: Next
+        ' (when the modal form was closed a thread has loaded it once more, and lives as long as that is open)
+        For i = 1 To 4
+            Do Until t(i).Wait(50): Unload FFair: Loop
+        Next
         Uses = 0
-        Unload FFair                            ' (the threads may have loaded it once more)
+        Unload FFair
     Next
     ' the windows' thread changes from form to form
     For i = 1 To 300

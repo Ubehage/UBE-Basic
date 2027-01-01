@@ -8,7 +8,7 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
-Attribute VB_Ext_KEY = "Carried", "?"
+Attribute VB_Ext_KEY = "Carried", "? Class_Terminate"
 ' A property of a control that shows a field of a record (vb6-lang/23-components.md "DataBindings, DataBinding"; compiler/DESIGN.md "Data binding"):
 ' what DataSource, DataField and so on are for a control that has them, and one for each bindable property of a UserControl. A control that shows no
 ' field has no object of this class.

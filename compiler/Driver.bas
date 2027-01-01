@@ -984,6 +984,7 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
         comp.Moved = mMoved
         comp.PatchNumber = UBound(Split(mPatch, ",")) + 1
         comp.Shapes = ReadTextFile(EditFolder(comp.PatchNumber - 1) & "shapes.txt")
+        comp.HadAbilities = ReadTextFile(EditFolder(0) & "abilities.txt")
     End If
 
     comp.IsComponent = Proj.Component
@@ -1045,6 +1046,7 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     If Diag.Count = 0 And Debugging Then comp.AddDeclareCalls
     If Diag.Count = 0 Then comp.DropQualifiers
     If Diag.Count = 0 Then comp.NamesInCopies
+    If Diag.Count = 0 Then comp.LookForLocks
     If Diag.Count = 0 Then comp.FindBases Diag
     If Diag.Count = 0 Then comp.AddImplicits Diag
     If Diag.Count = 0 Then comp.LinkFaces
@@ -1054,7 +1056,6 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     If Diag.Count = 0 Then comp.MakeVersions
     If Diag.Count = 0 Then comp.PlaceThreadVars Diag
     If Debugging Then comp.PlaceDebug
-    If Diag.Count = 0 Then comp.LookForLocks
     If Diag.Count = 0 Then comp.LookForCom
 End Function
 

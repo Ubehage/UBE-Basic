@@ -30,6 +30,13 @@ Public Sub Check(ByVal What As String, ByVal Got As Variant, ByVal Wanted As Var
     End SyncLock
 End Sub
 
+' (with the events of this thread's forms)
+Private Sub Lives(ByVal Seconds As Double)
+    Dim t As Double
+    t = Timer
+    Do While Timer - t < Seconds: DoEvents: Loop
+End Sub
+
 Private Sub Spend(ByVal Seconds As Double)
     Dim t As Double
     t = Timer
@@ -131,14 +138,15 @@ Public Sub Makes()
     AtomicAdd mDone, 1
 End Sub
 
-' ---------------------------------------------------------------- 3: no thread that computes keeps a window from living
+' ---------------------------------------------------------------- 3: a form lives on the thread that loads it, whatever the others do
 
 Public Sub First()
     Ticks = 0
     FOther.Show
-    Check "the first form's thread is a third one", LoadThread <> mMain And LoadThread <> App.ThreadID, True
-    Spend 1
-    Check "it lives while all compute", Ticks > 10, True
+    Check "the form's thread is the one that loads it", LoadThread, App.ThreadID
+    Lives 1
+    Check "it lives while Main computes", Ticks > 10, True
+    Check "its events are here", TickThread, App.ThreadID
     Check "Forms.Count", Forms.Count, 1
     Unload FOther
     Check "Forms.Count after Unload", Forms.Count, 0
@@ -208,8 +216,8 @@ Public Sub Last()
     Spend 0.5
     FOther.CloseAt = 10
     FOther.Show
-    Do While Forms.Count > 0: Loop
-    Check "a form after Main has ended", LoadThread <> mMain And TickThread = LoadThread, True
+    Do While Forms.Count > 0: DoEvents: Loop
+    Check "a form after Main has ended", LoadThread = App.ThreadID And TickThread = LoadThread, True
     Say "good " & mGood & ", wrong " & mBad
 End Sub
 
@@ -298,6 +306,8 @@ Sub Main()
     Do While t.Running: DoEvents: Loop
     t.Wait
     Say "1 uses"
+    FMain.Show
+    Check "Main's again", LoadThread, mMain
     For i = 1 To 6: Set u(i) = CallNew Makes: Next
     For i = 1 To 6: u(i).Wait: Next
     Check "all six", mDone, 6
@@ -357,17 +367,17 @@ Sub Main()
     Say "4 hammer"
     Unload FMain
     Check "Unload's thread", UnloadThread, mMain
-    ' Main has no form left, but is in DoEvents: a worker's form comes to its thread
+    ' forms of workers while Main is in DoEvents
     For i = 1 To 20
         Set t = CallNew OneForm
         Do While t.Running: DoEvents: Loop
         t.Wait
     Next
-    Say "3 forms for Main in DoEvents"
-    ' Main has no form left and waits: a worker's form lives on another thread
+    Say "3 while Main is in DoEvents"
+    ' Main waits
     Set t = CallNew First: t.Wait
     Say "3 while Main waits"
-    ' Main has no form left and computes
+    ' Main computes
     mPhase = 0
     Set t = CallNew First
     Do Until mPhase = 1: Loop
@@ -381,7 +391,7 @@ End Sub
 
 Public Sub OneForm()
     FOther.Show
-    Check "the form comes back to Main", LoadThread, mMain
+    Check "a worker's form is its own", LoadThread, App.ThreadID
     FOther.Text1.Text = "x"
     Unload FOther
 End Sub
@@ -391,6 +401,10 @@ Public Sub Uses2()
     FMain.List1.Clear
     Unload FMain
     Check "Unload by a worker", UnloadThread, mMain
+    ' the form that it loads now is its own
     FMain.Show
-    Uses
+    Check "the next one's thread", LoadThread, App.ThreadID
+    FMain.Text1.Text = "mine"
+    Check "and its event", EventThread, App.ThreadID
+    Unload FMain
 End Sub

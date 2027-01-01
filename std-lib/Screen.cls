@@ -73,15 +73,21 @@ End Property
 Public Property Let MousePointer(ByVal NewPointer As Integer)
     If (NewPointer < 0 Or NewPointer > 15) And NewPointer <> 99 Then RaiseNumber 380
     ScreenPointer = NewPointer
-    ShowPointer
+    If ProjectCarried Then ScreenPointed Else ShowPointer
 End Property
 
 Public Property Get MouseIcon() As StdPicture
+    If ProjectCarried Then
+        Set MouseIcon = ScreenIconNow()
+        If MouseIcon Is Nothing Then Set MouseIcon = NoPicture()
+        Exit Property
+    End If
     If ScreenIcon Is Nothing Then Set ScreenIcon = NoPicture()
     Set MouseIcon = ScreenIcon
 End Property
 
 Public Property Set MouseIcon(ByVal NewIcon As StdPicture)
+    If ProjectCarried Then PutScreenIcon IconOrNone(NewIcon): ScreenPointed: Exit Property
     Set ScreenIcon = IconOrNone(NewIcon)
     ShowPointer
 End Property

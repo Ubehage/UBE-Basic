@@ -625,7 +625,7 @@ End Sub
 Private Sub Invoke(ByVal Disp As LongLong, ByVal Id As Long, ByVal Kind As Long, ByVal Args As LongLong, ByVal Count As Long, _
     ByVal Ids As LongLong, ByVal NameCount As Long, ByVal Out As LongLong)
     Dim small As Few, room As LongLong, side As LongLong, big As LongLong, n As Long, k As Long, p As Call1, g As Guid, e As Trouble
-    Dim res As Box, hr As Long, put As Long, idRoom As Few, argAt As LongLong, resAt As LongLong, flags As Long, t As Box, away As Long
+    Dim res As Box, hr As Long, put As Long, idRoom As Few, argAt As LongLong, resAt As LongLong, flags As Long, t As Box
     flags = Kind And 15
     n = Count
     If (flags And (LK_LET Or LK_SET)) <> 0 Then put = 1: n = n + 1
@@ -658,14 +658,10 @@ Private Sub Invoke(ByVal Disp As LongLong, ByVal Id As Long, ByVal Kind As Long,
     MemLong(VarPtr(p) + 20) = NameCount + put
     If put = 0 And flags <> LK_METHOD Then resAt = VarPtr(res)
     If (Kind And LK_BYNAME) <> 0 And put = 0 Then resAt = VarPtr(res)
-    If ProjectCarried Then away = CarryAbroad()
     hr = ComCall(Disp, 6, Id, VarPtr(g), SysTextLcid(), flags, VarPtr(p), resAt, VarPtr(e), VarPtr(argAt))
-    If ProjectCarried Then CarryBack away
     If hr = DISP_E_MEMBERNOTFOUND And (Kind And LK_BYNAME) <> 0 And resAt <> 0 Then
         ' some objects refuse a place for the result of what gives none
-        If ProjectCarried Then away = CarryAbroad()
         hr = ComCall(Disp, 6, Id, VarPtr(g), SysTextLcid(), flags, VarPtr(p), 0, VarPtr(e), VarPtr(argAt))
-        If ProjectCarried Then CarryBack away
     End If
     If hr < 0 Then
         If flags = LK_LET And (Kind And LK_BYNAME) = 0 And Count > 0 And (hr = DISP_E_MEMBERNOTFOUND Or hr = DISP_E_BADPARAMCOUNT) Then
@@ -1225,10 +1221,8 @@ End Function
 
 ' The next item of the enumerator E, into Out (which holds nothing): False when there is none.
 Public Function SysComNext(ByVal E As LongLong, ByVal Out As LongLong) As Boolean
-    Dim v As Box, got As LongLong, hr As Long, away As Long
-    If ProjectCarried Then away = CarryAbroad()
+    Dim v As Box, got As LongLong, hr As Long
     hr = ComCall(E, 3, 1, VarPtr(v), VarPtr(got))
-    If ProjectCarried Then CarryBack away
     If hr < 0 Then Fail hr, 0
     If hr <> 0 Then Exit Function
     On Error GoTo Failed

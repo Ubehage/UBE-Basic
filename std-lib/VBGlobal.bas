@@ -25,8 +25,9 @@ Public Sub Unload(ByVal Object As Object)
         Exit Sub
     End If
     If Not TypeOf Object Is Form Then FormError 361
+    ' (a form that is nobody's is not loaded: nothing is to be done, and a child's MDI form not to be loaded for it)
+    If ProjectCarried Then If MemLongLong(ObjPtr(AsForm(Object)) + OBJ_HOME) <= 1 Then Exit Sub
     AsForm(Object).UnloadNow vbFormCode
-    If ProjectCarried Then CarryRest
 End Sub
 
 ' The picture in a file; without a name an empty one. Size, X, Y and ColorDepth pick one of the icons of an icon file.
@@ -115,9 +116,14 @@ End Sub
 ' The loaded forms, in the order of loading, by number from 0.
 Public Property Get Forms() As Object
     Dim s As ObjectList
-    If Loaded Is Nothing Then Set Loaded = New Collection
     Set s = New ObjectList
-    s.Start Loaded
+    If ProjectCarried Then
+        ' (of all threads, as they are at this moment; where each thread has all variables for itself, its own)
+        s.Start AllForms()
+    Else
+        If Loaded Is Nothing Then Set Loaded = New Collection
+        s.Start Loaded
+    End If
     Set Forms = s
 End Property
 

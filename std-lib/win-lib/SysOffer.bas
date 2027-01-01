@@ -72,7 +72,7 @@ Public Function OfferRun(ByVal Block As LongLong, ByVal A As LongLong, ByVal B A
         End If
         hr = MsgWaitForMultipleObjects(0, 0, 0, IIf(Served = 0, 1000, -1), &H4FF)     ' QS_ALLINPUT
         SysDoEvents
-        If ProjectCarried Then CarryRest
+        If ProjectCarried Then CarryServe
     Loop
     For k = 0 To ServeCount() - 1
         If cookies(k) <> 0 Then hr = CoRevokeClassObject(cookies(k))

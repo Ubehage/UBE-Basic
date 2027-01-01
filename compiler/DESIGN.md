@@ -1263,7 +1263,7 @@ all this holds in every kind of program. While a form's thread waits, clicks, ke
   The number is claimed with one atomic exchange, so of two threads that load `Form1` at once, one has it and the other's call is carried there.
 - An MDI child goes to the thread of its MDI form: that one is loaded first, and the child is claimed for its home. A form shown with an owner form keeps its own thread; only Windows' order of the windows joins them.
 - Objects that stand for no window (`StdFont`, `StdPicture`, `DataObject`) belong to nobody until they are given to a control. `Printer` is one object too. Outside a print job it
-  belongs to a thread for the time of one member. From the first output to `EndDoc` or `KillDoc` the job belongs to the thread that began it: other threads' uses of `Printer` wait until then, so pages never mix. The wait is like that for a lock: it serves, and the
+  belongs to a thread for the time of one member. From the first output to `EndDoc` or `KillDoc` the job belongs to the thread that began it: other threads' uses of `Printer` wait until then, so pages never mix (decided by the owner, 2027-01-01). The wait is like that for a lock: it serves, and the
   job is lent to a call on behalf of its thread. A thread that ends without `EndDoc` has its job finished, as VB6 does at the program's end. Settings made before the first output are not protected: threads that print with different settings put them and the job into one `SyncLock`. `App`, `Clipboard` and `Screen` run on the thread that asks;
   `Screen.ActiveForm` and `Forms` tell of all forms of the program.
 - On Linux each home has an X connection and an event queue of its own, as now with `ThreadPerObject`: one shared connection would need a thread that reads for the others, and that is the design that was given up.
@@ -1274,7 +1274,7 @@ all this holds in every kind of program. While a form's thread waits, clicks, ke
   bell rings. The caller waits. ByRef and errors go back through the frame.
 - If the form was unloaded before the home came to the frame, the frame comes back and the caller looks again who has the form. A form is given up only when no library code for it is on the stack any more.
 - **Events** of a form, its controls and its `UserControl`s run on the form's thread, whoever caused them. Events of ordinary classes run on the thread that raises them, as now.
-- **The program's own procedures in a form or a UserControl are plain calls:** `Form1.AddLine "x"` from a worker runs `AddLine` on the worker, as a procedure of any class does; its properties and variables too. Only the library's members
+- **The program's own procedures in a form or a UserControl are plain calls** (decided by the owner, 2027-01-01): `Form1.AddLine "x"` from a worker runs `AddLine` on the worker, as a procedure of any class does; its properties and variables too. Only the library's members
   that it uses (`List1.AddItem`, `PopupMenu`, `Show vbModal`) are carried, each by itself. So there is one rule: *code runs on the thread that calls it, events run on the form's thread*.
   Why: a long procedure does not hold up the form, `CallNew Form1.Work` needs no exception, a call costs nothing more, and early and late binding do the same. The price: a variable of the form that its events use at the same time is shared
   data, for `SyncLock`, and two workers' `AddLine` can mix their statements.
@@ -1309,7 +1309,7 @@ all this holds in every kind of program. While a form's thread waits, clicks, ke
 
 ### Module variables of a thread's own
 
-With `ThreadPerObject`, and in a DLL or OCX used by several threads, each thread has its own module variables, as VB6 documents. So each has its own `Form1` there too. *For the owner to confirm; built so.*
+With `ThreadPerObject`, and in a DLL or OCX used by several threads, each thread has its own module variables, as VB6 documents. So each has its own `Form1` there too (decided by the owner, 2027-01-01).
 
 ### Tests that these rules need
 

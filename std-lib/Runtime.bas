@@ -266,17 +266,19 @@ Public Function ObjTryAddRef(ByVal Obj As LongLong) As Boolean
 End Function
 
 Public AppExitCode As Long       ' App.ExitCode
+Public ThreadsLive As Long       ' in a program whose threads have forms: how many run that CallNew started
 Public FormLoop As LongLong      ' as FilesAtEnd: runs the program after Main, while a form is loaded
 Public WakeThread As LongLong    ' and wakes a thread that waits for messages and has no window (SysApart)
 Public FormsGone As LongLong     ' in a server with threads: the last form of the program is closed, or a thread offers the windows to the first one, which waits for messages (SysOffer)
 Public InsideGate As LongLong    ' in a program with a home: of the addresses that ObjInside reads
-Private mInsideHeld(0 To 511) As LongLong    ' what ObjInside gave threads that are not the home: the thread's block (0: a free place) and the object, counted
+Private PerFormThread mInsideHeld As LongLong    ' what ObjInside gave this thread, counted; 0: nothing
+Public FontGate As LongLong      ' in such a program: one thread makes the handle of a font (StdFont)
 Public MakeInside As LongLong    ' as FilesAtEnd: loads the form of the control whose address is its first argument (ObjInside)
 Public FormMessage As LongLong   ' what DoEvents gives each message to, once there are forms
 Public SessionOver As Boolean    ' the system ended the session (or a signal the program) and the forms are unloaded: see BoxOver
 Public PerFormThread GuiBlock As LongLong       ' the thread block of the home of the windows, 0 while there is none (Carry)
-Public HomeWaits As Long          ' not 0: the home waits for another thread, a lock or the like
 Public PerFormThread VisibleForms As Long
+Public ShownForms As Long               ' those of all threads, in a program that has several
 Public ComAtEnd As LongLong      ' as FilesAtEnd: the program leaves COM, once it used it
 Public ServeInstance As LongLong ' of a component (SysServe): where it is in memory, else 0,
 Public ServeObjects As LongLong  ' where the number of its objects is,
@@ -1740,8 +1742,10 @@ Public Function ThreadStart(ByVal Entry As LongLong, ByVal Block As LongLong, By
     node = MemAlloc(24)
     MemLongLong(Block) = rec
     MemLong(rec + TR_STATE) = 0
+    If ProjectCarried Then AtomicAdd ThreadsLive, 1
     h = SysThreadCreate(Entry, Block)
     If h = 0 Then
+        If ProjectCarried Then AtomicAdd ThreadsLive, -1
         MemFree node
         MemLong(rec + TR_STATE) = 1       ' as if it had ended: the record goes with the object
         RaiseNumber 7
@@ -1784,9 +1788,10 @@ End Sub
 Public Function ThreadRecWait(ByVal Rec As LongLong, ByVal Milliseconds As Long) As Boolean
     If Milliseconds < -1 Then RaiseNumber 5
     If ProjectCarried Then
-        If ThreadBlock = GuiBlock Then If Not CarryWait(Rec + TR_STATE, 0, Milliseconds) Then Exit Function
+        If Not WaitWhile(Rec + TR_STATE, 0, Milliseconds) Then Exit Function
+    Else
+        If Not SysWaitWhile(Rec + TR_STATE, 0, Milliseconds) Then Exit Function
     End If
-    If Not SysWaitWhile(Rec + TR_STATE, 0, Milliseconds) Then Exit Function
     ThreadRecWait = True
     If MemLong(Rec + TR_NUMBER) <> 0 Then
         If AtomicExchange(MemLong(Rec + TR_TAKEN), 1) = 0 Then
@@ -1896,9 +1901,9 @@ Public Sub ThreadExit(ByVal Status As Long, ByVal Block As LongLong)
     If AtomicAdd(MemLong(rec + TR_STATE), 1) = 3 Then
         ThreadRecEnd rec
     Else
-        SysWakeAll rec + TR_STATE
+        If ProjectCarried Then WakeAll rec + TR_STATE Else SysWakeAll rec + TR_STATE
     End If
-    If ProjectCarried Then CarryTell
+    If ProjectCarried Then If AtomicAdd(ThreadsLive, -1) = 0 Then WakeAll VarPtr(ThreadsLive)
     SysTlsSet 0
     SysThreadLeave
     ThreadBlockFree ThreadBlock
@@ -2165,15 +2170,10 @@ Public Function ObjInside(ByVal Obj As LongLong) As LongLong
     at = MemLongLong(ci + 56 + 16 * at)
     If at >= 0 Then Exit Function
     If ProjectCarried Then
-        If ProjectHomes Then
-            ObjInside = ObjInsideCounted(Obj - at, Obj)
-            If ObjInside <> 0 Then InsideHold ObjInside
-            Exit Function
-        ElseIf AtomicAdd(GuiBlock, 0) <> ThreadBlock Then
-            ObjInside = ObjInsideCounted(Obj - at, Obj)
-            If ObjInside <> 0 Then InsideHold ObjInside
-            Exit Function
-        End If
+        ObjInside = ObjInsideCounted(Obj - at, Obj)
+        InsideDone
+        mInsideHeld = ObjInside
+        Exit Function
     End If
     ObjInside = MemLongLong(Obj - at)
     If ObjInside = 0 And MakeInside <> 0 Then
@@ -2197,29 +2197,13 @@ Public Function ObjInsideCounted(ByVal Place As LongLong, ByVal Obj As LongLong)
     RaiseNumber 364
 End Function
 
-' The object, counted, cannot go before the caller of ObjInside has counted it itself or is done with it (InsideDone).
-Private Sub InsideHold(ByVal Obj As LongLong)
-    Dim i As Long, k As Long
-    InsideDone
-    Do
-        SysLockEnter InsideGate
-        For i = 0 To 510 Step 2
-            If mInsideHeld(i) = 0 Then mInsideHeld(i) = ThreadBlock: mInsideHeld(i + 1) = Obj: k = 1: Exit For
-        Next
-        SysLockLeave InsideGate
-        If k <> 0 Then Exit Sub
-        SysWaitWhile VarPtr(k), 0, 1                 ' (more than 256 threads are in the middle of one)
-    Loop
-End Sub
-
+' The object cannot go before the caller of ObjInside has counted it itself or is done with it.
 Public Sub InsideDone()
-    Dim i As Long, p As LongLong
-    SysLockEnter InsideGate
-    For i = 0 To 510 Step 2
-        If mInsideHeld(i) = ThreadBlock Then mInsideHeld(i) = 0: p = mInsideHeld(i + 1): Exit For
-    Next
-    SysLockLeave InsideGate
-    If p <> 0 Then ObjRelease p
+    Dim p As LongLong
+    p = mInsideHeld
+    If p = 0 Then Exit Sub
+    mInsideHeld = 0
+    ObjRelease p
 End Sub
 
 ' ObjCast of an object whose count goes along with its address: of another object (ObjInside) one is taken, and that of Obj given back.

@@ -19,7 +19,8 @@ Public Sub UsesIt(ByVal How As Long)
         Case 5: Set v = FInner.Gauge1: Set g = v: n = g.Value: Set g = Nothing: Set v = Nothing
         End Select
         k = AtomicAdd(Uses, 1)
-        ' (else they keep Main in its DoEvents)
+        ' (the one that has loaded the form lets the others, and Main's Unload, come to it)
+        DoEvents
         s = Timer
         If i Mod 4 = 0 Then
             Do While Timer = s: Loop
@@ -67,8 +68,9 @@ Sub Main()
         DoEvents
         If Forms.Count > 0 Then Unload FInner: closed = closed + 1
     Loop
-    For i = 1 To 5: t(i).Wait: Next
+    ' (a thread lives as long as the form that it has loaded)
     Do While Forms.Count > 0: Unload Forms(0): Loop
+    For i = 1 To 5: t(i).Wait: Next
     Say "uses " & Uses & ", closed under it " & Gone & ", the form closed " & IIf(closed > 50, "many times", closed & " times")
     Say "UserControls begun and not ended: " & (Begun - Ended) & ", used after the end: " & Dead
     If Begun <> Ended Then Wrong = Wrong + 1

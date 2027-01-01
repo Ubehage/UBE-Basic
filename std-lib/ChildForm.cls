@@ -21,6 +21,15 @@ Private Function FrameOf() As MDIForm
     Set FrameOf = FormObject(mFrame)
 End Function
 
+' (FormData.FormDoor: whose thread it will be on)
+Friend Function FrameReady() As LongLong
+    Dim f As Form
+    Set f = [@mdi]
+    If f Is Nothing Then Exit Function
+    f.Ready
+    FrameReady = ObjPtr(f)
+End Function
+
 Friend Sub BeforeLoad()
     Dim f As Form
     Set f = [@mdi]

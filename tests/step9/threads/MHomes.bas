@@ -48,7 +48,7 @@ Sub Main()
     Set t(1) = CallNew Meet(lane, 1): Set t(2) = CallNew Meet(lane, 2)
     For i = 1 To 2: t(i).Wait: wrong = wrong + t(i).Result: Next
     Say "each other's: wrong " & wrong
-    ' those threads have ended: their forms are gone, a font is not
+    ' those threads have ended, and their forms are unloaded: who uses one now loads it, and it is this thread's. A font goes on
     wrong = wrong + Gone(lane)
     Say "ended threads: wrong " & wrong
     gUntil = 10: gTicks = 0: FHomes.Timer1.Enabled = True
@@ -120,8 +120,9 @@ End Function
 Public Function Gone(ByVal Lane As HomeLane) As Long
     On Error Resume Next
     Lane.A.Caption = "x"
-    If Err.Number <> 364 Then Gone = Gone + 1: Say "ended: error " & Err.Number
+    If Err.Number <> 0 Or Lane.A.Caption <> "x" Or gLoads <> 2 Then Gone = Gone + 1: Say "ended: error " & Err.Number & ", loads " & gLoads
     Err.Clear
+    Unload Lane.A
     Lane.Letters.Size = 12
     If Err.Number <> 0 Or Lane.Letters.Size <> 12 Then Gone = Gone + 1: Say "font: error " & Err.Number
     Err.Clear

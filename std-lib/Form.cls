@@ -81,8 +81,8 @@ Private mSeenX As Long            ' the place at the last Move, in pixels
 Private mSeenY As Long
 Private mOwner As LongLong        ' the form that owns it
 Private mModal As Boolean
-Private mBlocks As Collection     ' the forms that wait while it is shown modally
-Private mBlocked As Long          ' how many modal forms this one waits for
+Private mBlocks As Form           ' the form of another thread that waits while it is shown modally: its owner
+Private mBlocked As Long          ' how many modal forms of other threads this one waits for
 Private mModalWas As LongLong
 Private mOthers As LongLong       ' Runtime.OthersAtModal's
 Private mBackTo As LongLong       ' the window that was active before it was shown modally
@@ -102,12 +102,14 @@ End Sub
 
 Private Sub Class_Terminate()
     Dim c As Control, a As ControlArray
+    If ProjectCarried Then CarryGate True
     For Each c In mList
         c.Orphan
     Next
     For Each a In mArrays
         a.Orphan
     Next
+    If ProjectCarried Then CarryGate False
     DropIcons
 End Sub
 
@@ -247,7 +249,7 @@ End Function
 ' It is loaded now.
 Friend Sub Enlist()
     Loaded.Put Me
-    If ProjectCarried Then CountForm 1
+    If ProjectCarried Then CountForm Me, True
 End Sub
 
 ' It is made: Load.
@@ -402,6 +404,7 @@ End Property
 Private Sub LoadNow()
     Dim n As Long, what As String, from As String
     GuiStart
+    If ProjectCarried Then MemLongLong(ObjPtr(Me) + OBJ_HOME) = HomeNumber          ' (a UserControl, with its form)
     BeforeLoad
     If mState <> 0 Then Exit Sub                   ' (what it needs has loaded it meanwhile)
     mState = 1
@@ -559,11 +562,20 @@ Friend Function AskUnload(ByVal Mode As Integer) As Boolean
     RaiseEvent QueryUnload(no, Mode)
     If no = 0 Then
         AskUnload = True
-        For Each f In Loaded
-            If f.OwnerAt = ObjPtr(Me) Then
-                If Not f.AskUnload(f.AskMode) Then AskUnload = False: Exit For
-            End If
-        Next
+        If ProjectCarried Then
+            ' (one that it owns may be another thread's)
+            For Each f In AllForms()
+                If f.OwnerAt = ObjPtr(Me) Then
+                    If Not f.AskUnload(f.AskMode) Then AskUnload = False: Exit For
+                End If
+            Next
+        Else
+            For Each f In Loaded
+                If f.OwnerAt = ObjPtr(Me) Then
+                    If Not f.AskUnload(f.AskMode) Then AskUnload = False: Exit For
+                End If
+            Next
+        End If
     End If
     mState = 2
 End Function
@@ -573,11 +585,19 @@ Friend Function UnloadAsked() As Boolean
     Dim no As Integer, f As Form
     If mState <> 2 Then UnloadAsked = True: Exit Function
     mState = 3
-    For Each f In Loaded
-        If f.OwnerAt = ObjPtr(Me) Then
-            If Not f.UnloadAsked() Then mState = 2: Exit Function
-        End If
-    Next
+    If ProjectCarried Then
+        For Each f In AllForms()
+            If f.OwnerAt = ObjPtr(Me) Then
+                If Not f.UnloadAsked() Then mState = 2: Exit Function
+            End If
+        Next
+    Else
+        For Each f In Loaded
+            If f.OwnerAt = ObjPtr(Me) Then
+                If Not f.UnloadAsked() Then mState = 2: Exit Function
+            End If
+        Next
+    End If
     RaiseEvent Unload(no)
     If no <> 0 Then mState = 2: Exit Function
     TearDown
@@ -597,7 +617,7 @@ Friend Sub TearDown()
     Dim h As LongLong, c As Control, i As Long, back As LongLong, was As Boolean
     back = mBackTo
     EndModal
-    If mShown Then VisibleForms = VisibleForms - 1
+    If mShown Then CountShown -1
     was = mShown
     mShown = False
     ForgetFocus ObjPtr(Me)
@@ -629,11 +649,12 @@ Friend Sub TearDown()
     If back <> 0 Then If Win32.IsWindowVisible(back) <> 0 Then Win32.SetActiveWindow back
     For i = 1 To Loaded.Count
         If Loaded.At(i) Is Me Then
+            If ProjectCarried Then CountForm Me, False
             Loaded.TakeOut i
-            If ProjectCarried Then CountForm -1
             Exit For
         End If
     Next
+    If ProjectCarried Then CarryFree ObjPtr(Me)
 End Sub
 
 ' ---------------------------------------------------------------- showing
@@ -646,7 +667,7 @@ Friend Sub ShowNow()
     If Not mPlaced And (mStart = 1 Or mStart = 2) Then PutInMiddle
     mPlaced = True
     mShown = True
-    VisibleForms = VisibleForms + 1
+    CountShown 1
     how = 5                                                       ' SW_SHOW
     If mWinState = 1 And Win32.IsIconic(Handle) = 0 Then how = 2
     If mWinState = 2 And Win32.IsZoomed(Handle) = 0 Then how = 3
@@ -666,11 +687,17 @@ Private Sub StayNormal()
     If Handle <> 0 Then If Win32.IsZoomed(Handle) <> 0 Then Win32.ShowWindow Handle, 9
 End Sub
 
+Private Sub CountShown(ByVal More As Long)
+    Dim n As Long
+    VisibleForms = VisibleForms + More
+    If ProjectCarried Then n = AtomicAdd(ShownForms, More)
+End Sub
+
 Private Sub HideNow()
     Dim back As LongLong
     If Not mShown Then Exit Sub
     mShown = False
-    VisibleForms = VisibleForms - 1
+    CountShown -1
     back = mBackTo
     EndModal
     HideWindow
@@ -798,6 +825,10 @@ Friend Property Get Items() As Collection
     Set Items = mList
 End Property
 
+Friend Property Get ArrayList() As Collection
+    Set ArrayList = mArrays
+End Property
+
 Friend Property Get Menus() As MenuBar
     Set Menus = mMenus
 End Property
@@ -864,22 +895,35 @@ Private Sub DropIcons()
     mIconBig = 0: mIconSmall = 0
 End Sub
 
-' It waits for a modal form, or no longer.
+' It waits for a modal form of another thread, or no longer.
 Friend Sub Block(ByVal Waits As Boolean)
     If Waits Then mBlocked = mBlocked + 1 Else mBlocked = mBlocked - 1
     EnabledChanged
 End Sub
 
+' It waits for a modal form: the newest one of its thread blocks every other form, also an older modal one.
+Private Function Blocked() As Boolean
+    Blocked = ModalForm <> 0 And ModalForm <> ObjPtr(Me)
+    If ProjectCarried Then If mBlocked > 0 Then Blocked = True
+End Function
+
+Friend Property Get ModalBefore() As LongLong
+    ModalBefore = mModalWas
+End Property
+
+Friend Property Let ModalBefore(ByVal NewForm As LongLong)
+    mModalWas = NewForm
+End Property
+
 Private Sub StartModal()
     Dim f As Form
-    Set mBlocks = New Collection
     mModalWas = ModalForm
     mBackTo = Win32.GetActiveWindow()
     ModalForm = ObjPtr(Me)
     mModal = True
     If OthersAtModal <> 0 Then ObjDefault OthersAtModal, 1, VarPtr(mOthers)
     For Each f In Loaded
-        If Not f Is Me Then mBlocks.Put f: f.Block True
+        f.EnabledChanged
     Next
 End Sub
 
@@ -888,12 +932,27 @@ Private Sub EndModal()
     mBackTo = 0
     If Not mModal Then Exit Sub
     mModal = False
-    ModalForm = mModalWas
+    ' (it need not be the newest: one shown after it may still be open, and goes back to the one before it then)
+    If ModalForm = ObjPtr(Me) Then
+        ModalForm = mModalWas
+    Else
+        Set f = FormObject(ModalForm)
+        Do Until f Is Nothing
+            If f.ModalBefore = ObjPtr(Me) Then f.ModalBefore = mModalWas: Exit Do
+            Set f = FormObject(f.ModalBefore)
+        Loop
+    End If
     If OthersAtModal <> 0 Then ObjDefault OthersAtModal, 2, VarPtr(mOthers)
-    For Each f In mBlocks
-        If f.IsLoaded Then f.Block False
+    For Each f In Loaded
+        f.EnabledChanged
     Next
-    Set mBlocks = Nothing
+    If ProjectCarried Then
+        If Not mBlocks Is Nothing Then
+            If mBlocks.IsLoaded Then mBlocks.Block False
+            Set mBlocks = Nothing
+        End If
+        WordDue ObjPtr(Me)
+    End If
 End Sub
 
 Friend Sub InkChanged()
@@ -902,7 +961,7 @@ End Sub
 Friend Sub EnabledChanged()
     Dim yes As Long
     If Handle = 0 Then Exit Sub
-    If IsOn And mBlocked <= 0 Then yes = 1
+    If IsOn And Not Blocked Then yes = 1
     If Win32.IsWindowEnabled(Handle) <> yes Then Win32.EnableWindow Handle, yes
 End Sub
 
@@ -914,6 +973,7 @@ End Property
 
 Friend Sub AddControl(ByVal Box As Control)
     Dim c As Control
+    If ProjectCarried Then MemLongLong(ObjPtr(Box) + OBJ_HOME) = HomeNumber
     If Box.TakesTab Then mMade = mMade + 1
     For Each c In mList
         If c Is Box Then Exit Sub
@@ -1829,6 +1889,13 @@ End Sub
 ' Shows the form. Modal: the statement after Show runs when the form is hidden or unloaded.
 Public Sub Show(Optional Modal As Variant, Optional OwnerForm As Variant)
     Dim isModal As Boolean, f As Form
+    If ProjectCarried Then
+        ' (this itself is not carried: see ShowAway)
+        If Not IsMissing(Modal) Then isModal = CBool(Modal)
+        If isModal Then If ShowAway(OwnerForm) Then Exit Sub
+        ShowHere isModal, OwnerForm
+        Exit Sub
+    End If
     If Not IsMissing(Modal) Then isModal = CBool(Modal)
     If Not IsMissing(OwnerForm) Then
         If Not OwnerForm Is Nothing Then
@@ -1857,8 +1924,80 @@ Public Sub Show(Optional Modal As Variant, Optional OwnerForm As Variant)
     Do While mModal
         NextMessage
     Loop
-    If ProjectCarried Then If isModal Then CarryRest
 End Sub
+
+' Show in a program with threads, on the form's own one.
+Friend Sub ShowHere(ByVal isModal As Boolean, OwnerForm As Variant)
+    Dim used(0 To 1) As LongLong
+    ShowOn isModal, OwnerForm
+    If Not isModal Then Exit Sub
+    ' (when it is unloaded, no other thread can show it modally before this loop has ended)
+    UseForm VarPtr(used(0)), ObjPtr(Me)
+    Do While mModal
+        NextMessage
+    Loop
+    FormUsed VarPtr(used(0))
+End Sub
+
+' Show vbModal of a form that another thread has: that one only shows it, and goes on with its own work. This one waits here until the form is hidden or unloaded.
+' False: it is not another one's.
+Private Function ShowAway(OwnerForm As Variant) As Boolean
+    Dim w(0 To 4) As LongLong, n As LongLong
+    Do
+        n = AtomicAdd(MemLongLong(ObjPtr(Me) + OBJ_HOME), 0)
+        If n <= 1 Or n = HomeNumber Then Exit Function
+        If ShowFor(VarPtr(w(0)), ThreadBlock, CarryLevel(), OwnerForm) Then Exit Do       ' (else it was given up in between)
+    Loop
+    ShowAway = True
+    WaitWhile VarPtr(w(0)) + WORD_GIVEN, 0, -1
+End Function
+
+Friend Function ShowFor(ByVal Word As LongLong, ByVal Block As LongLong, ByVal Level As LongLong, OwnerForm As Variant) As Boolean
+    If Block = ThreadBlock Then Exit Function
+    WordAsked Word, ObjPtr(Me), Block, Level
+    On Error GoTo failed
+    ShowOn True, OwnerForm
+    ShowFor = True
+    Exit Function
+failed:
+    WordGone Word
+    Err.Raise Err.Number, Err.Source, Err.Description
+End Function
+
+Private Sub ShowOn(ByVal isModal As Boolean, OwnerForm As Variant)
+    Dim f As Form
+    If Not IsMissing(OwnerForm) Then
+        If Not OwnerForm Is Nothing Then
+            If Not TypeOf OwnerForm Is Form Then RaiseNumber 5
+            Set f = OwnerForm
+        End If
+    End If
+    Ready
+    If mState = 0 Then FormError 364               ' (Load unloaded it)
+    If isModal Then CheckModal
+    If isModal And mShown Then FormError 400
+    If Not isModal And ModalForm <> 0 And Not mModal Then FormError 401
+    If Not f Is Nothing Then
+        f.Ready
+        If ParentNow() = MainWindow Then
+            mOwner = ObjPtr(f)
+            Win32.SetWindowLongPtrW Handle, -8, f.WindowOfTop     ' GWLP_HWNDPARENT
+        End If
+    End If
+    If isModal Then
+        StartModal
+        ' (the owner cannot be used either, when it is another thread's)
+        If Not f Is Nothing Then
+            Set f = f.TopForm
+            If MemLongLong(ObjPtr(f) + OBJ_HOME) <> HomeNumber Then Set mBlocks = f: f.Block True
+        End If
+    End If
+    If mShown Then ComeForward Else ShowNow
+End Sub
+
+Friend Function WindowOfTop() As LongLong
+    WindowOfTop = TopForm.Handle
+End Function
 
 ' Prints what is in it, with its controls, and ends the document.
 Public Sub PrintForm()
@@ -1931,7 +2070,6 @@ Public Sub PopupMenu(ByVal Menu As Object, Optional Flags As Variant, Optional X
     If Not IsMissing(Y) Then p(1) = ToPixels(Units.TwipsY(CSng(Y)))
     Win32.ClientToScreen Handle, VarPtr(p(0))
     c.OpenPopup Me, f, p(0), p(1), d
-    If ProjectCarried Then CarryRest
 End Sub
 
 Public Sub Hide()
@@ -1941,7 +2079,7 @@ End Sub
 
 Public Sub SetFocus()
     Ready
-    If Not mShown Or Not IsOn Or mBlocked > 0 Then RaiseNumber 5
+    If Not mShown Or Not IsOn Or Blocked Then RaiseNumber 5
     Win32.SetFocus Handle
 End Sub
 

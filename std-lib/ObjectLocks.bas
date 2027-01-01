@@ -14,6 +14,7 @@ Private Const LK_GATE As Long = 0          ' Long: 0 free, 1 held, 2 held and th
 Private Const LK_OWNER As Long = 4         ' Long: the number of the thread that holds it (0 for none)
 Private Const LK_DEPTH As Long = 8         ' LongLong: how many times it does
 Private Const LK_NEXT As Long = 16         ' LongLong: the next free record's number, while this one is free
+Private Const LK_LEVEL As Long = 24        ' LongLong: the call for another thread that its holder was in the middle of when it took it (Carry.CarryLevel), 0: none
 Private Const LK_SIZE As Long = 64
 
 Private TableLock As LongLong              ' guards what follows
@@ -99,7 +100,7 @@ Public Function ObjLockEnter(ByVal P As LongLong, ByVal Milliseconds As Long) As
         Exit Function
     End If
     If ProjectCarried Then
-        If CarryLent(MemLong(r + LK_OWNER)) Then
+        If CarryLent(MemLong(r + LK_OWNER), MemLongLong(r + LK_LEVEL)) Then
             MemLongLong(r + LK_DEPTH) = MemLongLong(r + LK_DEPTH) + 1
             ObjLockEnter = True
             Exit Function
@@ -120,17 +121,14 @@ Public Function ObjLockEnter(ByVal P As LongLong, ByVal Milliseconds As Long) As
                     If remain <= 0 Then Exit Function
                 End If
                 If ProjectCarried Then
-                    If ThreadBlock = GuiBlock Then
-                        If CarryWait(r + LK_GATE, 2, remain) Then i = 0
-                    ElseIf SysWaitWhile(r + LK_GATE, 2, remain) Then
-                        i = 0
-                    End If
+                    If WaitWhile(r + LK_GATE, 2, remain) Then i = 0
                 Else
                     If SysWaitWhile(r + LK_GATE, 2, remain) Then i = 0
                 End If
             Loop
         End If
     End If
+    If ProjectCarried Then MemLongLong(r + LK_LEVEL) = CarryLevel()
     MemLong(r + LK_OWNER) = mine
     MemLongLong(r + LK_DEPTH) = 1
     ObjLockEnter = True
@@ -145,7 +143,7 @@ Public Function ObjLockLeave(ByVal P As LongLong) As Boolean
     If ProjectCarried Then
         If n = 0 Then Exit Function
         r = RecordOf(n)
-        If mine = 0 Or MemLong(r + LK_OWNER) <> mine Then If Not CarryLent(MemLong(r + LK_OWNER)) Then Exit Function
+        If mine = 0 Or MemLong(r + LK_OWNER) <> mine Then If Not CarryLent(MemLong(r + LK_OWNER), MemLongLong(r + LK_LEVEL)) Then Exit Function
     Else
         If n = 0 Or mine = 0 Then Exit Function
         r = RecordOf(n)
@@ -157,10 +155,7 @@ Public Function ObjLockLeave(ByVal P As LongLong) As Boolean
     If depth > 0 Then Exit Function
     MemLong(r + LK_OWNER) = 0
     If ProjectCarried Then
-        If AtomicExchange(MemLong(r + LK_GATE), 0) = 2 Then
-            SysWakeOne r + LK_GATE
-            If AtomicAdd(HomeWaits, 0) <> 0 Then CarryTell
-        End If
+        If AtomicExchange(MemLong(r + LK_GATE), 0) = 2 Then WakeOne r + LK_GATE
     Else
         If AtomicExchange(MemLong(r + LK_GATE), 0) = 2 Then SysWakeOne r + LK_GATE
     End If

@@ -270,7 +270,7 @@ Public Function DragShowsOwn(ByVal Effect As Long) As Boolean
     mFrom.RaiseOleFeed Effect, usual
     If usual Then Exit Function
     DragShowsOwn = True
-    p = ScreenPointer: Set i = ScreenIcon
+    p = ScreenPointer: If ProjectCarried Then Set i = ScreenIconNow() Else Set i = ScreenIcon
     If p = 0 Then p = mFrom.PointerNow: Set i = mFrom.IconNow
     If p = 99 Then
         If Not i Is Nothing Then If Not i.IsEmpty Then Win32.SetCursor i.Handle

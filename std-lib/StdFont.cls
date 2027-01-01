@@ -10,7 +10,9 @@ Attribute VB_Exposed = False
 Attribute VB_Ext_KEY = "Index", "1"
 Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
 Attribute VB_Ext_KEY = "Carried", "?"
+Attribute VB_Ext_KEY = "Homes", "-"
 ' A font (vb6-lang/20-forms.md "Font, FontName, ..."). Forms and controls may share one: whoever has it hears of a change.
+' It is no thread's: what is asked of it is done where it is asked, and each form or control hears of a change on its own thread (Visual).
 Option Explicit
 
 Public Event FontChanged(ByVal PropertyName As String)
@@ -73,6 +75,7 @@ End Property
 ' Windows' font.
 Friend Function Handle() As LongLong
     Dim dc As LongLong, tm(0 To 14) As Long, old As LongLong, dpi As Double
+    If ProjectCarried Then SysLockEnter FontGate
     If mHandle = 0 Then
         dpi = mDpi
         If dpi = 0 Then dpi = ScreenDpi()
@@ -85,6 +88,7 @@ Friend Function Handle() As LongLong
         mReal = (tm(0) - tm(3)) * 72 / dpi     ' tmHeight, tmInternalLeading
     End If
     Handle = mHandle
+    If ProjectCarried Then SysLockLeave FontGate
 End Function
 
 ' The size that it was given; Size is that of the whole pixels which came of it.
