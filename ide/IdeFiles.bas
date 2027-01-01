@@ -614,6 +614,7 @@ Public Function AttributeOf(ByVal Head As String, ByVal Name As String) As Strin
     e = InStr(p, Head, vbLf)
     If e = 0 Then e = Len(Head) + 1
     AttributeOf = Trim$(Replace(Mid$(Head, p, e - p), vbCr, ""))
+    If AttributeOf = """" Then AttributeOf = ""
     If Left$(AttributeOf, 1) = """" Then AttributeOf = Replace(Mid$(AttributeOf, 2, Len(AttributeOf) - 2), """""", """")
 End Function
 

@@ -21,6 +21,9 @@ Private mPlace() As Long            ' the place there
 Private mBytes() As String          ' and its bytes, a letter for each
 Private mCount As Long
 Private mOnly As String
+Private mGiven As String             ' Give: a file that is not read from the disk
+Private mGift() As Byte
+Private mGiftSize As Long
 Private mEnd As Long                ' where the next new piece gets its place
 
 Private Sub Class_Initialize()
@@ -52,6 +55,11 @@ Public Sub LoadFrom(ByVal Head As String, ByVal File As String)
     mOnly = ""
 End Sub
 
+' The next Load has the file Name in Bytes, whatever the disk has.
+Public Sub Give(ByVal Name As String, ByRef Bytes() As Byte, ByVal Size As Long)
+    mGiven = LCase$(Name): mGift = Bytes: mGiftSize = Size
+End Sub
+
 ' Reads the pieces that Head names from the files in Folder. "" or the file that is missing.
 Public Function Load(ByVal Head As String, ByVal Folder As String) As String
     Dim lines() As String, k As Long, p As Long, f As String, at As Long, i As Long, name As String, b() As Byte, size As Long, last As Long, j As Long, s As String
@@ -76,7 +84,13 @@ Public Function Load(ByVal Head As String, ByVal Folder As String) As String
                 f = Exact(Head, name)
                 f = JoinPath(Folder, f)
             End If
-            If FileExists(f) Then size = ReadBytesFile(f, b) Else size = 0: Load = f
+            If mOnly = "" And name = mGiven Then
+                b = mGift: size = mGiftSize
+            ElseIf FileExists(f) Then
+                size = ReadBytesFile(f, b)
+            Else
+                size = 0: Load = f
+            End If
             If size > mEnd Then mEnd = size
         End If
         last = size

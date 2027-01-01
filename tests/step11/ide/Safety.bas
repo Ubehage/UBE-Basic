@@ -55,6 +55,8 @@ Public Sub Main()
     OutsideChanges
     OutsideProject
     OutsidePieces
+    BrokenFiles
+    UndoOverOutside
     FailedSaves
     Recovery
     OnlyCapitals
@@ -114,13 +116,170 @@ Private Function Opened() As Session
     For Each d In Opened.Projects(1).Docs: Check "open " & d.Name, d.OpenText(), "": Next
 End Function
 
-' What LookOutside finds: how many were read again, are changed on both sides, are gone.
+' What LookOutside finds: how many were read again, are changed on both sides, are gone; and "!" for each that is not whole.
 Private Function Look(ByVal s As Session, Optional ByVal Fully As Boolean = True) As String
-    Dim a As Collection, b As Collection, g As Collection, said As String
-    Set a = New Collection: Set b = New Collection: Set g = New Collection
-    s.LookOutside Fully, Nothing, a, b, g, said
-    Look = a.Count & " " & b.Count & " " & g.Count & said
+    Dim a As Collection, b As Collection, g As Collection, k As Collection, said As String
+    Set a = New Collection: Set b = New Collection: Set g = New Collection: Set k = New Collection
+    s.LookOutside Fully, Nothing, a, b, g, k, said
+    Look = a.Count & " " & b.Count & " " & g.Count & String$(k.Count, "!") & said
 End Function
+
+' ---------------------------------------------------------------- files that arrive broken, and Undo over one that was read again
+
+Private Function BytesOf(ByVal File As String) As String
+    Dim b() As Byte, n As Long, k As Long
+    If Not FileExists(JoinPath(mAt, File)) Then BytesOf = "none": Exit Function
+    n = ReadBytesFile(JoinPath(mAt, File), b)
+    BytesOf = Space$(n)
+    For k = 0 To n - 1: Mid$(BytesOf, k + 1, 1) = ChrW$(b(k)): Next
+End Function
+
+Private Sub PutBytes(ByVal File As String, ByVal Bytes As String)
+    Dim b() As Byte, k As Long
+    ReDim b(0 To Len(Bytes))
+    For k = 1 To Len(Bytes): b(k - 1) = AscW(Mid$(Bytes, k, 1)): Next
+    WriteBytesFile JoinPath(mAt, File), b, Len(Bytes)
+End Sub
+
+Private Function FourOpened(ByRef Was() As String) As Session
+    Dim missing As String, d As ModuleDoc, k As Long, c As String
+    PutFile "W.ube", "Type=Exe/Module=A; A.bas/Class=K; K.cls/UserControl=U.ctl/Form=FLetters.frm/Startup=""Sub Main""/Name=""W""/"
+    PutFile "A.bas", "Attribute VB_Name = ""A""/Option Explicit/Public Sub Main()/    x = 1/End Sub/"
+    c = "Attribute VB_GlobalNameSpace = False/Attribute VB_Creatable = True/Attribute VB_PredeclaredId = False/Attribute VB_Exposed = False/Option Explicit/Public X As Long/' the end/"
+    PutFile "K.cls", "VERSION 1.0 CLASS/BEGIN/  MultiUse = -1  'True/END/Attribute VB_Name = ""K""/" & c
+    PutFile "U.ctl", "VERSION 5.00/Begin VB.UserControl U /   ClientHeight    =   3600/   ScaleHeight     =   3600/   Begin VB.Label L /      Caption         =   ""one""/      Height          =   255/   End/End/Attribute VB_Name = ""U""/" & c
+    CopyPieces
+    Set FourOpened = New Session
+    Check "opened", FourOpened.OpenFile(JoinPath(mAt, "W.ube"), missing) & missing, ""
+    ReDim Was(0 To 5)
+    For k = 0 To 5: Was(k) = BytesOf(FourFile(k)): Next
+    For Each d In FourOpened.Projects(1).Docs: Check "open " & d.Name, d.OpenText(), "": Next
+End Function
+
+Private Function FourFile(ByVal K As Long) As String
+    FourFile = Array("A.bas", "K.cls", "U.ctl", "FLetters.frm", "FLetters.frx", "W.ube")(K)
+End Function
+
+Private Sub BrokenFiles()
+    Dim s As Session, d As ModuleDoc, was() As String, k As Long, cut As Long, at As Long, f As String, l As Long, c As Long, what As String, n As Long, drawn As Long, other As String, frx As String, t As String, e As Long
+    For drawn = 0 To 1
+        For k = 0 To 3
+            f = FourFile(k)
+            ' every place in the head where the file may end, from nothing
+            For n = 0 To 8
+                Set s = FourOpened(was)
+                Set d = s.DocAt(JoinPath(mAt, f))
+                If drawn = 1 And d.HasForm Then Check "drawn", d.OpenDesign(), ""
+                e = InStr(was(k), "Option Explicit") - 1
+                If e < 0 Then e = InStrRev(was(k), "Attribute VB_Exposed")
+                cut = n * (e - 3) \ 8
+                what = f & " cut at " & cut & " "
+                PutBytes f, Left$(was(k), cut)
+                Check what & "is not taken", Look(s), "0 0 0!"
+                Check what & "is not saved", d.Dirty & d.IsOnlyKept, "TrueTrue"
+                Check what & "told once", Look(s), "0 0 0"
+                If n Mod 3 = 1 Then d.Buffer.Undo l, c
+                If n Mod 3 = 2 Then
+                    PutBytes f, was(k)
+                    Check what & "whole again: no question", Look(s) & d.Dirty, "1 0 0False"
+                Else
+                    Check what & "Save", d.Save(), ""
+                End If
+                Check what & "the file is what it was", BytesOf(f) = was(k) And BytesOf("FLetters.frx") = was(4), True
+            Next
+        Next
+    Next
+    ' changed here as well
+    Set s = FourOpened(was)
+    Set d = s.DocAt(JoinPath(mAt, "K.cls"))
+    d.Buffer.Change 2, 0, 2, 0, "' mine "
+    PutBytes "K.cls", ""
+    Check "mine and an empty one", Look(s) & d.IsOnlyKept, "0 0 0!False"
+    PutBytes "K.cls", was(1)
+    Check "then a whole one: asked", Look(s), "0 1 0"
+    ' the pieces of a form that were cut, and the form with them
+    For n = 0 To 3
+        Set s = FourOpened(was)
+        Set d = s.DocAt(JoinPath(mAt, "FLetters.frm"))
+        If n >= 2 Then Check "drawn", d.OpenDesign(), ""
+        PutBytes "FLetters.frx", ""
+        If n Mod 2 = 1 Then PutBytes "FLetters.frm", ""
+        Check "the pieces are gone", Look(s), "0 0 0!"
+        Check "saved", d.Save(), ""
+        Check "both are there", BytesOf("FLetters.frm") = was(3) And BytesOf("FLetters.frx") = was(4), True
+    Next
+    ' the project
+    For n = 0 To Len(was(5)) - 1 Step 11
+        Set s = FourOpened(was)
+        PutBytes "W.ube", Left$(was(5), n)
+        If InStr(vbCrLf, Mid$(was(5), n + 1, 1)) = 0 And Right$(Left$(was(5), n), 1) <> vbLf Or n = 0 Then
+            Check "the project cut at " & n, Look(s) & s.Projects(1).Docs.Count & s.Projects(1).Dirty, "0 0 0!4True"
+            If n Mod 2 = 1 Then
+                PutBytes "W.ube", was(5)
+                Check "whole again", Look(s) & s.Projects(1).Docs.Count & s.Projects(1).Dirty, "1 0 04False"
+            Else
+                Check "saved", s.Projects(1).Save(), ""
+            End If
+            Check "the project is what it was", BytesOf("W.ube") = was(5), True
+        End If
+    Next
+End Sub
+
+Private Sub UndoOverOutside()
+    Dim s As Session, d As ModuleDoc, was() As String, k As Long, f As String, l As Long, c As Long, n As Long, way As Long, other As String, frx As String, mine As String, drawn As Long, what As String
+    For way = 0 To 2                       ' 0: other code and head; 1: the head alone; 2: LF line ends and UTF-8 besides
+        For drawn = 0 To 1
+            For k = 0 To 3
+                Set s = FourOpened(was)
+                f = FourFile(k): what = f & " " & way & drawn & " "
+                Set d = s.DocAt(JoinPath(mAt, f))
+                If drawn = 1 And d.HasForm Then Check "drawn", d.OpenDesign(), ""
+                other = was(k)
+                If way <> 1 Or k = 0 Then other = other & "' theirs" & IIf(way = 2, ChrW$(&HC3) & ChrW$(&HB8), "") & vbCrLf
+                If k = 1 Then other = Replace(other, "Creatable = True", "Creatable = False")
+                If k = 2 Then other = Replace(other, """one""", """two""")
+                If k = 3 Then other = Replace(other, "ScaleHeight ", "ScaleHeight  ")
+                If way = 2 Then other = ChrW$(&HEF) & ChrW$(&HBB) & ChrW$(&HBF) & Replace(other, vbCrLf, vbLf)
+                frx = was(4)
+                If k = 3 Then frx = was(4) & "more": PutBytes "FLetters.frx", frx
+                PutBytes f, other
+                Check what & "taken", Look(s) & d.Dirty, "1 0 0False"
+                If drawn = 1 And d.HasForm Then Check what & "drawn", d.OpenDesign() & d.DesignFault, ""
+                Check what & "Undo", d.Buffer.Undo(l, c) & d.Dirty, "TrueTrue"
+                If drawn = 1 And d.HasForm Then Check what & "has its form", d.Design Is Nothing, False
+                Check what & "Save", d.Save(), ""
+                Check what & "is what it was", BytesOf(f) = was(k) And BytesOf("FLetters.frx") = was(4), True
+                Check what & "Redo", d.Buffer.Redo(l, c) & d.Dirty, "TrueTrue"
+                Check what & "Save", d.Save(), ""
+                Check what & "is the other", BytesOf(f) = other And BytesOf("FLetters.frx") = frx, True
+                Check what & "nothing more", Look(s) & d.Dirty, "0 0 0False"
+                Check what & "Undo and Redo", d.Buffer.Undo(l, c) & d.Dirty & d.Buffer.Redo(l, c) & d.Dirty, "TrueTrueTrueFalse"
+                ' changes before it and after it
+                d.Buffer.Change 0, 0, 0, 0, "'1"
+                If d.HasForm Then If d.OpenDesign() = "" Then d.Design.RenameRoot "FMine"
+                mine = d.FileText()
+                PutBytes f, was(k): If k = 3 Then PutBytes "FLetters.frx", was(4)
+                Check what & "asked", Look(s), "0 1 0"
+                Check what & "theirs", d.ReadAgain() & d.Dirty, "False"
+                d.Buffer.Change 0, 0, 0, 0, "'2"
+                d.Buffer.Undo l, c: d.Buffer.Undo l, c
+                Check what & "mine is back", d.FileText() = mine, True
+                Check what & "saved", d.Save(), ""
+                If k = 3 Then
+                    Check what & "under another name", d.Save(JoinPath(mAt, "FElse.frm")), ""
+                    d.Buffer.Redo l, c
+                    Check what & "theirs there", d.Save() & InStr(BytesOf("FElse.frm"), """FLetters.frx"""), "0"
+                    Check what & "with its pieces", InStr(BytesOf("FElse.frm"), """FElse.frx""") > 0 And Len(BytesOf("FElse.frx")) > Len(was(4)) \ 2, True
+                End If
+            Next
+        Next
+    Next
+    ' no head, no writing
+    Set s = FourOpened(was)
+    Set d = s.DocAt(JoinPath(mAt, "K.cls"))
+    d.Buffer.Head = ""
+    Check "a class without a head is not written", InStr(d.Save(), "not saved") > 0 And BytesOf("K.cls") = was(1), True
+End Sub
 
 ' ---------------------------------------------------------------- files that another program changes
 

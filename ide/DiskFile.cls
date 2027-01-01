@@ -15,7 +15,9 @@ Private mStamp As String           ' the file had it when its bytes were looked 
 
 #If Linux Then
 Private Declare Function CStat Lib "libc.so.6" Alias "stat" (ByVal Path As LongPtr, ByVal Buffer As LongPtr) As Long
+Private Declare Function CSleep Lib "libc.so.6" Alias "usleep" (ByVal Microseconds As Long) As Long
 #Else
+Private Declare Sub Sleep Lib "kernel32" (ByVal Milliseconds As Long)
 Private Declare Function GetFileAttributesExW Lib "kernel32" (ByVal Path As LongPtr, ByVal Level As Long, ByVal Buffer As LongPtr) As Long
 #End If
 
@@ -57,6 +59,16 @@ Public Function IsOther(ByVal Path As String, ByVal Fully As Boolean) As Boolean
     If PrintOf(b, n) = mPrint Then mStamp = s Else IsOther = True
 Busy:
 End Function
+
+' Somebody may be writing the file just now: a moment until it is looked at again.
+Public Sub Rest()
+#If Linux Then
+    Dim rc As Long
+    rc = CSleep(100000)
+#Else
+    Sleep 100
+#End If
+End Sub
 
 ' For the list of a recovery.
 Public Property Get Print1() As String

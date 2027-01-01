@@ -20,6 +20,7 @@ Private mCounts() As Boolean        ' LastKey: the lines that count,
 Private mTop As Long                ' where the sections begin (or the end),
 Private mOwn As Long                ' and where a new line of the section [UBE] goes; -1: there is no such section
 Private mDisk As DiskFile           ' what the IDE has read or written last
+Private mKept As String             ' KeepWhole: the text here; "": no
 
 ' UBE's own keys, that VB6 does not know; and VB6's in the order in which it writes them, as far as the IDE changes them.
 Private Const OWN_KEYS As String = "|console|bare|address|library|librarycopy|visualstyles|manifest|executionlevel|uiaccess|dpiawareness|gdiscaling|longpathaware|activecodepage|heaptype|" & _
@@ -106,10 +107,42 @@ Public Function ReadAgain(ByRef Missing As String) As String
     Next
 End Function
 
+' The file on the disk is empty or has lost its Type=, or it ends within a line of what is here, also half a second later: somebody is just writing it, or was
+' interrupted.
+Public Function IsBroken() As Boolean
+    Dim enc As Long, k As Long, t As String, mine As String
+    On Error GoTo Busy
+    mine = FileText()
+    For k = 1 To 6
+        If k > 1 Then mDisk.Rest
+        t = LoadText(Path, enc)
+        If InStr(1, vbLf & mine, vbLf & "Type=", vbTextCompare) = 0 Or InStr(1, vbLf & t, vbLf & "Type=", vbTextCompare) > 0 Then
+            If t = "" Or Len(t) >= Len(mine) Then Exit Function
+            If Left$(mine, Len(t)) <> t Or Right$(t, 1) = vbLf Or Mid$(mine, Len(t) + 1, 1) = vbCr Or Mid$(mine, Len(t) + 1, 1) = vbLf Then Exit Function
+        End If
+    Next
+    IsBroken = True
+Busy:
+End Function
+
+' What is here stays, for the file is broken. Nothing was unsaved: a whole file that comes later is read without a question.
+Public Sub KeepWhole()
+    Dim isOnly As Boolean
+    isOnly = Not Dirty Or IsOnlyKept
+    KeepMine
+    If isOnly Then mKept = FileText()
+End Sub
+
+' It counts as not saved only because of KeepWhole.
+Public Property Get IsOnlyKept() As Boolean
+    If Dirty And mKept <> "" Then IsOnlyKept = (mKept = FileText())
+End Property
+
 ' The user keeps the project that is here, or its file is gone.
 Public Sub KeepMine()
     mDisk.See Path
     Dirty = True
+    mKept = ""
 End Sub
 
 ' A new project: Kind is the Type= of the project file.

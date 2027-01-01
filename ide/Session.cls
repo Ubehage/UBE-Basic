@@ -101,8 +101,8 @@ End Function
 
 ' Looks at the files of the open texts and projects. One that is not changed here is read again: it, a ModuleDoc or a ProjectDoc, goes into Again. One that is
 ' changed here too goes into Both: the user is asked, and ReadAgain or KeepMine of it is the answer. One that is gone stays here and is not saved any more:
-' Gone. Fully: see DiskFile; Only: this text alone. Said: what could not be read.
-Public Sub LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc, ByVal Again As Collection, ByVal Both As Collection, ByVal Gone As Collection, ByRef Said As String)
+' Gone. One that is empty or only a part now stays here too: Broken. Fully: see DiskFile; Only: this text alone. Said: what could not be read.
+Public Sub LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc, ByVal Again As Collection, ByVal Both As Collection, ByVal Gone As Collection, ByVal Broken As Collection, ByRef Said As String)
     Dim p As ProjectDoc, d As ModuleDoc, s As String
     If Only Is Nothing Then
         For Each p In Projects
@@ -110,7 +110,10 @@ Public Sub LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc, ByVal Ag
                 If Not FileExists(p.Path) Then
                     p.KeepMine
                     Gone.Add p
-                ElseIf p.Dirty Then
+                ElseIf p.IsBroken() Then
+                    p.KeepWhole
+                    Broken.Add p
+                ElseIf p.Dirty And Not p.IsOnlyKept Then
                     Both.Add p
                 Else
                     s = p.ReadAgain(Said)
@@ -126,7 +129,10 @@ Public Sub LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc, ByVal Ag
                     If Not d.HasFile Then
                         d.KeepMine
                         Gone.Add d
-                    ElseIf d.Dirty Then
+                    ElseIf d.IsBroken() Then
+                        d.KeepWhole
+                        Broken.Add d
+                    ElseIf d.Dirty And Not d.IsOnlyKept Then
                         Both.Add d
                     Else
                         s = d.ReadAgain()

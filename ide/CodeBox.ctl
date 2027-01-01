@@ -33,7 +33,7 @@ Option Explicit
 Public Event CaretMoved()
 Public Event Edited()
 ' Undo (Back) or Redo has done a step that other texts have too.
-Public Event Repeated(ByVal Back As Boolean, ByVal Link As Long)
+Public Event Repeated(ByVal Back As Boolean, ByVal Link As Long)     ' Link 0: over a TextBuffer.TakeAgain
 ' The cursor left lines that were changed: First to Last are to be tidied.
 Public Event LinesDone(ByVal First As Long, ByVal Last As Long)
 ' A letter was typed (after it is in the text).
@@ -1120,7 +1120,7 @@ Private Sub Repeat(ByVal Back As Boolean)
     mAL = mL: mAC = mC
     mFirstEdit = -1
     mWish = -1
-    If ok And link <> 0 Then RaiseEvent Repeated(Back, link)
+    If ok Then If link <> 0 Or mBuffer.WasWhole Then RaiseEvent Repeated(Back, link)
     RaiseEvent Edited
     Settle
 End Sub

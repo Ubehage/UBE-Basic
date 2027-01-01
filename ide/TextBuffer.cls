@@ -13,6 +13,8 @@ Option Explicit
 ' Lines First to First + Removed - 1 became Added lines.
 Public Event Changed(ByVal First As Long, ByVal Removed As Long, ByVal Added As Long)
 Public Event MarksChanged()
+' Undo or Redo goes over a TakeAgain: what is not in this text (the state Number of ModuleDoc) changes places with what is there now.
+Public Event WholeAsked(ByVal Number As Long)
 
 Public Head As String              ' what comes before the first line that is seen, with its line ends
 Public HeadLines As Long
@@ -52,7 +54,16 @@ Private Type Step
     HasIds As Boolean              ' more than one line before or after: the numbers of both
     GoneIds() As Long
     CameIds() As Long
+    Whole As Long                  ' the first step of a TakeAgain: its place in mWholes; 0: another step
 End Type
+Private Type WholeText             ' what a TakeAgain changes besides the lines; on the other side of it, as Undo and Redo go over it
+    Ends() As String
+    NewEnd As String
+    State As Long
+End Type
+Private mWholes() As WholeText
+Private mWholeCount As Long
+Private mWasWhole As Boolean       ' the last Undo or Redo went over one
 Private mSteps() As Step
 Private mStepCount As Long
 Private mNow As Long               ' the steps before it are done
@@ -220,7 +231,7 @@ Public Sub Take(ByVal Text As String)
     mUsed = 0: mCount = 0: mFreeCount = 0
     mLastId = 0: mLostCount = 0: mWhereFor = -1
     mKeeps = False: mHolds = False
-    mStepCount = 0: mNow = 0: mSavedAt = 0: mTyping = False
+    mStepCount = 0: mNow = 0: mSavedAt = 0: mTyping = False: mWholeCount = 0
     a = 1
     n = Len(Text)
     Do
@@ -606,6 +617,7 @@ Private Sub NewStep(ByVal L1 As Long, ByVal C1 As Long, ByVal Gone As String, By
         .Group = mGroup
         .Link = 0
         .HasIds = False
+        .Whole = 0
         If mStepCount > 0 Then If mSteps(mStepCount - 1).Group = mGroup Then .Link = mSteps(mStepCount - 1).Link
         .CaretL = CaretL: .CaretC = CaretC
     End With
@@ -832,9 +844,20 @@ Public Sub PutKeptBack()
     If Not IsOther Then Keep
 End Sub
 
-' The file has another text now (a change from outside), and this becomes it; one step for Undo, which brings this text back.
-Public Sub TakeAgain(ByVal Text As String)
+' The file has another text now (a change from outside), and this becomes it; one step for Undo, which brings this text back with its line ends, and by
+' WholeAsked what belongs to it: State, not 0.
+Public Sub TakeAgain(ByVal Text As String, Optional ByVal State As Long)
     Dim other As TextBuffer, k As Long
+    BeginGroup
+    If State <> 0 Then
+        mTyping = False
+        mWholeCount = mWholeCount + 1
+        ReDim Preserve mWholes(0 To mWholeCount)
+        mWholes(mWholeCount).State = State: mWholes(mWholeCount).NewEnd = mEnd
+        mWholes(mWholeCount).Ends = EndsNow()
+        NewStep 0, 0, "", "", "", "", 0, 0
+        mSteps(mNow - 1).Whole = mWholeCount
+    End If
     Set other = New TextBuffer
     other.HidesNotes = HidesNotes: other.KeepsCopyMarks = KeepsCopyMarks
     other.Take Text
@@ -844,9 +867,50 @@ Public Sub TakeAgain(ByVal Text As String)
     For k = 0 To mCount - 1
         mEnds(mAt(k)) = other.EndOf(k)
     Next
+    EndGroup
     mVersion = mVersion + 1
     Saved
 End Sub
+
+Private Function EndsNow() As String()
+    Dim e() As String, k As Long
+    ReDim e(0 To mCount)
+    For k = 0 To mCount - 1: e(k) = mEnds(mAt(k)): Next
+    EndsNow = e
+End Function
+
+' The lines are those of the other side of TakeAgain Number already: the rest. Ends, NewEnd: what was here.
+Private Sub Exchange(ByVal Number As Long, ByRef Ends() As String, ByVal NewEnd As String)
+    Dim k As Long
+    With mWholes(Number)
+        For k = 0 To mCount - 1
+            If k <= UBound(.Ends) Then mEnds(mAt(k)) = .Ends(k)
+        Next
+        mEnd = .NewEnd
+        .Ends = Ends: .NewEnd = NewEnd
+        mVersion = mVersion + 1
+        mWasWhole = True
+        RaiseEvent WholeAsked(.State)
+    End With
+End Sub
+
+' The last Undo or Redo went over a TakeAgain.
+Public Property Get WasWhole() As Boolean
+    WasWhole = mWasWhole
+End Property
+
+' The next Undo (Back) or Redo does.
+Public Property Get NextIsWhole(ByVal Back As Boolean) As Boolean
+    Dim k As Long
+    If Not Back Then
+        If mNow < mStepCount Then NextIsWhole = (mSteps(mNow).Whole <> 0)
+        Exit Property
+    End If
+    For k = mNow - 1 To 0 Step -1
+        If mSteps(k).Group <> mSteps(mNow - 1).Group Then Exit For
+        If mSteps(k).Whole <> 0 Then NextIsWhole = True
+    Next
+End Property
 
 Friend Sub GiveGoal(ByVal Dst As TextBuffer)
     Dst.TakeGoal Me
@@ -1085,35 +1149,49 @@ End Property
 
 ' Takes back the last step; L, C: where the cursor goes.
 Public Function Undo(ByRef L As Long, ByRef C As Long) As Boolean
-    Dim g As Long, el As Long, ec As Long
+    Dim g As Long, el As Long, ec As Long, whole As Long, ends() As String, newEnd As String
+    mWasWhole = False
     If mNow = 0 Then Exit Function
     mTyping = False
+    If NextIsWhole(True) Then ends = EndsNow(): newEnd = mEnd
     g = mSteps(mNow - 1).Group
     Do While mNow > 0
         With mSteps(mNow - 1)
             If .Group <> g Then Exit Do
-            Reach .L1, .C1, .Came, el, ec
-            DoChange .L1, .C1, el, ec, .Gone, .GoneNotes, L, C, .HasIds, .GoneIds
-            L = .CaretL: C = .CaretC
+            If .Whole <> 0 Then
+                whole = .Whole
+            Else
+                Reach .L1, .C1, .Came, el, ec
+                DoChange .L1, .C1, el, ec, .Gone, .GoneNotes, L, C, .HasIds, .GoneIds
+                L = .CaretL: C = .CaretC
+            End If
         End With
         mNow = mNow - 1
     Loop
+    If whole <> 0 Then Exchange whole, ends, newEnd
     Undo = True
 End Function
 
 Public Function Redo(ByRef L As Long, ByRef C As Long) As Boolean
-    Dim g As Long, el As Long, ec As Long
+    Dim g As Long, el As Long, ec As Long, whole As Long, ends() As String, newEnd As String
+    mWasWhole = False
     If mNow = mStepCount Then Exit Function
     mTyping = False
+    If NextIsWhole(False) Then ends = EndsNow(): newEnd = mEnd
     g = mSteps(mNow).Group
     Do While mNow < mStepCount
         With mSteps(mNow)
             If .Group <> g Then Exit Do
-            Reach .L1, .C1, .Gone, el, ec
-            DoChange .L1, .C1, el, ec, .Came, .CameNotes, L, C, .HasIds, .CameIds
+            If .Whole <> 0 Then
+                whole = .Whole
+            Else
+                Reach .L1, .C1, .Gone, el, ec
+                DoChange .L1, .C1, el, ec, .Came, .CameNotes, L, C, .HasIds, .CameIds
+            End If
         End With
         mNow = mNow + 1
     Loop
+    If whole <> 0 Then Exchange whole, ends, newEnd
     Redo = True
 End Function
 

@@ -2229,8 +2229,15 @@ End Sub
 
 ' One Undo takes back a name's capitals in every module that got them with it.
 Private Sub Code_Repeated(Index As Integer, ByVal Back As Boolean, ByVal Link As Long)
+    Dim d As ModuleDoc
     On Error GoTo Fault
     If mShown(Index) Is Nothing Then Exit Sub
+    If mShown(Index).Buffer.WasWhole Then
+        Set d = mShown(Index)
+        d.CaretL = Code(Index).CaretL: d.CaretC = Code(Index).CaretC: d.TopLine = Code(Index).TopLine
+        AllShown d
+    End If
+    If Link = 0 Then Exit Sub
     If mShown(Index).Project Is Nothing Then Exit Sub
     HoldCode True
     RepeatOthers mShown(Index).Project.Docs, mShown(Index).Buffer, Back, Link
@@ -2684,7 +2691,7 @@ End Sub
 
 ' A command while a form is drawn. False: it is not one for forms.
 Private Function DoOnForm(ByVal Key As String) As Boolean
-    Dim d As Designer, s As String, w() As String
+    Dim d As Designer, s As String, w() As String, l As Long, c As Long
     Set d = PlanNow()
     DoOnForm = True
     Select Case Key
@@ -2701,8 +2708,16 @@ Private Function DoOnForm(ByVal Key As String) As Boolean
     If Not MayChange(mShown(mNow)) Then Exit Function
     w = Split(Key & " ", " ")
     Select Case w(0)
-    Case "undo": d.Undo
-    Case "redo": d.Redo
+    Case "undo", "redo"
+        ' (the form that was there before the file was read again is the step before the first one)
+        If IIf(w(0) = "undo", d.UndoLabel, d.RedoLabel) <> "" Then
+            If w(0) = "undo" Then d.Undo Else d.Redo
+        ElseIf mShown(mNow).Buffer.NextIsWhole(w(0) = "undo") Then
+            If w(0) = "undo" Then mShown(mNow).Buffer.Undo l, c Else mShown(mNow).Buffer.Redo l, c
+            mShown(mNow).CaretL = l: mShown(mNow).CaretC = c
+            AllShown mShown(mNow)
+            Edited1
+        End If
     Case "cut": CopyControls d: d.Delete
     Case "delete": d.Delete
     Case "paste"
@@ -3003,14 +3018,25 @@ End Sub
 ' Takes what other programs have changed on the disk, and asks about what is changed here too. Fully: the bytes are compared (before something is read or
 ' written); Only: this module alone. True: something here is another one now.
 Private Function LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc) As Boolean
-    Dim again As Collection, both As Collection, gone As Collection, said As String, v As Object, d As ModuleDoc, h As Long, s As String
+    Dim again As Collection, both As Collection, gone As Collection, broken As Collection, said As String, v As Object, d As ModuleDoc, h As Long, s As String
     If mLooking Then Exit Function
     mLooking = True
-    Set again = New Collection: Set both = New Collection: Set gone = New Collection
+    Set again = New Collection: Set both = New Collection: Set gone = New Collection: Set broken = New Collection
     For h = 0 To 1
         If Not mShown(h) Is Nothing And Not mForm(h) Then mShown(h).CaretL = Code(h).CaretL: mShown(h).CaretC = Code(h).CaretC: mShown(h).TopLine = Code(h).TopLine
     Next
-    Work.LookOutside Fully, Only, again, both, gone, said
+    Work.LookOutside Fully, Only, again, both, gone, broken, said
+    s = ""
+    For Each v In broken: s = s & v.Path & vbCrLf: Next
+    If broken.Count > 0 Then
+        Edited1
+        If broken.Count = 1 Then
+            s = broken(1).Path & " was changed by another program and is empty or incomplete now, so it was not loaded." & vbCrLf & vbCrLf & "The text here is kept. Save writes it to the disk again."
+        Else
+            s = "These files were changed by another program and are empty or incomplete now, so they were not loaded:" & vbCrLf & vbCrLf & s & vbCrLf & "The texts here are kept. Save writes them to the disk again."
+        End If
+        MsgBox s, vbExclamation, IDE_NAME
+    End If
     For Each v In both
         If MsgBox(v.Path & " was changed by another program, and it has changes here that are not saved." & vbCrLf & vbCrLf & "Load it from the disk and give up the changes made here?", _
             vbExclamation + vbYesNo + vbDefaultButton2, IDE_NAME) = vbYes Then
@@ -3039,6 +3065,13 @@ Private Function LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc) As
     mLooking = False
     If said <> "" Then MsgBox "These files could not be read:" & vbCrLf & vbCrLf & said, vbExclamation, IDE_NAME
 End Function
+
+' Undo or Redo went over a ReadAgain: head, form and name are others too.
+Private Sub AllShown(ByVal Doc As ModuleDoc)
+    ShowAgain Doc
+    mListLate = True: mTabsLate = True: mPropsLate = True
+    ShowCaption
+End Sub
 
 ' The views of a module that was read again.
 Private Sub ShowAgain(ByVal Doc As ModuleDoc)
@@ -4552,9 +4585,9 @@ Private Function CanDo(ByVal Key As String) As Boolean
     Case "object"
         If Not DocNow() Is Nothing Then CanDo = DocNow().HasForm
     Case "undo"
-        If Not d Is Nothing Then CanDo = (d.UndoLabel <> "") Else If isCode Then CanDo = mShown(mNow).Buffer.CanUndo
+        If Not d Is Nothing Then CanDo = (d.UndoLabel <> "" Or mShown(mNow).Buffer.NextIsWhole(True)) Else If isCode Then CanDo = mShown(mNow).Buffer.CanUndo
     Case "redo"
-        If Not d Is Nothing Then CanDo = (d.RedoLabel <> "") Else If isCode Then CanDo = mShown(mNow).Buffer.CanRedo
+        If Not d Is Nothing Then CanDo = (d.RedoLabel <> "" Or mShown(mNow).Buffer.NextIsWhole(False)) Else If isCode Then CanDo = mShown(mNow).Buffer.CanRedo
     Case "cut", "copy", "delete": If d Is Nothing Then CanDo = Not EditNow() Is Nothing Else CanDo = n > 0
     Case "paste", "selectall": CanDo = Not d Is Nothing Or Not EditNow() Is Nothing
     Case "align lefts", "align centers", "align rights", "align tops", "align middles", "align bottoms", "size width", "size height", "size both", _

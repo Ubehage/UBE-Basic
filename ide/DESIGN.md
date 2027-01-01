@@ -331,10 +331,17 @@ The IDE knows what it has read or written last of each file (`DiskFile`): a form
 window comes to the front (`IsInFront`; time and length first, the bytes only when those are others), and, by the bytes, before F5, a step, Make and every save.
 
 - A module or project that is not changed here is read again, without a question. Only the lines that differ change, so breakpoints, bookmarks and the cursor stay with their lines;
-  Undo brings the text from before back. A project file read again keeps the open texts; a module that it does not have any more, but that is not saved, stays in the project.
+  Undo brings the module from before back. A project file read again keeps the open texts; a module that it does not have any more, but that is not saved, stays in the project.
+- **A module is one state**: text with its line ends and encoding, head, designer with its own steps, and the bytes of the file beside it, which are held as they were read or saved (`mBin`).
+  Undo and Redo over a file read again exchange all of it at once (`TextBuffer.TakeAgain` and `WholeAsked`, `ModuleDoc.FileState`), in the code and, when the form has no step of its own left,
+  in the form. Save writes a file beside the form that is not the one that belongs to the head.
+- **A file that is not whole** (`IsBroken`) is never taken: empty, or its text ends in the head, or the head or its name is gone that the one here has, or a form names pieces that the file
+  beside it does not have any more. Somebody is writing it just now, so it is looked at for half a second; then the user is told. What is here stays and counts as not saved; when
+  the file is whole again and nothing was changed here, it is read without a question. The same for a project file without its `Type=`, or one that ends within a line of the one here.
+  (A file cut in its code cannot be told from one that was shortened: it is read, and Undo brings the whole one back.)
 - One that is changed here too asks: load it from the disk and give up the changes, or keep them. Kept ones are not saved, and the next save writes them.
 - A file that is gone: its text stays and counts as not saved.
-- `Save` itself refuses to write over a change that nobody was asked about.
+- `Save` itself refuses to write over a change that nobody was asked about, and to write a form, class or control that has lost its head.
 - While a program is stopped, a text that was read again is a change of code like any other.
 
 The compiler gets the text of every open module (`Session.TextsFor`, `Checker.PutTextsOf`), so that it works on what the editor shows; when they cannot be written, it does not start.

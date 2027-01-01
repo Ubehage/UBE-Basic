@@ -29,6 +29,29 @@ Private mPackedFor As String         ' the head that the next three belong to
 Private mPacked As String
 Private mPieces() As Byte
 Private mPiecesSize As Long
+Private mBin() As Byte               ' the file beside it as it belongs to mDiskHead, and its DiskFile.Print1; the disk may have another one by now
+Private mBinSize As Long
+Private mBinPrint As String
+Private mBinName As String           ' its name when it was read: so the head names it
+Private mBinPacked As String         ' mPieces are those of the mBin with this Print1
+Private Type FileState               ' all that is of one file besides its code: it is exchanged as a whole when Undo goes over a ReadAgain
+    Head As String
+    HeadLines As Long
+    SavedHead As String
+    DiskHead As String
+    Bin() As Byte
+    BinSize As Long
+    BinPrint As String
+    BinName As String
+    Plan As Designer
+    Fault As String
+    Encoding As Long
+    Name As String
+End Type
+Private mStates() As FileState
+Private mStateCount As Long
+Private mKeptVersion As Long         ' the file was broken when the text was this one, and nothing else was unsaved (KeepWhole); -1: no
+Private mKeptHead As String
 Private mPiecesNo As Long            ' another one for other pieces
 Private mDisk As DiskFile            ' what the IDE has read or written last: the file, and the one beside it
 Private mDiskBin As DiskFile
@@ -42,6 +65,7 @@ Public TopLine As Long
 
 Private Sub Class_Initialize()
     Set mDisk = New DiskFile: Set mDiskBin = New DiskFile
+    mKeptVersion = -1
 End Sub
 
 Public Property Get KindShown() As String
@@ -103,6 +127,7 @@ Public Function OpenDesign() As String
     Set d = New Designer
     d.BinName = FilePart(BinaryPath)
     ' (a .frx that is missing does not matter for the rest)
+    If mBinSize > 0 Then d.Bin.Give mBinName, mBin, mBinSize
     DesignFault = d.Bin.Load(Buffer.Head, FolderPart(Path))
     s = d.Take(Buffer.Head)
     If s <> "" Then OpenDesign = Name & " cannot be drawn: " & s: Exit Function
@@ -135,11 +160,15 @@ Private Function Pack() As Boolean
     If Buffer.Head = mSavedHead And Not IsNew Or Design Is Nothing Then
         mPacked = IIf(Buffer.Head = mSavedHead, mDiskHead, Buffer.Head)
         mPackedFor = ""
+        ' (the head is as it was read, but the disk has another file beside it, or none)
+        If mBinSize = 0 Or mBinPrint = mDiskBin.Print1 Then Exit Function
+        If mBinPacked <> mBinPrint Then mPieces = mBin: mPiecesSize = mBinSize: mBinPacked = mBinPrint: mPiecesNo = mPiecesNo + 1
+        Pack = True
         Exit Function
     End If
     If mPackedFor <> Buffer.Head Then
         mPacked = Design.Bin.Compact(Buffer.Head, FilePart(BinaryPath), mPieces, mPiecesSize)
-        mPackedFor = Buffer.Head
+        mPackedFor = Buffer.Head: mBinPacked = ""
         mPiecesNo = mPiecesNo + 1
     End If
     Pack = mPiecesSize > 0
@@ -170,20 +199,23 @@ End Property
 
 ' "" or why it cannot be read.
 Public Function OpenText() As String
-    Dim enc As Long, text As String
+    Dim enc As Long, text As String, b() As Byte, n As Long
     If Not Buffer Is Nothing Then Exit Function
     On Error GoTo Failed
-    text = ReadFile(enc)
+    text = ReadFile(enc, b, n)
     TakeText text, enc
+    mBin = b: mBinSize = n: mBinPrint = mDiskBin.Print1: mBinName = FilePart(BinaryPath)
     Exit Function
 Failed:
     OpenText = Path & ": " & Err.Description
 End Function
 
-Private Function ReadFile(ByRef Encoding As Long) As String
+' Bin, BinSize: the file beside it.
+Private Function ReadFile(ByRef Encoding As Long, ByRef Bin() As Byte, ByRef BinSize As Long) As String
     Dim b() As Byte, n As Long
     n = mDisk.Load(Path, b)
-    If HasForm Then mDiskBin.See BinaryPath
+    BinSize = 0
+    If HasForm Then If FileExists(BinaryPath) Then BinSize = mDiskBin.Load(BinaryPath, Bin) Else mDiskBin.See BinaryPath
     ReadFile = DecodeText(b, n, Encoding)
 End Function
 
@@ -194,28 +226,126 @@ Public Function IsOutside(ByVal Fully As Boolean) As Boolean
     If Not IsOutside And HasForm Then IsOutside = mDiskBin.IsOther(BinaryPath, Fully)
 End Function
 
-' Takes the text that the file has now: one step for Undo; the lines that stay keep their breakpoints and bookmarks, and the cursor its line. "" or why not.
+' Text, with a file of BinSize bytes beside it, is only a part of what the IDE has of this file: it is empty or ends in the head, or has lost it, or the pieces
+' of the form are gone. (Somebody is just writing it, or was interrupted.)
+Private Function IsPart(ByVal Text As String, ByVal BinSize As Long) As Boolean
+    Dim head As String, n As Long, lines As Long
+    If Trim$(Replace(Replace(Text, vbCr, ""), vbLf, "")) = "" Then IsPart = (Trim$(Replace(Buffer.Head & Buffer.Whole(), vbCrLf, "")) <> ""): Exit Function
+    n = HeadSize(Text, lines)
+    head = Left$(Text, n)
+    If AttributeOf(Buffer.Head, "VB_Name") <> "" And AttributeOf(head, "VB_Name") = "" Then IsPart = True
+    If Kind <> "module" Then
+        If AttributeOf(Buffer.Head, "VB_Exposed") <> "" And AttributeOf(head, "VB_Exposed") = "" Then IsPart = True
+    End If
+    If n = Len(Text) And Right$(Text, 1) <> vbLf And Right$(Text, 1) <> vbCr Then If Len(Buffer.Whole()) > 2 Then IsPart = True
+    If HasForm And mBinSize > 0 And BinSize < mBinSize Then If LastPiece(head) >= BinSize Then IsPart = True
+End Function
+
+' Where the last piece begins that Head has in the file beside it; -1: it has none.
+Private Function LastPiece(ByVal Head As String) As Long
+    Dim reader As New FormBin, rows() As String, k As Long, p As Long, file As String, at As Long
+    LastPiece = -1
+    rows = Split(Head, vbLf)
+    For k = 0 To UBound(rows)
+        If InStr(rows(k), """:") > 0 Then
+            p = InStr(rows(k), "=")
+            If p > 0 Then If reader.IsRef(Trim$(Replace(Mid$(rows(k), p + 1), vbCr, "")), file, at) Then If at > LastPiece And LCase$(file) = LCase$(FilePart(BinaryPath)) Then LastPiece = at
+        End If
+    Next
+End Function
+
+' The file on the disk is not whole (IsPart), also half a second later.
+Public Function IsBroken() As Boolean
+    Dim enc As Long, b() As Byte, n As Long, k As Long, now1 As New DiskFile, bin As New DiskFile, t() As Byte, text As String
+    On Error GoTo Busy
+    For k = 1 To 6
+        If k > 1 Then mDisk.Rest
+        n = now1.Load(Path, t)
+        text = DecodeText(t, n, enc)
+        n = 0
+        If HasForm Then If FileExists(BinaryPath) Then n = bin.Load(BinaryPath, b)
+        If Not IsPart(text, n) Then Exit Function
+    Next
+    IsBroken = True
+Busy:
+End Function
+
+' The text that is here stays, for that of the disk is broken. Nothing else was unsaved: a whole file that comes later is read without a question.
+Public Sub KeepWhole()
+    If Not Dirty Then mKeptVersion = Buffer.Version: mKeptHead = Buffer.Head
+    KeepMine
+End Sub
+
+' It counts as not saved only because of KeepWhole.
+Public Property Get IsOnlyKept() As Boolean
+    If Buffer Is Nothing Then Exit Property
+    IsOnlyKept = (Dirty And mKeptVersion = Buffer.Version And mKeptHead = Buffer.Head)
+End Property
+
+' Takes what the files have now, text, head and the pieces beside it: one step for Undo, which brings all of it back; the lines that stay keep their breakpoints
+' and bookmarks, and the cursor its line. "" or why not.
 Public Function ReadAgain() As String
-    Dim enc As Long, text As String, n As Long, lines As Long, caret As Long, top As Long, head As String
+    Dim enc As Long, text As String, n As Long, lines As Long, caret As Long, top As Long, head As String, b() As Byte, size As Long, known As String
+    known = DiskState
     On Error GoTo Failed
-    text = ReadFile(enc)
+    text = ReadFile(enc, b, size)
+    If IsPart(text, size) Then KeepMine: ReadAgain = Path & ": it is not whole.": Exit Function
     n = HeadSize(text, lines)
     head = Left$(text, n)
     caret = Buffer.LineId(CaretL): top = Buffer.LineId(TopLine)
-    If Not Design Is Nothing Then Set Design = Nothing
-    Buffer.Head = head
-    HeadMoved = HeadMoved + lines - Buffer.HeadLines
-    Buffer.HeadLines = lines
+    mStateCount = mStateCount + 1
+    ReDim Preserve mStates(0 To mStateCount)
+    mStates(mStateCount) = StateNow()
+    Set Design = Nothing
+    PutHead head
     mSavedHead = head: mDiskHead = head: mPackedFor = ""
+    mBin = b: mBinSize = size: mBinPrint = mDiskBin.Print1: mBinName = FilePart(BinaryPath)
     Buffer.Encoding = enc
-    Buffer.TakeAgain Mid$(text, n + 1)
+    Buffer.TakeAgain Mid$(text, n + 1), mStateCount
     If Buffer.LineOf(caret) >= 0 Then CaretL = Buffer.LineOf(caret)
     If Buffer.LineOf(top) >= 0 Then TopLine = Buffer.LineOf(top)
     If HasForm And AttributeOf(head, "VB_Name") <> "" Then Name = AttributeOf(head, "VB_Name")
     Exit Function
 Failed:
     ReadAgain = Path & ": " & Err.Description
+    ' (what the disk has is still not known: nothing is written over it)
+    DiskState = known
 End Function
+
+Private Function StateNow() As FileState
+    With StateNow
+        .Head = Buffer.Head: .HeadLines = Buffer.HeadLines
+        .SavedHead = mSavedHead: .DiskHead = mDiskHead
+        If mBinSize > 0 Then .Bin = mBin
+        .BinSize = mBinSize: .BinPrint = mBinPrint: .BinName = mBinName
+        Set .Plan = Design
+        .Fault = DesignFault
+        .Encoding = Buffer.Encoding
+        .Name = Name
+    End With
+End Function
+
+' Undo or Redo has gone over a ReadAgain: the rest of the file goes with its text.
+Private Sub Buffer_WholeAsked(ByVal Number As Long)
+    Dim s As FileState
+    s = StateNow()
+    With mStates(Number)
+        Set Design = Nothing
+        PutHead .Head
+        mSavedHead = .SavedHead: mDiskHead = .DiskHead: mPackedFor = "": mBinPacked = ""
+        If .BinSize > 0 Then mBin = .Bin
+        mBinSize = .BinSize: mBinPrint = .BinPrint: mBinName = .BinName
+        Set Design = .Plan
+        DesignFault = .Fault
+        Buffer.Encoding = .Encoding
+        Name = .Name
+    End With
+    mStates(Number) = s
+    ' (Save As has given the file another name since: the head must name the one beside it anew)
+    If mBinSize > 0 And LCase$(mBinName) <> LCase$(FilePart(BinaryPath)) Then
+        If OpenDesign() = "" Then Design.BinName = FilePart(BinaryPath): mSavedHead = ""
+    End If
+End Sub
 
 ' The user keeps the text that is here, or the file is gone: what the disk has now is known, and the text is not saved.
 Public Sub KeepMine()
@@ -247,6 +377,7 @@ Public Sub TakeText(ByVal Text As String, ByVal Encoding As Long)
     Buffer.HeadLines = lines
     mSavedHead = Buffer.Head: mDiskHead = Buffer.Head
     Set Design = Nothing
+    mStateCount = 0
     Buffer.Encoding = Encoding
     Buffer.Take Mid$(Text, n + 1)
     ' (a file of one line or none)
@@ -275,7 +406,11 @@ Public Function Save(Optional ByVal NewPath As String) As String
     If NewPath = "" Then
         If IsNew And FileExists(Path) Then Save = Path & " is there already: choose another name (Save As).": Exit Function
         If IsOutside(True) Then Save = Path & " was changed by another program meanwhile and is not written over.": Exit Function
-    ElseIf HasForm And InStr(Buffer.Head, """:") > 0 And Not IsNew Then
+    End If
+    If Kind <> "module" And AttributeOf(Buffer.Head, "VB_Name") = "" And AttributeOf(mSavedHead, "VB_Name") <> "" Then
+        Save = Path & " is not saved: its head (the controls and settings) is missing here.": Exit Function
+    End If
+    If NewPath <> "" And HasForm And InStr(Buffer.Head, """:") > 0 And Not IsNew Then
         ' (the pieces must be known before the file has another name)
         Save = OpenDesign()
         If Save <> "" Then Exit Function
@@ -296,7 +431,13 @@ Public Function Save(Optional ByVal NewPath As String) As String
     If isPacked Then Save = SavePair(BinaryPath, mPieces, mPiecesSize, Path, b, n) Else Save = SaveBytes(Path, b, n)
     If Save <> "" Then GoTo Back
     mDisk.Has b, n
-    If isPacked Then mDiskBin.Has mPieces, mPiecesSize Else If HasForm Then mDiskBin.See BinaryPath
+    If isPacked Then
+        mDiskBin.Has mPieces, mPiecesSize
+        mBin = mPieces: mBinSize = mPiecesSize: mBinPrint = mDiskBin.Print1: mBinName = FilePart(BinaryPath)
+    ElseIf HasForm Then
+        mDiskBin.See BinaryPath
+        If isMoved Then mBinSize = 0
+    End If
     If HasForm Then mDiskHead = mPacked Else mDiskHead = Buffer.Head
     mSavedHead = Buffer.Head: mPackedFor = ""
     Buffer.Encoding = enc: Buffer.Saved: IsNew = False
