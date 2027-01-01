@@ -64,6 +64,7 @@ End Sub</code></pre>
 </section>
 <section id="arrays"><h2>Adding items at run time</h2>
 <p>An item with an <code>Index</code> in the form file is an element of a <a href="../forms/control-arrays.html">control array</a>. <a href="../forms/load.html">Load</a> adds an item after the elements with a lower index, and <a href="../forms/unload.html">Unload</a> removes it. The new item is a copy of the first element: it has the same <code>Caption</code>, <code>Checked</code>, <code>Enabled</code> and <code>Visible</code>, but no shortcut key. Unlike other controls, it is therefore visible immediately if the first element is visible.</p>
+<p>A <a href="../forms/timer-control.html">Timer</a> or another thread can also change a menu while it is open. The menu is displayed again immediately, and the selected item remains selected unless it was removed. If a submenu is open and the menu that contains it needs another size, all menus close.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program displays a sign for a door. The "Size" submenu has one item in the form file; <code>Form_Load</code> adds four more. The items are one control array, so a single event procedure handles all sizes.</p>

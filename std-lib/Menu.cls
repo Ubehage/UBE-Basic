@@ -116,7 +116,7 @@ Friend Sub Build()
     mId = b.Join(Me)
     If mWindows Then If mRow Is Nothing Then Set mRow = RowNow()
     Around1.Add Me
-    If Not f.IsMaking Then Around1.Fill: b.ShowBar
+    If Not f.IsMaking Then Around1.Fit: b.ShowBar
 End Sub
 
 Friend Sub FormGone()
@@ -129,7 +129,7 @@ Friend Sub Vanish()
     Dim r As MenuRow, b As MenuBar
     Set r = Around1()
     r.Drop Me
-    r.Fill
+    r.Fit
     Set b = FormObject(FormAddress).Menus
     b.Leave mId
     b.ShowBar
@@ -154,7 +154,7 @@ End Sub
 Friend Sub ShownChanged()
     Dim b As MenuBar
     If IsRaw Or mId = 0 Then Exit Sub
-    Around1.Fill
+    Around1.Fit
     If BoxAddress <> FormAddress Then Exit Sub
     Set b = FormObject(FormAddress).Menus
     b.ShowBar

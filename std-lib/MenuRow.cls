@@ -13,12 +13,14 @@ Option Explicit
 Private mHandle As LongLong
 Private mList() As LongLong       ' the addresses of the Menu objects
 Private mCount As Long
+Private mShown() As LongLong      ' those that Windows has, in its order; behind them may be others, as the windows of an MDI form
+Private mShownCount As Long
 Private mForm As LongLong         ' of a bar: its form's address
 
 Public Sub Start(ByVal BarOf As LongLong)
     mForm = BarOf
     If mForm <> 0 Then mHandle = Win32.CreateMenu() Else mHandle = Win32.CreatePopupMenu()
-    ReDim mList(0 To 7)
+    ReDim mList(0 To 7): ReDim mShown(0 To 7)
 End Sub
 
 Public Property Get Handle() As LongLong
@@ -72,32 +74,61 @@ End Sub
 
 ' What Windows has is made anew. (The menus under the items stay as they are.)
 Public Sub Fill()
-    Dim i As Long, n As Long, c As Control
     If mForm <> 0 Then FormObject(mForm).FreeBar
     Empty1
-    For i = 0 To mCount - 1
-        Set c = ControlAt(mList(i))
-        If c.OwnShown Then PutItem c, IIf(IsTurned(c), 0, n), True: n = n + 1
-    Next
+    Fit
 End Sub
 
 Private Sub Empty1()
-    Do While Win32.GetMenuItemCount(mHandle) > 0
-        If Win32.RemoveMenu(mHandle, 0, 1024) = 0 Then Exit Do            ' MF_BYPOSITION
+    Do While mShownCount > 0
+        TakeOut 0
     Loop
+End Sub
+
+' An item came or went, or is visible or not any more: Windows gets or loses that one only. The menu may be open: the others stay as they are then,
+' with the one that is chosen and the menu under it.
+Public Sub Fit()
+    Dim i As Long, k As Long, n As Long, at As Long, c As Control
+    If mForm <> 0 Then FormObject(mForm).FreeBar
+    For i = 0 To mCount - 1
+        at = i
+        If mForm <> 0 Then If IsTurned(ControlAt(mList(0))) Then at = mCount - 1 - i
+        Set c = ControlAt(mList(at))
+        If c.OwnShown Then
+            k = PlaceOf(mList(at))
+            If k < 0 Then
+                PutItem c, n, True
+            Else
+                Do While k > n: TakeOut n: k = k - 1: Loop
+            End If
+            n = n + 1
+        End If
+    Next
+    Do While mShownCount > n: TakeOut n: Loop
+End Sub
+
+' Where Windows has the item at the address At, -1 when it has not.
+Private Function PlaceOf(ByVal At As LongLong) As Long
+    Dim i As Long
+    PlaceOf = -1
+    For i = 0 To mShownCount - 1
+        If mShown(i) = At Then PlaceOf = i: Exit Function
+    Next
+End Function
+
+Private Sub TakeOut(ByVal Place As Long)
+    Dim i As Long
+    Win32.RemoveMenu mHandle, Place, 1024                                 ' MF_BYPOSITION
+    mShownCount = mShownCount - 1
+    For i = Place To mShownCount - 1: mShown(i) = mShown(i + 1): Next
 End Sub
 
 ' Item has another text or state.
 Public Sub Change(ByVal Item As Menu)
-    Dim i As Long, n As Long
+    Dim k As Long
     If mForm <> 0 Then FormObject(mForm).FreeBar
-    For i = 0 To mCount - 1
-        If mList(i) = ObjPtr(Item) Then
-            If Item.OwnShown Then PutItem Item, IIf(IsTurned(Item), Seen - 1 - n, n), False
-            Exit Sub
-        End If
-        If ControlAt(mList(i)).OwnShown Then n = n + 1
-    Next
+    k = PlaceOf(ObjPtr(Item))
+    If k >= 0 Then PutItem Item, k, False
 End Sub
 
 ' A bar with RightToLeft has its items the other way round: the first one is outermost, at the right.
@@ -106,7 +137,7 @@ Private Function IsTurned(ByVal Item As Control) As Boolean
 End Function
 
 Private Sub PutItem(ByVal Item As Menu, ByVal Place As Long, ByVal IsNew As Boolean)
-    Dim d(0 To 9) As LongLong, p As LongLong, s As String                 ' MENUITEMINFOW
+    Dim d(0 To 9) As LongLong, p As LongLong, s As String, i As Long      ' MENUITEMINFOW
     p = VarPtr(d(0))
     MemLong(p) = 80
     MemLong(p + 4) = &H147                                                ' MIIM_STATE, ID, SUBMENU, STRING, FTYPE
@@ -120,7 +151,12 @@ Private Sub PutItem(ByVal Item As Menu, ByVal Place As Long, ByVal IsNew As Bool
     If Not Item.Row Is Nothing Then d(3) = Item.Row.Handle
     s = Item.ShownText() & ""
     d(7) = StrPtr(s)
-    If IsNew Then Win32.InsertMenuItemW mHandle, Place, 1, p Else Win32.SetMenuItemInfoW mHandle, Place, 1, p
+    If Not IsNew Then Win32.SetMenuItemInfoW mHandle, Place, 1, p: Exit Sub
+    Win32.InsertMenuItemW mHandle, Place, 1, p
+    If mShownCount > UBound(mShown) Then ReDim Preserve mShown(0 To mShownCount * 2)
+    For i = mShownCount To Place + 1 Step -1: mShown(i) = mShown(i - 1): Next
+    mShown(Place) = ObjPtr(Item)
+    mShownCount = mShownCount + 1
 End Sub
 
 ' The form's window goes.

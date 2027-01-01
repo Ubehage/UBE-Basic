@@ -27,6 +27,15 @@ Private Sub Class_Initialize()
     ReDim mItems(0 To 7)
 End Sub
 
+' The place of an item, -1 when it is not here (any more).
+Public Function PlaceOf(ByVal It As MenuItem) As Long
+    Dim i As Long
+    PlaceOf = -1
+    For i = 0 To mCount - 1
+        If mItems(i) Is It Then PlaceOf = i: Exit Function
+    Next
+End Function
+
 Public Property Get Count() As Long
     Count = mCount
 End Property

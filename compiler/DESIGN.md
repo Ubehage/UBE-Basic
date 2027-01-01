@@ -1729,7 +1729,9 @@ What a form does is fixed in vb6-lang `20` to `22`; what names mean inside a for
   anything scrolls; Delta 0 stops it.
 - **Menus:** `Menu.cls` is a control without a window; `MenuRow.cls` is one of Windows' menus with the items that stand in it, `MenuBar.cls` the
   row of the form's titles with its shortcuts. A hidden item is not in Windows' menu at all; it comes back at its place, which follows from
-  the order in the form.
+  the order in the form. `MenuRow.Fit` puts in and takes out only what has changed, so a menu that is open keeps the chosen item. On Linux
+  `MenuBars.bas` does the menus itself: a change marks the open panes of that menu (`Touched`) and moves the chosen place with its item; `Settle`
+  measures, places and draws them again, once for all changes before the next turn of the menu's loop, on the thread that has the menu open.
 - **MDI:** `MDIForm.cls` is a Form around Windows' MDICLIENT window. A `.frm` with `MDIChild = -1` extends the internal `ChildForm.cls`, whose
   `[@mdi]` (the project's MDI form) the compiler writes. Both differ from a Form by hooks (Friend members they fill anew: `ShowWindowAs`,
   `HideWindow`, `PutBar`, `Rest`, `RestArea` ...), so a program without MDI carries none of it. The menu bar belongs to the MDI form

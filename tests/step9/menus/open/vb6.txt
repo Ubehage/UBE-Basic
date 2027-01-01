@@ -1,0 +1,220 @@
+text of the chosen item
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {&One, *&Two 2, T&hree, Item 0, ~, &Sub, &Last}
+  end 0 open; Click Two
+text of another item
+  ? 1 open; File opens :: {&One, &Two, *T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {&One, &Two 2, *T&hree, Item 0, ~, &Sub, &Last}
+  end 0 open; Click Three
+text much longer
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open wider :: {&One, *&Two with a very much longer text than all the others, T&hree, Item 0, ~, &Sub, &Last}
+  end 0 open; Click Two
+text longer and back
+  ? 1 open; File opens :: {&One, *&Two with a very much longer text than all the others, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {&One, *&Two 2, T&hree, Item 0, ~, &Sub, &Last}
+  end 0 open; Click Two
+text of a menu under an item
+  ? 1 open; File opens :: {*&One, &Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open wider :: {*&One, &Two, T&hree, Item 0, ~, &Sub with another text, &Last}
+  end 0 open; Click Two
+item added below
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open higher :: {&One, *&Two, T&hree, Item 0, Item 1, ~, &Sub, &Last}
+  end 0 open; Click Two
+item added below, then Down
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open higher :: {&One, *&Two, T&hree, Item 0, Item 1, ~, &Sub, &Last}
+  ? 1 open :: {&One, &Two, *T&hree, Item 0, Item 1, ~, &Sub, &Last}
+  end 0 open; Click Three
+item added above
+  ? 1 open; File opens :: {&One, &Two, T&hree, Item 0, ~, &Sub, *&Last}
+  ? 1 open higher :: {&One, &Two, T&hree, Item 0, Item 1, ~, &Sub, *&Last}
+  end 0 open; Click Last
+item added above, then Up
+  ? 1 open; File opens :: {&One, &Two, T&hree, Item 0, ~, &Sub, *&Last}
+  ? 1 open higher :: {&One, &Two, T&hree, Item 0, Item 1, ~, &Sub, *&Last}
+  ? 1 open :: {&One, &Two, T&hree, Item 0, Item 1, ~, *&Sub, &Last}
+  end 0 open; Sub opens
+two items added above
+  ? 1 open; File opens :: {&One, &Two, T&hree, Item 0, ~, &Sub, *&Last}
+  ? 1 open higher :: {&One, &Two, T&hree, Item 0, Item 1, Item 2, ~, &Sub, *&Last}
+  end 0 open; Click Last
+item removed below
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, Item 1, ~, &Sub, &Last}
+  ? 1 open lower :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  end 0 open; Click Two
+item removed above
+  ? 1 open; File opens :: {&One, &Two, T&hree, Item 0, Item 1, ~, &Sub, *&Last}
+  ? 1 open lower :: {&One, &Two, T&hree, Item 0, ~, &Sub, *&Last}
+  end 0 open; Click Last
+the chosen item removed
+  ? 1 open; File opens :: {&One, &Two, T&hree, Item 0, *Item 1, ~, &Sub, &Last}
+  ? 1 open lower :: {&One, &Two, T&hree, Item 0, ~, &Sub, &Last}
+  end 0 open
+the chosen item removed, then Down
+  ? 1 open; File opens :: {&One, &Two, T&hree, Item 0, *Item 1, ~, &Sub, &Last}
+  ? 1 open lower :: {&One, &Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {*&One, &Two, T&hree, Item 0, ~, &Sub, &Last}
+  end 0 open; Click One
+item hidden below
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open lower :: {&One, *&Two, Item 0, ~, &Sub, &Last}
+  end 0 open; Click Two
+item hidden above
+  ? 1 open; File opens :: {&One, &Two, T&hree, Item 0, ~, &Sub, *&Last}
+  ? 1 open lower :: {&One, &Two, Item 0, ~, &Sub, *&Last}
+  end 0 open; Click Last
+the chosen item hidden
+  ? 1 open; File opens :: {&One, &Two, *T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open lower :: {&One, &Two, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {*&One, &Two, Item 0, ~, &Sub, &Last}
+  end 0 open; Click One
+item hidden and shown
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  end 0 open; Click Two
+the chosen item hidden and shown
+  ? 1 open; File opens :: {&One, &Two, *T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {&One, &Two, T&hree, Item 0, ~, &Sub, &Last}
+  end 0 open; Click One
+item shown above
+  ? 1 open; File opens :: {&One, &Two, Item 0, ~, &Sub, *&Last}
+  ? 1 open higher :: {&One, &Two, T&hree, Item 0, ~, &Sub, *&Last}
+  end 0 open; Click Last
+the chosen item disabled
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {&One, *~&Two, T&hree, Item 0, ~, &Sub, &Last}
+  end 0 open
+the chosen item disabled and enabled
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  end 0 open; Click Two
+another item disabled
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {&One, *&Two, ~T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {&One, &Two, *~T&hree, Item 0, ~, &Sub, &Last}
+  end 0 open
+the chosen item checked
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {&One, *v&Two, T&hree, Item 0, ~, &Sub, &Last}
+  end 0 open; Click Two
+another item checked
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {&One, *&Two, vT&hree, Item 0, ~, &Sub, &Last}
+  end 0 open; Click Two
+submenu open: a text in the menu above
+  ? 2 open; File opens, Sub opens :: {*S one, S two, S item 0} {&One, &Two, T&hree, Item 0, ~, *&Sub, &Last}
+  ? 2 open :: {*S one, S two, S item 0} {&One, &Two 2, T&hree, Item 0, ~, *&Sub, &Last}
+  end 0 open; Click S1
+submenu open: an item added to the menu above, before it
+  ? 2 open; File opens, Sub opens :: {*S one, S two, S item 0} {&One, &Two, T&hree, Item 0, ~, *&Sub, &Last}
+  ? 0 open
+  end 0 open
+submenu open: an item removed from the menu above
+  ? 2 open; File opens, Sub opens :: {*S one, S two, S item 0} {&One, &Two, T&hree, Item 0, Item 1, ~, *&Sub, &Last}
+  ? 0 open
+  ? 0 open
+  end 0 open
+submenu open: its text changed
+  ? 2 open; File opens, Sub opens :: {*S one, S two, S item 0} {&One, &Two, T&hree, Item 0, ~, *&Sub, &Last}
+  ? 0 open
+  end 0 open
+submenu open: an item added in it
+  ? 2 open; File opens, Sub opens :: {*S one, S two, S item 0} {&One, &Two, T&hree, Item 0, ~, *&Sub, &Last}
+  ? 2 open :: {*S one, S two, S item 0, S item 1} {&One, &Two, T&hree, Item 0, ~, *&Sub, &Last}
+  ? 2 open :: {S one, S two, S item 0, *S item 1} {&One, &Two, T&hree, Item 0, ~, *&Sub, &Last}
+  end 0 open; Click SItem(1)
+submenu open: an item removed in it
+  ? 2 open; File opens, Sub opens :: {*S one, S two, S item 0, S item 1} {&One, &Two, T&hree, Item 0, ~, *&Sub, &Last}
+  ? 2 open :: {*S one, S two, S item 0} {&One, &Two, T&hree, Item 0, ~, *&Sub, &Last}
+  end 0 open; Click S1
+submenu open: a text in it
+  ? 2 open; File opens, Sub opens :: {*S one, S two, S item 0} {&One, &Two, T&hree, Item 0, ~, *&Sub, &Last}
+  ? 2 open :: {*S one with another text, S two, S item 0} {&One, &Two, T&hree, Item 0, ~, *&Sub, &Last}
+  end 0 open; Click S1
+submenu open: disabled
+  ? 2 open; File opens, Sub opens :: {*S one, S two, S item 0} {&One, &Two, T&hree, Item 0, ~, *&Sub, &Last}
+  ? 2 open :: {*S one, S two, S item 0} {&One, &Two, T&hree, Item 0, ~, *~&Sub, &Last}
+  end 0 open; Click S1
+submenu open: hidden
+  ? 2 open; File opens, Sub opens :: {*S one, S two, S item 0} {&One, &Two, T&hree, Item 0, ~, *&Sub, &Last}
+  ? 2 open lower :: {} {&One, &Two, T&hree, Item 0, ~, &Last}
+  ? 1 open :: {&One, &Two, T&hree, Item 0, ~, &Last}
+  ? 1 open :: {*&One, &Two, T&hree, Item 0, ~, &Last}
+  end 0 open; Click One
+submenu open: then Left
+  ? 2 open; File opens, Sub opens :: {*S one, S two, S item 0} {&One, &Two, T&hree, Item 0, ~, *&Sub, &Last}
+  ? 0 open
+  ? 0 open
+  end 0 open
+the open title gets another text
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  end 0 open; Click Two
+the next title gets another text
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open narrower lower; Edit opens :: {*Cut, Copy}
+  end 0 open; Click Cut
+a title comes
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  end 0 open; Click Two
+the next title goes
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open wider :: {*~&Gendan, &Flyt, &Størrelse, M&inimer, M&aksimer, ~, &Luk	Alt+F4}
+  end 0 open
+the open title is disabled
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  end 0 open; Click Two
+popup: text
+  ? 1 open :: {*P one, P two, P item 0}
+  ? 1 open wider :: {*P one, P two with more text, P item 0}
+  end 0 open; Click P1, popup is over
+popup: item added
+  ? 1 open :: {*P one, P two, P item 0}
+  ? 1 open higher :: {*P one, P two, P item 0, P item 1}
+  ? 1 open :: {P one, *P two, P item 0, P item 1}
+  end 0 open; Click P2, popup is over
+popup: item added above
+  ? 1 open :: {P one, P two, P item 0, *P item 1}
+  ? 1 open higher :: {P one, P two, P item 0, *P item 1, P item 2}
+  end 0 open; Click PItem(1), popup is over
+popup: item removed above
+  ? 1 open :: {P one, P two, P item 0, *P item 1}
+  ? 1 open lower :: {P one, P two, P item 0}
+  end 0 open; popup is over
+popup: item hidden
+  ? 1 open :: {P one, *P two, P item 0}
+  ? 1 open lower :: {*P two, P item 0}
+  end 0 open; Click P2, popup is over
+popup: the chosen item hidden
+  ? 1 open :: {*P one, P two, P item 0}
+  ? 1 open lower :: {P two, P item 0}
+  end 0 open; Click P2, popup is over
+popup: disabled
+  ? 1 open :: {*P one, P two, P item 0}
+  ? 1 open :: {*~P one, P two, P item 0}
+  end 0 open; popup is over
+mouse: item added, then a click on it
+  ? 1 open :: {P one, P two, *P item 0}
+  ? 1 open higher :: {P one, P two, *P item 0, P item 1}
+  ? 1 open :: {P one, P two, P item 0, *P item 1}
+  end 0 open; Click PItem(1), popup is over
+mouse: item removed above, click where it stands now
+  ? 1 open :: {P one, P two, *P item 0}
+  ? 1 open lower :: {P two, *P item 0}
+  ? 1 open :: {P two, *P item 0}
+  end 0 open; Click PItem(0), popup is over
+mouse: item added below, click where the mouse is
+  ? 1 open :: {P one, *P two, P item 0}
+  ? 1 open higher :: {P one, *P two, P item 0, P item 1}
+  end 0 open; Click P2, popup is over
+many changes at once
+  ? 1 open; File opens :: {&One, *&Two, T&hree, Item 0, ~, &Sub, &Last}
+  ? 1 open wider :: {&One, *Two 30, T&hree, Item 0, ~, &Sub, &Last}
+  end 0 open; Click Two
+end
