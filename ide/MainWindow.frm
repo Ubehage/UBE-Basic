@@ -1255,6 +1255,7 @@ Private mTicking As Boolean
 Private mWasFront As Boolean              ' the keys went to this window: when they come back, LookOutside
 Private mLooking As Boolean
 Private mStopped As Boolean               ' LookOutside before a save: Cancel
+Private mAskedAt As Double                 ' when LookOutside had shown its last box
 Private mKeepSaid As String               ' what was wrong with the recovery the last time
 Private mUps As Long                     ' how many times Upper still looks
 Private mClosedRows As String            ' the closed rows of the Project window
@@ -3081,7 +3082,8 @@ Private Sub Ticker_Timer()
         mWasFront = False
     ElseIf Not mWasFront And Screen.ActiveForm Is Me And mDesk.State <> dskCompiling Then
         mWasFront = True
-        LookOutside False, Nothing
+        ' (the keys that come back from a box of LookOutside's own are no return: it would ask the same again at once)
+        If Abs(Timer - mAskedAt) > 1 Then LookOutside False, Nothing
     End If
     mTicking = False
     Exit Sub
@@ -3130,6 +3132,7 @@ Private Function LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc, Op
             v.KeepMine
             Edited1
         End Select
+        mAskedAt = Timer
     Next
     For Each v In gone
         Say v.Path & " is not on the disk any more. Its text is still here; Save writes it again."
