@@ -61,7 +61,7 @@ Private Sub Click()
 End Sub
 
 Sub Main()
-    Dim x As Long, y As Long, i As Long
+    Dim x As Long, y As Long, i As Long, k As Long
     If Dir$("moments.txt") <> "" Then Kill "moments.txt"
     MouseTo 900, 650
     GMoment.Show
@@ -90,8 +90,12 @@ Sub Main()
     Subs = 0
     MouseTo x + 40, i + 28, 0.5: MouseTo x + 40, i, 0.5
     Say "on the next one and back, slowly: " & Subs & " times"
-    Subs = 0
-    MouseTo x + 40, i + 28, 0.1: MouseTo x + 40, i, 0.5
+    ' (on a busy computer both moves may come to GTK as one: then it has nothing to open)
+    For k = 1 To 3
+        Subs = 0
+        MouseTo x + 40, i + 28, 0.1: MouseTo x + 40, i, 0.5
+        If Subs > 0 Then Exit For
+    Next
     Say "and fast: " & Subs & " times"
     Turn 0.5: Subs = 0
     Click

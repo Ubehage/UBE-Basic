@@ -14,12 +14,8 @@ Private mNewest() As Long           ' for each control how many sizes were asked
 Private mLock As Mutex
 #If GtkControls Then
 Private mSpots() As Spot            ' by their numbers
-Private mOwed(0 To 23) As Spot      ' made or sized, but not answered yet,
-Private mPaged As Spot              ' whose property pages are open
 #Else
 Private mSpots() As LiveSpot        ' by their numbers
-Private mOwed(0 To 23) As LiveSpot  ' made or sized, but not answered yet,
-Private mPaged As LiveSpot          ' whose property pages are open
 #End If
 Private mLast As Long
 Private mHost As LiveSpot           ' the form that they all stand on
@@ -31,12 +27,22 @@ Private mUsed As LongLong           ' so far;
 Private mTaken(0 To 1) As Boolean   ' the IDE has not looked at all of it yet
 Private mOut As String              ' answers that are not sent yet
 Private mOutCount As Long
-Private mOwedFor(0 To 23) As String ' what mOwed are to be answered for;
+#If GtkControls Then
+Private mOwed(0 To 23) As Spot      ' made or sized, but not answered yet,
+#Else
+Private mOwed(0 To 23) As LiveSpot  ' made or sized, but not answered yet,
+#End If
+Private mOwedFor(0 To 23) As String ' for this;
 Private mOwedCount As Long          ' as long as there are any, the form that they stand on is not drawn (WM_SETREDRAW), which is much quicker
 Private mFreeX As Long              ' where the next control goes on that form: in rows
 Private mFreeY As Long
 Private mRowHigh As Long
 Private mIsQuiet As Boolean
+#If GtkControls Then
+Private mPaged As Spot              ' whose property pages are open
+#Else
+Private mPaged As LiveSpot          ' whose property pages are open
+#End If
 Private mSkipped As Long            ' questions that get no answer of their own
 Private mSheetDc As LongLong        ' the bitmap that windows are drawn on,
 Private mSheet As LongLong
