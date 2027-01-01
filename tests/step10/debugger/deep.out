@@ -1,0 +1,85 @@
+> break Deep 22
+> start $prog
+  [breakpoint] Deep.Down, line 22
+> say the newest 1,000 calls, how many are left out, and the procedures that are only further down, each with its frame's number
+  the newest 1,000 calls, how many are left out, and the procedures that are only further down, each with its frame's number
+> stackrest
+  (4000 more calls)
+  Deep | Halfway | 31 | frame 3000
+  Deep | First | 15 | frame 5001
+  Deep | Main | 8 | frame 5002
+> locals
+    N = 5000 : Long
+    Down = 0 : Long
+> frame 999
+> locals
+    N = 4001 : Long
+    Down = 0 : Long
+> frame 2999
+> locals
+    N = 2001 : Long
+    Down = 0 : Long
+> frame 3000
+> locals
+    N = 2000 : Long
+    half = 1000 : Long
+> frame 5001
+> locals
+    Given = 5 : Long
+    mine = 10 : Long
+> ? mine; Given
+  =  10  5 
+> do mine = 11
+> ? mine
+  =  11 
+> frame 5002
+> locals
+    here = 77 : Long
+> frame 0
+> out
+  Debug.Print: the end
+  [step] Deep.Down, line 25
+> stackrest
+  (3999 more calls)
+  Deep | Halfway | 31 | frame 2999
+  Deep | First | 15 | frame 5000
+  Deep | Main | 8 | frame 5001
+> over
+  [step] Deep.Down, line 26
+> over
+  [step] Deep.Down, line 25
+> stackrest
+  (3998 more calls)
+  Deep | Halfway | 31 | frame 2998
+  Deep | First | 15 | frame 4999
+  Deep | Main | 8 | frame 5000
+> break Deep 32
+> clear Deep 22
+> go
+  Debug.Print:  2999 
+  [breakpoint] Deep.Halfway, line 32
+> stackrest
+  (1001 more calls)
+  Deep | First | 15 | frame 2001
+  Deep | Main | 8 | frame 2002
+> frame 1
+> locals
+    N = 2000 : Long
+    Down = 0 : Long
+> break Deep 16
+> go
+  Debug.Print:  1999 
+  [breakpoint] Deep.First, line 16
+> stack
+  Deep | First | 16
+  Deep | Main | 8
+> locals
+    Given = 5 : Long
+    mine = 11 : Long
+> out
+  [step] Deep.Main, line 9
+> stack
+  Deep | Main | 9
+> go
+  Debug.Print: after
+  [ended] exit code 0

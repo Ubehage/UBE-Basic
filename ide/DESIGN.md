@@ -357,6 +357,12 @@ live controls are named after the process that made them; any complete one that 
 A program that is stopped takes no messages. The IDE must therefore never wait for one of its windows. When it stops, the program allows the debugger to
 come to the front (`SysDebugYield`), and `AppActivate` joins the input of another program only when that one answers.
 
+### A long call stack
+
+The Call Stack pane has what the debugger's `stack` gives (`../compiler/DESIGN.md`, "The debugger"): of more than 1,000 calls the newest 1,000, the row "(84318 more calls)",
+and the newest call of each other procedure. The rows are looked up by the number of the call, not by their place in the list (`RunDesk.FrameOf`); the row of those that are left
+out does nothing. What asks which procedures run (`RunningIn`) is right with it, as each of them is there. After a stop the list begins with the newest call again.
+
 ### Questions to the stopped program
 
 Every value that a window shows comes from one place, `Debugger.Ask`, with a limit (`compiler/DESIGN.md` "The conversation").

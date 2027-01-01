@@ -1056,12 +1056,13 @@ Public Property Get IsAsking() As Boolean
     Next
 End Property
 
-' The Call Stack, the newest first: module, procedure, line, column (0: the line's first statement).
+' The Call Stack, the newest first: module, procedure, line, column (0: the line's first statement). Of very many calls only the newest 1,000, a row without
+' names that has the number of those left out as its column, and the newest call of each other procedure, with its number (for Frame) as a last field.
 Public Property Get CallStack(Optional ByVal Thread As Long) As String
     CallStack = Rows(Ask("stack" & vbTab & Thread))
 End Property
 
-' The same, with a fifth field: the module's file, as the compiler had it.
+' The same, with a fifth field: the module's file, as the compiler had it. (So the number of a call is the sixth.)
 Public Property Get CallFiles(Optional ByVal Thread As Long) As String
     Dim r() As String, w() As String, k As Long, j As Long
     r = Split(Rows(Ask("stack" & vbTab & Thread & vbTab & "1")), vbLf)
@@ -1134,7 +1135,8 @@ Private Function Execute1(ByVal Text As String, ByVal Frame As Long, IsHeld As B
     Do Until mHasReply
         If Not Poll() Then PortSleep 1
         If mState = dbgNotRunning Then Exit Function
-        If mNow.Line <> -1 And Not mHasReply Then IsHeld = True: Exit Function
+        ' (it has stopped in what it calls. What is in mReply by now is the answer to a question of whoever heard of that.)
+        If mNow.Line <> -1 Then IsHeld = True: Exit Function
         If Patience >= 0 And Not mHasReply Then
             If begun = 0 Then begun = Timer
             passed = Timer - begun

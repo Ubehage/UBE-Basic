@@ -29,6 +29,7 @@ here is a script, the `.out` beside it is what must be printed. The programs are
 | `idle.txt` | Idle | Break while the program waits for an event |
 | `names.txt` | Names | several statements on one line, `New`, `TypeOf`, `As New` variables, `.Name` and `!Name` in With blocks, Declares |
 | `params.txt` | Params | parameters that have the name of a function: which of the two is meant |
+| `deep.txt` | Deep | a call stack of 5,000 calls: which are shown, which are left out, the locals of each of them, steps out of the newest and breakpoints in the oldest |
 | `copies.txt` | Copies | changed copies of library procedures (`LibraryCopy=`): steps into them at their own lines, and the functions and members of the Immediate window |
 | `globals.txt` | Globals, `box/DebugBox` | `Load`, `Unload`, `Forms`, `App`, `Screen`, `Clipboard`, a new element of a control array; steps into a control made with `-debug` |
 | `far.txt` | FarUse, `far/DebugFar` | an ActiveX EXE that the program starts: steps into it and back, a breakpoint in it (Windows only) |
@@ -49,6 +50,8 @@ four threads are in the middle of. `running-twofold.txt` (Twofold) does it in a 
 comes back. `needs.txt` (Needs, Windows only) makes changes that need what the running program was made without.
 
 `blocks.txt` (Blocks) changes the PerThread variables of a program with two threads: a new one, another type and other bounds are refused; one that is gone leaves the others where they are.
+
+`deep-change.txt` (Deep) changes procedures that are only at the bottom of a call stack of 5,000 calls.
 
 `objects.txt` (program Objects, with `Vessel.cls`, `Bell.cls`, `Coin.cls`) changes classes while objects of them exist: variables of every kind come and go,
 Static ones, `Class_Initialize` and `Class_Terminate`, handlers, Public members called directly and by name; coins are counted, so nothing is lost. `objects-crowd.txt` (Crowd, `Target.cls`):

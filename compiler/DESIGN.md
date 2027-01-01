@@ -2574,6 +2574,11 @@ changed" when the value is another than at the last look.
   converted as anywhere. `As Any` takes a LongPtr there, which the evaluator makes: the address of a variable, or with `ByVal` the value. A text
   goes in as a copy; what the Declare writes into it does not come back.
 
+**`stack` is never longer than it is useful.** A recursion that has used up the stack has 100,000 calls and more. Of more than 1,000 come the newest 1,000, a row with
+two empty names and the number of those left out as its column, and for each procedure that is not among the 1,000 its newest call, with the number of its
+frame as a last field: so a procedure that runs is always there, and `locals`, `open` and the others take its number. All of it is linear (`AllFrames` merges the lists of
+the parts, `StackText` has a table of the procedures it has named): the whole stack takes less than half a second.
+
 **Several statements on one line** are steps of their own; a breakpoint belongs to the line and stops at its first. The table of statements has a column for
 those that are not the first, `stop` and `stack` give it, and `next` takes it.
 

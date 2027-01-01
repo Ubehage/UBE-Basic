@@ -711,6 +711,8 @@ Private Sub mBug_Stopped(ByVal Reason As String)
     If Abs(Timer - mStarted) < 5 Then MainWindow.StayUp
     MainWindow.StateChanged
     ShowPlace
+    ' (in a long stack another call may have been looked at, far below)
+    If MainWindow.CallList.Count > 0 Then MainWindow.CallList.Chosen = 0
     Select Case Reason
     Case "error"
         MainWindow.Say "Run-time error " & mBug.ErrorNumber & ": " & mBug.ErrorText
@@ -769,7 +771,7 @@ End Sub
 
 ' Shows the statement that runs next, or the call in the chosen procedure of the stack, and all panes.
 Public Sub ShowPlace()
-    Dim w() As String, rows() As String, d As ModuleDoc
+    Dim w() As String, rows() As String, d As ModuleDoc, k As Long
     If State <> dskBreak Then Exit Sub
     FillPanes
     If mFrame = 0 Then
@@ -777,7 +779,10 @@ Public Sub ShowPlace()
         MainWindow.ShowRunning d, mBug.Line, True
     Else
         rows = Split(mBug.CallFiles, vbLf)
-        w = Split(rows(mFrame) & String$(5, vbTab), vbTab)
+        For k = 0 To UBound(rows)
+            w = Split(rows(k) & String$(5, vbTab), vbTab)
+            If w(1) <> "" And FrameOf(w, k) = mFrame Then Exit For
+        Next
         Set d = DocOf(w(0), w(4))
         MainWindow.ShowRunning d, Val(w(2)), False
     End If
@@ -789,14 +794,29 @@ Public Sub FillPanes()
     FillWatches
 End Sub
 
+' The number of the call in row K of Debugger.CallFiles: after those that are left out a row says it itself.
+Private Function FrameOf(W() As String, ByVal K As Long) As Long
+    If W(5) <> "" Then FrameOf = Val(W(5)) Else FrameOf = K
+End Function
+
+' The row for the calls that are left out. (Nothing happens when it is clicked.)
+Private Function LeftOut(W() As String) As String
+    LeftOut = "(" & W(3) & " more calls)" & vbTab
+End Function
+
 Private Sub FillCalls()
-    Dim rows() As String, w() As String, k As Long, t() As String, j As Long, v() As String, p As ListPane
+    Dim rows() As String, w() As String, k As Long, n As Long, t() As String, j As Long, v() As String, p As ListPane
     Set p = MainWindow.CallList
     p.BeginRows
     rows = Split(mBug.CallFiles, vbLf)
     For k = 0 To UBound(rows)
         w = Split(rows(k) & String$(5, vbTab), vbTab)
-        If w(1) <> "" Then p.AddRow w(0) & "." & w(1) & vbTab & LineShown(w(0), Val(w(2)), w(4)), 0, 0, IIf(k = mFrame, "arrow", " "), "f" & k
+        If w(1) <> "" Then
+            n = FrameOf(w, k)
+            p.AddRow w(0) & "." & w(1) & vbTab & LineShown(w(0), Val(w(2)), w(4)), 0, 0, IIf(n = mFrame, "arrow", " "), "f" & n
+        ElseIf Val(w(3)) > 0 Then
+            p.AddRow LeftOut(w), 0, 0, " ", ""
+        End If
     Next
     ' the other threads
     t = Split(mBug.Threads, vbLf)
@@ -810,7 +830,11 @@ Private Sub FillCalls()
                 If IsOpen("thread " & v(0)) Then
                     For j = 0 To UBound(rows)
                         w = Split(rows(j) & String$(5, vbTab), vbTab)
-                        If w(1) <> "" Then p.AddRow w(0) & "." & w(1) & vbTab & LineShown(w(0), Val(w(2)), w(4)), 1, 0, "", "x" & v(0) & "." & j
+                        If w(1) <> "" Then
+                            p.AddRow w(0) & "." & w(1) & vbTab & LineShown(w(0), Val(w(2)), w(4)), 1, 0, "", "x" & v(0) & "." & j
+                        ElseIf Val(w(3)) > 0 Then
+                            p.AddRow LeftOut(w), 1, 0, "", ""
+                        End If
                     Next
                 End If
             End If

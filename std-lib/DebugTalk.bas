@@ -17,6 +17,8 @@ Private Const DF_VARS As Long = 72
 #Else
 Public Const DF_VARS As Long = 64
 #End If
+Private Const STACK_ROWS As Long = 1000      ' StackText
+Private Const SEEN_SIZE As Long = 65536
 Private Const DF_LEFT As Long = 20
 Private Const DF_MODE As Long = 32
 Private Const DF_HANDLER As Long = 40
@@ -1267,7 +1269,7 @@ End Sub
 ' The frames of a thread in every part, the newest first: At(0 to Count - 1), and the card of the part each belongs to. (The stack grows
 ' downwards on every system UBE knows: the newest has the lowest address.)
 Private Function AllFrames(ByVal Thread As Long, At() As LongLong, Owned() As LongLong) As Long
-    Dim c As Long, k As Long, j As Long, n As Long, f As LongLong, a As LongLong, first As Long, last As LongLong
+    Dim c As Long, k As Long, j As Long, n As Long, f As LongLong, a As LongLong, first As Long, last As LongLong, own() As LongLong, m As Long, isMixed As Boolean, isMore As Boolean
     ReDim At(0 To 63)
     ReDim Owned(0 To 63)
     If CardCount = 0 Then SetCards CStr(VarPtr(Card(0)))
@@ -1275,25 +1277,53 @@ Private Function AllFrames(ByVal Thread As Long, At() As LongLong, Owned() As Lo
     For c = 0 To CardCount - 1
         a = Cards(c)
         f = 0
-        first = 0: last = 0
+        first = 0: last = 0: m = 0
         For k = 0 To MemLong(MemLongLong(a + 16)) - 1
             If MemLong(MemLongLong(a) + 4 * CLngLng(k)) = Thread Then f = MemLongLong(MemLongLong(MemLongLong(a + 8) + 8 * CLngLng(k))): Exit For
         Next
-        Do While f <> 0
-            If n > UBound(At) Then ReDim Preserve At(0 To 2 * n): ReDim Preserve Owned(0 To 2 * n)
-            ' (from here on another thread's, for which this one works: DebugLend)
-            If f < last Then first = n
-            last = f
-            j = n
-            Do While j > first
-                If At(j - 1) < f Then Exit Do
-                At(j) = At(j - 1): Owned(j) = Owned(j - 1)
-                j = j - 1
+        If f <> 0 Then
+            ReDim own(0 To 63)
+            Do While f <> 0
+                If m > UBound(own) Then ReDim Preserve own(0 To 2 * m)
+                own(m) = f
+                m = m + 1
+                ' (from here on another thread's, for which this one works: DebugLend)
+                If f < last Then isMixed = True
+                last = f
+                f = MemLongLong(f)
             Loop
-            At(j) = f: Owned(j) = a
-            n = n + 1
-            f = MemLongLong(f)
-        Loop
+            If n + m > UBound(At) Then ReDim Preserve At(0 To 2 * (n + m)): ReDim Preserve Owned(0 To 2 * (n + m))
+            If isMixed Then
+                last = 0
+                For k = 0 To m - 1
+                    f = own(k)
+                    If f < last Then first = n
+                    last = f
+                    j = n
+                    Do While j > first
+                        If At(j - 1) < f Then Exit Do
+                        At(j) = At(j - 1): Owned(j) = Owned(j - 1)
+                        j = j - 1
+                    Loop
+                    At(j) = f: Owned(j) = a
+                    n = n + 1
+                Next
+            Else
+                ' two rows that are in order, into one, from the end: a deep recursion may have 100,000 frames in each
+                j = n - 1: k = m - 1
+                n = n + m
+                Do While k >= 0
+                    If j >= 0 Then isMore = (At(j) > own(k)) Else isMore = False
+                    If isMore Then
+                        At(j + k + 1) = At(j): Owned(j + k + 1) = Owned(j)
+                        j = j - 1
+                    Else
+                        At(j + k + 1) = own(k): Owned(j + k + 1) = a
+                        k = k - 1
+                    End If
+                Loop
+            End If
+        End If
     Next
     SysLockLeave ListLock
     AllFrames = n
@@ -1355,17 +1385,49 @@ Private Function Position(ByVal F As LongLong) As String
     Position = ModuleName(F) & vbTab & ProcName(F) & vbTab & CStr(DebugLine(F))
 End Function
 
-' Module, procedure, line, column; Parted: with the part's card as a fifth field.
+' Module, procedure, line, column; Parted: with the part's card as a fifth field. An endless recursion may have 100,000 and more: then only the newest
+' STACK_ROWS, a row without names that has the number of those left out as its column, and for each procedure that is not among the newest ones its newest
+' call, with that frame's number (AskFrame) as a last field: what the debugger wants to know of a running procedure is there, however deep it is.
 Private Function StackText(ByVal Thread As String, ByVal Parted As Boolean) As String
-    Dim at() As LongLong, owned() As LongLong, n As Long, k As Long, id As Long
+    Dim at() As LongLong, owned() As LongLong, n As Long, k As Long, id As Long, rows() As String, count As Long, seen() As LongLong, others As Long, isWanted As Boolean
     id = Val(Thread)
     If id = 0 Then id = Owner
     n = AllFrames(id, at, owned)
-    StackText = "stack"
+    ReDim rows(0 To 255)
+    rows(0) = "stack": count = 1
+    If n > STACK_ROWS + 1 Then ReDim seen(0 To SEEN_SIZE - 1)
     For k = 0 To n - 1
-        StackText = StackText & vbLf & Position(at(k)) & vbTab & CStr(DebugColumn(at(k)))
-        If Parted Then StackText = StackText & vbTab & CStr(owned(k))
+        If n > STACK_ROWS + 1 Then
+            If k = STACK_ROWS Then count = count + 1                ' (its row)
+            isWanted = IsFirst(seen, others, MemLongLong(at(k) + 8)) Or k < STACK_ROWS
+        Else
+            isWanted = True
+        End If
+        If isWanted Then
+            If count > UBound(rows) Then ReDim Preserve rows(0 To 2 * count)
+            rows(count) = Position(at(k)) & vbTab & CStr(DebugColumn(at(k)))
+            If Parted Then rows(count) = rows(count) & vbTab & CStr(owned(k))
+            If k >= STACK_ROWS And n > STACK_ROWS + 1 Then rows(count) = rows(count) & vbTab & CStr(k)
+            count = count + 1
+        End If
     Next
+    If n > STACK_ROWS + 1 Then rows(STACK_ROWS + 1) = vbTab & vbTab & "0" & vbTab & CStr(n - (count - 2))
+    ReDim Preserve rows(0 To count - 1)
+    StackText = Join(rows, vbLf)
+End Function
+
+' The procedure with the table P comes for the first time. (Seen: a table in which its place follows from its address.)
+Private Function IsFirst(Seen() As LongLong, Count As Long, ByVal P As LongLong) As Boolean
+    Dim k As Long
+    k = CLng((P \ 8) And (SEEN_SIZE - 1))
+    Do Until Seen(k) = 0
+        If Seen(k) = P Then Exit Function
+        k = (k + 1) And (SEEN_SIZE - 1)
+    Loop
+    If Count >= SEEN_SIZE \ 2 Then Exit Function
+    Seen(k) = P
+    Count = Count + 1
+    IsFirst = True
 End Function
 
 Private Function ThreadText() As String
