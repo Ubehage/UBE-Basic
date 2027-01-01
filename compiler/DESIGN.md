@@ -2014,6 +2014,8 @@ One queue for all, so each thread's calls are done in its order, and a call that
 `GtkRun(AddressOf P, block)` runs a whole procedure of the library there and waits: for what has to be done in one go (taking an event, giving it to GTK, starting).
 Most properties never get there: Caption, Left, Enabled, Value, ListIndex, List, Font and so on are fields of the object, and the text of a text box is asked for only when GTK said that it changed.
 
+Only what is `PerThread` is GTK's thread's own; `PerFormThread` is one variable for all in a program that starts no thread, so the library's code that runs on GTK's thread may use none of these.
+
 *What GTK tells* (`Listen`). A signal becomes a record (whom, what, numbers), never a call. When GTK gives it inside a call of the form's own thread, it goes into that call's list, and the
 thread does it right after the call, before the next statement: as if GTK had called it (SetFocus gives GotFocus before the next line; what the program sets itself can be told from what the user does).
 Else it goes into the queue of the form's home, and the home is rung by a message to its hidden window, as by another thread's call, but one of its own (`GTKRING`): every loop of the program serves it, also
@@ -2037,7 +2039,7 @@ happen inside a property. Only what Windows *sends* to one of its windows is ans
 
 *The start and the end.* The first GtkForm of any thread starts GTK's thread under a lock and waits until GTK is there; error 53 or 453 is raised on the thread that asked. The thread is not one of the program's: it
 does not keep the program running. It ends after the last form, before the system's `exit`: GTK's loop is told to end, and the program waits for the thread. With `End`, SIGTERM, the end of the session and a fatal error
-it is the same call, from whatever thread. If a thread of the program is waiting for GTK at that moment, it stays waiting: the process ends.
+it is the same call, from whatever thread. When all forms are unloaded from outside a loop's own work, the loop is rung, so that it sees that none is left and ends. If a thread of the program is waiting for GTK at that moment, it stays waiting: the process ends.
 
 *Where a deadlock could be, and why there is none.* The rule: **GTK's thread never waits** for a thread of the program, for a lock that somebody holds while he waits, or for an answer. Then every wait for it ends.
 1. *The form's thread calls GTK while GTK has an event of this form.* The event lies in a list, GTK's thread is in its loop: it does the call. The same in KeyDown, in Validate, in a drag.
@@ -2083,7 +2085,9 @@ after it. A Resize that the program's own Move, Width or Height causes comes at 
 **How many pixels a unit has** is GDK's scale of the surface, before there is one that of the monitor (Windows: the whole part of dpi / 96). The user's text scale is only in GTK's own font and in
 what the library draws with text (`gtk-xft-dpi`); ScaleWidth, Width and places stay the same.
 **Another theme, font or text scale** while the program runs: `notify` of GtkSettings, collected until the next turn. System colors are read anew, what is drawn on a form or picture box without a BackColor
-of its own has the new background (also in the picture of AutoRedraw, where a pixel has the old background's color), and Paint comes.
+of its own has the new background, and Paint comes. What stands in the picture of AutoRedraw is recolored (`Canvas.Retint`): the old background and text color become the new ones, and so do the steps
+between them, which the edges of texts have. For that these texts have gray edges (`StdFont.Even`), as GTK's own have, not ClearType's, which go another part of the way in red, green and blue. The colors that
+texts were printed in are remembered (`NoteInk`, 16), so the edges of a red text change too.
 
 **Places and sizes** are the program's, in twips, to the pixel. GTK's layout is not used: each control is a widget in a cell with a layout of its own (`gtk_custom_layout_new`). The style
 sheet of the library takes the theme's smallest sizes away (`min-height: 0`); what still does not fit is cut off at the cell's edge. GTK 4 has no function for the
@@ -2113,6 +2117,8 @@ picture is half as solid when the button is off. **Pointers of the program's own
 **The mouse on a list:** GTK chooses the item only after the control has heard that the button is up, so MouseUp waits for the next turn of the loop (`sgReleased`): Click, then MouseUp, as in VB6.
 An item that is chosen again gives Click too; the second press of a double click gives DblClick and MouseUp, without MouseDown and Click (m147).
 
+**Alt with an underlined letter** is VB6's: Validate is asked, the control gets the focus, and a button is clicked at once (`GtkButtonBase.ByLetter`; GTK would click it 250 ms later and leave the focus). Two
+with the same letter get the focus in turns. The letter of a label or frame is for the next control.
 **Keys.** KeyDown and KeyUp come from the key. For a text box that can be written in, KeyPress comes from what GTK's input method gives: the signal `commit` of the widget's GtkIMContext, found among the
 widget's controllers (`GtkData.WriterOf`). GTK's own handler of it stays blocked; the library raises KeyPress for each character and gives GTK the text that the program left, with the handler open for
 that moment. So GTK itself puts the text in, in place of the selected one, in one Undo step, and dead keys, Chinese, emoji and Ctrl+Shift+U work as in every program of GTK. A character above FFFF gives two
@@ -2140,6 +2146,8 @@ list that is empty gets a row for a moment, to be asked. With Columns GTK gives 
 **Both sets in one program:** Screen.ActiveForm and ActiveControl are Objects in such a program, and give the form of either set that has the focus or had it last; Screen.MousePointer
 is for both.
 A GtkForm gets Deactivate, and its control LostFocus, when a form of the other set becomes the active one.
+Their windows are of two threads. Windows lets SetActiveWindow and SetFocus act only among the windows of one thread, so a form that is shown or gets the focus while a window of another thread of the program is in front
+comes forward by SetForegroundWindow (`GtkSys.ComesFront`); while another program is in front nothing is done.
 
 **Several threads.** See "GTK has a thread of its own" above and "Forms and threads". `GtkVisual`, `GtkControlArray` and `GtkControlList` have the door of the other set, `FormData.FormDoor`; a GtkForm is counted among all forms
 (`Forms`, Screen.ActiveForm), by its name there is one for the program, and a member used by another thread is carried to its home. GTK's thread never touches an object, an array or a String of the program, so a program

@@ -174,6 +174,9 @@ End Sub
 
 Friend Sub ShowWindowAs(ByVal How As Long)
     Win32.ShowWindow Handle, How
+#If GtkControls Then
+    If How <> 2 Then GtkSys.ComesFront Handle
+#End If
 End Sub
 
 Friend Sub HideWindow()
@@ -184,6 +187,9 @@ End Sub
 Friend Sub ComeForward()
     Win32.ShowWindow Handle, 5
     If Win32.GetActiveWindow() <> Handle Then Win32.SetFocus Handle
+#If GtkControls Then
+    GtkSys.ComesFront Handle
+#End If
 End Sub
 
 ' Its window goes (Handle is 0 already).
@@ -2113,6 +2119,9 @@ Public Sub SetFocus()
     Ready
     If Not mShown Or Not IsOn Or Blocked Then RaiseNumber 5
     Win32.SetFocus Handle
+#If GtkControls Then
+    GtkSys.ComesFront Handle
+#End If
 End Sub
 
 Public Sub ZOrder(Optional Position As Variant)

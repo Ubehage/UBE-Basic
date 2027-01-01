@@ -23,7 +23,8 @@ Private Const EV_TURNY As Long = 112
 Private Const EV_KEYS As Long = 120       ' the object that has the keys
 Private Const EV_AREA As Long = 128
 Private Const EV_TAKEN As Long = 136      ' GiveEvent: GTK used it
-Private Const EV_WORDS As Long = 17
+Private Const EV_KEPT As Long = 144       ' mPressKept when it came
+Private Const EV_WORDS As Long = 18
 
 ' What GTK's thread knows
 Private mGiven As LongLong                ' the event that GTK gets at this moment
@@ -37,7 +38,7 @@ Private mForm As LongLong
 ' What a form's thread knows
 Public PerFormThread GtkPressed As LongLong      ' where a mouse button went down that is still held
 Private PerFormThread mPressGiven As Boolean     ' and GTK had that press
-Private PerFormThread mPressWhich As Long        ' which button
+Private PerFormThread mPresses As Long           ' the buttons whose press GTK had: a bit for each
 Private PerFormThread mLastTime As Long          ' the last press: when, where, which button, on what, and how many there were one after the other
 Private PerFormThread mLastX As Double
 Private PerFormThread mLastY As Double
@@ -48,6 +49,7 @@ Public PerFormThread GtkInputs As LongLong       ' how many presses and keys wer
 Public PerFormThread GtkAtePress As Boolean      ' the press that is answered now became a drag
 Public PerFormThread GtkOwnMoves As Boolean      ' GTK gets a move of the mouse that the library has told already
 Public PerFormThread GtkKeyEvent As LongLong     ' the event of the key that is answered now
+Public PerFormThread GtkWithAlt As Boolean       ' GTK gets a key with Alt (not AltGr, which is Ctrl and Alt on Windows): it is no character, though GTK on Windows types it
 
 ' ---------------------------------------------------------------- GTK's thread
 
@@ -100,6 +102,7 @@ Private Function OnAnyEvent(ByVal Hint As LongPtr, ByVal Count As Long, ByVal Va
     If r = 0 Then Exit Function
     MemLongLong(r + RQ_A) = gdk_event_ref(e)
     MemLongLong(r + RQ_B) = k
+    MemLongLong(r + RQ_X) = IIf(mPressKept, 1, 0)
     MemLongLong(r + RQ_HELD) = g_object_ref(w)
     MemLong(r + RQ_FLAGS) = RF_EVENT
     If k = 1 Then MemLong(r + RQ_FLAGS) = RF_EVENT Or RF_LATEST                 ' GDK_MOTION_NOTIFY
@@ -204,6 +207,7 @@ Private Function GivesEvent(ByVal B As LongPtr) As Long
     k = gdk_event_get_event_type(e)
     If gdk_surface_get_mapped(s) = 0 And k <> 7 Then Exit Function            ' GDK_LEAVE_NOTIFY
     was = mGiven: mGiven = e
+    mPressKept = MemLongLong(B + EV_KEPT) <> 0                                 ' (others came since)
     k = 0
     g_signal_emit_by_name s, U("event"), e, VarPtr(k)
     mGiven = was
@@ -234,6 +238,7 @@ Public Sub TakeInput(ByVal F As GtkForm, ByVal R As LongLong)
     b(0) = MemLongLong(R + RQ_A)
     k = MemLongLong(R + RQ_B)
     b(EV_WINDOW \ 8) = F.Widget
+    b(EV_KEPT \ 8) = MemLongLong(R + RQ_X)
     If GtkPressed <> 0 And k <> 2 And k <> 15 Then b(EV_HOLDER \ 8) = HolderOf(GtkAt(GtkPressed))
     Select Case k
     Case 2, 17: DoPress F, VarPtr(b(0))
@@ -277,11 +282,12 @@ Private Sub DoPress(ByVal F As GtkForm, ByVal B As LongLong)
     Dim v As GtkVisual, x As Double, y As Double, button As Long, t As Long, form As LongLong
     Reads B
     GtkInputs = GtkInputs + 1
-    If F.IsHeld Then Exit Sub
-    If MemLongLong(B + EV_INSIDE) <> 0 Then Gives B: Exit Sub
-    Set v = Below(B, x, y)
     button = MemLongLong(B + EV_BUTTON): t = MemLong(B + EV_TIME)
-    If v Is Nothing Then GtkPressed = 0: Gives B: Exit Sub                                              ' (the menu bar)
+    mPresses = mPresses And Not BitOf(button)
+    If F.IsHeld Then Exit Sub
+    If MemLongLong(B + EV_INSIDE) <> 0 Then GivesPress B, button: Exit Sub
+    Set v = Below(B, x, y)
+    If v Is Nothing Then GtkPressed = 0: GivesPress B, button: Exit Sub                                              ' (the menu bar)
     If button = mLastButton And mLastOn = ObjPtr(v) And TicksBetween(mLastTime, t) <= GtkDoubleTime And Abs(x - mLastX) <= GtkDoubleFar And Abs(y - mLastY) <= GtkDoubleFar Then
         mTimes = mTimes + 1
     Else
@@ -294,15 +300,23 @@ Private Sub DoPress(ByVal F As GtkForm, ByVal B As LongLong)
     If Not F.MayPress(v) Then GtkPressed = 0: Exit Sub
     If v.Widget = 0 Then Exit Sub
     GtkAtePress = False
-    mPressWhich = button
     GtkPressed = ObjPtr(v)
     InputWatch True
     If v.Signal(sgPress, button, mTimes, MemLongLong(B + EV_STATE), x, y) <> 0 Or GtkAtePress Then GtkAtePress = False: Exit Sub
     ' (the program waited in its event, and the button went up in the meantime: GTK would hold it for ever)
     If GtkPressed = 0 Then Exit Sub
     mPressGiven = True
+    GivesPress B, button
+End Sub
+
+Private Sub GivesPress(ByVal B As LongLong, ByVal Button As Long)
+    mPresses = mPresses Or BitOf(Button)
     Gives B
 End Sub
+
+Private Function BitOf(ByVal Button As Long) As Long
+    BitOf = 2 ^ (Button And 15)
+End Function
 
 Private Function TicksBetween(ByVal A As Long, ByVal B As Long) As LongLong
     TicksBetween = (CLngLng(B) - A) And &HFFFFFFFF^
@@ -323,11 +337,14 @@ End Sub
 Private Sub DoRelease(ByVal F As GtkForm, ByVal B As LongLong)
     Dim v As GtkVisual, given As Boolean, k As Long
     Reads B
+    ' (GTK counts: no button goes up that did not go down. That of a press that closed a menu it has to hear of, see GtkPressKept)
+    k = BitOf(MemLongLong(B + EV_BUTTON))
+    given = (mPresses And k) <> 0
+    mPresses = mPresses And Not k
     If GtkPressed = 0 Then
-        If Not F.IsHeld Then Gives B
+        If given Or MemLongLong(B + EV_KEPT) <> 0 And Not F.IsHeld Then Gives B
         Exit Sub
     End If
-    given = mPressGiven
     Set v = GtkAt(GtkPressed)
     ' (another button went up than the first one that went down: the mouse stays with it)
     If (MemLongLong(B + EV_STATE) And &H700 And Not StateOf(MemLongLong(B + EV_BUTTON))) = 0 Then GtkPressed = 0: mPressGiven = False: InputWatch False
@@ -396,5 +413,8 @@ Private Sub DoKey(ByVal F As GtkForm, ByVal B As LongLong, ByVal Down As Boolean
     goes = F.Signal(sgFormKey, MemLongLong(B + EV_SYMBOL), MemLongLong(B + EV_CODE), MemLongLong(B + EV_STATE), 0, 0)
     If goes = 0 And Not v Is Nothing Then If v.Widget <> 0 Then goes = v.Signal(sgKeyDown, MemLongLong(B + EV_SYMBOL), MemLongLong(B + EV_CODE), MemLongLong(B + EV_STATE), 0, 0)
     GtkKeyEvent = was
-    If goes = 0 Then Gives B
+    If goes <> 0 Then Exit Sub
+    GtkWithAlt = (MemLongLong(B + EV_STATE) And 12) = 8                         ' GDK_CONTROL_MASK, GDK_ALT_MASK
+    Gives B
+    GtkWithAlt = False
 End Sub

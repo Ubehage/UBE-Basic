@@ -345,8 +345,9 @@ Public Declare Function gdk_texture_get_width Lib "~gtk" (ByVal texture As LongP
 Public Declare Function gdk_texture_get_height Lib "~gtk" (ByVal texture As LongPtr) As Long
 Public Declare Sub gdk_texture_download Lib "~gtk" (ByVal texture As LongPtr, ByVal data As LongPtr, ByVal stride As LongPtr)
 
-Private PerFormThread mTexts(0 To 15) As LongLong      ' the last texts that U made for this thread
-Private PerFormThread mText As Long
+' (PerThread, not PerFormThread: GTK's thread makes some too, also in a program that has only one of its own)
+Private PerThread mTexts(0 To 15) As LongLong      ' the last texts that U made for this thread
+Private PerThread mText As Long
 
 ' The function Entry (a BSTR) of the library Lib (a BSTR). Slot keeps its address. Errors 53: it is not there; 453: it is too old.
 Public Function GtkAddress(Slot As LongLong, ByVal Lib As LongLong, ByVal Entry As LongLong) As LongLong
@@ -392,6 +393,14 @@ Public Function U(ByRef Text As String) As LongLong
     mTexts(mText) = Utf8Of(Text, n)
     U = mTexts(mText)
 End Function
+
+' This thread makes no more of them.
+Public Sub TextsEnd()
+    Dim i As Long
+    For i = 0 To 15
+        If mTexts(i) <> 0 Then MemFree mTexts(i): mTexts(i) = 0
+    Next
+End Sub
 
 ' The text at Text goes along with a call that nobody waits for (GtkThread): it is not freed here any more. False: it is none of U's.
 Public Function TextGoes(ByVal Text As LongLong) As Boolean

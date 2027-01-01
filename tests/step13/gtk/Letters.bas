@@ -46,6 +46,7 @@ Sub Main()
     GLetters.Refuses = False
     GLetters.Command1.Enabled = False
     Types "%p", False
+    Say "text: [" & GLetters.Text1.Text & "]"
     Say "-- the end"
     If Command$ = "show" Then Turn 20
     Unload GLetters

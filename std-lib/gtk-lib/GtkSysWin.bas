@@ -20,12 +20,15 @@ Private Declare Function MsgWaitForMultipleObjects Lib "user32" (ByVal n As Long
 Private Declare Function GetAsyncKeyState Lib "user32" (ByVal key As Long) As Integer
 Private Declare Function gdk_win32_surface_get_handle Lib "~gtk*" (ByVal surface As LongPtr) As LongPtr
 Private Declare Function g_setenv Lib "~glib" (ByVal name As LongPtr, ByVal value As LongPtr, ByVal overwrite As Long) As Long
-
 Private Declare Function RevokeDragDrop Lib "ole32" (ByVal hWnd As LongPtr) As Long
-
-Private Const WM_SERVE As Long = 32845
+Private Declare Function GetForegroundWindow Lib "user32" () As LongPtr
+Private Declare Function SetForegroundWindow Lib "user32" (ByVal hWnd As LongPtr) As Long
+Private Declare Function GetAncestor Lib "user32" (ByVal hWnd As LongPtr, ByVal Which As Long) As LongPtr
+Private Declare Function GetCurrentProcessId Lib "kernel32" () As Long
 Private Declare Function AttachThreadInput Lib "user32" (ByVal idAttach As Long, ByVal idAttachTo As Long, ByVal fAttach As Long) As Long
 Private Declare Function GetWindowThreadProcessId Lib "user32" (ByVal hWnd As LongPtr, ByVal P As LongPtr) As Long
+
+Private Const WM_SERVE As Long = 32845
 Private mRing As LongLong                ' a hidden window of GTK's thread: it gets WM_SERVE in every loop that Windows runs there, also while the user moves a window
 Private mEvents() As LongLong            ' those that nobody waits for now
 Private mEventCount As Long
@@ -107,6 +110,17 @@ End Sub
 
 ' (A window that is shown is there.)
 Public Sub WaitShown(ByVal Handle As LongLong)
+End Sub
+
+' The program shows a form of either set, or gives it the focus (Handle: that or a control on it). Windows makes it the active window of its thread, but leaves a window
+' of another thread in front, and the two sets are of two threads.
+Public Sub ComesFront(ByVal Handle As LongLong)
+    Dim w As LongLong, t As Long, p As Long
+    w = GetForegroundWindow()
+    If w = 0 Then Exit Sub
+    t = GetWindowThreadProcessId(w, VarPtr(p))
+    If t = GetWindowThreadProcessId(Handle, 0) Or p <> GetCurrentProcessId() Then Exit Sub
+    SetForegroundWindow GetAncestor(Handle, 2)                      ' GA_ROOT
 End Sub
 
 ' The window that only the IDE's designer needs (GtkStage.cls): out of sight, without a button in the task bar, and it never becomes the active one.

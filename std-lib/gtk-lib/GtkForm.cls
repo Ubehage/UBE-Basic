@@ -378,6 +378,7 @@ Friend Sub ShowNow()
     If Not mTold Then FocusFirst
     ComesLast                                                     ' (Screen knows it at once, as in VB6)
     gtk_window_present Widget
+    If mWinState <> 1 Then GtkSys.ComesFront h
     If mPlaced Then GtkSys.PutPlace h, ToPixels(mFirstX), ToPixels(mFirstY)
     If Not mTold Then
         mTold = True
@@ -535,7 +536,10 @@ Friend Property Get CanBeUsed() As Boolean
 End Property
 
 Friend Sub ComeForward()
-    If Widget <> 0 Then gtk_window_present Widget
+    If Widget = 0 Then Exit Sub
+    If CanBeUsed Then ComesLast
+    GtkSys.ComesFront Handle
+    gtk_window_present Widget
 End Sub
 
 Private Sub StartModal()

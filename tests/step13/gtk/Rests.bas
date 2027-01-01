@@ -16,7 +16,7 @@ Sub Worker()
     GBox.Show
     GBox.Text1.Text = "text"
     If GBox.Text1.Text <> "text" Or Forms.Count <> 1 Then mWrong = mWrong + 1: Say "WRONG text or Forms.Count " & Forms.Count
-    For i = 1 To 20: Nap 100: If Ticks > 0 Then Exit For
+    For i = 1 To 20: Nap 100: DoEvents: If Ticks > 0 Then Exit For
     Next
     If Ticks = 0 Then mWrong = mWrong + 1: Say "WRONG its timer stands still"
     Unload GBox

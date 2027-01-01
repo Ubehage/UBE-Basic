@@ -586,6 +586,9 @@ Public Sub GiveFocus(ByVal hWnd As LongLong)
         End If
     End If
     Win32.SetFocus hWnd
+#If GtkControls Then
+    GtkSys.ComesFront hWnd
+#End If
 End Sub
 
 Public Function FocusNow() As LongLong
@@ -935,6 +938,8 @@ Private Sub UnloadAll()
     Next
 #If GtkControls Then
     GtkUnloadAll
+    ' (the loop that waits for a message sees that no form is left: no message comes of theirs)
+    Win32.PostMessageW MainWindow, GTKRING, 0, 0
 #End If
 End Sub
 

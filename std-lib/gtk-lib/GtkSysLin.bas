@@ -223,6 +223,10 @@ Private Function PutsThere(ByVal B As LongPtr) As Long
     mMovedAt(i) = SysMilliseconds()
 End Function
 
+' (X has one focus for all threads.)
+Public Sub ComesFront(ByVal Handle As LongLong)
+End Sub
+
 ' A window was shown: returns when the window manager has put it on the screen, or in a second when nobody does.
 Public Sub WaitShown(ByVal Handle As LongLong)
     Dim a(0 To 16) As LongLong, ends As LongLong

@@ -6,10 +6,11 @@ Option Explicit
 #If Win32 Then
 Private Declare Function OpenProcess Lib "kernel32" (ByVal a As Long, ByVal i As Long, ByVal p As Long) As LongPtr
 Private Declare Function WaitForSingleObject Lib "kernel32" (ByVal h As LongPtr, ByVal ms As Long) As Long
+Private Declare Function SetForegroundWindow Lib "user32" (ByVal h As LongPtr) As Long
 Private Declare Function CloseHandle Lib "kernel32" (ByVal h As LongPtr) As Long
 #End If
 Private mGood As Long, mBad As Long, mStep As Long, mStop As Long, mAt As String, mPart As String
-Private mForms(0 To 3) As GOwn
+Private mForms(0 To 3) As GOwn, mWindows(0 To 1) As LongPtr
 Private mGate As New Mutex
 
 Public Sub Say(ByVal Text As String)
@@ -116,7 +117,7 @@ Private Sub Worker3(ByVal Number As Long)
     f.Caption = "Lane " & Number
     f.Move 300 + Number * 4700, 600
     f.Show
-    Set mForms(Number) = f
+    Set mForms(Number) = f: mWindows(Number) = f.hWnd
     Turn 0.3
     AtomicAdd mStep, 1
     If Number = 0 Then
@@ -136,15 +137,24 @@ Private Sub Worker3(ByVal Number As Long)
     Set mForms(Number) = Nothing
 End Sub
 
+' (On Windows AppActivate asks each window of this program for its title, and that of a busy thread does not answer.)
+Private Sub Front(ByVal Number As Long)
+#If Win32 Then
+    Check "lane " & Number & " comes to the front", SetForegroundWindow(mWindows(Number)) <> 0, True
+#Else
+    AppActivate "Lane " & Number
+#End If
+End Sub
+
 Private Sub Busy()
     Dim t(0 To 1) As Thread, i As Long, a As LongLong
     For i = 0 To 1: Set t(i) = CallNew Worker3(i): Next
     If Not Reached(2) Then Exit Sub
     ' (the first one computes now)
-    At "Lane 0": AppActivate "Lane 0": Spend 0.3
+    At "Lane 0": Front 0: Spend 0.3
     At "xyz": SendKeys "xyz": Spend 0.2
     At "%p": SendKeys "%p": Spend 0.3
-    At "Lane 1": AppActivate "Lane 1": Spend 0.3
+    At "Lane 1": Front 1: Spend 0.3
     At "free": SendKeys "free": Spend 0.4
     At "a call": Check "a form beside a busy one takes keys", mForms(1).Text1.Text, "free"
     At "frames": a = Frames()
@@ -327,9 +337,9 @@ End Sub
 
 ' ---- what a call costs
 
-Private Sub Costs(ByVal F As GOwn, ByVal Who As String, ByVal File As Integer)
+Private Sub Costs(ByVal F As GOwn, ByVal Who As String)
     Dim i As Long, k As Long, s As String, n As Long, t As Double, x As Single, d As Double
-    Const N_ As Long = 20000
+    Const N_ As Long = 3000
     For k = 1 To 8
         t = Timer
         For i = 1 To N_
@@ -345,26 +355,27 @@ Private Sub Costs(ByVal F As GOwn, ByVal Who As String, ByVal File As Integer)
             End Select
         Next
         d = Timer - t
-        Print #File, Who & Choose(k, "read Label.Caption", "read TextBox.Text", "write Label.Caption", "write TextBox.Text", "read Left", "write Enabled", "write SelStart", "read SelStart") & _
+        Open "ownerscost.txt" For Append As #2
+        Print #2, Who & Choose(k, "read Label.Caption", "read TextBox.Text", "write Label.Caption", "write TextBox.Text", "read Left", "write Enabled", "write SelStart", "read SelStart") & _
             ": " & Replace(Format$(d / N_ * 1000000, "0.00"), ",", ".") & " us"
+        Close #2
     Next
 End Sub
 
 Private Sub CostWorker()
-    Costs GOwn, "another thread, ", 2
+    Costs GOwn, "another thread, "
     AtomicAdd mStep, 1
 End Sub
 
 Private Sub Cost()
     Dim t As Thread
-    Open "ownerscost.txt" For Output As #2
+    Open "ownerscost.txt" For Output As #2: Close #2
     GOwn.Show: Turn 0.5
-    Costs GOwn, "its own thread, ", 2
+    Costs GOwn, "its own thread, "
     Turn 0.5
     Set t = CallNew CostWorker
     Do While AtomicAdd(mStep, 0) < 1: DoEvents: Loop
     t.Wait
-    Close #2
     Unload GOwn
 End Sub
 

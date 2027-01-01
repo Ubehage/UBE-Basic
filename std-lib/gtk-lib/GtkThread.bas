@@ -223,6 +223,7 @@ Public Sub HomeEnds()
     h = mHome
     If h = 0 Then Exit Sub
     PurgeAll
+    TextsEnd
     mHome = 0
     SysLockEnter mFreeLock
     MemLongLong(h + HQ_NEXT) = mFreeHomes

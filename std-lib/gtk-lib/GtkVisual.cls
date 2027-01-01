@@ -238,7 +238,8 @@ Friend Function SharedSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVa
         If A = 1 And mWidget <> 0 And Not mTwice Then If ClicksItself Then Clicked
     Case sgMove
         If mAgain Then mAgain = False: If mPointer <> 0 Or ScreenPointer <> 0 Then PutPointer
-        If X = mX And Y = mY Then Exit Function                    ' (GDK tells again when something below the mouse changes)
+        ' (GDK tells again when something below the mouse changes; the place of a press was calculated in another way)
+        If Abs(X - mX) < 0.01 And Abs(Y - mY) < 0.01 Then Exit Function
         mX = X: mY = Y
         RaiseMouse 1, ButtonsIn(C), ShiftIn(C), X, Y
     Case sgEnter
@@ -251,7 +252,7 @@ Friend Function SharedSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVa
     Case sgKeyDown
         If KeyGoes(A, B, C) Then SharedSignal = 1
     Case sgTyped
-        If mGiving Then Exit Function
+        If mGiving Or GtkWithAlt Then Exit Function
         Comes GtkText(B)
     Case sgComposes, sgComposed
         mComposing = What = sgComposes

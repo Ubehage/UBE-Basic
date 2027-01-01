@@ -42,4 +42,5 @@ Text1 Validate
 the focus: Text1
 -- %p
 the focus: Text1
+text: []
 -- the end

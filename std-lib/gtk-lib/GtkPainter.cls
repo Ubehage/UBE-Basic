@@ -224,6 +224,7 @@ Private Sub PaintIt()
     Fit
     mDue = False
     mBusy = True
+    Surface.Backdrop mDc                                          ' (after the area grew it is not empty: letters drawn twice get thicker)
     Surface.Painting mDc
     v.RaisePaint
     If mDc <> 0 Then Surface.Painting 0
