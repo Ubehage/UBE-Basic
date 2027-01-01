@@ -20,6 +20,9 @@ Private Declare Function CStat Lib "libc.so.6" Alias "stat" (ByVal Path As LongP
 Private Declare Function CChmod Lib "libc.so.6" Alias "chmod" (ByVal Path As LongPtr, ByVal Mode As Long) As Long
 Private Declare Function CAccess Lib "libc.so.6" Alias "access" (ByVal Path As LongPtr, ByVal Mode As Long) As Long
 Private Declare Function CRealpath Lib "libc.so.6" Alias "realpath" (ByVal Path As LongPtr, ByVal Buffer As LongPtr) As LongPtr
+Private Declare Function COpen Lib "libc.so.6" Alias "open" (ByVal Path As LongPtr, ByVal Flags As Long) As Long
+Private Declare Function CRead Lib "libc.so.6" Alias "read" (ByVal File As Long, ByVal Buffer As LongPtr, ByVal Count As LongPtr) As LongPtr
+Private Declare Function CClose Lib "libc.so.6" Alias "close" (ByVal File As Long) As Long
 Private Declare Function CKill Lib "libc.so.6" Alias "kill" (ByVal Pid As Long, ByVal Signal As Long) As Long
 Private Declare Function XOpenDisplay Lib "libX11.so.6" (ByVal Name As LongPtr) As LongPtr
 Private Declare Function XGetInputFocus Lib "libX11.so.6" (ByVal Display As LongPtr, Window As LongPtr, Revert As Long) As Long
@@ -29,6 +32,7 @@ Private Declare Function ReplaceFileW Lib "kernel32" (ByVal Replaced As LongPtr,
     ByVal Flags As Long, ByVal Exclude As LongPtr, ByVal Reserved As LongPtr) As Long
 Private Declare Function MoveFileExW Lib "kernel32" (ByVal OldPath As LongPtr, ByVal NewPath As LongPtr, ByVal Flags As Long) As Long
 Private Declare Function OpenProcess Lib "kernel32" (ByVal Access As Long, ByVal Inherit As Long, ByVal Id As Long) As LongPtr
+Private Declare Function GetProcessTimes Lib "kernel32" (ByVal Process As LongPtr, ByVal Created As LongPtr, ByVal Ended As LongPtr, ByVal Kernel As LongPtr, ByVal User As LongPtr) As Long
 Private Declare Function WaitForSingleObject Lib "kernel32" (ByVal Handle As LongPtr, ByVal Milliseconds As Long) As Long
 Private Declare Function CloseHandle Lib "kernel32" (ByVal Handle As LongPtr) As Long
 Private Declare Function GetForegroundWindow Lib "user32" () As LongPtr
@@ -279,6 +283,30 @@ End Function
 Public Function IsProcessThere(ByVal Id As Long) As Boolean
     IsProcessThere = (CKill(Id, 0) = 0)
 End Function
+
+' When the process began, as a text that no other process with this number ever has; "": it cannot be told.
+Public Function ProcessBirth(ByVal Id As Long) As String
+    Dim t As String, w() As String, b(0 To 4095) As Byte, n As Long
+    On Error GoTo None
+    n = ReadSmall("/proc/" & Id & "/stat", b)
+    t = DecodeText(b, n, 0)
+    ' (the name of the program is in brackets, whatever it has; the 20th value behind it is the start, since the system's)
+    w = Split(Trim$(Mid$(t, InStrRev(t, ")") + 1)), " ")
+    n = ReadSmall("/proc/sys/kernel/random/boot_id", b)
+    ProcessBirth = w(19) & "." & Left$(DecodeText(b, n, 0), 36)
+None:
+End Function
+
+' (the files of /proc have no length)
+Private Function ReadSmall(ByVal Path As String, ByRef Bytes() As Byte) As Long
+    Dim a() As Byte, f As Long, rc As Long
+    a = CText(Path)
+    f = COpen(VarPtr(a(0)), 0)
+    If f < 0 Then Err.Raise 53
+    ReadSmall = CRead(f, VarPtr(Bytes(0)), 4095)
+    rc = CClose(f)
+    If ReadSmall <= 0 Then Err.Raise 57
+End Function
 #Else
 Private Sub MustBeWritable(ByVal Path As String)
 End Sub
@@ -297,6 +325,15 @@ Public Function IsProcessThere(ByVal Id As Long) As Boolean
     h = OpenProcess(&H100000, 0, Id)            ' SYNCHRONIZE
     If h = 0 Then Exit Function
     IsProcessThere = (WaitForSingleObject(h, 0) = 258)
+    rc = CloseHandle(h)
+End Function
+
+' When the process began, as a text that no other process with this number ever has; "": it cannot be told.
+Public Function ProcessBirth(ByVal Id As Long) As String
+    Dim h As LongPtr, t(0 To 3) As LongLong, rc As Long
+    h = OpenProcess(&H1000, 0, Id)              ' PROCESS_QUERY_LIMITED_INFORMATION
+    If h = 0 Then Exit Function
+    If GetProcessTimes(h, VarPtr(t(0)), VarPtr(t(1)), VarPtr(t(2)), VarPtr(t(3))) <> 0 Then ProcessBirth = CStr(t(0))
     rc = CloseHandle(h)
 End Function
 #End If

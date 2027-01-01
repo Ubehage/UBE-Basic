@@ -49,6 +49,7 @@ Public Sub Main()
         TwoRounds Val(w(1))
         Exit Sub
     End If
+    If mAt = "-wait" Then PortSleep 20000: Exit Sub
     Console.Show
     mAt = FullPath(CurDir$, mAt)
     If Not FolderExists(mAt) Then MakeFolder mAt
@@ -590,6 +591,38 @@ Private Sub FailedRound()
     Set t = New Session
     r = t.Restore(f)
     Check "B is missing, A is not", InStr(r, "B.bas") > 0 And InStr(r, "A.bas") = 0, True
+    OtherProcess f
+End Sub
+
+' Another program has the number of the IDE that left the texts in Folder.
+Private Sub OtherProcess(ByVal Folder As String)
+    Dim exe As String, h As LongPtr, id As Long, f As String, s As Session, t As String, enc As Long, k As Long, birth As String
+    exe = JoinPath(App.Path, App.EXEName)
+    If PathSeparator() = "\" And InStr(App.EXEName, ".") = 0 Then exe = exe & ".com"
+    h = PortStart(exe, "-wait", CurDir$, "", id, True)
+    Check "a second process", h <> 0, True
+    birth = ProcessBirth(id)
+    Check "its birth", birth <> "" And birth = ProcessBirth(id) And birth <> ProcessBirth(ProcessId()), True
+    Check "none of a process that is not there", ProcessBirth(2147480000), ""
+    f = JoinPath(StateFolder(), "recover-" & id)
+    MakeFolder f
+    t = LoadText(JoinPath(Folder, "list.txt"), enc)
+    ForgetFolder Folder
+    ForgetFolder JoinPath(StateFolder(), "recover-" & ProcessId())
+    WriteText JoinPath(f, "list.txt"), t
+    Set s = New Session
+    Check "its number, but the texts are another's", s.LeftBehind(), f
+    k = InStrRev(t, vbTab)
+    WriteText JoinPath(f, "list.txt"), Left$(t, k) & birth & vbLf
+    Check "its own", s.LeftBehind(), ""
+    WriteText JoinPath(f, "list.txt"), Left$(t, InStrRev(t, vbLf & "ide"))
+    Check "of an older IDE: the number alone", s.LeftBehind(), ""
+    PortKill h
+    ' (Linux: its number is free only when somebody has asked for its end)
+    Do Until PortEnded(h, k): PortSleep 2: Loop
+    PortClose h
+    Check "and gone", s.LeftBehind(), f
+    ForgetFolder f
 End Sub
 
 Private Sub ForgetFolder(ByVal Path As String)

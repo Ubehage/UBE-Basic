@@ -249,6 +249,8 @@ Public Function KeepTexts(ByVal No As Long) As String
             End If
         Next
     Next
+    ' (the number of this process may be another program's by the time somebody looks for these texts)
+    rows = rows & "ide" & vbTab & ProcessBirth(ProcessId()) & vbLf
     enc = ENC_UTF8
     t = SaveText(JoinPath(f, "list.txt"), rows, enc)
     If t <> "" Then
@@ -299,11 +301,23 @@ Public Function LeftBehind() As String
     base = StateFolder()
     f = Dir$(JoinPath(base, "recover-*"), vbDirectory)
     Do While f <> ""
-        If Val(Mid$(f, 9)) = ProcessId() And JoinPath(base, f) <> mKeepIn Or Not IsProcessThere(Val(Mid$(f, 9))) Then
-            If FileExists(JoinPath(JoinPath(base, f), "list.txt")) Then LeftBehind = JoinPath(base, f): Exit Function
+        If JoinPath(base, f) <> mKeepIn And FileExists(JoinPath(JoinPath(base, f), "list.txt")) Then
+            If Val(Mid$(f, 9)) = ProcessId() Or Not IsProcessThere(Val(Mid$(f, 9))) Or IsOfAnother(JoinPath(base, f), Val(Mid$(f, 9))) Then LeftBehind = JoinPath(base, f): Exit Function
         End If
         f = Dir$()
     Loop
+End Function
+
+' The process with the number Id is not the IDE that kept the texts in Folder: it began at another time.
+Private Function IsOfAnother(ByVal Folder As String, ByVal Id As Long) As Boolean
+    Dim t As String, enc As Long, p As Long
+    On Error GoTo Busy
+    t = LoadText(JoinPath(Folder, "list.txt"), enc)
+    p = InStrRev(t, vbLf & "ide" & vbTab)
+    If p = 0 Then Exit Function
+    t = Replace(Replace(Mid$(t, p + 5), vbLf, ""), vbCr, "")
+    IsOfAnother = (t <> "" And t <> ProcessBirth(Id))
+Busy:
 End Function
 
 ' Opens what was left behind in Folder. "" or what is wrong; what can be read is there all the same.
