@@ -99,6 +99,8 @@ Private Const MAP_FRAME As Long = 8           ' the frame a step began in
 Private Const WISH_STEP As Long = 2           ' a step of MAP_THREAD (0: any) ends in a frame older than MAP_FRAME
 Private Const WISH_HOLD As Long = 4           ' another part has stopped: every thread but MAP_THREAD waits
 Private Const WISH_QUIET As Long = 8          ' the debugger works something out in another process: nothing stops here
+Private Const WISH_GIVEUP As Long = 16        ' what the debugger has asked for takes too long: the thread leaves it (of another part: MAP_THREAD, the rest waits)
+Private Const WISH_ASKED As Long = 32         ' as WISH_HOLD, but MAP_THREAD works out what the debugger asked another part for: it does not stop here
 
 Private Const STEP_INTO As Long = 1
 Private Const STEP_OVER As Long = 2
@@ -459,18 +461,24 @@ End Sub
 ' ---------------------------------------------------------------- stops
 
 ' Before a statement, when the map says that there may be something: 0 go on, -1 end the program, else the number of the
-' statement to go on with.
+' statement to go on with; -4 see GivesUp.
 Public Function DebugStep(ByVal F As LongLong, ByVal P As LongLong) As Long
     Dim why As String, r As LongLong, info As Long, m As LongLong, b As Long, more As String, wish As Long
-    If DebugQuiet <> 0 Then Exit Function
+    If DebugQuiet <> 0 Then
+        If GivesUp() Then DebugStep = -4
+        Exit Function
+    End If
     If State = 0 Then Connect P
     If State = 1 Then MemByte(MemLongLong(P)) = 0: Exit Function
-    Do While MemByte(Map + MAP_BREAK) = WISH_HOLD
+    Do
+        wish = MemByte(Map + MAP_BREAK)
+        If wish <> WISH_HOLD And wish <> WISH_ASKED And wish <> WISH_GIVEUP Then Exit Do
         If MemLong(Map + MAP_THREAD) = SysThreadId() Then Exit Do
         If ProjectCarried Then CarryForDebugger
         SysDebugWait
     Loop
-    If MemByte(Map + MAP_BREAK) = WISH_QUIET Then Exit Function
+    If wish = WISH_GIVEUP Then LeaveIt: DebugStep = -4: Exit Function
+    If wish = WISH_QUIET Or wish = WISH_ASKED Then Exit Function
     Enter
     If State <> 2 Then Leave: Exit Function
     If SkipFrame = F And SkipAt = MemLong(F + DF_AT) Then
@@ -545,8 +553,9 @@ End Function
 ' An error on its way out of a statement: 0 it goes to the handler or the caller, else as DebugStep.
 Public Function DebugFault(ByVal F As LongLong, ByVal P As LongLong, ByVal Status As Long) As Long
     Dim mode As Long, e As ErrBox, n As Long, text As String, was As LongLong
-    If Status <> 1 Or State <> 2 Or DebugQuiet <> 0 Then Exit Function
-    If MemByte(Map + MAP_BREAK) = WISH_QUIET Then Exit Function
+    If Status <> 1 Or State <> 2 Then Exit Function
+    If GivesUp() Then DebugFault = -4: Exit Function
+    If IsAsked() Then Exit Function
     If MemLong(F + DF_LEFT) = 1 Then MemLongLong(F + DF_TELL) = 1: Exit Function
     mode = MemByte(Map + MAP_ERRORS)
     MemLongLong(F + DF_TELL) = 1
@@ -568,6 +577,36 @@ Public Function DebugFault(ByVal F As LongLong, ByVal P As LongLong, ByVal Statu
     DebugErr = was
     ErrRestore VarPtr(e)
 End Function
+
+' What runs on this thread was asked for by the debugger, as a value: nothing stops in it.
+Private Function IsAsked() As Boolean
+    Dim wish As Long
+    IsAsked = True
+    If DebugQuiet <> 0 Then Exit Function
+    wish = MemByte(Map + MAP_BREAK)
+    If wish = WISH_QUIET Then Exit Function
+    IsAsked = ((wish = WISH_ASKED Or wish = WISH_GIVEUP) And MemLong(Map + MAP_THREAD) = SysThreadId())
+End Function
+
+' ... and it is to be left now: it took too long, or (the value of a watch, before a statement) Break was chosen. Every procedure of the program ends then,
+' past its handlers, until what asked gets the error.
+Public Function GivesUp() As Boolean
+    Dim wish As Long
+    If State <> 2 Then Exit Function
+    wish = MemByte(Map + MAP_BREAK)
+    If wish <> WISH_GIVEUP And wish <> 1 Then Exit Function
+    If DebugQuiet <> 0 Then
+        GivesUp = True
+    ElseIf wish = WISH_GIVEUP Then
+        GivesUp = (MemLong(Map + MAP_THREAD) = SysThreadId())
+    End If
+    If GivesUp Then LeaveIt
+End Function
+
+Private Sub LeaveIt()
+    ErrClear
+    MemLong(ThreadBlock) = 18                 ' Err.Number: User interrupt occurred
+End Sub
 
 ' A handler of the procedure or of those that called it, up to the event, takes an error of F.
 Private Function IsHandled(ByVal F As LongLong) As Boolean
@@ -594,7 +633,7 @@ End Function
 Public Function DebugHalt(ByVal F As LongLong, ByVal P As LongLong, ByVal Why As Long) As Long
     If State <> 2 Then Exit Function
     DebugHalt = -2
-    If DebugQuiet <> 0 Or MemByte(Map + MAP_BREAK) = WISH_QUIET Then Exit Function
+    If IsAsked() Then Exit Function
     Enter
     If State = 2 Then DebugHalt = Stopped(F, IIf(Why = 0, "stop", "assert"), 0, "", 2)
     Leave
@@ -1276,8 +1315,8 @@ Private Sub Answer(ByVal F As LongLong, ByVal Cmd As String)
     w = Split(Cmd & vbTab & vbTab & vbTab, vbTab)
     Select Case w(0)
     Case "locals": Tell EvalLocals(F)
-    Case "open": Tell EvalOpen(F, PlainText(w(2)), CLngLng(w(3)))
-    Case "value": Tell EvalValue(F, PlainText(w(2)))
+    Case "open": Tell EvalOpen(F, PlainText(w(2)), CLngLng(w(3)), w(4) = "free")
+    Case "value": Tell EvalValue(F, PlainText(w(2)), w(3) = "free")
     Case "do": Tell EvalDo(F, PlainText(w(2)))
 #If EditBuild Then
     Case "base": Tell "ok" & vbTab & CStr(Program)

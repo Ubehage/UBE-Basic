@@ -1015,6 +1015,25 @@ Public Sub LateOrCopy(ByVal Obj As LongLong, ByVal Low As String, ByVal Written 
     LateByName Obj, StrPtr(Low), StrPtr(Written), Kind, Args, N, Out
 End Sub
 
+#If DebugBuild Then
+' The member Low (lower case) of the object at Obj is a property of a class of the library's that needs no argument: to read it runs none of the program's code.
+Public Function LateIsPlain(ByVal Obj As LongLong, ByVal Low As String) As Boolean
+    Dim p As LongLong, r As LongLong, g As LongLong
+    If Obj = 0 Then Exit Function
+    If ObjForeign(Obj) Then Exit Function
+    If InStr(ProjectCopiedNames, "|" & Low & "|") > 0 Then Exit Function
+    p = StartOf(Obj)
+    r = Find(p, StrPtr(Low), HashOf(StrPtr(Low)))
+    If r <> 0 Then
+        g = MemLongLong(r + LR_GET)
+        ' (Collection.Count is a method)
+        If g = 0 And Low = "count" Then g = MemLongLong(r + LR_METHOD)
+        If g <> 0 Then LateIsPlain = (MemLongLong(g + LD_FLAGS) And LF_LIBRARY) <> 0 And MemLongLong(g + LD_REQUIRED) = 0
+    End If
+    If ProjectCarried Then InsideDone
+End Function
+#End If
+
 Public Sub LateByName(ByVal Obj As LongLong, ByVal Name As LongLong, ByVal Written As LongLong, ByVal Kind As Long, ByVal Args As LongLong, ByVal N As Long, _
     ByVal Out As LongLong)
     Dim s As Places, at As LongLong, big As LongLong, p As LongLong, r As LongLong, k As Long, t As Box

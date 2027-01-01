@@ -170,6 +170,15 @@ End Function
 
 Public Sub SyncEnter(ByVal P As LongLong)
     Dim ok As Boolean
+#If DebugBuild Then
+    ' (a value that the debugger asked for must not wait for ever for a thread that is held)
+    If DebugQuiet <> 0 Then
+        Do Until ObjLockEnter(P, 20)
+            If GivesUp() Then RaiseNumber 18
+        Loop
+        Exit Sub
+    End If
+#End If
     ok = ObjLockEnter(P, -1)
 End Sub
 

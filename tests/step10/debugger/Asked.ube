@@ -1,0 +1,6 @@
+Type=Exe
+Module=Asked; Asked.bas
+Class=Sleeper; Sleeper.cls
+Startup="Sub Main"
+Name="Asked"
+Console=Yes

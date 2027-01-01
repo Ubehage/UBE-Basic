@@ -2430,6 +2430,16 @@ End Function
 ' The end of a procedure: what its error blocks lead to, the jump to another statement, its frame and its tables.
 Private Sub DebugBlocks(ByVal Node As Long, ByVal Sym As String)
     Dim r As String, z As String, k As Long, list As String, n As Long, flags As Long, nm As String, at As Long, e As String, info As String, vars As Long, hidden As Long, keep() As String
+    If m.IsClass Then flags = 2
+    If mIsFunction Then flags = flags Or 4
+    nm = LCase$(m.Text(Node))
+    at = InStrRev(nm, "_")
+    If m.IsClass And at > 1 Then
+        ' a procedure of an event: an error does not leave it
+        If InStr("|form|mdiform|usercontrol|propertypage|userdocument|", "|" & Left$(nm, at - 1) & "|") > 0 Then flags = flags Or 1
+        k = OwnField(Left$(nm, at - 1))
+        If k >= 0 Then If (c.Module(mIdx).Flags(c.FieldNode(mIdx, k)) And (DF_WITHEVENTS Or DF_CONTROL)) <> 0 Then flags = flags Or 1
+    End If
     StartBlock "dbg.fault"
     RuntimeCallAt "DebugFault", "i64 " & PtrToInt("%dbg.frame") & ", i64 ptrtoint (ptr @dbg.program to i64), i32 " & LoadStatus(), "%dbg.next"
     r = NewTmp(): Emit r & " = load i32, ptr %dbg.next, align 4"
@@ -2438,7 +2448,11 @@ Private Sub DebugBlocks(ByVal Node As Long, ByVal Sym As String)
     StartBlock "dbg.jump"
     r = NewTmp(): Emit r & " = load i32, ptr %dbg.next, align 4"
     Emit "store i32 0, ptr %status, align 4"
-    EmitTerm "switch i32 " & r & ", label %dbg.end [" & mDbgGo.ToText() & IIfS(c.Edits, " i32 -3, label %dbg.over", "") & " ]"
+    EmitTerm "switch i32 " & r & ", label %dbg.end [" & mDbgGo.ToText() & IIfS(c.Edits, " i32 -3, label %dbg.over", "") & " i32 -4, label %dbg.off ]"
+    ' the debugger gives up what it asked for (DebugTalk.GivesUp): as an error that no handler takes. An event's procedure has nobody to give it to.
+    StartBlock "dbg.off"
+    Emit "store i32 " & IIfL((flags And 1) <> 0 Or nm = "class_terminate", 0, 1) & ", ptr %status, align 4"
+    EmitTerm "br label %fail"
     StartBlock "dbg.end"
     Emit "store i32 2, ptr %status, align 4"
     EmitTerm "br label %endnow"
@@ -2521,16 +2535,6 @@ Private Sub DebugBlocks(ByVal Node As Long, ByVal Sym As String)
     End If
     DebugPut 48, "i64 0"
     DebugPut 56, "i64 0"
-    If m.IsClass Then flags = 2
-    If mIsFunction Then flags = flags Or 4
-    nm = LCase$(m.Text(Node))
-    at = InStrRev(nm, "_")
-    If m.IsClass And at > 1 Then
-        ' a procedure of an event: an error does not leave it
-        If InStr("|form|mdiform|usercontrol|propertypage|userdocument|", "|" & Left$(nm, at - 1) & "|") > 0 Then flags = flags Or 1
-        k = OwnField(Left$(nm, at - 1))
-        If k >= 0 Then If (c.Module(mIdx).Flags(c.FieldNode(mIdx, k)) And (DF_WITHEVENTS Or DF_CONTROL)) <> 0 Then flags = flags Or 1
-    End If
     mConsts.AppendLine SymRef("dbg.p." & Sym & ".s") & " = internal constant [" & (mStmtCount + 1) & " x { i32, i32, i32 }] [{ i32, i32, i32 } zeroinitializer" & mDbgList.ToText() & "], align 8"
     mConsts.AppendLine SymRef("dbg.p." & Sym & ".b") & " = internal constant [" & mDbgBlockCount & " x { i32, i32 }] [" & mDbgBlocks & "], align 8"
     mConsts.AppendLine SymRef("dbg.p." & Sym & ".l") & " = internal constant [" & n & " x " & DEBUG_ENTRY & "] " & IIfS(n = 0, "zeroinitializer", "[" & list & "]") & ", align 8"

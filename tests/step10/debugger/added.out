@@ -108,7 +108,7 @@
 > value mAdded
     mAdded = "5204555501" : String
 > value mSeen.Count
-    mSeen.Count = 4 : Collection
+    mSeen.Count = 4 : LongLong
 > change Changes.bas 69     Fresh = k
 > change Changes.bas 63     k = k + 1
 > change Changes.bas 26 Private mSeen As Collection, mNumbers() As Long, mPairs(1 To 4) As Pair

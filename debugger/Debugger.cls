@@ -17,6 +17,8 @@ Public Event Stopped(ByVal Reason As String)     ' break, breakpoint, cursor, st
 Public Event Resumed()
 Public Event Printed(ByVal Text As String)       ' Debug.Print
 Public Event Answered(ByVal Text As String)      ' what an Execute that a breakpoint held up shows in the end
+Public Event ValueCame()                         ' a value that ran on (Resumed) has come after all: the program stands where it stood
+Public Event Known()                             ' a value that Watches could not give at once is there: it gives it now
 Public Event Ended(ByVal ExitCode As Long)
 
 Public Enum DebugErrorMode
@@ -83,6 +85,15 @@ Private Type StopInfo
     Frame As String
 End Type
 
+' A value that needs code of the program: Watches waits for it with Known, and until the program goes on it is not worked out again.
+Private Type ValueInfo
+    What As String                   ' the command for it
+    Reply As String                  ' "": it is not known yet
+End Type
+Private Const VALUE_LIMIT As Long = 3000     ' milliseconds: a value in Watches that takes longer is broken off; the caller does not wait for it
+Private Const WAIT_LIMIT As Long = 1000      ' the same where the caller waits
+Private Const LEAVE_LIMIT As Long = 500      ' so long what is broken off may need to come to an end
+
 Private mState As DebugState
 Private mName As String
 Private mListener As LongPtr
@@ -110,6 +121,17 @@ Private mLater() As String           ' stops of other processes while one is loo
 Private mLaterCount As Long
 Private mReply As String
 Private mHasReply As Boolean
+Private mAsks As Boolean             ' a question is on its way, whose answer may need code of the program:
+Private mAskPart As Long             ' where,
+Private mAsked As Double             ' since when,
+Private mGaveUp As Boolean           ' and that it is to be broken off
+Private mOwes As Boolean             ' it was not: the program counts as running until the answer comes,
+Private mOwed As String              ' which is this command's
+Private mLimit As Long               ' and had this limit
+Private mInside As Boolean           ' somebody waits for an answer now: Poll begins nothing
+Private mValues() As ValueInfo
+Private mValueCount As Long
+Private mTurn As Long                ' the one of them that is worked out now, or -1
 
 Private Sub Class_Initialize()
     Randomize
@@ -119,6 +141,8 @@ Private Sub Class_Initialize()
     ReDim mWatches(0 To 15)
     ReDim mOuter(0 To 7)
     ReDim mLater(0 To 7)
+    ReDim mValues(0 To 7)
+    mTurn = -1
 End Sub
 
 Private Sub Class_Terminate()
@@ -163,6 +187,8 @@ Private Sub CloseAll()
     mModCount = 0
     mOuterCount = 0
     mLaterCount = 0
+    mAsks = False: mOwes = False: mInside = False
+    ForgetValues
     PortDone mName
     mName = ""
 End Sub
@@ -173,6 +199,7 @@ Public Function Poll() As Boolean
     If mState = dbgNotRunning Then Exit Function
     p = PortAccept(mListener, mName)
     If p <> 0 Then Welcome p: Poll = True
+    If mState = dbgBreak And Not mInside Then If WorkOut() Then Poll = True
     If mState = dbgRunning And mLaterCount > 0 Then TakeLater: Poll = True: If mState <> dbgRunning Then Exit Function
     If mPartCount > 1 Then
         If HearAll() Then Poll = True
@@ -330,6 +357,7 @@ Private Sub Hear(ByVal K As Long, ByVal Text As String)
             Exit Sub
         End If
         mIsInto = False
+        ForgetValues
         w = Split(Text, vbTab)
         With mNow
             .Part = K
@@ -355,7 +383,13 @@ Private Sub Hear(ByVal K As Long, ByVal Text As String)
         End If
     Case Else
         ' the answer to a command
-        If (w(0) = "shown" Or w(0) = "error") And mOuterCount > 0 And mState = dbgRunning Then
+        If mOwes Then
+            mOwes = False
+            BackToBreak
+            If Left$(Text, 9) = "error" & vbTab & "18" & vbTab Then Text = Broken(mLimit)
+            Learn mOwed, Text
+            RaiseEvent ValueCame
+        ElseIf (w(0) = "shown" Or w(0) = "error") And mOuterCount > 0 And mState = dbgRunning Then
             mOuterCount = mOuterCount - 1
             mNow = mOuter(mOuterCount)
             mState = dbgBreak
@@ -527,6 +561,9 @@ End Sub
 
 Private Sub GoOn(ByVal What As String)
     NeedBreak
+    StopAsking
+    If mState <> dbgBreak Then Exit Sub
+    ForgetValues
     FreeOthers What
     mIsInto = (What = "into")
     mState = dbgRunning
@@ -582,8 +619,9 @@ End Sub
 Public Sub EndProgram()
     If mState = dbgNotRunning Then Exit Sub
     If mState = dbgBreak Then
-        If mParts(mNow.Part).Process <> mProcessId Then PortKill mProcess
-        GoOn "end"
+        StopAsking
+        If mParts(mNow.Part).Process <> mProcessId Or mState <> dbgBreak Then PortKill mProcess
+        If mState = dbgBreak Then GoOn "end"
     Else
         PortKill mProcess
     End If
@@ -637,6 +675,7 @@ Public Function ApplyPatch(ByVal File As String, Optional ByVal SourceFile As St
     NeedBreak
     If PatchBases(SourceFile) = "" Then ApplyPatch = "the program is not made for changes": Exit Function
     p = PartOf(SourceFile)
+    ForgetValues
     r = AskPart(p, "patch" & vbTab & Field(File))
     If Left$(r, 3) <> "ok" & vbTab Then ApplyPatch = Plain(Mid$(r, 4)): Exit Function
     rows = Split(r, vbLf)
@@ -782,7 +821,8 @@ Public Sub RemoveWatch(ByVal Id As Long)
     TellWatches
 End Sub
 
-' The rows of the Watches window: number, kind, module, procedure, expression, value, type, 1 when it can be opened.
+' The rows of the Watches window: number, kind, module, procedure, expression, value, type, 1 when it can be opened. A value that needs code of the program
+' (a Function, a Property) is "..." at first: Known says when this gives it.
 Public Function Watches(Optional ByVal Frame As Long) As String
     Dim k As Long, r As String, w() As String, ok As Boolean
     For k = 0 To mWatchCount - 1
@@ -793,7 +833,8 @@ Public Function Watches(Optional ByVal Frame As Long) As String
                 ok = (.Module = "*" Or LCase$(.Module) = LCase$(mNow.Module)) And (.Proc = "*" Or LCase$(.Proc) = LCase$(mNow.Proc))
             End If
             If ok Then
-                r = Value(.Text, Frame)
+                r = RowIn(ValueNow("value" & vbTab & Frame & vbTab & Field(.Text)))
+                If r = "" Then r = .Text & vbTab & "..." & vbTab & vbTab & "0"
                 w = Split(r & vbTab & vbTab & vbTab, vbTab)
                 If Left$(r, 1) = "<" Then Watches = Watches & r & vbTab & vbTab & "0" & vbLf Else Watches = Watches & w(1) & vbTab & w(2) & vbTab & w(3) & vbLf
             Else
@@ -822,30 +863,198 @@ End Sub
 
 ' ---------------------------------------------------------------- what the windows show
 
-' The answer to a command, "" when the program has gone.
-Private Function Ask(ByVal What As String) As String
-    Dim part As Long
+' The answer to a command, "" when there is none: the program has gone, or counts as running. Limit: milliseconds after which what it does for that is
+' broken off; 0 for a command that runs nothing of the program.
+Private Function Ask(ByVal What As String, Optional ByVal Limit As Long) As String
+    Dim r As Long
+    If mOwes Then Exit Function
     NeedBreak
-    part = mNow.Part
-    mHasReply = False
-    HushFar 8
-    If Not PortSend(mParts(part).Pipe, What) Then Exit Function
-    Do Until mHasReply
+    StopAsking
+    If mState <> dbgBreak Then Exit Function
+    If Not Send(What) Then Exit Function
+    mInside = True
+    Do
+        r = Heard(Limit)
+        If r <> 0 Then Exit Do
         If Not Poll() Then PortSleep 1
-        If mState = dbgNotRunning Then Exit Function
-        If mParts(part).Pipe = 0 Then Exit Function
     Loop
-    HushFar 0
-    Ask = mReply
+    mInside = False
+    If r > 0 Then Ask = mReply
 End Function
 
-' What is worked out may call into other processes: nothing stops there meanwhile (Wish 8).
-Private Sub HushFar(ByVal Wish As Long)
+Private Function Send(ByVal What As String) As Boolean
+    mHasReply = False
+    mAsks = True
+    mAskPart = mNow.Part
+    mGaveUp = False
+    mOwed = What
+    mAsked = Timer
+    Wish 0, 32
+    Send = PortSend(mParts(mAskPart).Pipe, What)
+    If Not Send Then mAsks = False
+End Function
+
+' The answer to what was sent: 1 it is in mReply, 0 it has not come yet, -1 none will come.
+Private Function Heard(ByVal Limit As Long) As Long
+    Dim passed As Double
+    If mHasReply Then
+        mAsks = False
+        Wish 0, 4
+        If mGaveUp And Limit > 0 Then mReply = Broken(Limit)
+        Heard = 1
+        Exit Function
+    End If
+    If mState <> dbgBreak Then mAsks = False: Heard = -1: Exit Function
+    If mParts(mAskPart).Pipe = 0 Then mAsks = False: Heard = -1: Exit Function
+    If Limit = 0 Then Exit Function
+    passed = (Timer - mAsked) * 1000
+    If passed < 0 Then passed = passed + 86400000          ' (midnight)
+    If passed < Limit Then Exit Function
+    If Not mGaveUp Then mGaveUp = True: Wish 16, 16
+    If passed < Limit + LEAVE_LIMIT Then Exit Function
+    ' it is where no statement comes, in a message box for example: the program runs, until that is over or End
+    mAsks = False
+    Heard = -1
+    If mOuterCount > UBound(mOuter) Then ReDim Preserve mOuter(0 To 2 * mOuterCount)
+    mOuter(mOuterCount) = mNow
+    mOuterCount = mOuterCount + 1
+    mNow.Line = -1
+    mOwes = True
+    mLimit = Limit
+    mTurn = -1
+    mState = dbgRunning
+    RaiseEvent Resumed
+End Function
+
+Private Function Broken(ByVal Limit As Long) As String
+    Broken = "error" & vbTab & "18" & vbTab & "took longer than " & Limit \ 1000 & IIf(Limit = 1000, " second", " seconds") & " and was broken off"
+End Function
+
+' While a question is worked out: Own is the wish (std-lib's DebugTalk) for the part that is asked, Near for the others of its process. What calls into
+' other processes: nothing stops there meanwhile (8).
+Private Sub Wish(ByVal Own As Long, ByVal Near As Long)
     Dim k As Long
     For k = 0 To mPartCount - 1
-        If mParts(k).Pipe <> 0 Then If Not IsNear(k) Then PortSetByte mParts(k).Map + 1, Wish
+        If mParts(k).Pipe <> 0 Then
+            If k = mNow.Part Then
+                PortSetByte mParts(k).Map + 1, Own
+            ElseIf IsNear(k) Then
+                PortSetByte mParts(k).Map + 1, Near
+            Else
+                PortSetByte mParts(k).Map + 1, IIf(Near = 4, 0, 8)
+            End If
+        End If
     Next
 End Sub
+
+' It stands again where it stood before an Execute or a question that took its time.
+Private Sub BackToBreak()
+    mOuterCount = mOuterCount - 1
+    mNow = mOuter(mOuterCount)
+    mState = dbgBreak
+    Wish 0, 4
+    HoldOthers
+End Sub
+
+' ---- values that need code
+
+Private Sub ForgetValues()
+    mValueCount = 0
+    mTurn = -1
+End Sub
+
+Private Function IndexOf(ByVal What As String) As Long
+    For IndexOf = 0 To mValueCount - 1
+        If mValues(IndexOf).What = What Then Exit Function
+    Next
+    IndexOf = -1
+End Function
+
+Private Sub Learn(ByVal What As String, ByVal Reply As String)
+    Dim k As Long
+    k = IndexOf(What)
+    If k < 0 Then
+        k = mValueCount
+        If k > UBound(mValues) Then ReDim Preserve mValues(0 To 2 * k)
+        mValueCount = k + 1
+        mValues(k).What = What
+    End If
+    mValues(k).Reply = Reply
+End Sub
+
+' What the program can say without running code, or said before. "": it will be worked out (WorkOut).
+Private Function ValueNow(ByVal What As String) As String
+    Dim k As Long
+    k = IndexOf(What)
+    If k >= 0 Then ValueNow = mValues(k).Reply: Exit Function
+    ValueNow = Ask(What & vbTab & "free", WAIT_LIMIT)
+    If NeedsCode(ValueNow) Then ValueNow = "": Learn What, ""
+End Function
+
+Private Function NeedsCode(ByVal Reply As String) As Boolean
+    NeedsCode = (Left$(Reply, 11) = "error" & vbTab & "1001" & vbTab)
+End Function
+
+' The same for a caller that waits.
+Private Function ValueSoon(ByVal What As String) As String
+    Dim k As Long
+    ValueSoon = ValueNow(What)
+    If ValueSoon <> "" Or mState <> dbgBreak Then Exit Function
+    ValueSoon = Ask(What, WAIT_LIMIT)
+    If ValueSoon <> "" Then Learn What, ValueSoon
+End Function
+
+' From Poll: works out the values that are wanted, one after another.
+Private Function WorkOut() As Boolean
+    Dim k As Long, r As Long
+    If mTurn >= 0 Then
+        r = Heard(VALUE_LIMIT)
+        If r = 0 Then Exit Function
+        If r > 0 Then mValues(mTurn).Reply = mReply
+        mTurn = -1
+        WorkOut = True
+        If r > 0 Then RaiseEvent Known
+        Exit Function
+    End If
+    For k = 0 To mValueCount - 1
+        If mValues(k).Reply = "" Then
+            If Send(mValues(k).What) Then mTurn = k
+            Exit Function
+        End If
+    Next
+End Function
+
+' The value that is being worked out is left: something else is wanted now. (It is worked out again afterwards, if it still matters.)
+Private Sub StopAsking()
+    Dim r As Long, was As Boolean
+    If mTurn < 0 Then Exit Sub
+    mAsked = Timer
+    mGaveUp = True
+    Wish 16, 16
+    was = mInside
+    mInside = True
+    Do
+        r = Heard(1)
+        If r <> 0 Then Exit Do
+        If Not Poll() Then PortSleep 1
+    Loop
+    mInside = was
+    mTurn = -1
+End Sub
+
+' The program counts as running because a value takes long: ValueCame comes.
+Public Property Get IsOwing() As Boolean
+    IsOwing = mOwes
+End Property
+
+' Values are being worked out: Known comes.
+Public Property Get IsAsking() As Boolean
+    Dim k As Long
+    If mState <> dbgBreak Then Exit Property
+    For k = 0 To mValueCount - 1
+        If mValues(k).Reply = "" Then IsAsking = True: Exit Property
+    Next
+End Property
 
 ' The Call Stack, the newest first: module, procedure, line, column (0: the line's first statement).
 Public Property Get CallStack(Optional ByVal Thread As Long) As String
@@ -877,26 +1086,43 @@ End Property
 
 ' The Locals window for the procedure number Frame of the call stack: name, value, type, 1 when it can be opened, and what Members wants for that.
 Public Property Get Locals(Optional ByVal Frame As Long) As String
-    Locals = Rows(Ask("locals" & vbTab & Frame))
+    Locals = Rows(Ask("locals" & vbTab & Frame, WAIT_LIMIT))
 End Property
 
-' What is inside a row that can be opened: the same fields. A last row "..." with 2 says From which number it goes on (its last field).
+' What is inside a row that can be opened: the same fields. A last row "..." with 2 says From which number it goes on (its last field). When Expression needs
+' code of the program this waits for it, a second at most.
 Public Property Get Members(ByVal Expression As String, Optional ByVal Frame As Long, Optional ByVal From As Long) As String
-    Members = Rows(Ask("open" & vbTab & Frame & vbTab & Field(Expression) & vbTab & From))
+    Members = Rows(ValueSoon("open" & vbTab & Frame & vbTab & Field(Expression) & vbTab & From))
 End Property
 
-' A value as a row (Quick Watch, and the tip at the mouse), or <why it has none>.
-Public Function Value(ByVal Expression As String, Optional ByVal Frame As Long) As String
-    Value = Rows(Ask("value" & vbTab & Frame & vbTab & Field(Expression)))
-    If Right$(Value, 1) = vbLf Then Value = Left$(Value, Len(Value) - 1)
+' A value as a row, or <why it has none>. OnlyLook: nothing of the program runs for it, no procedure, no Property, no default member, and no As New
+' object is made (the tip at the mouse); else this waits for it, a second at most (Quick Watch).
+Public Function Value(ByVal Expression As String, Optional ByVal Frame As Long, Optional ByVal OnlyLook As Boolean) As String
+    Dim what As String
+    what = "value" & vbTab & Frame & vbTab & Field(Expression)
+    If OnlyLook Then Value = RowIn(Ask(what & vbTab & "free", WAIT_LIMIT)) Else Value = RowIn(ValueSoon(what))
+End Function
+
+Private Function RowIn(ByVal Reply As String) As String
+    RowIn = Rows(Reply)
+    If Right$(RowIn, 1) = vbLf Then RowIn = Left$(RowIn, Len(RowIn) - 1)
 End Function
 
 ' A line of the Immediate window: what it shows. IsHeld: a breakpoint in what it calls has stopped it; the rest comes with Answered.
 ' Patience: when it takes more milliseconds than that, the program counts as running (IsHeld too): Break and EndProgram work, and the rest comes with
 ' Answered. It may never be done: a procedure in a loop, or one that waits for the lock of a thread that is held. Less than 0: waits for it.
 Public Function Execute(ByVal Text As String, Optional ByVal Frame As Long, Optional IsHeld As Boolean, Optional ByVal Patience As Long = -1) As String
-    Dim part As Long, begun As Double, passed As Double
     NeedBreak
+    StopAsking
+    If mState <> dbgBreak Then IsHeld = True: Exit Function
+    ForgetValues
+    mInside = True
+    Execute = Execute1(Text, Frame, IsHeld, Patience)
+    mInside = False
+End Function
+
+Private Function Execute1(ByVal Text As String, ByVal Frame As Long, IsHeld As Boolean, ByVal Patience As Long) As String
+    Dim part As Long, begun As Double, passed As Double
     part = mNow.Part
     IsHeld = False
     If mOuterCount > UBound(mOuter) Then ReDim Preserve mOuter(0 To 2 * mOuterCount)
@@ -919,7 +1145,7 @@ Public Function Execute(ByVal Text As String, Optional ByVal Frame As Long, Opti
     mOuterCount = mOuterCount - 1
     mNow = mOuter(mOuterCount)
     HoldOthers
-    Execute = ShownText(mReply)
+    Execute1 = ShownText(mReply)
 End Function
 
 Private Function ShownText(ByVal Reply As String) As String
