@@ -25,7 +25,7 @@ Public Sub Main()
     KeptTexts
     MarksKept
     Together
-    Restarts
+    PutBackLines
     ListedMistakes
     Speed
     Overviews
@@ -145,11 +145,11 @@ Private Sub ListedMistakes()
     Dim m As MistakeBook, b As TextBuffer, el As Long, ec As Long, k As Long, t As Double, more As Boolean
     Set m = New MistakeBook: Set b = New TextBuffer
     b.Take "zero" & vbCrLf & "one" & vbCrLf & "two" & vbCrLf & "three"
-    m.Begin False, "p": m.Add 1, "x", "a.bas", "a", 2, b, 1: m.Finish "1", "fine"
+    m.Begin False, "p": m.Add 1, "x", "a.bas", "a", 2, b, b.LineId(1): m.Finish "1", "fine"
     Check "a mistake", Listed(m) = "!1 x:1 " And m.FirstError = 0
-    m.Begin False, "p": m.Add 1, "x", "a.bas", "a", 2, b, 1: m.Finish "2", "fine"
+    m.Begin False, "p": m.Add 1, "x", "a.bas", "a", 2, b, b.LineId(1): m.Finish "2", "fine"
     Check "the same once more is another row", Listed(m) = ".1 x:1 !2 x:1 " And m.FirstError = 1
-    m.Begin True, "p": m.Add 1, "x", "a.bas", "a", 2, b, 1
+    m.Begin True, "p": m.Add 1, "x", "a.bas", "a", 2, b, b.LineId(1)
     Check "the check adds nothing that is known", Not m.Finish("3", "") And m.Count = 2
     b.Change 0, 0, 0, 0, "new" & vbCrLf & "new" & vbCrLf, el, ec
     Check "the lines go with the text", Listed(m) = ".1 x:3 !2 x:3 " And m.HasMoved() And Not m.HasMoved()
@@ -159,15 +159,15 @@ Private Sub ListedMistakes()
     Check "typing in the line", Listed(m) = ".1 x:4 !2 x:4 " And Not (m.HasMoved() And m.HasMoved())
     b.Undo el, ec: b.Undo el, ec
     Check "and back with Undo", Listed(m) = ".1 x:3 !2 x:3 "
-    m.Begin True, "p": m.Add 1, "y", "a.bas", "a", 2, b, 0
+    m.Begin True, "p": m.Add 1, "y", "a.bas", "a", 2, b, b.LineId(0)
     Check "the check: one is gone, another came", m.Finish("4", "") And Listed(m) = ".1 x:3 .2 x:3 !4 y:0 " And m.FirstNew = 2
-    m.Begin True, "p": m.Add 1, "x", "a.bas", "a", 2, b, 0
+    m.Begin True, "p": m.Add 1, "x", "a.bas", "a", 2, b, b.LineId(0)
     Check "the same words at another place are another mistake", m.Finish("4b", "") And Listed(m) = ".1 x:3 .2 x:3 !4b x:0 "
     m.Begin True, "other": more = m.Finish("5", "")
     Check "what the check alone knew goes", more And Listed(m) = ".1 x:3 .2 x:3 " And m.FirstNew = -1
     m.Begin False, "p": m.Finish "6", "fine"
     Check "without a mistake", Listed(m) = ".1 x:3 .2 x:3 !6 fine " And m.FirstError = -1
-    m.Begin False, "p": m.Add 2, "w", "a.bas", "a", 2, b, 0: m.Finish "7", "fine"
+    m.Begin False, "p": m.Add 2, "w", "a.bas", "a", 2, b, b.LineId(0): m.Finish "7", "fine"
     Check "only a warning", Listed(m) = ".1 x:3 .2 x:3 .6 fine !7 w:0 !7 fine "
     m.Begin False, "p": m.Add 1, "tool", "", "", 0, Nothing, 0: m.Finish "8", ""
     m.Begin True, "p": m.Finish "9", ""
@@ -176,11 +176,11 @@ Private Sub ListedMistakes()
     Check "cleared", m.Count = 0 And m.FirstNew = -1
     t = Timer
     For k = 1 To 1200
-        m.Begin False, "p": m.Add 1, "n" & k, "a.bas", "a", 1, b, k Mod 4: m.Finish CStr(k), ""
+        m.Begin False, "p": m.Add 1, "n" & k, "a.bas", "a", 1, b, b.LineId(k Mod 4): m.Finish CStr(k), ""
     Next
     Check "1000 are kept", m.Count = 1000 And m.Text(0) = "n201" And m.Text(999) = "n1200" And m.FirstError = 999
     m.Begin False, "p"
-    For k = 1 To 1500: m.Add 1, "m" & k, "a.bas", "a", 1, b, 0: Next
+    For k = 1 To 1500: m.Add 1, "m" & k, "a.bas", "a", 1, b, b.LineId(0): Next
     m.Finish "z", ""
     Check "of very many the first", m.Count = 1000 And m.Text(0) = "m1" And m.Text(999) = "m1000"
     Console.WriteLine "1200 compilations and one with 1500 mistakes: " & Format$((Timer - t) * 1000, "0") & " ms"
@@ -262,10 +262,6 @@ Private Sub KeptTexts()
     b.Change 1, 0, 1, 0, s
     Check "cut and pasted: " & b.Moves(), b.LineShown(9) = 2 And b.LineShown(4) = 6 And InStr(b.Moves(), "8-11>2 ") > 0
     n = b.StepsDone
-    b.Change 0, 5, 0, 5, " As Long"
-    b.Change 0, 0, 0, 0, "' x" & vbCrLf
-    b.UndoTo n, l, c
-    Check "taken back to a step", b.StepsDone = n And b.Item(0) = "Dim A" And b.IsOther
     s = b.Whole()
     b.PutKeptBack
     Check "the kept text again", Not b.IsOther And b.Moves() = "" And b.LineShown(4) = 2 And b.StepsDone > n
@@ -300,54 +296,32 @@ Private Sub KeptTexts()
     Check "200 edits keep the lines (" & k & ", line " & j & ")", k = 201
 End Sub
 
-' What is told about a changed line. Was and Now: with / for line ends; At: the line that was changed; Running: the procedures that run.
-Private Sub Asks(ByVal Kind As String, ByVal Was As String, ByVal Now As String, ByVal At As Long, ByVal Running As String, ByVal Expected As String)
-    Dim b As TextBuffer, s As String
+' Statements that are taken back (Cancel when a change needs a restart): the program's text Was, the text Now, the lines here and those of the program's file.
+Private Sub Back(ByVal Was As String, ByVal Now1 As String, ByVal NowLines As String, ByVal HadLines As String, ByVal Expected As String)
+    Dim b As TextBuffer, l As Long, c As Long, s As String
     Set b = NewHidden(Was)
     b.Keep
-    b.Change 0, 0, b.Count - 1, Len(b.Item(b.Count - 1)), Replace(Now, "/", vbCrLf)
-    s = ChangeProblem(b, Kind, At, At, Running)
-    Check Now & " says [" & s & "], not [" & Expected & "]", s = Expected
+    b.TakeAgain Replace(Now1, "/", vbCrLf)
+    s = b.Whole()
+    b.PutLinesBack NowLines, HadLines
+    Has "taken back: " & Now1, b, Expected
+    If b.Whole() <> s Then b.Undo l, c
+    Check "and one Undo brings it again: " & Now1, b.Whole() = s
 End Sub
 
-Private Sub Restarts()
-    Dim v As Variant
-    Asks "module", "Dim A As Long", "Dim A As Integer", 0, "", "the declaration of A has changed"
-    Asks "module", "Dim A As Long", "Private  a  AS  long, B As String ' x", 0, "", ""
-    Asks "module", "Dim A As Long", "Dim A&", 0, "", ""
-    Asks "module", "Dim A", "Dim A As Variant", 0, "", ""
-    Asks "module", "Dim A(1 To 3) As Long", "Dim A(1 To 4) As Long", 0, "", ""
-    Asks "module", "Dim A(1 To 3) As Long", "Dim A As Long", 0, "", "the declaration of A has changed"
-    Asks "module", "Dim A As New Collection", "Dim A As Collection", 0, "", ""
-    Asks "module", "Dim A As VBA.Collection", "Dim A As Collection", 0, "", ""
-    Asks "module", "Dim A As String", "Dim A As String * 5", 0, "", "the declaration of A has changed"
-    Asks "module", "Dim A As String * N", "Dim A As String * 5", 0, "", ""
-    Asks "module", "DefInt A-Z/Dim A", "DefInt A-Z/Dim A As Integer", 1, "", ""
-    Asks "module", "Dim A As Long", "Dim B As Long/Dim A As Long", 0, "", ""
-    Asks "module", "Dim A As Long, _/    B As Long", "Dim A As Long, _/    B As Byte", 1, "", "the declaration of B has changed"
-    Asks "module", "Const A = 1/Declare Sub S Lib ""x"" (ByVal A As Long)", "Const A = 2/Declare Sub S Lib ""x"" (ByVal A As Integer)", 1, "", ""
-    Asks "class", "Dim A As Long", "Dim B As Long/Dim A As Long", 0, "", ""
-    Asks "class", "Dim A As Long", "Private WithEvents B As Bell/Dim A As Long", 0, "", "a WithEvents variable is new, and there may be objects without it: B"
-    Asks "class", "Dim A As Long", "Dim A As Long ' the first", 0, "", ""
-    Asks "module", "Type T/    X As Long/End Type", "Type T/    X As Integer/End Type", 1, "", "the Type T has changed"
-    Asks "module", "Type T/    X As Long/End Type", "Type T/    X As Long  ' how far/End Type", 1, "", ""
-    Asks "module", "Type T/    X As Long/End Type", "Type U/    X As Long/End Type", 1, "", ""
-    Asks "module", "Sub S(A As Long)/Dim X As Long/End Sub", "Sub S(A As Long)/Dim X As Byte/End Sub", 1, "", ""
-    Asks "module", "Sub S(A As Long)/Dim X As Long/End Sub", "Sub S(A As Long)/Dim X As Byte/End Sub", 1, "|s|", "the declaration of X has changed"
-    Asks "module", "Sub S(A As Long)/Dim X As Long/End Sub", "Sub S(A As Long)/Dim Y As Byte/End Sub", 1, "|s|", ""
-    Asks "module", "Sub S(A As Long)/Dim X As Long/End Sub", "Sub S(A As Long, B)/Dim X As Long/End Sub", 0, "|s|", "the declaration of S has changed, and it is running"
-    Asks "module", "Sub S(A As Long)/Dim X As Long/End Sub", "Public  Sub S(a&)/Dim X As Long/End Sub", 0, "|s|", ""
-    Asks "module", "Function S(Optional A As Long = 3) As Long/End Function", "Function S(Optional A As Long = 4) As Byte/End Function", 0, "|s|", "the declaration of S has changed, and it is running"
-    Asks "module", "Function S(Optional A As Long = 3, B() As String) As Long/End Function", "Function S&(Optional A As Long = 4, B$())/End Function", 0, "|s|", ""
-    Asks "module", "Function S()/End Function", "Function S() As Variant/End Function", 0, "|s|", ""
-    Asks "module", "Function S()/End Function", "Function S() As Long/End Function", 0, "|s|", "the declaration of S has changed, and it is running"
-    Asks "module", "DefLng A-Z/Function S(A)/End Function", "DefLng A-Z/Function S(A As Long) As Long/End Function", 1, "|s|", ""
-    Asks "module", "Property Get P() As Long/End Property/Property Let P(V As Long)/End Property", "Property Get P() As Long/End Property/Property Let P(V As Byte)/End Property", 2, "|p|", "the declaration of P has changed, and it is running"
-    Asks "module", "Sub S()/X = 1/End Sub", "Sub S()/X = 2/End Sub", 1, "|s|", ""
-    Asks "module", "Sub S()/Static X/End Sub", "Sub S()/Static X As Long/End Sub", 1, "|s|", "the declaration of X has changed"
-    For Each v In Array("Dim", "Dim A As", "Type", "Sub", "Sub (", "Private", "Dim ,", "Dim A(", "Dim )", "Static", "Dim A As New", "'", "End Type", "Dim A As String *")
-        Asks "class", "", CStr(v), 0, "|s|", ""
-    Next
+Private Sub PutBackLines()
+    Back "Dim A/Dim B/Sub X()/End Sub", "Dim A/Dim B As Long/Sub X()/Y/End Sub", "1", "2", "Dim A/Dim B/Sub X()/Y/End Sub"
+    Back "Dim A/Dim B/Sub X()/End Sub", "' one/Dim A/' two/Dim B As Long/Sub X()/Y/End Sub", "3", "2", "' one/Dim A/' two/Dim B/Sub X()/Y/End Sub"
+    Back "Dim A/Sub X()/End Sub", "Dim A/Dim WithEvents B As T/Sub X()/Y/End Sub", "1", "", "Dim A/Sub X()/Y/End Sub"
+    Back "Dim A/Dim WithEvents B As T/Sub X()/End Sub", "Dim A/Sub X()/Y/End Sub", "", "2", "Dim A/Dim WithEvents B As T/Sub X()/Y/End Sub"
+    Back "Dim WithEvents B As T/Dim A", "Dim A/Dim C", "", "1", "Dim WithEvents B As T/Dim A/Dim C"
+    Back "Dim A, _/ B/Dim C", "Dim A, _/ B As Long/Dim C As T", "0", "1", "Dim A, _/ B/Dim C As T"
+    Back "Dim A, _/ B/Dim C", "Dim A, B As Long/Dim C As T", "0", "1", "Dim A, _/ B/Dim C As T"
+    Back "Dim A, B/Dim C", "Dim A, _/ B As Long/Dim C As T", "0", "1", "Dim A, B/Dim C As T"
+    Back "Type T/ X As Long/End Type/Dim A", "Type T/ X As Byte/ Y As Byte/End Type/Dim A/Dim B", "0", "1", "Type T/ X As Long/End Type/Dim A/Dim B"
+    Back "Public A/Attribute A.VB_VarDescription = ""a""/Dim B", "Public A As Long/Dim B As Long", "0", "1", "Public A/@A.VB_VarDescription = ""a""/Dim B As Long"
+    Back "Dim A", "Dim A As Long", "0", "1", "Dim A"
+    Back "Event A()/Dim B/Event C()", "Event A()/Dim B/Event D()/Dim E/Event C()", "0,2,4", "1,3", "Event A()/Dim B/Dim E/Event C()"
 End Sub
 
 ' Text of B with / for its line ends.

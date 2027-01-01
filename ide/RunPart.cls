@@ -14,6 +14,8 @@ Public Project As ProjectDoc
 Public File As String              ' what is made of it for debugging
 Public Edit As String              ' the folder with what the compiler keeps of it, for changes
 Public KnownAs As String           ' a component: the name of the file that programs know, as on Windows ("Parts.dll")
+Public Declares As String          ' the declarations that the program has of it, from the compiler (compiler/ChangeJudge.bas)
+Public DeclaresFile As String      ' and where they are
 Public Ahead As MakeJob            ' the compiler that makes its changes already, while RunDesk still waits for those of another part
 Public Stamp As String             ' of a component that is made and that no patch has changed: what it was made of (StampNow)
 
@@ -60,6 +62,7 @@ Public Sub Hold()
     For Each d In Project.Docs
         If d.OpenText() = "" Then d.Buffer.Hold
     Next
+    NotePlaces Project
 End Sub
 
 ' It is done: the program has those texts, whatever was changed meanwhile.
@@ -68,6 +71,8 @@ Public Sub KeepHeld()
     For Each d In Project.Docs
         If Not d.Buffer Is Nothing Then d.Buffer.KeepHeld
     Next
+    Declares = ""
+    If DeclaresFile <> "" Then If FileExists(DeclaresFile) Then Declares = ReadTextFile(DeclaresFile)
 End Sub
 
 Public Sub PutBack()

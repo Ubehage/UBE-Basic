@@ -185,7 +185,7 @@ windows of their own.
 The palette has VB6's 48 colours and below them 16 boxes for the user's own. A right click on one of these opens `ColorBox` ("Define Color"), as in VB6; its numbers for hue, saturation and luminance
 are those of Windows (`Hues.bas`). The own colours count for all projects (settings, `Colors`).
 
-A change makes the head longer or shorter. `ModuleDoc.HeadMoved` tells by how much, and the lines of the errors move with it until the next check.
+A change makes the head longer or shorter. The messages of a check that began before it still find their lines (`ModuleDoc.LineMeant`).
 
 ### The tab order
 
@@ -317,7 +317,9 @@ error once more is a new row (owner, 2026-12-31). `MistakeBook` has the rows.
 - *The check behind the editor* runs after every pause in the typing. It adds no row for what the newest compilation has said already (the same words at the same place). An error that it no longer finds is
   not new any more. What only the check has found stands below everything, with the time it was first seen, and goes when it is corrected: half-written lines would fill the list otherwise.
 - The number in the pane's tab counts the errors that are true now.
-- *Places go with the text* (`LineTrail`), as breakpoints do: a double click or Enter on an old row goes to where that line is now.
+- *Places go with the text*, as breakpoints do: a double click or Enter on an old row goes to where that line is now. When a compiler or a check begins, `TextBuffer.Places` notes
+  which line of the file is which line (by number, "Texts"); a message is turned into that number as it comes, and the number is looked up when it is shown. Of a line that is gone
+  the one at its place counts (`LineNear`).
 - *Clear* is in the pane's menu. Closing or opening a project clears it too. 1000 rows are kept (`MistakeBook.Limit`); the oldest go first.
 
 ### The mouse pointer
@@ -439,9 +441,12 @@ F5 compiles with `-edit` into the folder `edit-<process>-<n>` beside the other w
 - **Going on** (F5, F8, Shift+F8, step out, Run To Cursor, Set Next Statement): when a text is another, `RunDesk.Waits` starts the compiler with `-patch` as F5 does, in the background,
   and carries out the command when the patch is in. Ctrl+Break cancels, the program stays stopped. Mistakes are listed and the program stays stopped.
 - **The Immediate window** makes the patch only for a line that names a procedure of the project; when it cannot be made, the line runs the code as it was, and says so.
-- **Leaving a line** (`ChangeCheck`): the declarations of the line are compared, by their text, with what the program has. Only what is certain asks here, as in VB6: a variable or a
-  member of a Type with another type, a new WithEvents variable of a class or form, and in a procedure on a call stack another type of a local, a parameter or the result.
-  OK ends the program and keeps the change; Cancel takes back what was changed in the line (`CodeBox.TakeBack`). The key that left the line is not carried out then.
+- **One judge** (`compiler/ChangeJudge.bas`) says whether the program can take the declarations. The compiler writes down those that the program has (`declares.txt`), the check behind
+  the editor compares them with those that it has just read. So constants, `#If`, DefInt and names of other modules count as they do in a compilation, and typing never waits for it.
+  Certain are: a variable or a Type with another type, a new or missing WithEvents variable, other events or Implements, a new PerThread variable, and in a procedure on a call stack
+  another type of a local, a parameter or the result.
+  The question comes when the line (or the whole Type) was left and nobody has typed for half a second; going on asks at once. OK ends the program and keeps the change;
+  Cancel puts these statements back as the program has them (`TextBuffer.PutLinesBack`), one step for Undo, and leaves all other changes.
 - *Go On without the Changes* (`TextBuffer.PutKeptBack`) touches only the lines that differ: all others keep their breakpoints and bookmarks, also when Undo brings the changes back.
 - **All else** is found by the compiler when the program goes on. `ChangeBox` says why, and has Restart, Go On without the Changes (every module gets the text that the program has,
   as one step for Undo), and Cancel.
@@ -615,6 +620,9 @@ VB6 runs the DLLs and controls of a group inside itself, so F5 always runs their
   | The same, Linux Mint in a virtual machine | 9.9 + 13.3 s | 5.7 s |
 
   What is left is reading the program and std-lib, their declarations (twice for a component), clang and the linker.
+- A large project (201 modules, 58,000 lines, one module with 20,000; 2027-01-01, the PC busy): the whole compile with `-edit` took 37 s and now 20 s, a change of one line with the start of the
+  program about 36 s and now about 15 s. What would be next: the code of each procedure is still made again and its LLVM text compared (`PatchMaker`). Comparing the procedures in the
+  compiler's own tree, and making code only for those that differ and those that use a changed declaration, would leave reading the texts and the declarations.
 
 ### Stages
 

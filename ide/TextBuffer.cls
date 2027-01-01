@@ -78,6 +78,12 @@ Private mIds() As Long             ' of each of mPool
 Private mLastId As Long
 Private mWhere() As Long           ' by number: the line, from 1; 0: it is not in the text. As of the version
 Private mWhereFor As Long
+Private mHeir() As Long            ' by number: the line that was at the place of one that is gone, when it went
+Private mStamp() As Long           ' DropIds: the last change that the number was in
+Private mStampNow As Long
+Private mPlaceBook As LinePlaces   ' Places, for the version mBookFor and as many lines of the head
+Private mBookFor As Long
+Private mBookHead As Long
 Private mLostId() As Long          ' lines that left with marks: these come back with them
 Private mLostMarks() As Long
 Private mLostCount As Long
@@ -117,6 +123,7 @@ Private Sub Class_Initialize()
     mLastId = 1
     mIds(0) = 1
     mWhereFor = -1
+    ReDim mHeir(0 To 63): ReDim mStamp(0 To 63)
 End Sub
 
 ' ---------------------------------------------------------------- the lines
@@ -160,6 +167,51 @@ Public Function LineOf(ByVal Id As Long) As Long
     End If
     LineOf = -1
     If Id > 0 And Id <= UBound(mWhere) Then LineOf = mWhere(Id) - 1
+End Function
+
+' Where the line is, or, when it is gone, the one at its place.
+Public Function LineNear(ByVal Id As Long) As Long
+    LineNear = LineOf(Id)
+    Do While LineNear < 0 And Id > 0
+        If Id > UBound(mHeir) Then Exit Do
+        Id = mHeir(Id)
+        LineNear = LineOf(Id)
+    Loop
+    If LineNear < 0 Then LineNear = 0
+End Function
+
+' The lines with the numbers Were gave way to those with Ids: what is not among these has the one at its place as heir.
+' (That one is there; if it goes too, it gets an heir of its own, later. So the way from heir to heir always ends.)
+Private Sub DropIds(ByRef Were() As Long, ByRef Ids() As Long)
+    Dim k As Long, n As Long
+    If mLastId > UBound(mHeir) Then ReDim Preserve mHeir(0 To 2 * mLastId): ReDim Preserve mStamp(0 To 2 * mLastId)
+    mStampNow = mStampNow + 1
+    For k = 0 To UBound(Ids): mStamp(Ids(k)) = mStampNow: Next
+    For k = 0 To UBound(Were)
+        If mStamp(Were(k)) <> mStampNow Then
+            n = k
+            If n > UBound(Ids) Then n = UBound(Ids)
+            mHeir(Were(k)) = Ids(n)
+        End If
+    Next
+End Sub
+
+' The places of the lines as they are now, for the messages that will come about this text.
+Public Function Places() As LinePlaces
+    Dim at() As Long, k As Long, n As Long, inFile As Long
+    If Not mPlaceBook Is Nothing Then If mBookFor = mVersion And mBookHead = HeadLines Then Set Places = mPlaceBook: Exit Function
+    Place
+    ReDim at(0 To mCount - 1)
+    inFile = HeadLines
+    For k = 0 To mCount - 1
+        inFile = inFile + 1
+        at(k) = inFile
+        If n < mPlaces Then If mPlaceAt(n) = k Then inFile = inFile + mPlaceOf(n): n = n + 1
+    Next
+    Set mPlaceBook = New LinePlaces
+    mPlaceBook.Take at, IdsAt(0, mCount - 1), mCount
+    mBookFor = mVersion: mBookHead = HeadLines
+    Set Places = mPlaceBook
 End Function
 
 ' Lines that were cut or deleted come back without these marks.
@@ -227,9 +279,10 @@ End Sub
 
 ' Takes a whole text: all lines, nothing to undo.
 Public Sub Take(ByVal Text As String)
-    Dim a As Long, p As Long, q As Long, n As Long, ending As String, crs As Long, lfs As Long, s As String, hidden As Boolean
+    Dim a As Long, p As Long, q As Long, n As Long, ending As String, crs As Long, lfs As Long, s As String, hidden As Boolean, were() As Long
+    were = IdsAt(0, mCount - 1)
     mUsed = 0: mCount = 0: mFreeCount = 0
-    mLastId = 0: mLostCount = 0: mWhereFor = -1
+    mLostCount = 0: mWhereFor = -1
     mKeeps = False: mHolds = False
     mStepCount = 0: mNow = 0: mSavedAt = 0: mTyping = False: mWholeCount = 0
     a = 1
@@ -263,6 +316,7 @@ Public Sub Take(ByVal Text As String)
     If lfs > crs Then mEnd = vbLf Else mEnd = vbCrLf
     mVersion = mVersion + 1
     mTaken = mVersion
+    DropIds were, IdsAt(0, mCount - 1)
     RaiseEvent Changed(0, 1, mCount)
 End Sub
 
@@ -663,7 +717,7 @@ End Sub
 ' NotesText: what hangs on its lines then. HasIds: and they are the ones with the numbers Ids (else there is one line, which stays).
 Private Sub DoChange(ByVal L1 As Long, ByVal C1 As Long, ByVal L2 As Long, ByVal C2 As Long, ByVal Text As String, ByVal NotesText As String, ByRef EndL As Long, ByRef EndC As Long, _
     ByVal HasIds As Boolean, ByRef Ids() As Long)
-    Dim rows() As String, n As Long, old As Long, k As Long, front As String, rear As String, lastEnd As String, shift As Long
+    Dim rows() As String, n As Long, old As Long, k As Long, front As String, rear As String, lastEnd As String, shift As Long, were() As Long
     front = Left$(Item(L1), C1)
     rear = Mid$(Item(L2), C2 + 1)
     lastEnd = mEnds(mAt(L2))
@@ -672,6 +726,7 @@ Private Sub DoChange(ByVal L1 As Long, ByVal C1 As Long, ByVal L2 As Long, ByVal
     old = L2 - L1
     shift = n - old
     If HasIds Then
+        were = IdsAt(L1, L2)
         For k = L1 To L2: KeepMarks mAt(k): Next
     End If
     If mCount + shift > UBound(mAt) Then ReDim Preserve mAt(0 To 2 * (mCount + shift))
@@ -699,6 +754,7 @@ Private Sub DoChange(ByVal L1 As Long, ByVal C1 As Long, ByVal L2 As Long, ByVal
             mIds(mAt(L1 + k)) = Ids(k)
             If mLostCount > 0 Then TakeMarks mAt(L1 + k)
         Next
+        DropIds were, Ids
     End If
     mPool(mAt(L1)) = front & rows(0)
     If n > 0 Or old > 0 Then mEnds(mAt(L1)) = mEnd
@@ -843,6 +899,109 @@ Public Sub PutKeptBack()
     Become True
     If Not IsOther Then Keep
 End Sub
+
+' Some statements are again as the program has them, one step for Undo: those of NowLines (lines here, with commas between) go, and those that they were, and
+' those of HadLines (lines of the program's file), come back. A Type is taken as a whole.
+Public Sub PutLinesBack(ByVal NowLines As String, ByVal HadLines As String)
+    Dim goes() As Boolean, comes() As Boolean, w() As String, k As Long, j As Long, n As Long, first As Long, last As Long, ofKept() As Long, spot As Long
+    If Not mKeeps Then Exit Sub
+    ReDim goes(0 To mCount): ReDim comes(0 To mKept.Count): ReDim ofKept(0 To mLastId)
+    For k = 0 To mKept.Count - 1: ofKept(mKept.Id(k)) = k + 1: Next
+    w = Split(HadLines, ",")
+    For k = 0 To UBound(w)
+        For j = mKept.Count - 1 To 1 Step -1
+            If mKept.At(j) <= Val(w(k)) Then Exit For
+        Next
+        StatementAt True, j, first, last
+        For j = first To last
+            comes(j) = True
+            If LineOf(mKept.Id(j)) >= 0 Then goes(LineOf(mKept.Id(j))) = True
+        Next
+    Next
+    w = Split(NowLines, ",")
+    For k = 0 To UBound(w)
+        StatementAt False, Val(w(k)), first, last
+        For j = first To last
+            goes(j) = True
+            If ofKept(mIds(mAt(j))) > 0 Then comes(ofKept(mIds(mAt(j))) - 1) = True
+        Next
+    Next
+    Place
+    n = mCount + mKept.Count
+    ReDim mGoal.Row(0 To n): ReDim mGoal.Notes(0 To n): ReDim mGoal.Id(0 To n)
+    mGoal.Count = 0
+    spot = -1
+    For k = 0 To mCount - 1
+        If goes(k) And spot < 0 And UBound(w) = 0 And ofKept(mIds(mAt(k))) = 0 Then spot = mGoal.Count
+        If Not goes(k) Then
+            GoalLine mGoal.Count, mPool(mAt(k)), NotesHere(k), mIds(mAt(k))
+        Else
+            j = ofKept(mIds(mAt(k))) - 1
+            If j >= 0 Then If comes(j) Then GoalLine mGoal.Count, mKept.Row(j), mKept.Notes(j), mKept.Id(j): comes(j) = False
+        End If
+    Next
+    ' (those that are not here: in the place of the one that goes, else after the one that is before them in the program)
+    For k = 0 To mKept.Count - 1
+        If comes(k) And spot >= 0 Then
+            GoalLine spot, mKept.Row(k), mKept.Notes(k), mKept.Id(k)
+            spot = spot + 1
+        ElseIf comes(k) Then
+            last = -1
+            For j = k - 1 To 0 Step -1
+                For n = mGoal.Count - 1 To 0 Step -1
+                    If mGoal.Id(n) = mKept.Id(j) Then last = n: Exit For
+                Next
+                If last >= 0 Then Exit For
+            Next
+            GoalLine last + 1, mKept.Row(k), mKept.Notes(k), mKept.Id(k)
+        End If
+    Next
+    If mGoal.Count = 0 Then GoalLine 0, "", "", mIds(mAt(0))
+    Become True
+End Sub
+
+Private Sub GoalLine(ByVal At As Long, ByVal Row As String, ByVal Notes As String, ByVal Id As Long)
+    Dim k As Long
+    For k = mGoal.Count To At + 1 Step -1
+        mGoal.Row(k) = mGoal.Row(k - 1): mGoal.Notes(k) = mGoal.Notes(k - 1): mGoal.Id(k) = mGoal.Id(k - 1)
+    Next
+    mGoal.Row(At) = Row: mGoal.Notes(At) = Notes: mGoal.Id(At) = Id
+    mGoal.Count = mGoal.Count + 1
+End Sub
+
+' The lines of the statement (or of the whole Type) that line L is of. Kept: of the program's text.
+Private Sub StatementAt(ByVal Kept As Boolean, ByVal L As Long, ByRef First As Long, ByRef Last As Long)
+    Dim n As Long, w As String
+    n = IIf(Kept, mKept.Count, mCount)
+    If L < 0 Then L = 0
+    If L >= n Then L = n - 1
+    First = L: Last = L
+    Do While First > 0
+        If Not GoesOn(RowAt(Kept, First - 1)) Then Exit Do
+        First = First - 1
+    Loop
+    Do While Last < n - 1
+        If Not GoesOn(RowAt(Kept, Last)) Then Exit Do
+        Last = Last + 1
+    Loop
+    w = StartWords(RowAt(Kept, First), 2)
+    If Not w Like "type ?*" Then Exit Sub
+    Do While Last < n - 1
+        Last = Last + 1
+        If StartWords(RowAt(Kept, Last), 2) = "end type" Then Exit Do
+    Loop
+End Sub
+
+' Both lines are of one statement, or of one Type.
+Public Function IsInOne(ByVal L1 As Long, ByVal L2 As Long) As Boolean
+    Dim first As Long, last As Long
+    StatementAt False, L1, first, last
+    IsInOne = (L2 >= first And L2 <= last)
+End Function
+
+Private Function RowAt(ByVal Kept As Boolean, ByVal L As Long) As String
+    If Kept Then RowAt = mKept.Row(L) Else RowAt = mPool(mAt(L))
+End Function
 
 ' The file has another text now (a change from outside), and this becomes it; one step for Undo, which brings this text back with its line ends, and by
 ' WholeAsked what belongs to it: State, not 0.
@@ -1128,16 +1287,10 @@ Private Function IsGoal() As Boolean
     IsGoal = True
 End Function
 
-' For taking one edit back: Undo until as many steps are left.
+' How many steps Undo can take back.
 Public Property Get StepsDone() As Long
     StepsDone = mNow
 End Property
-
-Public Sub UndoTo(ByVal Steps As Long, ByRef L As Long, ByRef C As Long)
-    Do While mNow > Steps
-        If Not Undo(L, C) Then Exit Do
-    Loop
-End Sub
 
 Public Property Get CanUndo() As Boolean
     CanUndo = mNow > 0

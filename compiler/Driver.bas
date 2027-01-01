@@ -70,6 +70,7 @@ Private mEdit As String               ' -edit: the folder with what a change of 
 Private mPatch As String              ' and -patch: the addresses in it; "": the program itself is made
 Private mMoved As String              ' and -moved: what its file has, with the paths as PathKey gives them
 Private mPaths As String              ' for -edit: the project and its library, as they are written into the program
+Private mDeclares As String           ' and its declarations (ChangeJudge)
 Private mLibraryTo As String          ' DescribeComponent: only the type library is wanted, in this file; "": it is written
 Private mParts As String              ' -parts: the components of the program that lie elsewhere for now. Each line: the name of the file that programs know, a tab,
                                       ' the file, a tab, the project it is made from
@@ -696,7 +697,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     ' the program's modules, and of std-lib what they and the start refer to, in rounds until nothing new comes up
     ' (compiler/DESIGN.md "Only what is used")
 #If UBE Then
-    Dim noFit As String, level As Long
+    Dim noFit As String, level As Long, had As String
     If mPatch <> "" Then
         noFit = comp.FitTo(ReadTextFile(EditFolder(0) & "abilities.txt"))
         level = comp.ComLevel
@@ -837,6 +838,17 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     End If
 #If UBE Then
     If mPatch <> "" And noFit = "" And comp.ComLevel > level Then noFit = comp.FitTo(level & "|0|0|0|0|0|0||")
+    If mEdit <> "" Then mDeclares = DeclarationsOf(comp)
+    If mPatch <> "" Then
+        ' (the same judge as the IDE's: its reason comes first)
+        msg = EditFolder(comp.PatchNumber - 1) & "declares.txt"
+        If FileExists(msg) Then
+            had = ReadTextFile(msg)
+            msg = FirstProblem(ChangeProblems(had, mDeclares, True))
+            If msg <> "" Then noFit = msg
+            mDeclares = WithGone(had, mDeclares)
+        End If
+    End If
     If noFit <> "" Then
         If Not Keep Then RemoveFolder work
         Compile = NoPatch(noFit)
@@ -907,6 +919,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         WriteTextFile EditFolder(0) & "shapes.txt", comp.ShapeText
         WriteTextFile EditFolder(0) & "made.txt", comp.MadeText(called)
         WriteTextFile EditFolder(0) & "paths.txt", mPaths
+        WriteTextFile EditFolder(0) & "declares.txt", mDeclares
     End If
 #End If
     If Not Keep Then
@@ -1727,7 +1740,12 @@ Private Function BuildPatch(ByVal Work As String, ByRef LlFiles() As String, ByV
     Next
     why = MakePatch(names, Places, Moved, mEdit & PathSeparator(), n - 1, Work & PathSeparator(), maps, mPatch, Linux, Imports, files, made)
     If why <> "" Then BuildPatch = NoPatch(why): Exit Function
-    If made = 0 Then Say "patch none": Exit Function
+    If made = 0 Then
+        ' (the lines may have moved)
+        WriteTextFile EditFolder(n - 1) & "declares.txt", mDeclares
+        Say "patch none"
+        Exit Function
+    End If
     If Imports <> "" Then
         If Linux Then why = StandIns(Work, Imports, libs) Else why = ImportLibraries(Work, Imports, libs)
         If why <> "" Then BuildPatch = NoPatch(why): Exit Function
@@ -1753,6 +1771,7 @@ Private Function BuildPatch(ByVal Work As String, ByRef LlFiles() As String, ByV
     KeepTexts n, LlFiles, Count, ResFile
     WriteTextFile EditFolder(n) & "shapes.txt", Shapes
     WriteTextFile EditFolder(n) & "made.txt", Had
+    WriteTextFile EditFolder(n) & "declares.txt", mDeclares
     Say "patch " & out
 End Function
 #End If

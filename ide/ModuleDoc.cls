@@ -20,7 +20,8 @@ Public Written As String            ' the path as the project file has it
 Public Project As ProjectDoc
 Public IsNew As Boolean             ' it has no file yet
 Public WithEvents Buffer As TextBuffer
-Public HeadMoved As Long                   ' lines that the head has grown since the check that the messages are from
+Public MadePlaces As LinePlaces      ' where the lines were when the last compiler began, and when the last check did: their messages name them so
+Public CheckPlaces As LinePlaces
 Public WithEvents Design As Designer        ' of a form, once it was drawn or its file gets another name
 Private mFault As String             ' DesignFault, with NAME_NOW for the form's name and FILE_NOW in front when the file's state is looked at as it is told
 Private Const NAME_NOW As Long = 1
@@ -249,9 +250,16 @@ Private Sub PutHead(ByVal Head As String)
     Dim n As Long
     n = Len(Head) - Len(Replace(Head, vbLf, ""))
     Buffer.Head = Head
-    HeadMoved = HeadMoved + n - Buffer.HeadLines
     Buffer.HeadLines = n
 End Sub
+
+' The number of the line (TextBuffer.LineId) that a message names as line InFile; 0: it is in the head.
+Public Function LineMeant(ByVal InFile As Long, ByVal IsCheck As Boolean) As Long
+    Dim p As LinePlaces
+    If IsCheck Then Set p = CheckPlaces Else Set p = MadePlaces
+    If p Is Nothing Then Set p = Buffer.Places()
+    LineMeant = p.IdAt(InFile)
+End Function
 
 ' Other Attribute lines or, of a class, settings.
 Public Sub PutLines(ByVal Head As String)

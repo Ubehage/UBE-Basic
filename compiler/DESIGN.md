@@ -2619,7 +2619,9 @@ own code (`ChangesMuch`).
 A component is read twice ("Components"): the second time std-lib's modules are not read again but put back as they were (`SourceModule.KeepNodes`, `PutBack`).
 
 **What has changed** (`compiler/PatchMaker.bas`). The texts are compared, definition by definition: all that decides what the program does is in them, so nothing
-can be overlooked. Two definitions are the same when they differ only in running numbers (`%t17`, `@str.4`), each kind moved by the same amount, and what a
+can be overlooked. Before that `ChangeJudge.bas` compares the declarations: `DeclarationsOf` lists those of the project's own modules, with their types, from what the front end
+knows. Each folder keeps its list (`declares.txt`), and the IDE's check uses the same comparison while the user writes. A `PerThread` variable that is gone stays in the list (`WithGone`):
+its place in the threads' blocks is still there, so it can come back as it was. Two definitions are the same when they differ only in running numbers (`%t17`, `@str.4`), each kind moved by the same amount, and what a
 numbered constant holds is the same; and in the place of a line in the map (CodeGen marks it with `;@`). A procedure of the project's own that differs goes
 into the patch. **Any other difference is refused with its reason** (exit code 4): a class's table, a procedure of the library, a resource. The debugger's
 tables tell what the code does not show: a variable, a Type or a procedure that is in both must be declared alike.

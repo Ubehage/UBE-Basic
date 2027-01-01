@@ -3,6 +3,7 @@ Module=CodeText; ..\..\..\ide\CodeText.bas
 Class=NameBook; ..\..\..\ide\NameBook.cls
 Class=TextBuilder; ..\..\..\compiler\TextBuilder.cls
 Class=TextBuffer; ..\..\..\ide\TextBuffer.cls
+Class=LinePlaces; ..\..\..\ide\LinePlaces.cls
 Class=ProcNotes; ..\..\..\ide\ProcNotes.cls
 Module=Notes; Notes.bas
 Startup="Sub Main"

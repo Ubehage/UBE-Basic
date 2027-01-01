@@ -1264,9 +1264,15 @@ Private mPropDoc As ModuleDoc
 Private mRunDoc As ModuleDoc, mRunLine As Long, mCallLine As Long
 Private mBook As MistakeBook              ' what the Errors pane lists; the next ones are what is true now, for the underlines
 Private mMistakes As Long, mMisPath() As String, mMisLine() As Long, mMisText() As String, mMisKind() As Long
+Private mMisDoc() As ModuleDoc, mMisId() As Long     ' the module that it is in, and the line (TextBuffer.LineId; 0: the head)
+Private mProblems As String              ' what the check has found that the program that is on cannot take (ChangeJudge.ChangeProblems),
+Private mProblemsFor As Long             ' of the text with this number (mEditNo),
+Private mProblemsOf As Long              ' and the program with this one (RunDesk.ProgramNo)
+Private mCheckedOf As Long
+Private mTakenBack As String             ' why the user was asked last, and chose Cancel
+Private mCheckSoon As Boolean            ' a line was left: the next check does not wait
 Private mTrail As Collection             ' where the cursor was before a jump: "path|line|column"
 Private mAsked As Boolean                ' the question about a restart is on the screen
-Private mHeldBack As Boolean             ' a line that was left needs a restart: the command that left it is not carried out
 Private mRunFile As Long                 ' the running statement's or the call's line, as the program's file counts
 Private mGoing As Boolean
 Private mRuns As Long                    ' looks since the program runs
@@ -2388,7 +2394,7 @@ Private Sub Code_LinesDone(Index As Integer, ByVal First As Long, ByVal Last As 
         If wrong <> "" Then MsgBox "Compile error:" & vbCrLf & vbCrLf & wrong, vbExclamation, IDE_NAME
     End If
     j = b.StepsDone
-    If Not mTicking And wrong = "" Then AskRestart Index, First, Last
+    mCheckSoon = True
     If wrong = "" And count > 0 And b.StepsDone >= j Then SpreadNames d, said, inLine, count
     Exit Sub
 Fault:
@@ -2535,32 +2541,52 @@ Private Sub SpreadOne(ByVal D As ModuleDoc, ByVal Name As String)
     SpreadNames D, a, at, 1, False
 End Sub
 
-' A changed line was left while a program is on: when it is certain that the program cannot take it, the user is asked now, as in VB6.
-Private Sub AskRestart(ByVal Index As Integer, ByVal First As Long, ByVal Last As Long)
-    Dim d As ModuleDoc, why As String
-    Set d = mShown(Index)
-    If mAsked Or Not mDesk.IsOf(d) Then Exit Sub
-    If Not d.Buffer.IsOther Then Exit Sub
-    why = ChangeProblem(d.Buffer, d.Kind, First, Last, mDesk.RunningIn(d))
-    If why = "" Then Exit Sub
+' The check has found that the program that is on cannot take a change: the user is asked, as in VB6, once its line was left and nobody types. AtOnce: the
+' program is to go on now. True: the user was asked.
+Private Function AskRestart(ByVal AtOnce As Boolean) As Boolean
+    Dim d As ModuleDoc, rows() As String, w() As String, k As Long, h As Long, now1 As String, v As Variant, l As Long, isIn As Boolean
+    If mProblems = "" Or mProblemsFor <> mEditNo Or mProblemsOf <> mDesk.ProgramNo Or mAsked Then Exit Function
+    If mDesk.State <> dskBreak And mDesk.State <> dskRunning Then Exit Function
+    If Not AtOnce Then If Abs(Timer - mEditAt) < 0.5 Or Not Screen.ActiveForm Is Me Or Not IsInFront() Then Exit Function
+    rows = Split(mProblems, vbLf)
+    For k = 0 To UBound(rows) - 1
+        w = Split(rows(k), vbTab)
+        Set d = Work.DocAt(w(0))
+        If Not d Is Nothing Then If Not mDesk.IsOf(d) Or d.Buffer Is Nothing Then Set d = Nothing
+        If Not d Is Nothing And w(3) <> "" Then If Not mDesk.IsRunning(d, w(3)) Then Set d = Nothing
+        If w(4) = mTakenBack And Not AtOnce Then Set d = Nothing
+        If Not d Is Nothing Then
+            now1 = "": isIn = False
+            For Each v In Split(w(1), ",")
+                l = d.Buffer.LineOf(d.LineMeant(Val(v), True))
+                If l >= 0 Then
+                    now1 = now1 & IIf(now1 = "", "", ",") & l
+                    For h = 0 To 1
+                        If mShown(h) Is d And Not mForm(h) Then If Code(h).ListOpen Or Code(h).HasCaret And d.Buffer.IsInOne(l, Code(h).CaretL) Then isIn = True
+                    Next
+                End If
+            Next
+            If AtOnce Or Not isIn Then Exit For
+        End If
+    Next
+    If k >= UBound(rows) Then Exit Function
+    AskRestart = True
     mAsked = True
-    mHeldBack = True
-    If MsgBox("This change needs a restart: " & why & "." & vbCrLf & vbCrLf & "OK ends the program and keeps the change: F5 starts it again. Cancel takes the change back.", vbExclamation + vbOKCancel, IDE_NAME) = vbOK Then
+    If MsgBox("This change needs a restart: " & w(4) & "." & vbCrLf & vbCrLf & "OK ends the program and keeps the change: F5 starts it again. Cancel takes the change back.", vbExclamation + vbOKCancel, IDE_NAME) = vbOK Then
         mDesk.EndAndWait
     Else
-        Code(Index).TakeBack
-        Edited1
-        If mShown(Index) Is mRunDoc Then PlaceRunning
+        mTakenBack = w(4)
+        d.Buffer.PutLinesBack now1, w(2)
+        TextsPutBack
     End If
     mAsked = False
-End Sub
+End Function
 
 ' Before the stopped program goes on: the lines that were changed are done. False: it does not.
 Private Function BeforeGoingOn() As Boolean
-    mHeldBack = False
     LookOutside True, Nothing
     LeaveEditors
-    BeforeGoingOn = Not mHeldBack
+    BeforeGoingOn = Not AskRestart(True)
 End Function
 
 Private Sub Code_Typed(Index As Integer, ByVal Letter As String)
@@ -3007,18 +3033,8 @@ Public Sub KeepNow()
     mKeepSaid = s
 End Sub
 
-' The messages count the lines as the texts are now; the next ones come for these texts.
-Private Sub SettleLines(ByVal Project As ProjectDoc)
-    Dim d As ModuleDoc, k As Long
-    For k = 0 To mMistakes - 1
-        If mMisPath(k) <> "" Then Set d = MistakeDoc(mMisPath(k), mMisLine(k)) Else Set d = Nothing
-        If Not d Is Nothing Then mMisLine(k) = mMisLine(k) + d.HeadMoved
-    Next
-    For Each d In Project.Docs: d.HeadMoved = 0: Next
-End Sub
-
 Private Sub Ticker_Timer()
-    Dim said As String, mark As Long, found As Compilation, h As Long, p As ProjectDoc
+    Dim said As String, mark As Long, found As Compilation, h As Long, p As ProjectDoc, problems As String
     On Error GoTo Fault
     If mTicking Or mGoing Then Exit Sub
     mTicking = True
@@ -3045,7 +3061,9 @@ Private Sub Ticker_Timer()
     End If
     If mPropsLate Then mPropsLate = False: FillProperties: UpdateCommands
     ' the check
-    If CheckDone(said, mark, found) Then
+    If CheckDone(said, mark, found, problems) Then
+        mProblems = problems: mProblemsFor = mChecked: mProblemsOf = mCheckedOf
+        If mTakenBack <> "" And InStr(problems & vbLf, vbTab & mTakenBack & vbLf) = 0 Then mTakenBack = ""
         If Not found Is Nothing Then
             Set mHelp.Model.Compiled = found
             ForgetSheets
@@ -3063,15 +3081,17 @@ Private Sub Ticker_Timer()
     If mBook.HasMoved() Then FillErrors
     Set p = ProjectNow()
     If Not p Is Nothing And Not CheckRuns And mDesk.State <> dskCompiling Then
-        If Not p Is mCheckedFor Or mChecked <> mEditNo And Abs(Timer - mEditAt) > 0.7 Then
+        If Not p Is mCheckedFor Or mChecked <> mEditNo And (mCheckSoon Or Abs(Timer - mEditAt) > 0.7) Then
             mChecked = mEditNo
+            mCheckSoon = False
             Set mCheckedFor = p
             mCheckNo = mCheckNo + 1
-            SettleLines p
+            mCheckedOf = mDesk.ProgramNo
             mHelp.Model.CheckBegins
-            If Not CheckBegin(p, mCheckNo) Then mChecked = -1
+            If Not CheckBegin(p, mCheckNo, mDesk.DeclaresOf(p)) Then mChecked = -1
         End If
     End If
+    If AskRestart(False) Then mTicking = False: Exit Sub
     ' the texts that are not saved
     If Abs(Timer - mKeepAt) > 4 Then
         mKeepAt = Timer
@@ -3218,9 +3238,10 @@ End Sub
 ' Lists the messages of the compiler (a line for each); how many errors there are. Show: they are of a compilation, not of the check behind the editor.
 ' Note: what is listed when there is no error.
 Public Function TakeMessages(ByVal Said As String, ByVal Show As Boolean, ByVal ForProject As ProjectDoc, Optional ByVal Note As String) As Long
-    Dim rows() As String, k As Long, s As String, p As Long, q As Long, kind As Long, h As Long, d As ModuleDoc, w As String, line As Long
+    Dim rows() As String, k As Long, s As String, p As Long, q As Long, kind As Long, h As Long, d As ModuleDoc, w As String
     rows = Split(Replace(Said, vbCr, ""), vbLf)
     ReDim mMisPath(0 To UBound(rows) + 1): ReDim mMisLine(0 To UBound(rows) + 1): ReDim mMisText(0 To UBound(rows) + 1): ReDim mMisKind(0 To UBound(rows) + 1)
+    ReDim mMisDoc(0 To UBound(rows) + 1): ReDim mMisId(0 To UBound(rows) + 1)
     mMistakes = 0
     For k = 0 To UBound(rows)
         s = rows(k)
@@ -3252,8 +3273,9 @@ Public Function TakeMessages(ByVal Said As String, ByVal Show As Boolean, ByVal 
         If d Is Nothing Then
             mBook.Add mMisKind(k), mMisText(k), mMisPath(k), FilePart(mMisPath(k)), mMisLine(k), Nothing, 0
         Else
-            line = d.Buffer.LineAt(mMisLine(k) + d.HeadMoved)
-            mBook.Add mMisKind(k), mMisText(k), mMisPath(k), d.Name, IIf(line < 0, 0, mMisLine(k)), d.Buffer, line
+            Set mMisDoc(k) = d
+            mMisId(k) = d.LineMeant(mMisLine(k), Not Show)
+            mBook.Add mMisKind(k), mMisText(k), mMisPath(k), d.Name, IIf(mMisId(k) = 0, 0, mMisLine(k)), d.Buffer, mMisId(k)
         End If
     Next
     If mBook.Finish(Format$(Now, "hh:nn:ss"), Note) Then
@@ -3297,19 +3319,16 @@ Public Property Get MistakeAtLarge() As String
 End Property
 
 Private Sub ShowWrongs(ByVal Half As Long)
-    Dim k As Long, l As Long, at As Long, size As Long, d As ModuleDoc
+    Dim k As Long, l As Long, at As Long, size As Long
     Code(Half).Hold
     Code(Half).ClearWrongs
     If Not mShown(Half) Is Nothing And Not mForm(Half) Then
         For k = 0 To mMistakes - 1
-            If mMisPath(k) <> "" And mMisKind(k) = 1 Then
-                Set d = MistakeDoc(mMisPath(k), mMisLine(k))
-                If d Is mShown(Half) Then
-                    l = d.Buffer.LineAt(mMisLine(k) + d.HeadMoved)
-                    If l >= 0 And l < d.Buffer.Count Then
-                        WrongPlace d.Buffer.Item(l), mMisText(k), at, size
-                        Code(Half).AddWrong l, at, size, mMisText(k)
-                    End If
+            If mMisKind(k) = 1 And mMisDoc(k) Is mShown(Half) Then
+                l = mShown(Half).Buffer.LineOf(mMisId(k))
+                If l >= 0 Then
+                    WrongPlace mShown(Half).Buffer.Item(l), mMisText(k), at, size
+                    Code(Half).AddWrong l, at, size, mMisText(k)
                 End If
             End If
         Next

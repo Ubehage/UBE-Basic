@@ -39,7 +39,7 @@
 <p>The compiler decides whether a change is possible. It accepts only changes that are certain to be safe, so in rare cases it requires a restart for a change that is listed as possible here.</p>
 </section>
 <section id="restart"><h2>When a restart is required</h2>
-<p>If the declaration alone shows that a restart is required, the IDE asks as soon as you leave the line: "This change needs a restart: the declaration of Total has changed." OK ends the program and keeps the change; F5 then starts the program with the new code. Cancel restores the previous text of the line. The question for a new <code>WithEvents</code> variable is: "This change needs a restart: a WithEvents variable is new, and there may be objects without it: Source."</p>
+<p>If the declaration alone shows that a restart is required, the IDE asks shortly after you leave the line (the block, if it is a Type): "This change needs a restart: the declaration of Total has changed." OK ends the program and keeps the change; F5 then starts the program with the new code. Cancel restores the statement to the text that the running program has, and keeps your other changes. The question for a new <code>WithEvents</code> variable is: "This change needs a restart: a WithEvents variable is new, and there may be objects without it: Source."</p>
 <p>All other cases are detected when the program is to go on. The dialog box states the reason and contains three buttons:</p>
 <table>
 <thead><tr><th>Button</th><th>Effect</th></tr></thead>
@@ -53,7 +53,7 @@
 <thead><tr><th>Reason</th><th>Cause</th></tr></thead>
 <tbody>
 <tr><td>the declaration of <em>X</em> has changed</td><td>A variable, parameter or result has a different type or different array bounds.</td></tr>
-<tr><td>the parameters of <em>X</em> have changed, and it is running</td><td>The procedure is on the call stack.</td></tr>
+<tr><td>the declaration of <em>X</em> has changed, and it is running</td><td>The procedure is on the call stack, and has other parameters or another result type.</td></tr>
 <tr><td>the Type <em>X</em> has changed</td><td>Variables of the <a href="../reference/type.html">user-defined type</a> exist.</td></tr>
 <tr><td><em>X</em> is new, and WithEvents: the objects that exist have no place for its events</td><td>A <code>WithEvents</code> variable was added to a class or form.</td></tr>
 <tr><td><em>X</em> is WithEvents and is gone: the objects that exist still get its events</td><td>A <code>WithEvents</code> variable was removed.</td></tr>
@@ -63,7 +63,7 @@
 <tr><td>the Public members of <em>X</em> have changed, and other programs see it</td><td><em>X</em> is a Public class or control of a DLL or control project.</td></tr>
 <tr><td>what other programs see of it, or its resources, have changed</td><td>The type library or the resources of the program or component have changed.</td></tr>
 <tr><td>the members or variables of <em>X</em> have changed</td><td>The class was changed in another way that does not fit its existing objects.</td></tr>
-<tr><td>its PerThread variables have changed</td><td>The memory of these variables is reserved when a thread starts.</td></tr>
+<tr><td>the PerThread variable <em>X</em> is new</td><td>The memory of these variables is reserved when a thread starts.</td></tr>
 <tr><td>the With or SyncLock block that <em>X</em> is in has changed or is gone</td><td>The current line of the procedure is in a block that is new or changed, or was in a <code>SyncLock</code> block that was removed.</td></tr>
 <tr><td>the error handler or GoSub that <em>X</em> is in has changed or is gone</td><td>The procedure is running in this handler or subroutine.</td></tr>
 <tr><td>it uses COM now, and was made without it</td><td>The changed code uses a part of the library that the program was built without.</td></tr>
