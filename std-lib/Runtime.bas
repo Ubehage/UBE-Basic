@@ -27,7 +27,7 @@ Public Const TB_DIRAT As Long = 72        ' where the next one starts, in units
 Private Const TB_LASTNUMBER As Long = 80         ' LastError: the last error raised on the thread
 Private Const TB_LASTSOURCE As Long = 88
 Private Const TB_LASTDESCRIPTION As Long = 96
-Public Const TB_COM As Long = 104          ' SysCom: 2 the program's first thread, + 1 once the thread has told COM of itself
+Public Const TB_COM As Long = 104          ' SysCom: 2 the program's first thread, + 1 once the thread has told COM of itself, + 4 when COM counts it among those of the free apartment (OleStart)
 ' The stack (compiler/DESIGN.md "Out of stack space"); the compiler's code reads the first two and the last.
 Private Const TB_LIMIT As Long = 112       ' the lowest address a procedure of the program may start at, else error 28
 Private Const TB_LOWEST As Long = 120      ' the same for a Class_Terminate that runs when the stack is low already
@@ -1759,7 +1759,7 @@ End Function
 ' first 8 bytes get the thread record; the Thread object is the value of CallNew. The target's result will be of the Variant
 ' type Word (0 for a Sub or a Variant) with the type info Info.
 Public Function ThreadStart(ByVal Entry As LongLong, ByVal Block As LongLong, ByVal Word As LongLong, ByVal Info As LongLong) As Thread
-    Dim h As LongLong, node As LongLong, rec As LongLong, t As Thread
+    Dim h As LongLong, node As LongLong, rec As LongLong, t As Thread, k As Long
     On Error GoTo Failed
     ' Until the thread is started the record counts as ended (state 1), so that if anything here fails
     ' (out of memory) releasing t frees the record.
@@ -1773,10 +1773,16 @@ Public Function ThreadStart(ByVal Entry As LongLong, ByVal Block As LongLong, By
     node = MemAlloc(24)
     MemLongLong(Block) = rec
     MemLong(rec + TR_STATE) = 0
-    If ProjectCarried Then AtomicAdd ThreadsLive, 1
+    If ProjectCarried Then
+        AtomicAdd ThreadsLive, 1
+        If CrossProc <> 0 Then k = ComCall(CrossProc, -1, CROSS_GIVE, 0, Block, 0)
+    End If
     h = SysThreadCreate(Entry, Block)
     If h = 0 Then
-        If ProjectCarried Then AtomicAdd ThreadsLive, -1
+        If ProjectCarried Then
+            AtomicAdd ThreadsLive, -1
+            If CrossProc <> 0 Then k = ComCall(CrossProc, -1, CROSS_ARRIVE, 0, Block, 0)
+        End If
         MemFree node
         MemLong(rec + TR_STATE) = 1       ' as if it had ended: the record goes with the object
         RaiseNumber 7
@@ -1899,6 +1905,7 @@ Public Function ThreadEnter(ByVal Block As LongLong) As LongLong
     id = AtomicExchange(MemLong(rec + TR_ID), SysThreadId())
     SysWakeAll rec + TR_ID
     SysTlsSet tb
+    If ProjectCarried Then If CrossProc <> 0 Then id = ComCall(CrossProc, -1, CROSS_ARRIVE, 0, Block, 0)
     ThreadEnter = tb
 End Function
 

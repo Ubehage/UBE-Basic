@@ -30,6 +30,7 @@
 1 std-lib/win-lib/OtherWindows.bas: until the window has the focus; each turn takes messages
 4 std-lib/win-lib/SysApart.bas: message loops, and a new thread of an ActiveX EXE that makes its factories
 1 std-lib/win-lib/SysClip.bas: a pause between two tries at the clipboard
+2 std-lib/win-lib/SysCross.bas: the door of a first thread without windows: it wakes for COM's calls and for who rings
 3 std-lib/win-lib/SysDebug.bas: the pause of DebugTalk, and the debugger's pipe
 1 std-lib/win-lib/SysKeys.bas: asks Windows for Caps Lock on a thread of its own, at once
 1 std-lib/win-lib/SysLinks.bas: the answer of a DDE partner; each turn does what other threads want

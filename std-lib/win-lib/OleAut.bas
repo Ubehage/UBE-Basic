@@ -110,7 +110,9 @@ End Function
 Public Sub OleWindows()
     Dim k As Long
     OleStart
+    If ProjectCarried Then OleApart
     k = OleInitialize(0)
+    If ProjectCarried Then PartHere
 End Sub
 
 ' A stream with the N bytes at P, and at its start; 0: there is none.
@@ -193,8 +195,21 @@ Public Sub OleStart()
     ProxiesReady False
     If ProjectCarried Then
         CrossProc = AddressOf CrossObjects
+        ComDoor = AddressOf CallDoor
+        ' (the free apartment has every thread without being told, but COM finds what ProxiesHere gives it only for one that did tell)
+        If (w And 2) = 0 Then If ProxiesKnown() Then If CoInitializeEx(0, 0) >= 0 Then MemLong(ThreadBlock + TB_COM) = w Or 5
         hr = CrossObjects(CROSS_BASE, 0, 0, 0)
+        PartHere
     End If
+End Sub
+
+' This thread ends, or is to have windows: it is counted no more among those of the free apartment.
+Public Sub OleApart()
+    Dim w As Long
+    w = MemLong(ThreadBlock + TB_COM)
+    If (w And 4) = 0 Then Exit Sub
+    MemLong(ThreadBlock + TB_COM) = w - 4
+    CoUninitialize
 End Sub
 
 ' At the end of the program (Runtime.ComAtEnd holds its address): the first thread leaves COM, which lets go what the program still

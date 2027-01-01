@@ -62,6 +62,10 @@ Public Sub ProxiesReady(ByVal Own As Boolean)
     Loop
 End Sub
 
+Public Function ProxiesKnown() As Boolean
+    ProxiesKnown = (Told <> 0)
+End Function
+
 ' The same maker for another apartment, which COM asks for one of its own.
 Public Sub ProxiesHere()
     Dim cookie As Long, hr As Long

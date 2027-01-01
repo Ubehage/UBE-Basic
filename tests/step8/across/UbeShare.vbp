@@ -1,0 +1,9 @@
+Type=OleExe
+Class=Tally; Tally.cls
+Module=ShareMain; ShareMain.bas
+Startup="Sub Main"
+Name="UbeShare"
+Description="An object for several threads of a client, for tests of UBE itself"
+ExeName32="UbeShare.exe"
+MajorVer=1
+MinorVer=0

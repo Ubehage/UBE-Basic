@@ -1137,9 +1137,17 @@ win-lib's `SysCom.bas`; lin-lib has a module with the same procedures that gives
 - **CreateObject and GetObject:** first the program's own classes (`Project.Class`, on both systems: `@ube.classes`), then COM.
 - **Threads:** the first thread is a single-threaded apartment, as VB6's and as windows need; all others share the free one.
   COM is made ready at the first CreateObject or GetObject, or before Main when the program declares something of a library that may need
-  it (`ComAtStart`). An object of another program should be used on the thread that made it: UBE marshals it only
-  in the calls that it carries to the windows' thread (see "Forms and threads"). At the end of
+  it (`ComAtStart`). COM lets an object of another program be used only in the apartment that got it; the programmer need not know
+  (see "Objects of other programs on every thread"). At the end of
   the program the first thread leaves COM, so that a server that was started for it ends too.
+- **Objects of other programs on every thread** (Windows, `win-lib/SysCross.bas`). Only a call that COM refuses costs something: programs with one thread have nothing of this, and a call on the right thread does not look.
+  - COM answers RPC_E_WRONG_THREAD before anything is sent. Then `NearOf` asks each apartment of the program, through its `IContextCallback`, to marshal the object, and the call is made again with what arrives (`SysCom.Near`, for members of a type library `ComNear`,
+    which `ComTypes.WriteBody` writes behind the call). That goes for the object and for objects among the arguments, also for `Is`, `TypeOf`, `TypeName`, `Set` to a typed variable and `WithEvents`. What was made is let go after the call: making it costs little beside a call to
+    another program (measured: about the same time with and without), and a list of them would keep objects alive.
+  - The free apartment is asked first and answers at once. A thread with windows, and the first thread, answer only while they wait or take messages. So that the first thread does so without a form, it is a home too once it waits (`Carry.ComDoor`, `CallDoor`).
+  - Arguments of `CallNew` are marshalled by the thread that starts the new one (`GiveArgs`, `TakeArgs`), so it may compute or end at once.
+  - What makes proxies for an ActiveX EXE without the registry (`SysProxy`) must be registered once in each apartment, and COM finds it only for threads that called CoInitializeEx: those of the free apartment do so in such a program (`TB_COM` + 4), and undo it before they get windows.
+  - Tested in `tests/step8/across`.
 - **Differs from VB6 on purpose:** a script's `catch` gets the error of the program's object (in VB6 it goes past the script); the texts of
   errors given to others are English.
 - **TypeName** of an object of another UBE program: `ComQuery` answers a question of UBE's own (IID_UBENAME) with the class's name. Others get a

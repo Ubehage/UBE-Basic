@@ -29,6 +29,10 @@ Public Const CROSS_BACK As Long = 6       ' as CROSS_RETURN, but there is no res
 Public Const CROSS_BASE As Long = 8       ' this thread has just told COM of itself
 Public Const CROSS_CHAIN As Long = 9      ' what this thread does now belongs to the chain of COM's calls whose 16 bytes are written to At
 Public Const CROSS_LENT As Long = 10      ' 1: and this is it, and another thread began it
+Public Const CROSS_NEAR As Long = 11      ' the object Shape, which COM lets other threads use, as the interface At for this one, to Records: the HRESULT
+Public Const CROSS_GIVE As Long = 12      ' the thread that CallNew starts gets the arguments at At (Runtime.ThreadArgs)
+Public Const CROSS_ARRIVE As Long = 13    ' and has them
+Public Const CROSS_GONE As Long = 14      ' this thread ends
 Public Const CROSS_VALUE As Long = 0      ' (added together)
 Public Const CROSS_VARIANT As Long = 1
 Public Const CROSS_REF As Long = 2
@@ -38,6 +42,7 @@ Public Const CROSS_RECORD As Long = 16
 Public Const CROSS_TEXT As Long = 32      ' a String: only freed when the member cannot be called
 Public BeforeCall As LongLong             ' what the home does before each call: Feeds.CatchUpAll, once an ADO Recordset is shown
 Public CrossProc As LongLong              ' SysCross.CrossObjects, once a thread uses COM
+Public ComDoor As LongLong                ' SysCross.CallDoor: that of a thread which has no windows, but objects that COM calls
 
 ' A call, on the stack of the thread that waits for it.
 Private Const CR_NEXT As Long = 0         ' LongLong: the one that came before it
@@ -106,9 +111,18 @@ Public PerFormThread DoorText As String
 ' The number of this thread, which is a home from now on.
 Public Function CarryOwner(ByVal Door As LongLong) As LongLong
     Dim was As LongLong, k As Long
-    If HomeNumber = 0 Then
+    If HomeNumber <> 0 Then
+        If mDoor = ComDoor And Door <> ComDoor Then
+            ' (it gets windows now)
+            SysLockEnter mGate
+            mDoor = Door
+            SysLockLeave mGate
+            mAnyDoor = Door
+            k = ComCall(Door, -1, DOOR_OPEN, 0)
+        End If
+    Else
         mDoor = Door
-        mAnyDoor = Door
+        If Door <> ComDoor Then mAnyDoor = Door
         k = ComCall(Door, -1, DOOR_OPEN, 0)
         was = AtomicExchange(mCalls, NONE)
         SysLockEnter mGate
@@ -189,6 +203,7 @@ End Function
 ' This thread ends, its forms are closed: nobody can ask it any more; what came until then is done.
 Public Sub CarryLeave()
     Dim i As Long
+    If CrossProc <> 0 Then i = ComCall(CrossProc, -1, CROSS_GONE, 0, 0, 0)
     Do While mJobs <> 0
         i = ComCall(JobEnd, -1, MemLongLong(mJobs + 8))
     Loop
@@ -761,8 +776,13 @@ End Function
 
 Private Sub ComHome()
     Dim n As LongLong
-    If HomeNumber <> 0 Or CrossProc = 0 Or mAnyDoor = 0 Then Exit Sub
-    If (MemLong(ThreadBlock + TB_COM) And 1) <> 0 Then n = CarryOwner(mAnyDoor)
+    If HomeNumber <> 0 Or CrossProc = 0 Then Exit Sub
+    If mAnyDoor = 0 Then
+        ' (no thread has windows. Only the first one is one that COM's calls wait for)
+        If MemLong(ThreadBlock + TB_COM) = 3 Then n = CarryOwner(ComDoor)
+    ElseIf (MemLong(ThreadBlock + TB_COM) And 1) <> 0 Then
+        n = CarryOwner(mAnyDoor)
+    End If
 End Sub
 
 ' The Long at Address has changed: who waits for that looks again, all of them or one of those that have no windows, and all that have.
@@ -845,6 +865,7 @@ End Function
 ' After Main, whose own forms are closed: until no thread runs, and with it no form of another one.
 Public Sub CarryEnd()
     Dim k As Long, was As LongLong
+    ComHome
     If HomeNumber <> 0 Then
         was = AtomicExchange(mAwaits, VarPtr(ThreadsLive))
         k = AtomicAdd(mEnlisted, 1)

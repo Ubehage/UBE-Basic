@@ -8059,6 +8059,7 @@ Private Function GenCallNew(ByVal Node As Long, ByRef ResTy As Long, ByRef ResTe
         If box(i) <> "" Then
             p = NewTmp(): Emit p & " = getelementptr inbounds i8, ptr " & bp & ", i64 " & (TA_ARGS + 24 * i)
             EmitUdtMove p, box(i), TY_VARIANT
+            If i > 0 Then NoteInterface p, tys(i)
         End If
     Next
     mThunks = mThunks + 1
@@ -8080,6 +8081,18 @@ Private Function LoadPtr(ByVal Slot As String) As String
     LoadPtr = NewTmp()
     Emit LoadPtr & " = load ptr, ptr " & Slot & ", align 8"
 End Function
+
+' The argument at P of a new thread is an object of type Ty. Of a class of a type library that is noted for SysCross.GiveArgs: 1 at +2, its info at +16.
+Private Sub NoteInterface(ByVal P As String, ByVal Ty As Long)
+    Dim q As String
+    If c.ComLevel <> 2 Or c.TargetLinux Or Not c.IsClassType(Ty) Then Exit Sub
+    If Ty = ObjectType() Then Exit Sub
+    If Not Travels(Ty) Then Exit Sub
+    q = NewTmp(): Emit q & " = getelementptr inbounds i8, ptr " & P & ", i64 2"
+    Emit "store i16 1, ptr " & q & ", align 2"
+    q = NewTmp(): Emit q & " = getelementptr inbounds i8, ptr " & P & ", i64 16"
+    Emit "store i64 " & ClassInfoInt(Ty - TY_CLASS) & ", ptr " & q & ", align 8"
+End Sub
 
 ' CallNew Obj.Name(Args) where only the running program knows the class of Obj (the address of a Variant when InVariant): std-lib's
 ' LateStart copies the arguments, and the new thread finds the member (LateRun).

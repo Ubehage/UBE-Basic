@@ -103,7 +103,7 @@ Public Sub ApartRun(ByVal Room As LongLong, ByVal K As Long)
     hr = CoInitializeEx(0, 2)
     MemLong(ThreadBlock + TB_COM) = 1
     WaitsReady
-    ProxiesHere
+    If ProjectCarried Then PartHere Else ProxiesHere
     ' (the thread has a queue of messages from here on: Leave)
     hr = MsgWaitForMultipleObjects(0, 0, 0, 0, ALL_INPUT)
     Opened Room, K
