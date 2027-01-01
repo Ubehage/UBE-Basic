@@ -46,6 +46,7 @@ Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 Option Explicit
 Private mFrom As Double
+Private mStarted As Boolean
 
 Private Sub Works_Timer()
     Static n As Long
@@ -58,12 +59,14 @@ Private Sub Later_Timer()
     SendKeys "{TAB}{ENTER}", False
 End Sub
 
+' (The first tick: it has been shown and drawn.)
 Public Sub EndsSoon()
-    mFrom = Cpu()
+    mStarted = False
     Ends.Enabled = True
 End Sub
 
 Private Sub Ends_Timer()
+    If Not mStarted Then mStarted = True: mFrom = Cpu(): Exit Sub
     Ends.Enabled = False
     Rest "a modal form of GTK", Cpu() - mFrom, 2500
     Unload Me
