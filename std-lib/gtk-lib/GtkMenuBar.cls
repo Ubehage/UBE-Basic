@@ -22,11 +22,12 @@ Private mActions As LongLong
 Private mTimer As Long            ' changes are to be shown
 Private mBlock As LongLong
 Private mOpen As Long             ' how many menus are open
-Private mBack As Boolean          ' the last open one was closed just now
+Private mInput As LongLong        ' GtkInputs when the last open one was closed
+Private mBack As Boolean          ' GTK gave the keys to the bar after that
 Private mPopup As LongLong        ' the one of PopupMenu, 0 when there is none
 Private mClosed() As LongLong     ' on Windows: those that were closed since the first one opened
 Private mLast As Long             ' how many these are
-Private mShut As LongLong         ' the one that closed last in another one, and when
+Private mShut As LongLong         ' the one in another one that a press closed, and GtkReleases then
 Private mShutAt As LongLong
 Private mDeep As Boolean          ' one of them was in another one
 
@@ -175,8 +176,13 @@ Public Sub Opening(ByVal Popover As LongLong)
     If m Is Nothing Then Exit Sub
     If m.Row.Count = 0 Then gtk_popover_popdown Popover: m.Chosen: Exit Sub           ' (a title without items)
     ' (GTK opens one by itself a moment after the mouse came to it; the program may wait for another thread by then)
-    ' (a click on the item of a menu that is open closes and opens that: it stays open, so it has no second Click)
-    If m.IsOn Then If mOpen < 2 Or Popover <> mShut Or SysMilliseconds() - mShutAt > 100 Then If GtkHolds Then m.Chosen Else m.RaiseClick
+    ' (a click on the item of a menu that is open closes it at the press, and opens it at the release or with a move before that: it stays open, so it has no second Click)
+    n = GtkReleases - mShutAt
+    If Popover = mShut And (n = 0 Or (n = 1 And GtkEventNow = 3)) Then                                         ' GDK_BUTTON_RELEASE
+    ElseIf m.IsOn Then
+        If GtkHolds Then m.Chosen Else m.RaiseClick
+    End If
+    mShut = 0: n = 0
     If mForm = 0 Then Exit Sub
     FillStale
     If Not m.Row Is Nothing Then HookUnder Popover, m.Row, n
@@ -184,7 +190,8 @@ End Sub
 
 Public Sub Closing(ByVal Popover As LongLong)
     If mOpen > 0 Then mOpen = mOpen - 1
-    mShut = IIf(mOpen > 0, Popover, 0): mShutAt = SysMilliseconds()
+    mShut = 0
+    If mOpen > 0 Then If GtkPressCloses() Then mShut = Popover: mShutAt = GtkReleases
 #If Win32 Then
     If mOpen > 0 Then mDeep = True
     If mLast = 0 Then ReDim mClosed(0 To 7)
@@ -194,8 +201,14 @@ Public Sub Closing(ByVal Popover As LongLong)
 #End If
     If Popover = mPopup Then mPopup = 0
     ' (GTK had the keys go to the menu: the control that has the focus gets them again)
-    ' (and on Windows GTK gives them to the title a moment later: then once more)
-    If mOpen = 0 Then GtkFormAt(mForm).KeysBack: mBack = True: Ask
+    If mOpen = 0 Then mInput = GtkInputs: GtkFormAt(mForm).KeysBack: Ask
+End Sub
+
+' Another widget of the window has the keys. On Windows GTK gives them to the title a moment after its menu was closed: then the control gets them again. (With a
+' key or a press since then it is the user who goes to the bar.)
+Public Sub KeysMoved(ByVal Widget As LongLong)
+    If mBar = 0 Or Widget = 0 Or mOpen > 0 Or mInput <> GtkInputs Or mInput = 0 Then Exit Sub
+    If gtk_widget_is_ancestor(Widget, mBar) <> 0 Then mBack = True: Ask
 End Sub
 
 ' On Windows GDK leaves the keyboard with a menu that was closed in another one, and the form gets no key any more: it lets go when the menu's surface goes.

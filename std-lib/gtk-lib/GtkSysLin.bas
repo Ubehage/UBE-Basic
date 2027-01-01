@@ -7,7 +7,6 @@ Option Explicit
 Private Declare Function CPoll Lib "libc.so.6" Alias "poll" (ByVal fds As LongPtr, ByVal count As LongPtr, ByVal timeout As Long) As Long
 Private Declare Function epoll_create1 Lib "libc.so.6" (ByVal flags As Long) As Long
 Private Declare Function epoll_ctl Lib "libc.so.6" (ByVal ep As Long, ByVal op As Long, ByVal fd As Long, ByVal ev As LongPtr) As Long
-Private Declare Function usleep Lib "libc.so.6" (ByVal micro As Long) As Long
 Private Declare Function gdk_x11_surface_get_xid Lib "~gtk" (ByVal surface As LongPtr) As LongPtr
 Private Declare Function gdk_x11_display_get_xdisplay Lib "~gtk" (ByVal display As LongPtr) As LongPtr
 Private Declare Sub gdk_x11_surface_set_skip_taskbar_hint Lib "~gtk" (ByVal surface As LongPtr, ByVal skips As Long)
@@ -32,10 +31,9 @@ Private Declare Function XChangeProperty Lib "~x11" (ByVal dpy As LongPtr, ByVal
     ByVal mode As Long, ByVal data As LongPtr, ByVal count As Long) As Long
 Private Declare Function XSendEvent Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal propagate As Long, ByVal mask As LongPtr, ByVal ev As LongPtr) As Long
 Private Declare Function XGetSelectionOwner Lib "~x11" (ByVal dpy As LongPtr, ByVal selection As LongPtr) As LongPtr
-Private Declare Function gdk_display_get_primary_clipboard Lib "~gtk" (ByVal display As LongPtr) As LongPtr
-Private Declare Function gdk_clipboard_is_local Lib "~gtk" (ByVal clipboard As LongPtr) As Long
-Private Declare Sub g_object_add_weak_pointer Lib "~gobject" (ByVal object As LongPtr, ByVal place As LongPtr)
-Private Declare Sub g_object_remove_weak_pointer Lib "~gobject" (ByVal object As LongPtr, ByVal place As LongPtr)
+Private Declare Function XQueryExtension Lib "~x11" (ByVal dpy As LongPtr, ByVal name As LongPtr, ByVal code As LongPtr, ByVal firstEvent As LongPtr, ByVal firstError As LongPtr) As Long
+Private Declare Function XSelectInput Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal mask As LongPtr) As Long
+Private Declare Function XCheckTypedWindowEvent Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal kind As Long, ByVal ev As LongPtr) As Long
 Private Declare Function XChangeWindowAttributes Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal mask As LongPtr, ByVal values As LongPtr) As Long
 Private Declare Function XPending Lib "~x11" (ByVal dpy As LongPtr) As Long
 Private Declare Function XConnectionNumber Lib "~x11" (ByVal dpy As LongPtr) As Long
@@ -47,7 +45,8 @@ Private Declare Function XDeleteProperty Lib "~x11" (ByVal dpy As LongPtr, ByVal
 Private Declare Function XQueryPointer Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal root As LongPtr, ByVal child As LongPtr, ByVal rootX As LongPtr, ByVal rootY As LongPtr, _
     ByVal x As LongPtr, ByVal y As LongPtr, ByVal state As LongPtr) As Long
 
-Private Const SETTLES As LongLong = 500    ' how long a window may be on its way to a new place, in ms
+Private Const SETTLES As LongLong = 500    ' how long a window may be on its way to a new place, in ms, when the window manager never puts it there
+Private Const ANSWERS As LongLong = 1000   ' how long a window manager may take for an answer that it promised
 Private mTurn As LongLong
 Private mForms As LongLong
 Private mEpoll As Long
@@ -55,14 +54,11 @@ Private mFds(0 To 15) As LongLong        ' what the descriptor watches: GPollFD 
 Private mFdCount As Long
 Private mFrame(0 To 3) As Long           ' what the window manager puts around a window
 Private mFrameKnown As Boolean
-Private mMoved As LongLong               ' the window that was given a place last, and when
+Private mFixes As Long                   ' the number of XFixes' event for another owner of a selection, 0 when X has none
+Private mMoved As LongLong               ' the window that was given a place last and is not there yet, where and when
+Private mMovedX As Long
+Private mMovedY As Long
 Private mMovedAt As LongLong
-Private mPrimary As LongLong             ' GDK's clipboard of the selected text (KeepChoice)
-Private mChosen As LongLong              ' what code selected last, 0 when that is gone
-Private mChosenLines As Boolean
-Private mChosenFirst As Long
-Private mChosenLast As Long
-Private mChosenIn As LongLong
 
 ' ---------------------------------------------------------------- what is different here
 
@@ -73,23 +69,23 @@ End Function
 Public Sub BeforeStart()
 End Sub
 
-Private Function Dpy() As LongLong
-    Dpy = gdk_x11_display_get_xdisplay(gdk_display_get_default())
+Private Function GdkDpy() As LongLong
+    GdkDpy = gdk_x11_display_get_xdisplay(gdk_display_get_default())
 End Function
 
 Private Function AtomOf(ByRef Name As String) As LongLong
-    AtomOf = XInternAtom(Dpy, U(Name), 0)
+    AtomOf = XInternAtom(GdkDpy, U(Name), 0)
 End Function
 
 Public Sub ScreenOf(R() As Long)
     R(0) = 0: R(1) = 0
-    R(2) = XDisplayWidth(Dpy, XDefaultScreen(Dpy)): R(3) = XDisplayHeight(Dpy, XDefaultScreen(Dpy))
+    R(2) = XDisplayWidth(GdkDpy, XDefaultScreen(GdkDpy)): R(3) = XDisplayHeight(GdkDpy, XDefaultScreen(GdkDpy))
 End Sub
 
 ' _NET_FRAME_EXTENTS of a window: left, right, top, bottom, each in 8 bytes. F is left, top, right, bottom.
 Private Function ReadFrame(ByVal Window As LongLong, F() As Long) As Boolean
     Dim kind As LongLong, form As Long, n As LongLong, after As LongLong, p As LongLong
-    If XGetWindowProperty(Dpy, Window, AtomOf("_NET_FRAME_EXTENTS"), 0, 4, 0, 6, VarPtr(kind), VarPtr(form), VarPtr(n), VarPtr(after), VarPtr(p)) <> 0 Then Exit Function
+    If XGetWindowProperty(GdkDpy, Window, AtomOf("_NET_FRAME_EXTENTS"), 0, 4, 0, 6, VarPtr(kind), VarPtr(form), VarPtr(n), VarPtr(after), VarPtr(p)) <> 0 Then Exit Function
     If n = 4 And form = 32 Then
         F(0) = MemLong(p): F(2) = MemLong(p + 8): F(1) = MemLong(p + 16): F(3) = MemLong(p + 24)
         ReadFrame = True
@@ -97,24 +93,46 @@ Private Function ReadFrame(ByVal Window As LongLong, F() As Long) As Boolean
     If p <> 0 Then XFree p
 End Function
 
-' What the frame of a window with this BorderStyle will take at the four sides. The window manager says it when it is asked (_NET_REQUEST_FRAME_EXTENTS).
+' The window manager says that it knows this.
+Private Function Supports(ByVal Atom As LongLong) As Boolean
+    Dim kind As LongLong, form As Long, n As LongLong, after As LongLong, p As LongLong, i As Long
+    If XGetWindowProperty(GdkDpy, XDefaultRootWindow(GdkDpy), AtomOf("_NET_SUPPORTED"), 0, 4096, 0, 4, VarPtr(kind), VarPtr(form), VarPtr(n), VarPtr(after), VarPtr(p)) <> 0 Then Exit Function
+    If p = 0 Then Exit Function
+    If form = 32 Then
+        For i = 0 To n - 1
+            If MemLongLong(p + i * 8^) = Atom Then Supports = True: Exit For
+        Next
+    End If
+    XFree p
+End Function
+
+' What the frame of a window with this BorderStyle will take at the four sides. The window manager says it when it is asked (_NET_REQUEST_FRAME_EXTENTS): it puts
+' it into a property of the window that asks, and X tells that.
 Public Sub WindowFrameGuess(ByVal Border As Long, F() As Long)
-    Dim w As LongLong, e(0 To 23) As LongLong, root As LongLong, i As Long
+    Dim w As LongLong, e(0 To 23) As LongLong, root As LongLong, i As Long, a As LongLong, ends As LongLong, k As Long, p As LongLong
     If Border = 0 Then F(0) = 0: F(1) = 0: F(2) = 0: F(3) = 0: Exit Sub
     If Not mFrameKnown Then
         mFrameKnown = True
-        root = XDefaultRootWindow(Dpy)
-        w = XCreateSimpleWindow(Dpy, root, 0, 0, 100, 100, 0, 0, 0)
-        MemLong(VarPtr(e(0))) = 33                                   ' ClientMessage
-        e(4) = w: e(5) = AtomOf("_NET_REQUEST_FRAME_EXTENTS")
-        MemLong(VarPtr(e(6))) = 32
-        i = XSendEvent(Dpy, root, 0, &H180000^, VarPtr(e(0)))        ' SubstructureNotifyMask, SubstructureRedirectMask
-        XFlush Dpy
-        For i = 1 To 50
-            If ReadFrame(w, mFrame) Then Exit For
-            usleep 2000
-        Next
-        XDestroyWindow Dpy, w
+        a = AtomOf("_NET_REQUEST_FRAME_EXTENTS")
+        If Supports(a) Then
+            root = XDefaultRootWindow(GdkDpy)
+            w = XCreateSimpleWindow(GdkDpy, root, 0, 0, 100, 100, 0, 0, 0)
+            XSelectInput GdkDpy, w, &H400000                            ' PropertyChangeMask
+            MemLong(VarPtr(e(0))) = 33                               ' ClientMessage
+            e(4) = w: e(5) = a
+            MemLong(VarPtr(e(6))) = 32
+            i = XSendEvent(GdkDpy, root, 0, &H180000^, VarPtr(e(0)))    ' SubstructureNotifyMask, SubstructureRedirectMask
+            ends = SysMilliseconds() + ANSWERS
+            Do Until ReadFrame(w, mFrame)
+                If XCheckTypedWindowEvent(GdkDpy, w, 28, VarPtr(e(0))) = 0 Then        ' PropertyNotify
+                    k = ends - SysMilliseconds()
+                    If k <= 0 Then Exit Do
+                    p = XConnectionNumber(GdkDpy) + 4294967296^         ' POLLIN
+                    k = CPoll(VarPtr(p), 1, k)
+                End If
+            Loop
+            XDestroyWindow GdkDpy, w
+        End If
     End If
     For i = 0 To 3: F(i) = mFrame(i): Next
 End Sub
@@ -132,13 +150,35 @@ End Function
 ' The place of a window on the screen with its frame, in pixels: left, top, right, bottom. False: not known yet, as the window manager has not
 ' had its turn; then the place that it was given counts.
 Public Function WindowPlace(ByVal Handle As LongLong, R() As Long) As Boolean
+    If Handle = mMoved Then If SysMilliseconds() - mMovedAt < SETTLES Then Exit Function Else mMoved = 0
+    WindowPlace = PlaceNow(Handle, R)
+End Function
+
+' Every event of X before GDK's own handlers have it (the signal xevent of GDK's display).
+Private Function OnX(ByVal Hint As LongPtr, ByVal Count As Long, ByVal Values As LongPtr, ByVal Data As LongPtr) As Long
+    Dim e As LongLong, r(0 To 3) As Long
+    OnX = 1
+    e = MemLongLong(Values + 32)                                     ' (two values of 24 bytes, each with its type first)
+    Select Case MemLong(e)
+    Case mFixes                                                      ' (the same as SelectionClear below, in another way)
+        If mFixes <> 0 And MemLongLong(e + 56) = 1 And MemLongLong(e + 48) <> MemLongLong(e + 32) Then If XGetSelectionOwner(GdkDpy, 1) = MemLongLong(e + 32) Then MemLongLong(e + 56) = 0
+    Case 22                                                          ' ConfigureNotify: it is where it was to go, and what comes from now on is true
+        If mMoved = 0 Or MemLongLong(e + 40) <> mMoved Then Exit Function
+        If PlaceNow(mMoved, r) Then If r(0) = mMovedX And r(1) = mMovedY Then mMoved = 0
+    Case 29                                                          ' SelectionClear
+        ' A selected text is X's PRIMARY too. Where one was given up and the next one taken at the same time of X (a key, and the program selects in its event), GDK hears
+        ' of the first when it has the second, and takes the selection away. Then X still names the window as the owner: GDK is not to take it for PRIMARY (1).
+        If MemLongLong(e + 40) = 1 Then If XGetSelectionOwner(GdkDpy, 1) = MemLongLong(e + 32) Then MemLongLong(e + 40) = 0
+    End Select
+End Function
+
+Private Function PlaceNow(ByVal Handle As LongLong, R() As Long) As Boolean
     Dim f(0 To 3) As Long, x As Long, y As Long, w As Long, h As Long, k As LongLong, n As Long, d As Long
-    If Handle = mMoved Then If SysMilliseconds() - mMovedAt < SETTLES Then Exit Function
     If Not ReadFrame(Handle, f) Then Exit Function
-    If XGetGeometry(Dpy, Handle, VarPtr(k), VarPtr(x), VarPtr(y), VarPtr(w), VarPtr(h), VarPtr(n), VarPtr(d)) = 0 Then Exit Function
-    If XTranslateCoordinates(Dpy, Handle, k, 0, 0, VarPtr(x), VarPtr(y), VarPtr(k)) = 0 Then Exit Function
+    If XGetGeometry(GdkDpy, Handle, VarPtr(k), VarPtr(x), VarPtr(y), VarPtr(w), VarPtr(h), VarPtr(n), VarPtr(d)) = 0 Then Exit Function
+    If XTranslateCoordinates(GdkDpy, Handle, k, 0, 0, VarPtr(x), VarPtr(y), VarPtr(k)) = 0 Then Exit Function
     R(0) = x - f(0): R(1) = y - f(1): R(2) = x + w + f(2): R(3) = y + h + f(3)
-    WindowPlace = True
+    PlaceNow = True
 End Function
 
 Public Sub WindowFrame(ByVal Handle As LongLong, F() As Long)
@@ -155,9 +195,10 @@ Public Sub DropIcons(Mine() As LongLong)
 End Sub
 
 Public Sub PutPlace(ByVal Handle As LongLong, ByVal X As Long, ByVal Y As Long)
-    XMoveWindow Dpy, Handle, X, Y
-    XFlush Dpy
+    XMoveWindow GdkDpy, Handle, X, Y
+    XFlush GdkDpy
     mMoved = Handle
+    mMovedX = X: mMovedY = Y
     mMovedAt = SysMilliseconds()
 End Sub
 
@@ -167,13 +208,13 @@ Public Sub WaitShown(ByVal Handle As LongLong)
     ends = SysMilliseconds() + 1000
     Do
         GuestTurn
-        If XGetWindowAttributes(Dpy, Handle, VarPtr(a(0))) = 0 Then Exit Sub
+        If XGetWindowAttributes(GdkDpy, Handle, VarPtr(a(0))) = 0 Then Exit Sub
         If MemLong(VarPtr(a(0)) + 92) = 2 Then Exit Sub                       ' (its map_state: IsViewable)
         k = ends - SysMilliseconds()
         If k <= 0 Then Exit Sub
         ' (X tells of the change after this: what came with the answer is done first)
-        f = XConnectionNumber(Dpy) + 4294967296^                              ' POLLIN
-        If XPending(Dpy) = 0 Then k = CPoll(VarPtr(f), 1, k)
+        f = XConnectionNumber(GdkDpy) + 4294967296^                              ' POLLIN
+        If XPending(GdkDpy) = 0 Then k = CPoll(VarPtr(f), 1, k)
     Loop
 End Sub
 
@@ -182,9 +223,9 @@ Public Sub HideStage(ByVal Window As LongLong)
     Dim a(0 To 13) As LongLong                                       ' XSetWindowAttributes: override_redirect at 88
     gdk_x11_surface_set_frame_sync_enabled gtk_native_get_surface(Window), 0        ' (nobody tells GDK when it was drawn)
     MemLong(VarPtr(a(11))) = 1
-    XChangeWindowAttributes Dpy, WindowHandle(Window), 512, VarPtr(a(0))
-    XMoveWindow Dpy, WindowHandle(Window), -20000, -20000
-    XFlush Dpy
+    XChangeWindowAttributes GdkDpy, WindowHandle(Window), 512, VarPtr(a(0))
+    XMoveWindow GdkDpy, WindowHandle(Window), -20000, -20000
+    XFlush GdkDpy
 End Sub
 
 ' (GTK does it.)
@@ -200,7 +241,7 @@ Public Sub PutBoxes(ByVal Handle As LongLong, ByVal Boxes As Long, ByVal InBar A
     If (Boxes And 3) = 3 Then h(1) = h(1) Or 8: h(2) = h(2) Or 32
     If (Boxes And 5) = 5 Then h(1) = h(1) Or 16: h(2) = h(2) Or 64
     a = AtomOf("_MOTIF_WM_HINTS")
-    XChangeProperty Dpy, Handle, a, a, 32, 0, VarPtr(h(0)), 5
+    XChangeProperty GdkDpy, Handle, a, a, 32, 0, VarPtr(h(0)), 5
 End Sub
 
 ' It has no button in the task bar.
@@ -217,50 +258,13 @@ End Sub
 
 ' GDK's own is not to be asked about this window.
 Public Sub NoDrops(ByVal Handle As LongLong)
-    XDeleteProperty Dpy, Handle, AtomOf("XdndAware")
-End Sub
-
-' Code selected the characters from First to Last of an entry or a buffer (Lines), in the form with this window. A selected text is X's PRIMARY too. Where one was
-' given up and the next taken at the same time of X (typing, then selecting in Change), GDK later hears of the first and believes it of the second, and GTK takes the
-' selection away. GDK then says that PRIMARY is another program's, but X that it is this one's: only then it is selected again.
-Public Sub KeepChoice(ByVal Thing As LongLong, ByVal Lines As Boolean, ByVal First As Long, ByVal Last As Long, ByVal Window As LongLong)
-    If mPrimary = 0 Then
-        mPrimary = gdk_display_get_primary_clipboard(gdk_display_get_default())
-        g_signal_connect_data mPrimary, U("changed"), AddressOf OnPrimary, 0, 0, 0
-    End If
-    If mChosen <> Thing Then
-        If mChosen <> 0 Then g_object_remove_weak_pointer mChosen, VarPtr(mChosen)
-        mChosen = Thing
-        g_object_add_weak_pointer Thing, VarPtr(mChosen)          ' (0 when it goes)
-    End If
-    mChosenLines = Lines: mChosenFirst = First: mChosenLast = Last
-    mChosenIn = Window \ 262144                                   ' (the numbers of one program's windows begin alike)
-End Sub
-
-Private Sub OnPrimary(ByVal Clipboard As LongPtr, ByVal Data As LongPtr)
-    Dim a(0 To 9) As LongLong, b(0 To 9) As LongLong, at As Long
-    If mChosen = 0 Then Exit Sub
-    If gdk_clipboard_is_local(mPrimary) <> 0 Then Exit Sub
-    If XGetSelectionOwner(Dpy, 1) \ 262144 <> mChosenIn Then Exit Sub                 ' (1: PRIMARY)
-    ' (the cursor is still at one end of it; if it is somewhere else, the user went on)
-    If mChosenLines Then
-        If gtk_text_buffer_get_selection_bounds(mChosen, VarPtr(a(0)), VarPtr(b(0))) <> 0 Then Exit Sub
-        at = gtk_text_iter_get_offset(VarPtr(a(0)))
-        If at <> mChosenFirst And at <> mChosenLast Then Exit Sub
-        gtk_text_buffer_get_iter_at_offset mChosen, VarPtr(a(0)), mChosenLast
-        gtk_text_buffer_get_iter_at_offset mChosen, VarPtr(b(0)), mChosenFirst
-        gtk_text_buffer_select_range mChosen, VarPtr(a(0)), VarPtr(b(0))
-    Else
-        If gtk_editable_get_selection_bounds(mChosen, 0, 0) <> 0 Then Exit Sub
-        at = gtk_editable_get_position(mChosen)
-        If at = mChosenFirst Or at = mChosenLast Then gtk_editable_select_region mChosen, mChosenFirst, mChosenLast
-    End If
+    XDeleteProperty GdkDpy, Handle, AtomOf("XdndAware")
 End Sub
 
 ' The mouse button that is held: MK_..., or 0.
 Public Function HeldButton() As Long
     Dim r As LongLong, c As LongLong, x As Long, y As Long, a As Long, b As Long, s As Long
-    XQueryPointer Dpy, XDefaultRootWindow(Dpy), VarPtr(r), VarPtr(c), VarPtr(x), VarPtr(y), VarPtr(a), VarPtr(b), VarPtr(s)
+    XQueryPointer GdkDpy, XDefaultRootWindow(GdkDpy), VarPtr(r), VarPtr(c), VarPtr(x), VarPtr(y), VarPtr(a), VarPtr(b), VarPtr(s)
     If (s And 256) <> 0 Then HeldButton = 1 Else If (s And 1024) <> 0 Then HeldButton = 2 Else If (s And 512) <> 0 Then HeldButton = 16
 End Function
 
@@ -272,10 +276,10 @@ End Function
 Public Function TopWindowAt(ByVal X As Long, ByVal Y As Long) As LongLong
     Dim w As LongLong, root As LongLong, child As LongLong, a As Long, b As Long
     If GtkOffered <> 0 Then TopWindowAt = GtkOffered: Exit Function
-    root = XDefaultRootWindow(Dpy)
+    root = XDefaultRootWindow(GdkDpy)
     w = root
     Do
-        If XTranslateCoordinates(Dpy, root, w, X + OriginX, Y + OriginY, VarPtr(a), VarPtr(b), VarPtr(child)) = 0 Or child = 0 Then Exit Function
+        If XTranslateCoordinates(GdkDpy, root, w, X + OriginX, Y + OriginY, VarPtr(a), VarPtr(b), VarPtr(child)) = 0 Or child = 0 Then Exit Function
         w = child
         If Not GtkFormOfWindow(w) Is Nothing Then TopWindowAt = w: Exit Function
     Loop
@@ -284,14 +288,17 @@ End Function
 ' A place of the screen becomes one in the window.
 Public Sub ToClient(ByVal Handle As LongLong, ByRef X As Long, ByRef Y As Long)
     Dim child As LongLong, a As Long, b As Long
-    If XTranslateCoordinates(Dpy, XDefaultRootWindow(Dpy), Handle, X + OriginX, Y + OriginY, VarPtr(a), VarPtr(b), VarPtr(child)) <> 0 Then X = a: Y = b
+    If XTranslateCoordinates(GdkDpy, XDefaultRootWindow(GdkDpy), Handle, X + OriginX, Y + OriginY, VarPtr(a), VarPtr(b), VarPtr(child)) <> 0 Then X = a: Y = b
 End Sub
 
 ' ---------------------------------------------------------------- the loop
 
 Public Sub GuestStart(ByVal Turn As LongPtr)
     mTurn = Turn
+    Dim k(0 To 1) As Long
     mEpoll = epoll_create1(524288)                                    ' EPOLL_CLOEXEC
+    If XQueryExtension(GdkDpy, U("XFIXES"), VarPtr(k(0)), VarPtr(mFixes), VarPtr(k(1))) = 0 Then mFixes = 0
+    g_signal_add_emission_hook g_signal_lookup(U("xevent"), MemLongLong(MemLongLong(gdk_display_get_default()))), 0, AddressOf OnX, 0, 0
     JoinGuest AddressOf Partner
 End Sub
 

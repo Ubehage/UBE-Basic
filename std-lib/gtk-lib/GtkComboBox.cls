@@ -24,6 +24,7 @@ Private mEntry As LongLong
 Private mButton As LongLong       ' Style 0: GtkMenuButton, and the list that it opens
 Private mList As LongLong
 Private mQuiet As Boolean
+Private mAltered As Boolean       ' GTK has written
 Private mWhole As Boolean         ' IntegralHeight
 Private mInner As LongLong        ' Style 2: GTK's list in it, known from the first time that it opens
 Private mFirst As Long            ' the text that the user drags, in characters of GTK
@@ -102,6 +103,7 @@ Friend Sub Build()
         Listen p, "show", ObjPtr(Me), sgOpened
     End If
     PutWidget w, True
+    WritesIn InkWidget
     TakeFirst
     gtk_editable_set_text mEntry, U(mWords & "")
     mWords = ""
@@ -181,23 +183,16 @@ Friend Function BackParts() As String
     BackParts = IIf(mStyle = 2, " > button", " entry")
 End Function
 
-Friend Sub ForgetKeys()
-    If mEntry <> 0 Then gtk_entry_reset_im_context mEntry
-End Sub
+Friend Property Get Writes() As Boolean
+    Writes = mEntry <> 0 And Not mLocked
+End Property
 
 Friend Property Get InkWidget() As LongLong
     If mEntry <> 0 Then InkWidget = gtk_editable_get_delegate(mEntry)
 End Property
 
-Friend Sub TakeCharacter(ByVal Character As Long)
-    Dim a As Long, b As Long
-    If mEntry = 0 Or mLocked Or Character < 32 Then Exit Sub
-    mQuiet = True
-    If gtk_editable_get_selection_bounds(mEntry, VarPtr(a), VarPtr(b)) <> 0 Then gtk_editable_delete_text mEntry, a, b Else a = gtk_editable_get_position(mEntry)
-    gtk_editable_insert_text mEntry, U(ChrW$(IIf(Character > 32767, Character - 65536, Character))), -1, VarPtr(a)
-    gtk_editable_set_position mEntry, a
-    mQuiet = False
-    Typed
+Friend Sub Written()
+    If mAltered Then mAltered = False: Typed
 End Sub
 
 ' The user changed the text: one of one's own is no item.
@@ -260,14 +255,14 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
     Case sgActivated
         If B = mWas And B = Current() Then Picked                  ' (GTK is silent about an item that is chosen again)
     Case sgChanged
-        If Not mQuiet Then Typed
+        If Giving Then mAltered = True Else If Not mQuiet Then Typed
     Case sgSelected
         If IsHushed Then Exit Function
         If mButton <> 0 Then gtk_menu_button_popdown mButton
         Picked
     Case sgKeyDown
         Signal = ControlSignal(What, A, B, C, X, Y)
-        If Signal <> 0 Or Widget = 0 Then Exit Function
+        If Signal <> 0 Or Widget = 0 Or Composing Then Exit Function
         k = KeyCodeOf(A, B)
         If (k = 115 And ShiftIn(C) = 0) Or (k = 40 And ShiftIn(C) = 4) Then
             If mButton <> 0 Then gtk_menu_button_popup mButton Else If mStyle = 2 Then g_signal_emit_by_name Widget, U("activate"), 0, 0
@@ -351,7 +346,6 @@ Private Sub Mark(ByVal First As Long, ByVal Last As Long)
     Dim a As Long, b As Long
     a = CharactersAt(Words(), First): b = CharactersAt(Words(), Last)
     gtk_editable_select_region mEntry, a, b
-    If a <> b Then GtkSys.KeepChoice mEntry, False, a, b, FormOf().Handle
 End Sub
 
 Public Property Get SelStart() As LongLong

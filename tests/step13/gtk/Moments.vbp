@@ -1,0 +1,6 @@
+Type=Exe
+Form=GMoment.frm
+Module=Moments; Moments.bas
+Startup="Sub Main"
+Name="Moments"
+GtkControls=1

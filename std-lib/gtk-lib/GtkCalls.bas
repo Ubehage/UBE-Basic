@@ -95,8 +95,10 @@ Public Declare Function gtk_event_controller_get_current_event Lib "~gtk" (ByVal
 Public Declare Function gtk_im_context_simple_new Lib "~gtk" () As LongPtr
 Public Declare Function gtk_im_context_filter_keypress Lib "~gtk" (ByVal context As LongPtr, ByVal ev As LongPtr) As Long
 Public Declare Sub gtk_im_context_reset Lib "~gtk" (ByVal context As LongPtr)
-Public Declare Sub gtk_entry_reset_im_context Lib "~gtk" (ByVal entry As LongPtr)
-Public Declare Sub gtk_text_view_reset_im_context Lib "~gtk" (ByVal view As LongPtr)
+Public Declare Function gtk_im_context_get_type Lib "~gtk" () As LongPtr
+Public Declare Function gtk_event_controller_key_get_type Lib "~gtk" () As LongPtr
+Public Declare Function gtk_event_controller_key_get_im_context Lib "~gtk" (ByVal controller As LongPtr) As LongPtr
+Public Declare Function gtk_widget_observe_controllers Lib "~gtk" (ByVal widget As LongPtr) As LongPtr
 Public Declare Function gdk_keyval_to_unicode Lib "~gtk" (ByVal key As Long) As Long
 
 Public Declare Function gtk_label_new Lib "~gtk" (ByVal text As LongPtr) As LongPtr
@@ -324,6 +326,9 @@ Public Declare Function gdk_surface_get_mapped Lib "~gtk" (ByVal surface As Long
 Public Declare Sub g_free Lib "~glib" (ByVal p As LongPtr)
 Public Declare Function g_strdup Lib "~glib" (ByVal text As LongPtr) As LongPtr
 Public Declare Function g_timeout_add Lib "~glib" (ByVal every As Long, ByVal handler As LongPtr, ByVal data As LongPtr) As Long
+Public Declare Function g_signal_get_invocation_hint Lib "~gobject" (ByVal thing As LongPtr) As LongPtr
+Public Declare Function g_timeout_source_new Lib "~glib" (ByVal every As Long) As LongPtr
+Public Declare Sub g_source_unref Lib "~glib" (ByVal source As LongPtr)
 Public Declare Function g_main_current_source Lib "~glib" () As LongPtr
 Public Declare Function g_source_get_id Lib "~glib" (ByVal source As LongPtr) As Long
 Public Declare Function g_main_context_find_source_by_id Lib "~glib" (ByVal context As LongPtr, ByVal id As Long) As LongPtr

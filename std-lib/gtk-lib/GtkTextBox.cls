@@ -26,10 +26,8 @@ Private mHideSel As Boolean
 Private mQuiet As Boolean         ' the text is being set by code
 Private mView As LongLong         ' with MultiLine: the text in the box with the bars, and its buffer
 Private mBuffer As LongLong
-Private mTyped As Boolean         ' a key of a character or Ctrl+V went down and no other one since
-Private mLength As LongLong       ' of the text at the last Change
-Private mOwed As Long             ' a Change that waits for what comes in place of the selected text: GLib's timer, and what it is told with
-Private mBlock As LongLong
+Private mGroup As Boolean         ' with MultiLine: an action of the user goes on, of several changes perhaps
+Private mAltered As Boolean       ' GTK has written: Change comes when it is done
 Private mFirst As Long            ' what the user drags: from here to there, in characters of GTK
 Private mLast As Long
 
@@ -67,6 +65,8 @@ Friend Sub Build()
         gtk_scrolled_window_set_child w, mView
         gtk_scrolled_window_set_has_frame w, mBorder
         Listen mBuffer, "insert-text", ObjPtr(Me), sgInsert, 7
+        Listen mBuffer, "begin-user-action", ObjPtr(Me), sgGroup
+        Listen mBuffer, "end-user-action", ObjPtr(Me), sgGroupEnds
     Else
         w = gtk_entry_new()
         gtk_editable_set_width_chars w, 1
@@ -74,6 +74,8 @@ Friend Sub Build()
         gtk_entry_set_max_length w, mMax
     End If
     PutWidget w, True
+    mGroup = False: mAltered = False
+    WritesIn InkWidget
     PutLook
     mQuiet = True
     PutAll mText
@@ -83,7 +85,6 @@ Friend Sub Build()
 End Sub
 
 Friend Sub Ended()
-    DropOwed
     mView = 0: mBuffer = 0
 End Sub
 
@@ -110,6 +111,14 @@ End Function
 
 Friend Property Get TakesEnter() As Boolean
     TakesEnter = mMulti
+End Property
+
+Friend Property Get TakesLines() As Boolean
+    TakesLines = mMulti
+End Property
+
+Friend Property Get Writes() As Boolean
+    Writes = Widget <> 0 And Not mLocked
 End Property
 
 Friend Property Get ClicksItself() As Boolean
@@ -159,7 +168,6 @@ Private Sub Pick(ByVal First As Long, ByVal Last As Long)
     Else
         gtk_editable_select_region Widget, First, Last
     End If
-    If First <> Last Then GtkSys.KeepChoice IIf(mMulti, mBuffer, Widget), mMulti, First, Last, FormOf().Handle
 End Sub
 
 ' A place in GTK's text as one in the String, and back: a line end is one character there and two here.
@@ -260,7 +268,6 @@ End Function
 
 ' Text in the place of the characters from First to Last; it is selected then. One Change.
 Private Sub PutIn(ByVal First As Long, ByVal Last As Long, ByVal Text As String, ByVal PickFrom As Long, ByVal PickCount As Long)
-    mTyped = False
     mQuiet = True
     If mMulti Then gtk_text_buffer_begin_user_action mBuffer
     Pick First, Last
@@ -268,7 +275,6 @@ Private Sub PutIn(ByVal First As Long, ByVal Last As Long, ByVal Text As String,
     If mMulti Then gtk_text_buffer_end_user_action mBuffer
     Pick PickFrom, PickFrom + PickCount
     mQuiet = False
-    mLength = Len(TextNow())
     Altered
     RaiseEvent Change
 End Sub
@@ -326,44 +332,16 @@ Private Sub ShowBar(ByVal At As Long)
     GtkShowMark Place, x, y, 1, r(3), False
 End Sub
 
-Friend Sub ForgetKeys()
-    If mMulti Then gtk_text_view_reset_im_context mView Else gtk_entry_reset_im_context Widget
-End Sub
-
 Friend Property Get InkWidget() As LongLong
     If mMulti Then InkWidget = mView Else InkWidget = gtk_editable_get_delegate(Widget)
 End Property
 
-Friend Sub TakeCharacter(ByVal Character As Long)
-    If mLocked Then Exit Sub
-    If Character = 13 Then If mMulti Then Character = 10 Else Exit Sub
-    If Character < 32 And Character <> 10 Then Exit Sub
-    If Character > 32767 Then Character = Character - 65536
-    mTyped = False
-    mQuiet = True
-    Insert ChrW$(Character)
-    mQuiet = False
-    Changed
-End Sub
-
-' GTK tells twice when a character takes the place of the selected text: first that this went, then that the character came. VB has one Change for it.
-Private Sub Changed()
-    Dim n As LongLong
-    n = Len(TextNow())
-    If mTyped And n < mLength Then
-        mLength = n
-        If mOwed = 0 Then mOwed = TimeStart(ObjPtr(Me), 0, mBlock)
-        Exit Sub
-    End If
-    mLength = n
-    DropOwed
+' GTK tells twice when something takes the place of the selected text: first that this went, then that the other came. VB has one Change for it, when all is done.
+Friend Sub Written()
+    If Giving Or mGroup Or Not mAltered Then Exit Sub
+    mAltered = False
     Altered
     RaiseEvent Change
-End Sub
-
-Private Sub DropOwed()
-    If mOwed <> 0 Then TimeEnds mOwed, mBlock
-    mOwed = 0
 End Sub
 
 ' MaxLength of MultiLine (GtkEntry has one of its own): only what there is room for goes into the buffer; a line end counts two. True: not all of it.
@@ -388,16 +366,15 @@ End Function
 
 Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
     If What = sgChanged Then
-        If mQuiet Then mLength = Len(TextNow()) Else Changed
+        If Not mQuiet Then mAltered = True: Written
+    ElseIf What = sgGroup Then
+        mGroup = True
+    ElseIf What = sgGroupEnds Then
+        mGroup = False
+        Written
     ElseIf What = sgInsert Then
         If Shortened(A, B, C) Then Signal = 1
-    ElseIf What = sgTimer Then
-        mOwed = 0                                               ' (it ends with this answer)
-        SysFree mBlock
-        Altered
-        RaiseEvent Change
     Else
-        If What = sgKeyDown Then mTyped = (A >= 32 And A < 65280) Or A > 65535
         Signal = ControlSignal(What, A, B, C, X, Y)
         If What <> sgPress Or A <> 1 Or Signal <> 0 Or Widget = 0 Or ShiftIn(C) <> 0 Then Exit Function
         FromPlace X, Y

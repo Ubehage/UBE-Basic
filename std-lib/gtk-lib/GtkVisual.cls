@@ -65,6 +65,13 @@ Private mFace As GtkOleFace       ' it, for OLE drag and drop
 Private mHeard As LongLong        ' the widget whose mouse it hears
 Private WithEvents mFont As StdFont
 Private mPainter As GtkPainter    ' what is drawn on it, from the first use on
+Private mWriter As LongLong       ' where its input method puts characters, when it is a text, and GTK's own handler for these
+Private mWriterId As LongLong
+Private mComposing As Boolean     ' the input method has keys that are no characters yet
+Private mGiving As Boolean        ' GTK gets characters
+Private mLater As String          ' characters that came while the program waits for another thread, and the timer for them
+Private mLaterId As Long
+Private mLaterBlock As LongLong
 
 Private Sub Class_Terminate()
     If Not mFace Is Nothing Then mFace.Start 0
@@ -81,6 +88,9 @@ Friend Property Let Widget(ByVal NewWidget As LongLong)
     If NewWidget = 0 And Not mPainter Is Nothing Then mPainter.Halt
     mWidget = NewWidget
     DropSheet
+    If NewWidget <> 0 Then Exit Property
+    mWriter = 0: mComposing = False
+    If mLaterId <> 0 Then TimeEnds mLaterId, mLaterBlock: mLaterId = 0
 End Property
 
 Friend Property Get OwnName() As String
@@ -212,7 +222,7 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
 End Function
 
 Friend Function SharedSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
-    Dim d As Single, n As Long
+    Dim d As Single, n As Long, late As String
     If What = sgPress Or What = sgRelease Or What = sgMove Then
         If What = sgPress Then GtkPressed = ObjPtr(Me) Else If What = sgRelease Then GtkPressed = 0
         If GtkDragging <> 0 Then GtkDragMouse What: SharedSignal = 1: Exit Function
@@ -256,6 +266,21 @@ Friend Function SharedSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVa
         If X <> 0 Then d = X: RaiseEvent MouseTilt(ButtonsIn(C), ShiftIn(C), MouseX(mX), MouseY(mY), d): If d = 0 Then SharedSignal = 1
     Case sgKeyDown
         If KeyGoes(A, B, C) Then SharedSignal = 1
+    Case sgTyped
+        If mGiving Then Exit Function
+        If GtkHolds Or mLaterId <> 0 Then
+            mLater = mLater & GtkText(B)
+            If mLaterId = 0 Then mLaterId = TimeStart(ObjPtr(Me), 1, mLaterBlock, sgTypedLater)
+        Else
+            Comes GtkText(B)
+        End If
+    Case sgTypedLater
+        mLaterId = 0                                                ' (it ends with this answer)
+        SysFree mLaterBlock
+        late = mLater: mLater = ""
+        Comes late
+    Case sgComposes, sgComposed
+        mComposing = What = sgComposes
     Case sgDraw
         If Not mPainter Is Nothing Then mPainter.Flush
     Case sgPointer
@@ -282,10 +307,19 @@ End Property
 ' Its form sees the keys first with KeyPreview.
 Friend Function KeyGoes(ByVal Symbol As Long, ByVal Code As Long, ByVal State As Long) As Boolean
     Dim k As Integer, s As Integer, f As GtkForm, i As Long, typed As String, out As String
-    typed = TypedText(Symbol, State)
     k = KeyCodeOf(Symbol, Code): s = ShiftIn(State) Or ShiftOf(k)                ' (X11 tells the state before the key, VB the one after)
     Set f = FormOf()
     If f Is Nothing Then Exit Function
+    If mComposing Then
+        ' (the key is the input method's: as in Windows its KeyCode is 229)
+        k = 229
+        If Not f Is Me Then If f.KeyPreview Then f.RaiseKeyDown k, s
+        k = 229
+        If mWidget <> 0 Then RaiseEvent KeyDown(k, s)
+        KeyGoes = mWidget = 0
+        Exit Function
+    End If
+    typed = TypedText(Symbol, State, Writes)
     If Not f Is Me Then If f.KeyPreview Then f.RaiseKeyDown k, s
     If k <> 0 And mWidget <> 0 Then RaiseEvent KeyDown(k, s)
     If k = 0 Or mWidget = 0 Then KeyGoes = True: ForgetTyping: ForgetKeys: Exit Function
@@ -300,10 +334,70 @@ Friend Function KeyGoes(ByVal Symbol As Long, ByVal Code As Long, ByVal State As
     If out = typed Then Exit Function
     KeyGoes = True
     ForgetKeys
-    For i = 1 To Len(out)
-        TakeCharacter AscW(Mid$(out, i, 1)) And &HFFFF&
-    Next
+    TakeText out
 End Function
+
+' It is a text, which is in Inner.
+Friend Sub WritesIn(ByVal Inner As LongLong)
+    mWriter = WriterOf(Inner, mWriterId)
+    If mWriter = 0 Then Exit Sub
+    Listen mWriter, "commit", ObjPtr(Me), sgTyped, 1
+    Listen mWriter, "preedit-start", ObjPtr(Me), sgComposes
+    Listen mWriter, "preedit-end", ObjPtr(Me), sgComposed
+End Sub
+
+' The user can write in it now.
+Friend Property Get Writes() As Boolean
+    Writes = mWriter <> 0
+End Property
+
+Friend Property Get Composing() As Boolean
+    Composing = mComposing
+End Property
+
+Friend Property Get Giving() As Boolean
+    Giving = mGiving
+End Property
+
+' The user wrote Text: KeyPress for each character, then GTK gets what the program left of it. (Two units can be one character.)
+Private Sub Comes(ByVal Text As String)
+    Dim i As Long, k As Integer, out As String, f As GtkForm
+    Set f = FormOf()
+    If f Is Nothing Then Exit Sub
+    For i = 1 To Len(Text)
+        k = AscW(Mid$(Text, i, 1))
+        If Not f Is Me Then If f.KeyPreview Then f.RaiseKeyPress k
+        If k <> 0 And mWidget <> 0 Then RaiseEvent KeyPress(k)
+        If mWidget = 0 Then Exit Sub
+        If k <> 0 Then out = out & ChrW$(k)
+        If (AscW(Mid$(Text, i, 1)) And &HFC00) <> &HD800 Or i = Len(Text) Then
+            TakeText out
+            If mWidget = 0 Then Exit Sub
+            out = ""
+        End If
+    Next
+End Sub
+
+' GTK writes Text as if the user had typed it.
+Private Sub TakeText(ByVal Text As String)
+    If mWriter = 0 Or Not Writes Or Text = "" Then Exit Sub
+    If Text = vbCr Then If TakesLines Then Text = vbLf
+    If AscW(Text) >= 0 And AscW(Text) < 32 And Text <> vbLf Then Exit Sub
+    mGiving = True
+    g_signal_handler_unblock mWriter, mWriterId
+    g_signal_emit_by_name mWriter, U("commit"), U(Text), 0
+    g_signal_handler_block mWriter, mWriterId
+    mGiving = False
+    Written
+End Sub
+
+' It can have more than one line.
+Friend Property Get TakesLines() As Boolean
+End Property
+
+' GTK has written something: now Change can come.
+Friend Sub Written()
+End Sub
 
 Private Function ShiftOf(ByVal Key As Long) As Integer
     If Key >= 16 And Key <= 18 Then ShiftOf = Choose(Key - 15, 1, 2, 4)
@@ -311,10 +405,7 @@ End Function
 
 ' A dead key that its widget remembers counts no more.
 Friend Sub ForgetKeys()
-End Sub
-
-' The program gave another character than the key.
-Friend Sub TakeCharacter(ByVal Character As Long)
+    If mWriter <> 0 Then gtk_im_context_reset mWriter
 End Sub
 
 Friend Sub RaiseKeyDown(KeyCode As Integer, Shift As Integer)

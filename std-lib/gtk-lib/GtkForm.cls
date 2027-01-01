@@ -192,6 +192,7 @@ Private Sub MakeWindow()
     PutSize
     Listen w, "close-request", ObjPtr(Me), sgClose
     Listen w, "notify::is-active", ObjPtr(Me), sgActive, 1
+    Listen w, "notify::focus-widget", ObjPtr(Me), sgKeysMoved, 1
     ' what comes before its controls get it: the keys that move the focus and press buttons, and Validate
     c = gtk_event_controller_key_new()
     gtk_event_controller_set_propagation_phase c, 1
@@ -713,6 +714,7 @@ Private Function FormKey(ByVal Symbol As Long, ByVal Code As Long, ByVal State A
     s = ShiftIn(State)
     If Not mMenus Is Nothing Then If mMenus.IsOpen Then Exit Function
     Set was = GtkControlAt(mFocused)
+    If Not was Is Nothing Then If was.Composing Then Exit Function
     Select Case Symbol
     Case &HFF09&, &HFE20&                                         ' Tab
         If (s And 6) <> 0 Then
@@ -752,6 +754,8 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
     Case sgMenuOpens, sgMenuCloses, sgMenusStale
         Set m = mMenus
         If What = sgMenuOpens Then m.Opening A Else If What = sgMenuCloses Then m.Closing A Else m.Flush
+    Case sgKeysMoved
+        If Not mMenus Is Nothing Then mMenus.KeysMoved gtk_window_get_focus(Widget)
     Case sgSized
         mSizing = 0                                                 ' (it ends with this answer)
         SysFree mSizeBlock

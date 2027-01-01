@@ -47,6 +47,13 @@ Public Enum GtkSignals
     sgMenusStale          ' GtkMenuBar.Ask
     sgReleased            ' a list: the release that waited for the choice
     sgPressOver           ' a press, after what heard it first
+    sgKeysMoved           ' another widget of a form has the keys
+    sgTyped               ' B: the characters that the input method has for a text (GtkVisual.WritesIn)
+    sgTypedLater          ' the same that waited
+    sgComposes            ' the input method begins to put characters together: the keys are its own until the next one
+    sgComposed
+    sgGroup               ' the user's action on a text, of several changes
+    sgGroupEnds
 End Enum
 
 Public GtkForms As Collection            ' the loaded forms, in the order of loading
@@ -79,6 +86,11 @@ Private mEventCount As Long
 Private mGiven As LongLong               ' the one of these that GTK gets at this moment
 Private mFraming As Boolean              ' GDK makes a frame and has not drawn it yet
 Private mHooked As Boolean
+Public GtkEventNow As Long               ' what the event is that GTK gets, or had last (GDK_...)
+Public GtkInputs As LongLong             ' how many presses and keys came so far
+Public GtkReleases As LongLong           ' and how often GTK heard that a button went up
+Private mEventOn As LongLong             ' the surface of the last event, and the source of GLib that gave it
+Private mTimeWork As LongLong            ' what GLib's timers have in common: their functions
 Private mNoHandler As Boolean            ' GTK's handler was not found: said once
 Public GtkHolds As Boolean               ' the thread waits for another one and only draws (FormData.FormDoor): keys, the mouse and timers come after it
 Private mHeldAny As Boolean              ' some of these came
@@ -303,12 +315,22 @@ End Function
 
 ' Before GTK's handler of any surface hears an event: it is blocked while that has to wait.
 Private Function OnAnyEvent(ByVal Hint As LongPtr, ByVal Count As Long, ByVal Values As LongPtr, ByVal Data As LongPtr) As Long
-    Dim s As LongLong, e As LongLong, w As LongLong, id As LongLong, waits As Boolean, shut As Boolean
+    Dim s As LongLong, e As LongLong, w As LongLong, id As LongLong, waits As Boolean, shut As Boolean, k As Long
     OnAnyEvent = 1
     s = MemLongLong(Values + 8): e = MemLongLong(Values + 32)                ' (two values of 24 bytes, each with its type first)
+    k = gdk_event_get_event_type(e)
+    If e <> mGiven Then
+        If k = 2 Or k = 4 Then GtkInputs = GtkInputs + 1                     ' GDK_BUTTON_PRESS, GDK_KEY_PRESS
+    End If
     waits = e <> mGiven And (GtkHolds Or mFraming Or mEventCount > 0)
     id = g_object_get_data(s, U("ube-shut"))
     If Not waits Then
+        GtkEventNow = k
+        If k = 3 Then GtkReleases = GtkReleases + 1                          ' GDK_BUTTON_RELEASE
+        If s <> mEventOn Then
+            If mEventOn <> 0 Then g_object_unref mEventOn
+            mEventOn = g_object_ref(s)
+        End If
         If id <> 0 Then g_object_set_data s, U("ube-shut"), 0: If g_signal_handler_is_connected(s, id) <> 0 Then g_signal_handler_unblock s, id
         Exit Function
     End If
@@ -325,6 +347,21 @@ Private Function OnAnyEvent(ByVal Hint As LongPtr, ByVal Count As Long, ByVal Va
         g_object_set_data s, U("ube-shut"), id
     End If
     KeepEvent e
+End Function
+
+' A menu closes now because the mouse was pressed outside it: GDK does that before anybody hears of the press, and often nobody ever does. So no surface tells of an
+' event at this moment, and GLib does not serve a timer either (as when the mouse came to another item).
+Public Function GtkPressCloses() As Boolean
+    Dim s As LongLong
+    If mEventOn = 0 Then Exit Function
+    If g_signal_get_invocation_hint(mEventOn) <> 0 Then Exit Function
+    If mTimeWork = 0 Then
+        s = g_timeout_source_new(0)
+        mTimeWork = MemLongLong(s + 16)                                      ' GSource.source_funcs
+        g_source_unref s
+    End If
+    s = g_main_current_source()
+    If s <> 0 Then GtkPressCloses = MemLongLong(s + 16) <> mTimeWork
 End Function
 
 Private Sub KeepEvent(ByVal Ev As LongLong)
@@ -466,12 +503,30 @@ Private Function OnTime(ByVal Data As LongPtr) As Long
     OnTime = Tell(Data, 0, 0, 0, 0, 0)
 End Function
 
-' The characters that the key of this signal gives; none for a dead key, and with the next key both come as one. GTK's own widgets do the same for
-' themselves, but tell it only when the text is there. To be asked before the program's code runs: the event is gone after it.
-Public Function TypedText(ByVal Symbol As Long, ByVal State As Long) As String
+' Where the input method of the text in Inner puts its characters. GTK's own handler for them, Id, hears nothing from now on but what GtkVisual.TakeText gives it.
+Public Function WriterOf(ByVal Inner As LongLong, ByRef Id As LongLong) As LongLong
+    Dim list As LongLong, c As LongLong, i As Long
+    list = gtk_widget_observe_controllers(Inner)
+    Do While i < g_list_model_get_n_items(list) And WriterOf = 0
+        c = g_list_model_get_item(list, i)
+        If g_type_check_instance_is_a(c, gtk_event_controller_key_get_type()) <> 0 Then WriterOf = gtk_event_controller_key_get_im_context(c)
+        g_object_unref c
+        i = i + 1
+    Loop
+    g_object_unref list
+    Id = 0
+    If WriterOf <> 0 Then Id = g_signal_handler_find(WriterOf, 17, g_signal_lookup(U("commit"), gtk_im_context_get_type()), 0, 0, 0, Inner)       ' (the one with the text as its data)
+    If Id <> 0 Then g_signal_handler_block WriterOf, Id: Exit Function
+    WriterOf = 0
+    g_return_if_fail_warning U("UBE"), U("GtkData.WriterOf"), U("the text has a handler for GtkIMContext::commit")
+End Function
+
+' The characters that the key of this signal gives, for what has no input method; none for a dead key, and with the next key both come as one. Written: the widget is
+' a text, whose characters come from its input method: only those of the keys that write nothing. To be asked before the program's code runs: the event is gone after it.
+Public Function TypedText(ByVal Symbol As Long, ByVal State As Long, ByVal Written As Boolean) As String
     Dim ch As Long, ctrl As Boolean, grow As Long
     ctrl = (State And 4) <> 0 And (State And &H2000&) = 0
-    If Not ctrl And mKeyEvent <> 0 Then
+    If Not ctrl And Not Written And mKeyEvent <> 0 Then
         If mTyping = 0 Then
             mTyping = gtk_im_context_simple_new()
             grow = g_signal_connect_data(mTyping, U("commit"), AddressOf OnTyped, 0, 0, 0)
@@ -485,6 +540,7 @@ Public Function TypedText(ByVal Symbol As Long, ByVal State As Long) As String
     Case &HFF08&: ch = 8
     Case &HFF09&: ch = 9
     Case Else
+        If Written And Not ctrl Then Exit Function
         ch = gdk_keyval_to_unicode(Symbol)
         ' the character: also for Ctrl and a letter, as Windows has it
         If ctrl Then If (ch Or 32) >= 97 And (ch Or 32) <= 122 Then ch = ch And 31 Else ch = 0
