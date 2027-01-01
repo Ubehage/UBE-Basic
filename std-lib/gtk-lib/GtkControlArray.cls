@@ -22,12 +22,9 @@ Private mAt() As Long             ' the indices, rising, and the element of each
 Private mBox() As GtkControl
 Private mCount As Long
 
-Friend Property Get FormAddress() As LongLong
-    FormAddress = mForm
-End Property
-
 Friend Sub Start(ByVal Form As LongLong, ByVal ArrayName As String, ByVal Table As LongLong, ByVal Offset As LongLong)
     mForm = Form
+    If ProjectCarried Then CarryOn ObjPtr(Me), Form, MemLongLong(Form + OBJ_HOME)
     mName = ArrayName
     mTable = Table
     mOffset = Offset

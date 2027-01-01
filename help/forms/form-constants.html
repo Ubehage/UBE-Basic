@@ -66,7 +66,7 @@
 <tr><td><code>vbFormControlMenu</code></td><td>0</td><td>The user closed the window.</td></tr>
 <tr><td><code>vbFormCode</code></td><td>1</td><td>The code executed an <a href="../forms/unload.html">Unload</a> statement.</td></tr>
 <tr><td><code>vbAppWindows</code></td><td>2</td><td>The user is signing out, or the computer is shutting down. On Linux: the signal SIGHUP.</td></tr>
-<tr><td><code>vbAppTaskManager</code></td><td>3</td><td>On Linux: another process asks the program to end (signal SIGTERM). Does not occur in current versions of Windows.</td></tr>
+<tr><td><code>vbAppTaskManager</code></td><td>3</td><td>Another process asks the program to end: <code>taskkill</code> without <code>/F</code> on Windows, the signal SIGTERM on Linux.</td></tr>
 <tr><td><code>vbFormMDIForm</code></td><td>4</td><td>The <a href="../forms/mdiform.html">MDIForm</a> that contains the form is being closed.</td></tr>
 <tr><td><code>vbFormOwner</code></td><td>5</td><td>The owner form is being closed.</td></tr>
 </tbody>

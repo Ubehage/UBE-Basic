@@ -22,6 +22,9 @@ Private SkipLf As Long                  ' 1 after a line that ended with CR: an 
 
 Public Sub ConsoleOpen()
     SysLockEnter StateLock
+#If LockCheck Then
+    LockOuter
+#End If
     Shown = Shown + 1
     If Shown = 1 Then SysConsoleOpen
     SysLockLeave StateLock
@@ -29,6 +32,9 @@ End Sub
 
 Public Sub ConsoleClose()
     SysLockEnter StateLock
+#If LockCheck Then
+    LockOuter
+#End If
     Shown = Shown - 1
     If Shown = 0 Then
         If SysConsoleClose() Then

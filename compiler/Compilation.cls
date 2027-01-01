@@ -43,6 +43,7 @@ Public CreatesByName As Boolean        ' LookForCom: the program calls CreateObj
 Public HasPages As Boolean             ' LookForCom: property pages can be opened (compiler/DESIGN.md "Property pages")
 Public DebugBytes As Long             ' the size of the debugger's map
 Private mDebugAt() As Long            ' and where the lines of each module start in it
+Public LockCheck As Boolean            ' the option -locks: std-lib looks whether anything happens under one of its locks
 Public DebugBuild As Boolean           ' the option -debug: Debug.Print writes and Debug.Assert looks
 Public Edits As Boolean                ' the option -edit: its code can be changed while it runs (compiler/DESIGN.md "Changing code in break mode")
 Public Shapes As String                ' of a patch: the classes of the program as it runs (ShapeText), "" else; and which patch it is
@@ -2229,11 +2230,11 @@ Private Sub LayoutFields(ByVal M As Long, ByVal Diag As Diagnostics)
     If mClassBase(M) >= 0 Then off = mClassSize(mClassBase(M))
     mIfaceStart(M) = off
     If ManyHomes Then
-        ' (right behind the header, so that std-lib finds it in every object: Carry.OBJ_HOME)
+        ' (right behind the header, so that std-lib finds it in every object: Carry.OBJ_HOME, and what it stands on, OBJ_ON and OBJ_NEXT)
         If mClassBase(M) >= 0 Then mHomeAt(M) = mHomeAt(mClassBase(M))
         If mHomeAt(M) = 0 And mm.IsLibrary And mClassBase(M) < 0 Then
             If mm.NoteOf("", "carriedby") <> "" And mm.NoteOf("", "homes") <> "-" Then
-                mHomeAt(M) = off: off = off + 8
+                mHomeAt(M) = off: off = off + 24
                 mIfaceStart(M) = off
             End If
         End If

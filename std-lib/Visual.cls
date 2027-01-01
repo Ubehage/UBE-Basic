@@ -79,6 +79,9 @@ Private mBound As DataBinding     ' Nothing: it shows no field of a record
 Private mLink As DdeLink          ' to a value of another program
 
 Private Sub Class_Terminate()
+#If LockCheck Then
+    If ProjectCarried Then If TypeOf Me Is Control Then CarryGone ObjPtr(Me)
+#End If
     If mBrush <> 0 Then Win32.DeleteObject mBrush
 End Sub
 

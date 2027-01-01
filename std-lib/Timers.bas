@@ -38,7 +38,7 @@ End Sub
 
 ' (the form stays this thread's until the event is over, also when it is unloaded in it)
 Private Sub TickCarried(ByVal C As Control)
-    Dim used(0 To 1) As LongLong, f As Form
+    Dim used(0 To USE_TOP) As LongLong, f As Form
     Set f = FormObject(C.FormAddress)
     UseForm VarPtr(used(0)), ObjPtr(f.RealForm)
     C.Tick

@@ -7,6 +7,11 @@
 1 std-lib/ObjectLocks.bas: only in programs in which no thread has forms of its own
 1 std-lib/OleCarry.bas: a message loop
 3 std-lib/Runtime.bas: programs without forms; a new thread's number, which it writes first; the threads that have ended
+1 std-lib/gtk-lib/GtkData.bas: the name of a property of GTK, no wait
+1 std-lib/gtk-lib/GtkStage.cls: a millisecond at a time, until GTK has drawn a frame
+2 std-lib/gtk-lib/GtkSysLin.bas: for GTK's thread, which never waits for code of the program: a call that it does, and a pause of some milliseconds
+1 std-lib/gtk-lib/GtkSysWin.bas: for GTK's thread, which never waits for code of the program: a call that it does; messages that are sent come in
+6 std-lib/gtk-lib/GtkThread.bas: GTK's thread itself, and who waits for it: its start, its end, and until it has nothing to do (50 milliseconds at most)
 1 std-lib/lin-lib/Boxes.bas: a message loop
 1 std-lib/lin-lib/Captions.bas: a message loop
 1 std-lib/lin-lib/Frames.bas: a message loop
@@ -29,7 +34,7 @@
 1 std-lib/win-lib/OleBox.bas: a pause of 10 milliseconds
 1 std-lib/win-lib/OtherWindows.bas: until the window has the focus; each turn takes messages
 4 std-lib/win-lib/SysApart.bas: message loops, and a new thread of an ActiveX EXE that makes its factories
-1 std-lib/win-lib/SysClip.bas: a pause between two tries at the clipboard
+2 std-lib/win-lib/SysClip.bas: another program that has the clipboard, and the turn of another thread, whose holder runs no code of the program; messages that are sent come in
 2 std-lib/win-lib/SysCross.bas: the door of a first thread without windows: it wakes for COM's calls and for who rings
 3 std-lib/win-lib/SysDebug.bas: the pause of DebugTalk, and the debugger's pipe
 1 std-lib/win-lib/SysKeys.bas: asks Windows for Caps Lock on a thread of its own, at once

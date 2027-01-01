@@ -1,0 +1,5 @@
+Type=Exe
+Module=MOver; MOver.bas
+Form=FOver.frm
+Startup="Sub Main"
+Name="Over"

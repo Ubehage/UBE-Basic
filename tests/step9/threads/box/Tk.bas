@@ -106,15 +106,23 @@ End Function
 Public Sub Click(ByVal Win As LongPtr, ByVal X As Long, ByVal Y As Long, Optional ByVal Button As Long = 1)
     SyncLock mHand
     #If Linux Then
-        Dim RX As Long, RY As Long, C As LongPtr
+        Dim RX As Long, RY As Long, C As LongPtr, PX As Long, PY As Long
         If mDpy = 0 Then mDpy = XOpenDisplay(0)
-        XTranslateCoordinates mDpy, Win, XDefaultRootWindow(mDpy), X, Y, RX, RY, C
+        ' (the window manager puts a new window into its frame a moment after it is there, and the frame moves it: a click that is aimed before that goes to the title)
+        Do
+            PX = RX: PY = RY
+            XTranslateCoordinates mDpy, Win, XDefaultRootWindow(mDpy), X, Y, RX, RY, C
+            If RX = PX And RY = PY Then Exit Do
+            Pause 200
+        Loop
         XTestFakeMotionEvent mDpy, -1, RX, RY, 0
         XFlush mDpy: Pause 30
         XTestFakeButtonEvent mDpy, IIf(Button = 1, 1, 3), 1, 0
         XFlush mDpy: Pause 30
         XTestFakeButtonEvent mDpy, IIf(Button = 1, 1, 3), 0, 0
         XFlush mDpy
+        ' (it holds each press until it has brought the window to the front, and lets it go on to where the mouse is then)
+        Pause 100
     #Else
         Dim P As PT
         P.X = X: P.Y = Y

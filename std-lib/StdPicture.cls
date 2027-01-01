@@ -279,16 +279,28 @@ Private Function IconAt(ByVal P As LongLong, ByVal Entry As LongLong, ByVal X As
     End If
 End Function
 
+' Windows has a bitmap in one device context at a time, and another thread is drawing with this one just now: another one with the same pixels goes into Dc.
+Private Sub Lend(ByVal Dc As LongLong, Old As LongLong, Lent As LongLong)
+    Dim b(0 To 9) As Long, bits As LongLong
+    b(0) = 40: b(1) = mPixW: b(2) = mPixH: b(3) = &H200001
+    Lent = Win32.CreateDIBSection(Dc, VarPtr(b(0)), 0, VarPtr(bits), 0, 0)
+    If Lent <> 0 Then MemCopy bits, mBits, mPixW * CLngLng(mPixH) * 4
+    Old = Win32.SelectObject(Dc, Lent)
+End Sub
+
 ' Draws the part SX, SY, SW, SH (pixels of it) as W x H pixels at X, Y; sizes below 0 turn it round.
 Friend Sub Draw(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Long, _
     ByVal SX As Long, ByVal SY As Long, ByVal SW As Long, ByVal SH As Long, ByVal Rop As Long)
-    Dim src As LongLong, old As LongLong, was As Long, bits As LongLong, play As MetaPlay
+    Dim src As LongLong, old As LongLong, was As Long, bits As LongLong, play As MetaPlay, lent As LongLong
     Select Case mKind
     Case 1
         src = mInDc
         If src = 0 Then
             src = Win32.CreateCompatibleDC(Dc)
             old = Win32.SelectObject(src, mHandle)
+            If ProjectCarried Then
+                If old = 0 Then Lend src, old, lent
+            End If
         End If
         If mClear Then
             Blend Dc, X, Y, W, H, src, SX, SY, SW, SH, Rop
@@ -302,6 +314,7 @@ Friend Sub Draw(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal W 
         If mInDc = 0 Then
             Win32.SelectObject src, old
             Win32.DeleteDC src
+            If ProjectCarried Then If lent <> 0 Then Win32.DeleteObject lent
         End If
     Case 3
         If W >= 0 And H >= 0 And Win32.GetDeviceCaps(Dc, 2) = 1 Then       ' TECHNOLOGY: a display (nothing comes on a printer)

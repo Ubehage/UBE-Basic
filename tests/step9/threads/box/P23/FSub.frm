@@ -29,6 +29,9 @@ Private Sub txtA_Change()
     lstA.AddItem txtA.Text
     If lstA.ListCount > 20 Then lstA.Clear
 End Sub
+Private Sub Form_Activate()
+    AtomicAdd Taken, 1
+End Sub
 Private Sub Form_Resize()
     If WindowState <> vbMinimized Then txtA.Width = ScaleWidth
 End Sub

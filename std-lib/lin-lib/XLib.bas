@@ -2,8 +2,14 @@ Attribute VB_Name = "XLib"
 ' What std-lib uses of X11's own library.
 Option Explicit
 
+Private mGate As LongLong         ' XTurn
+Private mIsReady As Long          ' 1: what is done once for the process has been
+
 Public Declare Function XInitThreads Lib "libX11.so.6" () As Long
 Public Declare Function XOpenDisplay Lib "libX11.so.6" (ByVal Name As LongPtr) As LongPtr
+Private Declare Function XGEQueryExtension Lib "libXext.so.6" (ByVal Dpy As LongPtr, ByRef Events As Long, ByRef Errors As Long) As Long
+Public Declare Function XCloseDisplay Lib "libX11.so.6" (ByVal Dpy As LongPtr) As Long
+Private Declare Function setlocale Lib "libc.so.6" (ByVal Category As Long, ByVal Name As LongPtr) As LongPtr
 Public Declare Function XConnectionNumber Lib "libX11.so.6" (ByVal Dpy As LongPtr) As Long
 Public Declare Function XDefaultScreen Lib "libX11.so.6" (ByVal Dpy As LongPtr) As Long
 Public Declare Function XDisplayWidth Lib "libX11.so.6" (ByVal Dpy As LongPtr, ByVal Screen As Long) As Long
@@ -99,3 +105,32 @@ Public Declare Function XSetSelectionOwner Lib "libX11.so.6" (ByVal Dpy As LongP
 Public Declare Function XGetSelectionOwner Lib "libX11.so.6" (ByVal Dpy As LongPtr, ByVal Selection As LongPtr) As LongPtr
 Public Declare Function XConvertSelection Lib "libX11.so.6" (ByVal Dpy As LongPtr, ByVal Selection As LongPtr, ByVal Target As LongPtr, _
     ByVal Prop As LongPtr, ByVal Window As LongPtr, ByVal Time As LongPtr) As Long
+
+' In a program with threads: libX11 and its companions have lists of all connections, their extensions and their input methods, and do not guard them well. So one thread at a
+' time opens a connection, closes one, or does that with an input method.
+Public Sub XTurn(ByVal Comes As Boolean)
+    If Comes Then SysLockEnter mGate Else SysLockLeave mGate
+End Sub
+
+' (Once: others may be using what setlocale frees.) Language: the text "".
+Public Sub XReady(ByVal Language As LongLong)
+    XTurn True
+    If mIsReady = 0 Then XInitThreads: setlocale 0, Language: mIsReady = 1         ' (LC_CTYPE: the input method needs the language)
+    XTurn False
+End Sub
+
+Public Sub XClosed(ByVal Dpy As LongLong)
+    XTurn True
+    XCloseDisplay Dpy
+    XTurn False
+End Sub
+
+' (libXext throws its list of connections away when the last one in it is closed, also while another thread is about to add one: so each connection comes into that list
+' here, in the turn. Without that the first use of an extension does it, and writes into memory that is freed.)
+Public Function XOpened() As LongLong
+    Dim a As Long, b As Long
+    XTurn True
+    XOpened = XOpenDisplay(0)
+    If XOpened <> 0 Then a = XGEQueryExtension(XOpened, a, b)
+    XTurn False
+End Function

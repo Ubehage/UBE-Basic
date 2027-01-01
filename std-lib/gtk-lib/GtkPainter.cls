@@ -221,6 +221,8 @@ Private Sub PaintIt()
     mDue = False
     Set v = GtkAt(mFor)
     If AutoRedraw Or mBusy Or Not v.WantsPaint Then Exit Sub
+    ' (this thread waits and has a lock: the area is shown without it until DOOR_PAINT)
+    If ProjectCarried Then If PaintWaits() Then mDue = True: Exit Sub
     Fit
     mDue = False
     mBusy = True
@@ -229,6 +231,10 @@ Private Sub PaintIt()
     v.RaisePaint
     If mDc <> 0 Then Surface.Painting 0
     mBusy = False
+End Sub
+
+Friend Sub PaintLate()
+    If mDue Then Dirty
 End Sub
 
 ' (The timer's time has come.)

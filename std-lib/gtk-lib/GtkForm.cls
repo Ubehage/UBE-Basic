@@ -64,6 +64,7 @@ Private mDocks As Long            ' how many controls have been aligned
 Private mDocking As Boolean
 
 Private Sub Class_Initialize()
+    If ProjectCarried Then RootBegins ObjPtr(Me)
     Set mList = New Collection
     Set mArrays = New Collection
 End Sub
@@ -71,14 +72,13 @@ End Sub
 Private Sub Class_Terminate()
     Dim c As GtkControl, a As GtkControlArray
     If mState = 2 Then TearDown
-    If ProjectCarried Then CarryGate True
+    If ProjectCarried Then RootEnds ObjPtr(Me)
     For Each c In mList
         c.Orphan
     Next
     For Each a In mArrays
         a.Orphan
     Next
-    If ProjectCarried Then CarryGate False
 End Sub
 
 ' ---------------------------------------------------------------- what a form module has of its own
@@ -253,6 +253,15 @@ Friend Sub PutPointers()
     Next
 End Sub
 
+' The Paint events that waited for a lock come now (GtkPainter.PaintIt).
+Friend Sub PaintLate()
+    Dim c As GtkControl
+    If HasPainter Then Painter.PaintLate
+    For Each c In mList
+        If c.HasPainter Then c.Painter.PaintLate
+    Next
+End Sub
+
 ' The theme is another one, or GTK's font, or (Sized) a twip has another number of units: the program's sizes in twips stay.
 Friend Sub Restyle(ByVal Sized As Boolean)
     Dim c As GtkControl
@@ -302,7 +311,9 @@ Friend Sub UnloadAsked()
     Dim no As Integer
     If mState <> 2 Then Exit Sub
     mState = 3
+    If ProjectCarried Then CarryLeaves 1
     RaiseEvent Unload(no)
+    If ProjectCarried Then CarryLeaves -1
     If no <> 0 Then mState = 2: Exit Sub
     TearDown
 End Sub
@@ -325,7 +336,10 @@ Friend Sub TearDown()
         If GtkFocus = ObjPtr(c) Then GtkFocus = 0
         c.FormGone
         ' (GTK still tells them things while the window goes)
-        If c.ByCode Then Set kept(i) = c: mList.TakeOut i
+        If c.ByCode Then
+            Set kept(i) = c: mList.TakeOut i
+            If ProjectCarried Then CarryOff ObjPtr(c)
+        End If
     Next
     Set mMenus = Nothing
     Widget = 0: mArea = 0: mBox = 0
@@ -599,22 +613,11 @@ End Property
 Friend Sub AddControl(ByVal Box As GtkControl)
     Dim c As GtkControl
     If Box.TakesTab Then mMade = mMade + 1
-    If ProjectCarried Then MemLongLong(ObjPtr(Box) + OBJ_HOME) = HomeNumber
+    If ProjectCarried Then CarryOn ObjPtr(Box), ObjPtr(Me), HomeNumber
     For Each c In mList
         If c Is Box Then Exit Sub
     Next
     mList.Put Box
-End Sub
-
-' For FormData.GiveAll: Number is the home of all that it has.
-Friend Sub GiveAll(ByVal Number As LongLong)
-    Dim c As GtkControl, a As GtkControlArray
-    For Each c In mList
-        MemLongLong(ObjPtr(c) + OBJ_HOME) = Number
-    Next
-    For Each a In mArrays
-        MemLongLong(ObjPtr(a) + OBJ_HOME) = Number
-    Next
 End Sub
 
 Friend Sub DropControl(ByVal Box As GtkControl)
@@ -627,6 +630,7 @@ Friend Sub DropControl(ByVal Box As GtkControl)
     For i = 1 To mList.Count
         If mList.At(i) Is Box Then mList.TakeOut i: Exit For
     Next
+    If ProjectCarried Then CarryOff ObjPtr(Box)
     RenumberTabs 0, -1
     ShowDefaults
 End Sub
@@ -914,10 +918,10 @@ End Sub
 
 ' As in Form.
 Friend Sub ShowHere(ByVal isModal As Boolean, OwnerForm As Variant)
-    Dim used(0 To 1) As LongLong
+    Dim used(0 To USE_TOP) As LongLong
     ShowOn isModal, OwnerForm
     If Not isModal Then Exit Sub
-    UseForm VarPtr(used(0)), ObjPtr(Me)
+    UseLoop VarPtr(used(0)), ObjPtr(Me)
     Do While mModal
         NextMessage
     Loop
@@ -925,14 +929,14 @@ Friend Sub ShowHere(ByVal isModal As Boolean, OwnerForm As Variant)
 End Sub
 
 Private Function ShowAway(OwnerForm As Variant) As Boolean
-    Dim w(0 To 4) As LongLong, n As LongLong
+    Dim w(0 To WORD_TOP) As LongLong, n As LongLong
     Do
         n = AtomicAdd(MemLongLong(ObjPtr(Me) + OBJ_HOME), 0)
         If n <= 1 Or n = HomeNumber Then Exit Function
         If ShowFor(VarPtr(w(0)), ThreadBlock, CarryLevel(), OwnerForm) Then Exit Do       ' (else it was given up in between)
     Loop
     ShowAway = True
-    WaitWhile VarPtr(w(0)) + WORD_GIVEN, 0, -1
+    WaitWhile VarPtr(w(0)) + WORD_GIVEN, 0, -1, WAIT_WORD, VarPtr(w(0))
 End Function
 
 Friend Function ShowFor(ByVal Word As LongLong, ByVal Block As LongLong, ByVal Level As LongLong, OwnerForm As Variant) As Boolean

@@ -156,6 +156,19 @@ End Sub</code></pre>
 <li>Hold only one lock at a time if possible.</li>
 <li>If a thread needs several locks, acquire them in the same order everywhere in the program.</li>
 <li>Do not call <code>Wait</code> for a thread while you hold a lock that this thread needs.</li>
+<li>Do not wait inside a lock for something that a third thread does only after it has used a form of the waiting thread. Such a call is executed when the lock has been released; see <a href="../threads/forms.html#locks">Locks and event procedures</a>. In this example, the program hangs:</li>
+</ul>
+<pre class="plain"><code>SyncLock mGate                          ' the thread of FMain
+    Set Job = CallNew WaitForFlag()     ' loops until mReady is True
+    Job.Wait                            ' never ends
+End SyncLock
+
+Sub SetFlag()                           ' a third thread
+    FMain.lblState.Caption = "ready"    ' waits until mGate is free
+    mReady = True                       ' is never reached
+End Sub</code></pre>
+<ul>
+<li>Release the lock before you wait, and acquire it again afterwards if necessary.</li>
 <li>Use <a href="../reference/mutex.html">Mutex.TryEnter</a> with a time limit, which returns <code>False</code> instead of waiting indefinitely.</li>
 </ul>
 <p>A thread cannot deadlock with itself: the thread that holds a lock can acquire it again.</p>

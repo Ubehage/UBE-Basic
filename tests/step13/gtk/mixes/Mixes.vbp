@@ -1,0 +1,8 @@
+Type=Exe
+Module=MMixes; MMixes.bas
+Form=GMix.frm
+Form=FMix.frm
+UserControl=Dial.ctl
+Startup="Sub Main"
+Name="Mixes"
+GtkControls=1

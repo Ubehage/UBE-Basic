@@ -357,7 +357,7 @@ End Sub
 
 ' Record R is done: for the object that it names, if that still has its widget.
 Public Sub GtkTold(ByVal R As LongLong)
-    Dim v As GtkVisual, f As GtkForm, what As Long, was As LongLong, used(0 To 1) As LongLong
+    Dim v As GtkVisual, f As GtkForm, what As Long, was As LongLong, used(0 To USE_TOP) As LongLong
     what = MemLongLong(R + RQ_WHAT)
     Set v = GtkAt(MemLongLong(R + RQ_OWNER))
     If v Is Nothing Then Exit Sub

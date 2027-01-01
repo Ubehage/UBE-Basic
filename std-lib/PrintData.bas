@@ -15,14 +15,25 @@ Public Sub PrintsOpen(ByVal P As Printer)
 End Sub
 
 Public Sub PrintsClosed(ByVal P As Printer)
-    Dim a As LongLong, before As LongLong
+    Dim a As LongLong, before As LongLong, q As Printer
     SysLockEnter mLock
     a = mFirst
-    Do While a <> 0 And a <> ObjPtr(P)
-        before = a
-        a = PrinterAt(a).NextOpen
-    Loop
-    If a <> 0 Then If before = 0 Then mFirst = P.NextOpen Else PrinterAt(before).NextOpen = P.NextOpen
+    If ProjectCarried Then
+        ' (not counted: another thread may be letting one of them go, which waits here)
+        Do While a <> 0 And a <> ObjPtr(P)
+            before = a
+            MemLongLong(VarPtr(q)) = a
+            a = q.NextOpen
+        Loop
+        If a <> 0 Then If before = 0 Then mFirst = P.NextOpen Else q.NextOpen = P.NextOpen
+        MemLongLong(VarPtr(q)) = 0
+    Else
+        Do While a <> 0 And a <> ObjPtr(P)
+            before = a
+            a = PrinterAt(a).NextOpen
+        Loop
+        If a <> 0 Then If before = 0 Then mFirst = P.NextOpen Else PrinterAt(before).NextOpen = P.NextOpen
+    End If
     SysLockLeave mLock
     ' (last: another thread may have it after this)
     If ProjectCarried Then JobClosed ObjPtr(P)

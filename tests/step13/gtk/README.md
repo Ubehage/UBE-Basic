@@ -1,6 +1,6 @@
 # Controls drawn by GTK (`compiler/DESIGN.md`, "Controls drawn by GTK")
 
-Twenty-one projects with `GtkControls=1`. Each needs GTK 4 at run time (on Windows its DLLs beside the program), and the keyboard and the mouse of the screen it is on: **run them
+Twenty-two projects with `GtkControls=1`. Each needs GTK 4 at run time (on Windows its DLLs beside the program), and the keyboard and the mouse of the screen it is on: **run them
 in a virtual machine only**, and start them so that their window comes to the front; else they write that the form is not the active window, and send no keys.
 Each writes a text file in the folder it is started in, the same on both systems. With an argument they stay open for a picture, which has to be looked at.
 
@@ -27,6 +27,7 @@ Each writes a text file in the folder it is started in, the same on both systems
 | `Inputs.vbp` | KeyPress and Change for what an input method gives: Chinese, emoji, a key while a text is composed, a character that is refused or changed, a paste | `inputs.txt` = `expected-inputs.txt` | `real` (Linux): Ctrl+Shift+U by real keys |
 | `Loops.vbp` | Both sets in one loop: a program without work takes no processor time; fast keys with Shift, `MsgBox` and a modal form of one set while the other works all the time | `loops.txt` = `expected-loops.txt` | `show` |
 | `Designer.vbp` | The pictures for the IDE's designer. It starts `LiveSet`, made from `LiveSet.vbp` **with `-live`**, which has to lie beside it: one picture for each change, none later, and the names that cannot be set | `designer.txt` = `expected-designer.txt` | `show` |
+| `mixes/Mixes.vbp` | Forms of both sets, those of UBE with a UserControl, each on a thread of its own, one case a run. `locks`: events come to a form whose thread or whose caller has a `SyncLock`. `paint`: `Paint` waits while its form's thread has a lock. `both`, `circle`: two threads use each other's forms. How the system ends the program with four forms on four threads: `none` (the session ends; on Linux a signal), `box` and `lock` (a `MsgBox` is open, also in a lock), `refuse` (one form says no), and on Windows `one` (`taskkill`, one form), `close`, `kill` and `hidden` (`taskkill`, four forms). **On Windows `kill`, `hidden` and `refuse` fail for now**: `taskkill` asks only one window of GTK, so only that form closes, and the program has to be ended by hand | `Mixes.txt`, to which each run adds, ends with `wrong 0` | each case: `locks` and `both` show a form of each set side by side |
 
 `OnGtk.bas` is for the tests that ask GTK themselves: only GTK's own thread may call it, so GLib runs the question there. No test may write "GTK's thread did not end within 2 s": that is a fault.
 

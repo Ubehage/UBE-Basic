@@ -127,6 +127,15 @@ static class Load
                             CoInitializeEx(IntPtr.Zero, 2);
                             o = New(lib + ".Cell"); dynamic c = new Late(o);
                             Expect("again " + k, c.Bump() + "/" + c.Counts() + "/" + c.Mains + "/" + c.Text, "1/1/1/main,two");
+                            if (lib == "UbeCells")
+                            {
+                                // (a thread of the library uses the form that this one has now)
+                                c.OpenPlate("again");
+                                var w = Stopwatch.StartNew();
+                                Expect("used by another thread " + k, c.WorkOn(), "mine+other,0");
+                                Expect("at once " + k, w.ElapsedMilliseconds < 900, true);
+                                c.ClosePlate();
+                            }
                             Marshal.FinalReleaseComObject(o);
                             LeaveCom();
                         }

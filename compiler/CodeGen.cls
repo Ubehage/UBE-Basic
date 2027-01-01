@@ -140,6 +140,7 @@ Private Const DA_TEXT As Long = 1       ' a ByVal String: Value is the String, o
 Private Const DA_PLACE As Long = 2      ' the address of a value that looks different on the other side: Value is its address here
 Private Const DA_BYVALUE As Long = 3    ' a Type passed by value, as C passes a struct: Value is its address
 
+Private Const EVENT_BYTES As Long = 120  ' what Carry.EventComes writes: 8 * (EVENT_TOP + 1) there
 Private Const TB_OWN As Long = 160      ' where the PerThread variables start in the thread block: Runtime's TB_SIZE
 Private Const TB_LIMIT As Long = 112    ' the lowest address the thread's stack may reach, and the one for Class_Terminate near it (Runtime)
 Private Const TB_LOWEST As Long = 120
@@ -2039,6 +2040,7 @@ Private Sub GenParam(ByVal p As Long, ByRef i As Long, ByRef s As String)
 End Sub
 
 Private Sub GenProcBody(ByVal Node As Long, ByVal sym As String, ByVal linkage As String, ByVal s As String)
+    Dim checks As Boolean
     If mIsFunction And c.Bare Then BareType Node, mResultType, False
     If mIsFunction Then
         If c.Carries Then NoteObject UBound(Split(s, ", ")) + 1, mResultType, 4
@@ -2068,6 +2070,12 @@ Private Sub GenProcBody(ByVal Node As Long, ByVal sym As String, ByVal linkage A
 
     mOpen = True
     mBody.AppendLine "body:"
+    If c.LockCheck Then
+        If c.DoorOf(mIdx, Node, checks) <> "" Then
+            mTmp = mTmp + 1
+            Emit "%lkf." & mTmp & " = call i32 " & ProcRef(c.NeedRuntime("Runtime", "LockFree")) & "(ptr %tb, i64 " & PtrToInt(StringConst(m.ModuleName & "." & m.Text(Node))) & ")"
+        End If
+    End If
     If mDbg Then
         RuntimeCallNoCheck "DebugEnter", "i64 " & PtrToInt("%dbg.frame")
         DebugStop m.NodePlace(Node)
@@ -5801,7 +5809,7 @@ Private Sub GenIf(ByVal Node As Long)
             Exit Sub
         End If
     End If
-    If m.IsLibrary Then
+    If m.IsLibrary Or m.ComKind <> 0 Then
         ' (as well: what only programs with windows and threads need)
         If m.Kind(m.A(Node)) = ND_NAME Then If LCase$(m.Text(m.A(Node))) = "projectcarried" Then GenBlock IIf(c.Carries, m.B(Node), m.C(Node)): Exit Sub
         If m.Kind(m.A(Node)) = ND_NAME Then If LCase$(m.Text(m.A(Node))) = "projecthomes" Then GenBlock IIf(c.ManyHomes, m.B(Node), m.C(Node)): Exit Sub
@@ -10121,7 +10129,7 @@ Private Sub GenRaise(ByVal Node As Long)
     Dim lst As String, z As String, lp As String, cl As String, dn As String
     Dim f As String, o As String, op As String, fp As String, argList As String, s As String, bad As String
     Dim cs As String, sc As String, cok As String, cbad As String, cv As String, efail As String, cp As String, em As SourceModule, outer As Long, lockMark As Long
-    Dim away As Boolean, parts() As String, notes As String
+    Dim away As Boolean, parts() As String, notes As String, used As String
     ei = c.FindEvent(mIdx, m.Text(Node))
     If c.Carries And Not m.IsLibrary Then away = (c.HomeAt(mIdx) <> 0)
     If ei >= 0 Then If c.IsControlClass(mIdx) Then If Not c.EventIsOwn(mIdx, ei) Then ei = -1
@@ -10233,12 +10241,15 @@ Private Sub GenRaise(ByVal Node As Long)
         parts(i + 2) = Mid$(argList, k + 3)
         p = em.NextNode(p)
     Loop
+    ' (the library starts code of the program only here: Carry.EventComes says what that means where several threads have forms)
+    If c.Carries And m.IsLibrary Then used = EventComes(c.HomeAt(mIdx) <> 0)
     If away Then
         s = CallAtHome(fp, argList, parts, i + 2)
     Else
         s = NewTmp()
         Emit s & " = call i32 " & fp & "(" & argList & ")"
     End If
+    If used <> "" Then EventGone used
     mObjects = notes
     ReleaseValue op
     bad = NewTmp(): Emit bad & " = icmp ne i32 " & s & ", 0"
@@ -10314,12 +10325,38 @@ Private Function CallAtHome(ByVal Fp As String, ByVal Args As String, Parts() As
     a = NewTmp(): Emit a & " = icmp eq i32 " & v & ", -1"
     EmitTerm "br i1 " & a & ", label %" & here & ", label %" & done
     StartBlock here
+    slot = EventComes(True)
     v = NewTmp(): Emit v & " = call i32 " & Fp & "(" & Args & ")"
+    EventGone slot
     Emit "store i32 " & v & ", ptr " & res & ", align 4"
     EmitTerm "br label %" & done
     StartBlock done
     CallAtHome = NewTmp()
     Emit CallAtHome & " = load i32, ptr " & res & ", align 4"
+End Function
+
+' An event begins: gives where Carry keeps what it must know of it (EVENT_BYTES). OnForm: what raises it stands on a form, or is one.
+Private Function EventComes(ByVal OnForm As Boolean) As String
+    Dim obj As String
+    mTmp = mTmp + 1
+    EventComes = "%evu." & mTmp
+    mAlloca.AppendLine "  " & EventComes & " = alloca [" & EVENT_BYTES & " x i8], align 8"
+    obj = "0"
+    If OnForm Then obj = PtrToInt("%me")
+    obj = NeedEvent("EventComes") & "(ptr %tb, i64 " & PtrToInt(EventComes) & ", i64 " & obj & ")"
+    mTmp = mTmp + 1
+    Emit "%evx." & mTmp & " = call i32 " & obj
+End Function
+
+Private Sub EventGone(ByVal Used As String)
+    Dim s As String
+    s = NeedEvent("EventGone") & "(ptr %tb, i64 " & PtrToInt(Used) & ")"
+    mTmp = mTmp + 1
+    Emit "%evx." & mTmp & " = call i32 " & s
+End Sub
+
+Private Function NeedEvent(ByVal Name As String) As String
+    NeedEvent = ProcRef(c.NeedRuntime("Carry", Name))
 End Function
 
 Private Sub GenObjectEvent(ByVal em As SourceModule, ByVal En As Long, Vals() As String)

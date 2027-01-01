@@ -1654,12 +1654,21 @@ Public Function ComInvoke(ByVal This As LongLong, ByVal Id As Long, ByVal Iid As
         MemLongLong(Result + 8) = NewText(MemLongLong(MemLongLong(MemLongLong(StartOf(This)) - 16)))
         Exit Function
     End If
-    ComInvoke = Serve(This, 0, Id, Flags, Params, Result, Trouble1)
+    If ProjectCarried Then ComInvoke = ServeCarried(This, 0, Id, Flags, Params, Result, Trouble1) Else ComInvoke = Serve(This, 0, Id, Flags, Params, Result, Trouble1)
 End Function
 
 ' The event Id, for the one at This (Hosts.TeTell).
 Public Function ComEvent(ByVal This As LongLong, ByVal Id As Long, ByVal Params As LongLong) As Long
     ComEvent = Serve(This, -1, Id, LK_METHOD, Params, 0, 0)
+End Function
+
+' The same in a program with threads: an event, or the work of another program, comes in by Carry.EventComes as all others do.
+Private Function ServeCarried(ByVal This As LongLong, ByVal Handler As LongLong, ByVal Id As Long, ByVal Flags As Long, ByVal Params As LongLong, _
+    ByVal Result As LongLong, ByVal Trouble1 As LongLong) As Long
+    Dim used(0 To EVENT_TOP) As LongLong
+    EventComes VarPtr(used(0)), IIf(Handler > 0, This, 0)
+    ServeCarried = Serve(This, Handler, Id, Flags, Params, Result, Trouble1)
+    EventGone VarPtr(used(0))
 End Function
 
 ' Handler (0: none): the record of the handler that is called instead of member Id (-1: HostTells). An error in it ends the program.
@@ -2160,7 +2169,11 @@ Public Function SinkInvoke(ByVal This As LongLong, ByVal Id As Long, ByVal Iid A
             SysLockLeaveAt This + 56
             If owner = 0 Then Exit Function
             If Result <> 0 Then MemZero Result, 24
-            SinkInvoke = Serve(owner, MemLongLong(k + 8), Id, LK_METHOD, Params, 0, 0)
+            If ProjectCarried Then
+                SinkInvoke = ServeCarried(owner, MemLongLong(k + 8), Id, LK_METHOD, Params, 0, 0)
+            Else
+                SinkInvoke = Serve(owner, MemLongLong(k + 8), Id, LK_METHOD, Params, 0, 0)
+            End If
             ObjRelease owner
             Exit Function
         End If

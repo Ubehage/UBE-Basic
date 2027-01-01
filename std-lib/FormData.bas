@@ -12,6 +12,7 @@ Public Const FORM_CLASS As String = "UBE.Form"
 Public Const PLAIN_CLASS As String = "UBE.FormNoDC"     ' HasDC False
 Private Const MAIN_CLASS As String = "UBE.Main"
 Private Const RING As Long = 32775        ' WM_APP + 7, to the hidden window
+Private Const CLOSES As Long = 32772      ' and this: this thread's forms are to be unloaded (CloseAsked)
 Private Const POINTED As Long = 32776     ' and this: Screen.MousePointer was changed by another thread
 
 Public PerFormThread GuiThread As Long                  ' the thread that has the forms, 0 before the first one
@@ -52,6 +53,8 @@ Private PerFormThread mPathCount As Long
 Private mDpi As Long
 Private PerFormThread mThread As Long     ' this thread, once it waited or rang
 Private mStartLock As LongLong            ' where each thread has its own forms (ProjectHomes): of MARK,
+Private mAsking As Long                   ' 1: the forms are asked whether the program may end (CloseAsked),
+Private mAskedAt As Long                  ' and when that was over the last time, as Windows' messages tell the time
 Private mAllGate As LongLong              ' of the loaded forms of all threads, in the order of loading, and how many there are
 Private mAllForms() As LongLong
 Private mAllCount As Long
@@ -71,13 +74,15 @@ Public PerFormThread ByMessage As Boolean               ' a message is handled t
 Private PerFormThread mLate As LongLong                 ' RINGs wait since then (SysMilliseconds): RingCame
 Private PerFormThread mRingAt As LongLong               ' the last one came then
 Private PerFormThread mRingsFrom As LongLong            ' and one after the other since then
+Private PerFormThread mUnpainted() As LongLong           ' windows whose Paint event waits until this thread has no lock (DOOR_PAINT)
+Private PerFormThread mUnpaintedCount As Long
 Private PerFormThread mRung As Long                     ' 1: it rang while there was no hidden window (FormDoor)
 
 ' ---------------------------------------------------------------- the start
 
 ' The first form is about to be made. Error 5 on another thread than the one that has the forms.
 Public Sub GuiStart()
-    Dim t As Long
+    Dim t As Long, was As LongLong
     t = Win32.GetCurrentThreadId()
     If GuiThread = t Then Exit Sub
     If ProjectCarried Then
@@ -98,7 +103,12 @@ Public Sub GuiStart()
     MakeClass FORM_CLASS, 40, 32512       ' CS_DBLCLKS, CS_OWNDC
     MakeClass PLAIN_CLASS, 8, 32512
     MakeClass MAIN_CLASS, 0, 32512
-    MainWindow = Win32.CreateWindowExW(0, StrPtr(MAIN_CLASS), StrPtr(AppTitle()), &H80000000, 0, 0, 0, 0, 0, 0, SysInstance(), 0)
+    If ProjectCarried Then
+        ' (whoever rings looks at the window after it has written mRung, and this writes the window before it looks at that: one of them sees the other)
+        was = AtomicExchange(MainWindow, Win32.CreateWindowExW(0, StrPtr(MAIN_CLASS), StrPtr(AppTitle()), &H80000000, 0, 0, 0, 0, 0, 0, SysInstance(), 0))
+    Else
+        MainWindow = Win32.CreateWindowExW(0, StrPtr(MAIN_CLASS), StrPtr(AppTitle()), &H80000000, 0, 0, 0, 0, 0, 0, SysInstance(), 0)
+    End If
     FormLoop = AddressOf FormsRun
     GuiAtEnd = AddressOf GuiStop
     FormMessage = AddressOf MessageTaken
@@ -141,14 +151,20 @@ End Function
 ' The door of these windows, where other threads' uses of them come in (Carry). RING is a message to the hidden window. That is made by the first form
 ' (GuiStart); before it mRung rings, so Printer and Screen need no window, and on Linux Printer needs no X server.
 Public Function FormDoor(ByVal What As Long, ByVal Milliseconds As Long) As Long
-    Dim msg(0 To 5) As LongLong, k As Long, at As LongLong
+    Dim msg(0 To 5) As LongLong, k As Long, at As LongLong, opened As Long
     If ProjectHomes Then If mThread = 0 Then mThread = SysThreadId()
+#If LockCheck Then
+    If What <> DOOR_RING And What <> DOOR_POINT And What <> DOOR_CLOSE Then LockFree StrPtr("a door")
+#End If
     If MainWindow = 0 Then
         If What = DOOR_WAIT Or What = DOOR_NEXT Then
             ' (calls of COM for this thread's objects come as messages)
             If CrossProc <> 0 Then If (MemLong(ThreadBlock + TB_COM) And 1) <> 0 Then GuiStart: Exit Function
             SysWaitWhile VarPtr(mRung), 0, Milliseconds
+            opened = CarryOpen
+            If What = DOOR_NEXT Then CarryOpen = 1
             If AtomicExchange(mRung, 0) <> 0 Then CarryServe
+            CarryOpen = opened
             Exit Function
         End If
     End If
@@ -156,13 +172,19 @@ Public Function FormDoor(ByVal What As Long, ByVal Milliseconds As Long) As Long
     Case DOOR_OPEN
         If Loaded Is Nothing Then Set Loaded = New Collection
         FormMessage = AddressOf MessageTaken
-    Case DOOR_ROOT: FormDoor = RootOf()
     Case DOOR_FIRST: FormDoor = FirstOf()
     Case DOOR_LOOSE: FormDoor = IsLoose()
-    Case DOOR_GIVE: GiveAll
-    Case DOOR_POINT
+    Case DOOR_PAINT
+        Do While mUnpaintedCount > 0
+            mUnpaintedCount = mUnpaintedCount - 1
+            Win32.RedrawWindow mUnpainted(mUnpaintedCount), 0, 0, 5            ' RDW_INVALIDATE, RDW_ERASE
+        Loop
+#If GtkControls Then
+        GtkPaintLate
+#End If
+    Case DOOR_POINT, DOOR_CLOSE
         at = RingBlock - ThreadBlock
-        If MemLongLong(VarPtr(MainWindow) + at) <> 0 Then Win32.PostMessageW MemLongLong(VarPtr(MainWindow) + at), POINTED, 0, 0
+        If MemLongLong(VarPtr(MainWindow) + at) <> 0 Then Win32.PostMessageW MemLongLong(VarPtr(MainWindow) + at), IIf(What = DOOR_POINT, POINTED, CLOSES), 0, 0
     Case DOOR_RING
         ' (another thread's: its variables are in its block)
         at = RingBlock - ThreadBlock
@@ -196,50 +218,28 @@ Public Function FormDoor(ByVal What As Long, ByVal Milliseconds As Long) As Long
             Win32.MsgWaitForMultipleObjects 0, 0, 0, Milliseconds, &H68          ' QS_POSTMESSAGE, QS_PAINT, QS_SENDMESSAGE
         End If
     Case DOOR_NEXT
-        If Milliseconds < 0 Then
-            NextMessage
-        ElseIf Win32.PeekMessageW(VarPtr(msg(0)), 0, 0, 0, 1) <> 0 Then
+        If Win32.PeekMessageW(VarPtr(msg(0)), 0, 0, 0, 1) <> 0 Then
             MessageTaken 0, VarPtr(msg(0))
         Else
+#If DebugBuild Then
+            If DebugIdle() Then Exit Function
+#End If
             Win32.MsgWaitForMultipleObjects 0, 0, 0, Milliseconds, &H4FF         ' QS_ALLINPUT
         End If
     End Select
 End Function
 
-' DOOR_ROOT. Nothing here may wait or run code of the program. An object that is just going is not counted any more: 0 then.
-Private Function RootOf() As Long
-    Dim o As Object, at As LongLong, here1 As LongLong, c As Control, f As Form, a As ControlArray
-    at = DoorObject
-    DoorObject = 0
-    If Not ObjTryAddRef(at) Then RootOf = 1: Exit Function
-    Do
-        MemLongLong(VarPtr(o)) = at                                         ' (its count goes along)
-        here1 = 0
-        If TypeOf o Is Control Then
-            Set c = o: here1 = c.FormAddress
-        ElseIf TypeOf o Is ControlArray Then
-            Set a = o: here1 = a.FormAddress
-        ElseIf TypeOf o Is Form Then
-            Set f = o
-            Set c = f.Host()
-            If Not c Is Nothing Then here1 = ObjPtr(c)
-#If GtkControls Then
-        Else
-            here1 = GtkFormAround(o)
-#End If
-        End If
-        If here1 = 0 Then Exit Do
-        If Not ObjTryAddRef(here1) Then here1 = 0: Exit Do
-        Set o = Nothing
-        at = here1
-    Loop
-#If GtkControls Then
-    If Not TypeOf o Is Form Then If Not TypeOf o Is GtkForm Then RootOf = 1
-#Else
-    If Not TypeOf o Is Form Then RootOf = 1
-#End If
-    DoorObject = at
-    MemLongLong(VarPtr(o)) = 0
+' This window is drawn without the program's Paint event, which waits for a lock (Carry.PaintWaits): its time comes with DOOR_PAINT.
+Public Function PaintLater(ByVal hWnd As LongLong) As Boolean
+    Dim i As Long
+    If Not PaintWaits() Then Exit Function
+    PaintLater = True
+    For i = 0 To mUnpaintedCount - 1
+        If mUnpainted(i) = hWnd Then Exit Function
+    Next
+    If mUnpaintedCount = 0 Then ReDim mUnpainted(0 To 7) Else If mUnpaintedCount > UBound(mUnpainted) Then ReDim Preserve mUnpainted(0 To 2 * mUnpaintedCount)
+    mUnpainted(mUnpaintedCount) = hWnd
+    mUnpaintedCount = mUnpaintedCount + 1
 End Function
 
 Private Function FirstOf() As Long
@@ -264,32 +264,19 @@ Private Function IsLoose() As Long
     Dim v As Visual, f As Form, o As Object
     MemLongLong(VarPtr(o)) = DoorObject
     ObjAddRef DoorObject
-    If TypeOf o Is Form Then
+    ' (Control first: any other class could be one of the UserControl in it, which would be made for the answer)
+    If TypeOf o Is Control Then
+    ElseIf TypeOf o Is Form Then
         Set f = o
-        If Not f.IsLoaded Then If f.Host() Is Nothing Then IsLoose = 1
+        If Not f.IsLoaded Then If IsRoot(ObjPtr(f)) Then IsLoose = 1
     ElseIf TypeOf o Is Visual Then
-        If Not TypeOf o Is Control Then IsLoose = 1
+        IsLoose = 1
 #If GtkControls Then
     ElseIf TypeOf o Is GtkForm Then
         If Not GtkFormAt(DoorObject).IsLoaded Then IsLoose = 1
 #End If
     End If
 End Function
-
-Private Sub GiveAll()
-    Dim f As Form, c As Control, a As ControlArray
-#If GtkControls Then
-    If GtkIs(DoorObject) Then GtkFormAt(DoorObject).GiveAll DoorNumber: Exit Sub
-#End If
-    If Not TypeOf VisualAt(DoorObject) Is Form Then Exit Sub
-    Set f = FormObject(DoorObject)
-    For Each c In f.Items
-        MemLongLong(ObjPtr(c) + OBJ_HOME) = DoorNumber
-    Next
-    For Each a In f.ArrayList
-        MemLongLong(ObjPtr(a) + OBJ_HOME) = DoorNumber
-    Next
-End Sub
 
 ' What a window without an icon of its own shows: the program's icon, else the system's.
 Public Function ProgramIcon() As LongLong
@@ -781,7 +768,7 @@ End Sub
 
 ' WindowProc where other threads use the windows (Carry.UseForm).
 Public Function CountedProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As LongPtr, ByVal L As LongPtr) As LongPtr
-    Dim was As LongLong, v As Visual, f As Form, used(0 To 1) As LongLong
+    Dim was As LongLong, v As Visual, f As Form, used(0 To USE_TOP) As LongLong
     If hWnd = MainWindow And (Msg = RING Or (Msg = 275 And W = RING)) Then           ' WM_TIMER
         RingCame Msg = 275
     ElseIf hWnd = MainWindow And Msg = POINTED Then
@@ -797,13 +784,10 @@ Public Function CountedProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As
         Set v = VisualOf(hWnd)
         If Not v Is Nothing Then Set f = v.FormOf()
         If Not f Is Nothing Then Set f = f.RealForm()
-        If f Is Nothing Then
-            CountedProc = WindowProc(hWnd, Msg, W, L)
-        Else
-            UseForm VarPtr(used(0)), ObjPtr(f)
-            CountedProc = WindowProc(hWnd, Msg, W, L)
-            FormUsed VarPtr(used(0))
-        End If
+        UseForm VarPtr(used(0)), ObjPtr(f)
+        Set f = Nothing
+        CountedProc = WindowProc(hWnd, Msg, W, L)
+        FormUsed VarPtr(used(0))
         CarryTurn = was
     End If
 End Function
@@ -869,12 +853,18 @@ Public Function WindowProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As 
     Set v = VisualOf(hWnd)
     If v Is Nothing Then
         If hWnd = MainWindow And MainWindow <> 0 Then
+            If Msg = 16 And hWnd <> mClosing Then CloseAsked: Exit Function               ' WM_CLOSE
+            If ProjectCarried Then If Msg = CLOSES Then UnloadAll: Exit Function
             If Msg = 17 Then                                  ' WM_QUERYENDSESSION
                 If EndSession(W) Then WindowProc = 1
                 Exit Function
             ElseIf Msg = 22 And W <> 0 Then                   ' WM_ENDSESSION: it ends now
                 Runtime.SessionOver = True
-                UnloadAll
+                If ProjectCarried Then
+                    CarryEnds AddressOf EndsHere
+                Else
+                    UnloadAll
+                End If
                 Exit Function
             End If
         End If
@@ -926,12 +916,72 @@ Private Function EndSession(ByVal Signal As LongLong) As Boolean
     EndSession = True
     mode = vbAppWindows
     If Signal = 15 Then mode = vbAppTaskManager
+    If ProjectCarried Then If NoForms() Then Exit Function
     For Each f In Loaded
         If Not f.AskUnload(mode) Then EndSession = False: Exit Function
     Next
 #If GtkControls Then
     EndSession = GtkMayEnd(mode)
 #End If
+End Function
+
+' WM_CLOSE to the hidden window: taskkill, the Task Manager and installers send it to end the program. It is as if the user closed all forms: each is asked, and when none
+' says no, all are unloaded. The window itself stays: it has the timers, and other threads ring there. (A component in another program is not meant.)
+Private Sub CloseAsked()
+    Dim t As LongLong, since As LongLong
+    If ServeInstance <> 0 And ServeLoop = 0 Then Exit Sub
+    If Runtime.SessionOver Then Exit Sub
+    If AtomicCompareExchange(mAsking, 1, 0) <> 0 Then Exit Sub
+    If ProjectCarried Then
+        ' (each thread with forms has such a window and gets the message: the first one asks the forms of all)
+        since = Win32.GetMessageTime()
+        since = since - mAskedAt
+        If Win32.InSendMessage() <> 0 Or mAskedAt = 0 Or since > 0 Or since < -2000000000 Then
+            If AskAll() Then TellHomes DOOR_CLOSE: UnloadAll
+            t = SysMilliseconds()
+            mAskedAt = MemLong(VarPtr(t))
+        End If
+    Else
+        If EndSession(15) Then UnloadAll
+    End If
+    AtomicExchange mAsking, 0
+End Sub
+
+' Every form of the program lets itself be unloaded. (One whose thread ends meanwhile does.)
+Private Function AskAll() As Boolean
+    Dim f As Form
+    On Error GoTo Gone
+#If GtkControls Then
+    Dim o As Object
+    For Each o In EveryForm()
+        If TypeOf o Is GtkForm Then
+            If Not GtkFormAt(ObjPtr(o)).AskUnload(vbAppTaskManager) Then Exit Function
+        Else
+            Set f = o
+            If Not f.AskUnload(vbAppTaskManager) Then Exit Function
+        End If
+    Next
+#Else
+    For Each f In AllForms()
+        If Not f.AskUnload(vbAppTaskManager) Then Exit Function
+    Next
+#End If
+    AskAll = True
+    Exit Function
+Gone:
+    If Err.Number = 364 Then Resume Next
+    Err.Raise Err.Number, Err.Source, Err.Description
+End Function
+
+' (Carry.CarryEnds) The program ends. What 0: the forms of this thread are unloaded, and its boxes are closed; 1: all threads have done that.
+Private Function EndsHere(ByVal What As LongLong) As Long
+    If What = 0 Then UnloadAll
+    Win32.EndWindows What
+End Function
+
+' No thread has a form.
+Public Function NoneLoaded() As Boolean
+    NoneLoaded = (mAllCount = 0)
 End Function
 
 ' True when no form is loaded: nothing else asks the program or ends it when the session does.
@@ -945,6 +995,8 @@ End Function
 
 Private Sub UnloadAll()
     Dim f As Form, done As Boolean
+    ' (a thread at its end, whose list is gone, hears of the program's end too: its hidden window is still there)
+    If ProjectCarried Then If NoForms() Then Exit Sub
     For Each f In Loaded
         done = f.UnloadAsked()
     Next
@@ -978,23 +1030,36 @@ Public Sub CountForm(ByVal F As Form, ByVal Comes As Boolean)
 End Sub
 
 Public Function AllForms() As Collection
-    Dim i As Long, c As Collection
     If ProjectLanes Then
         If Loaded Is Nothing Then Set Loaded = New Collection
         Set AllForms = Loaded
         Exit Function
     End If
+    Set AllForms = FormsNow(False)
+End Function
+
+' Those of all threads, in the order of loading. GtkToo: also the forms that GTK draws.
+Private Function FormsNow(ByVal GtkToo As Boolean) As Collection
+    Dim i As Long, c As Collection, n As Long, a() As LongLong, f As Object
     Set c = New Collection
-    SysLockEnter mAllGate
-    For i = 0 To mAllCount - 1
-#If GtkControls Then
-        If (mAllForms(i) And 1) = 0 Then c.Put FormObject(mAllForms(i))
-#Else
-        c.Put FormObject(mAllForms(i))
-#End If
+    Do
+        ReDim a(0 To n)
+        SysLockEnter mAllGate
+        n = mAllCount
+        If n <= UBound(a) Then
+            For i = 0 To n - 1
+                a(i) = mAllForms(i)
+                ObjAddRef a(i) And -2
+            Next
+        End If
+        SysLockLeave mAllGate
+    Loop While n > UBound(a)
+    For i = 0 To n - 1
+        MemLongLong(VarPtr(f)) = a(i) And -2                                ' (its count goes along)
+        If GtkToo Or (a(i) And 1) = 0 Then c.Put f
+        Set f = Nothing
     Next
-    SysLockLeave mAllGate
-    Set AllForms = c
+    Set FormsNow = c
 End Function
 
 #If GtkControls Then
@@ -1039,15 +1104,7 @@ End Function
 
 ' The forms of both sets, of all threads, in the order of loading.
 Public Function EveryForm() As Collection
-    Dim i As Long, c As Collection
-    If ProjectLanes Then Set EveryForm = GtkAndOthers(AllForms()): Exit Function
-    Set c = New Collection
-    SysLockEnter mAllGate
-    For i = 0 To mAllCount - 1
-        If (mAllForms(i) And 1) <> 0 Then c.Put GtkFormAt(mAllForms(i) - 1) Else c.Put FormObject(mAllForms(i))
-    Next
-    SysLockLeave mAllGate
-    Set EveryForm = c
+    If ProjectLanes Then Set EveryForm = GtkAndOthers(AllForms()) Else Set EveryForm = FormsNow(True)
 End Function
 #End If
 
@@ -1086,23 +1143,80 @@ Public Sub NextMessage()
 #If DebugBuild Then
         If DebugIdle() Then Exit Sub
 #End If
+        If ProjectCarried Then
+            ' (no ring is needed for what came before this)
+            If CarryPending() Then ServeOpen: Exit Sub
+        End If
         Win32.WaitMessage
     Else
         MessageTaken 0, VarPtr(msg(0))
     End If
 End Sub
 
+' In a loop of the program's own all calls of other threads are done, also when this one has a lock.
+Private Sub ServeOpen()
+    Dim opened As Long
+    opened = CarryOpen
+    CarryOpen = 1
+    CarryServe
+    CarryOpen = opened
+End Sub
+
+' The parts of MessageTaken where other threads use the windows: what an event in them was of is in use until each is over (Carry.UseForm).
+Private Function KeyCarried(ByVal Msg As LongLong) As Boolean
+    Dim used(0 To USE_TOP) As LongLong
+    UseForm VarPtr(used(0)), 0
+    KeyCarried = KeyDone(Msg)
+    FormUsed VarPtr(used(0))
+End Function
+
+Private Sub InputOver()
+    Dim used(0 To USE_TOP) As LongLong, k As Long
+    UseForm VarPtr(used(0)), 0
+    If HostProc <> 0 Then k = ComCall(HostProc, -1, 0, 0)
+    If BoxProc <> 0 Then k = ComCall(BoxProc, -1, 0, 0)
+    FocusMoves
+    FormUsed VarPtr(used(0))
+End Sub
+
+Private Sub DataCarried()
+    Dim used(0 To USE_TOP) As LongLong, k As Long
+    UseForm VarPtr(used(0)), 0
+    k = ComCall(DataProc, -1, 0, 3, 0)
+    FormUsed VarPtr(used(0))
+End Sub
+
+Private Function TakenCarried(ByVal Msg As LongLong) As Long
+    Dim k As Long, opened As Long
+    If Msg = 1 Then CarryServe: Exit Function
+    If GuiThread <> Win32.GetCurrentThreadId() Then
+        If Msg = 0 Then Exit Function
+        Win32.TranslateMessage Msg
+        Win32.DispatchMessageW Msg
+        Exit Function
+    End If
+    If Msg <> 0 Then
+        If Not KeyCarried(Msg) Then
+            Win32.TranslateMessage Msg
+            If BeforeCall <> 0 And CrossProc <> 0 Then k = ComCall(CrossProc, -1, CROSS_TELLS, 0, MemLongLong(Msg), 0)
+            ByMessage = (k <> 0)
+            opened = CarryOpen
+            CarryOpen = 1
+            Win32.DispatchMessageW Msg
+            CarryOpen = opened
+            ByMessage = False
+        End If
+        Select Case MemLong(Msg + 8)
+        Case 256 To 265, 512 To 526, 577 To 590: InputOver
+        End Select
+    End If
+    If DataProc <> 0 Then DataCarried
+End Function
+
 ' A message was taken from the queue: also by DoEvents (Runtime.FormMessage; ObjDefault gives the thread's block first). Msg 0: DoEvents is done, 1: a box is.
 Public Function MessageTaken(ByVal Block As LongLong, ByVal Msg As LongLong) As Long
     Dim k As Long
-    If ProjectCarried Then
-        If Msg = 1 Then CarryServe: Exit Function
-        If Msg = 0 Then
-            If GuiThread <> Win32.GetCurrentThreadId() Then
-                Exit Function
-            End If
-        End If
-    End If
+    If ProjectCarried Then MessageTaken = TakenCarried(Msg): Exit Function
     If GuiThread = Win32.GetCurrentThreadId() Then
         If Msg = 0 Then
             If DataProc <> 0 Then k = ComCall(DataProc, -1, 0, 3, 0)
@@ -1110,13 +1224,7 @@ Public Function MessageTaken(ByVal Block As LongLong, ByVal Msg As LongLong) As 
         End If
         If Not KeyDone(Msg) Then
             Win32.TranslateMessage Msg
-            If ProjectCarried Then
-                k = 0
-                If BeforeCall <> 0 And CrossProc <> 0 Then k = ComCall(CrossProc, -1, CROSS_TELLS, 0, MemLongLong(Msg), 0)
-                ByMessage = (k <> 0)
-            End If
             Win32.DispatchMessageW Msg
-            If ProjectCarried Then ByMessage = False
         End If
         ' (after keys and the mouse at once; else when its message comes: Show of a UserControl is before it)
         Select Case MemLong(Msg + 8)
@@ -1141,6 +1249,11 @@ End Sub
 ' The same key, which a container asks an ActiveX control about before its window gets it (Msg: its MSG).
 Public Function KeyGiven(ByVal Msg As LongLong) As Boolean
     Dim k As Long
+    If ProjectCarried Then
+        KeyGiven = KeyCarried(Msg)
+        InputOver
+        Exit Function
+    End If
     KeyGiven = KeyDone(Msg)
     If HostProc <> 0 Then k = ComCall(HostProc, -1, 0, 0)
     If BoxProc <> 0 Then k = ComCall(BoxProc, -1, 0, 0)

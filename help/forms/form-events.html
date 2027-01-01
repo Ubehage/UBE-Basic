@@ -55,7 +55,7 @@ Private Sub Form_Terminate()</code></pre>
 <tbody><tr><td>0</td><td><code>vbFormControlMenu</code></td><td>The user closes the form with the close button (X), Alt+F4 or the system menu</td></tr>
 <tr><td>1</td><td><code>vbFormCode</code></td><td>The <a href="../forms/unload.html">Unload</a> statement is executed</td></tr>
 <tr><td>2</td><td><code>vbAppWindows</code></td><td>The computer is shutting down or the user is signing out. On Linux: the program receives the signal SIGHUP</td></tr>
-<tr><td>3</td><td><code>vbAppTaskManager</code></td><td>On Linux: another process asks the program to end with the signal SIGTERM, for example the command <code>kill</code>. Does not occur in current versions of Windows</td></tr>
+<tr><td>3</td><td><code>vbAppTaskManager</code></td><td>Another process asks the program to end: on Windows with the message <code>WM_CLOSE</code> to the program itself, for example the command <code>taskkill /PID</code> without <code>/F</code>; on Linux with the signal SIGTERM, for example the command <code>kill</code>. Every form is asked before the first is unloaded. If one sets <code>Cancel</code>, all remain loaded and the program continues.</td></tr>
 <tr><td>4</td><td><code>vbFormMDIForm</code></td><td>The <a href="../forms/mdiform.html">MDI form</a> that contains the form is being closed</td></tr>
 <tr><td>5</td><td><code>vbFormOwner</code></td><td>The owner of the form is being closed</td></tr>
 </tbody></table>

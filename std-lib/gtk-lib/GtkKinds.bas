@@ -2,18 +2,6 @@ Attribute VB_Name = "GtkKinds"
 ' What the rest of std-lib asks in a program with GtkControls=1 (Load, Unload, Forms, DoEvents), and the controls that Controls.Add can make.
 Option Explicit
 
-' The form of GTK's that Object belongs to, its address; 0: none, or it is one itself.
-Public Function GtkFormAround(ByVal Object As Object) As LongLong
-    Dim c As GtkControl, a As GtkControlArray, l As GtkControlList
-    If TypeOf Object Is GtkControl Then
-        Set c = Object: GtkFormAround = c.FormAddress
-    ElseIf TypeOf Object Is GtkControlArray Then
-        Set a = Object: GtkFormAround = a.FormAddress
-    ElseIf TypeOf Object Is GtkControlList Then
-        Set l = Object: GtkFormAround = l.FormAddress
-    End If
-End Function
-
 ' The object at Address is a form of GTK's.
 Public Function GtkIs(ByVal Address As LongLong) As Boolean
     Dim o As Object
@@ -91,6 +79,15 @@ Public Function GtkAndOthers(ByVal Others As Collection) As Collection
         GtkAndOthers.Put f
     Next
 End Function
+
+' This thread has no lock any more.
+Public Sub GtkPaintLate()
+    Dim f As GtkForm
+    If GtkForms Is Nothing Then Exit Sub
+    For Each f In GtkForms
+        f.PaintLate
+    Next
+End Sub
 
 ' Screen.MousePointer is another one.
 Public Sub GtkPointers()

@@ -323,6 +323,10 @@ Public Function DispatchMessageW(ByVal lpMsg As LongPtr) As LongPtr
     DispatchMessageW = SendTo(w, MemLong(lpMsg + 8), MemLongLong(lpMsg + 16), MemLongLong(lpMsg + 24))
 End Function
 
+' The thread handles a message that another one sent and waits for: there are none here.
+Public Function InSendMessage() As Long
+End Function
+
 Public Function GetMessageTime() As Long
     GetMessageTime = LastWhen()
 End Function
@@ -1304,3 +1308,8 @@ End Function
 Public Function GetMonitorInfoW(ByVal hMonitor As LongPtr, ByVal lpmi As LongPtr) As Long
     GetMonitorInfoW = XScreens.GetMonitorInfoW(hMonitor, lpmi)
 End Function
+
+' The program ends. 0: the windows of this thread hear it: boxes close. 1: no thread has a form any more.
+Public Sub EndWindows(ByVal What As LongLong)
+    XEvents.EndHome What
+End Sub

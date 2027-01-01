@@ -71,6 +71,9 @@ Private mComposing As Boolean     ' the input method has keys that are no charac
 Private mGiving As Boolean        ' GTK gets characters
 
 Private Sub Class_Terminate()
+#If LockCheck Then
+    If ProjectCarried Then If TypeOf Me Is GtkControl Then CarryGone ObjPtr(Me)
+#End If
     If Not mFace Is Nothing Then mFace.Start 0
     DropSheet
 End Sub

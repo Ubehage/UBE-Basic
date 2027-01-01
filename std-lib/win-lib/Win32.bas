@@ -29,6 +29,8 @@ Public Declare Function GetWindowTextW Lib "user32" (ByVal hWnd As LongPtr, ByVa
 Public Declare Function SendMessageW Lib "user32" (ByVal hWnd As LongPtr, ByVal uMsg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As LongPtr
 Public Declare Function PostMessageW Lib "user32" (ByVal hWnd As LongPtr, ByVal uMsg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As Long
 Public Declare Function IsWindow Lib "user32" (ByVal hWnd As LongPtr) As Long
+Private Declare Function GetClassNameW Lib "user32" (ByVal hWnd As LongPtr, ByVal lpClassName As LongPtr, ByVal nMaxCount As Long) As Long
+Private Declare Function EndDialog Lib "user32" (ByVal hDlg As LongPtr, ByVal nResult As LongPtr) As Long
 Public Declare Function GetObjectW Lib "gdi32" (ByVal h As LongPtr, ByVal c As Long, ByVal pv As LongPtr) As Long
 Public Declare Function ImmGetContext Lib "imm32" (ByVal hWnd As LongPtr) As LongPtr
 Public Declare Function ImmReleaseContext Lib "imm32" (ByVal hWnd As LongPtr, ByVal hIMC As LongPtr) As Long
@@ -131,8 +133,10 @@ Public Declare Function GetScrollInfo Lib "user32" (ByVal hWnd As LongPtr, ByVal
 Public Declare Function TrackMouseEvent Lib "user32" (ByVal lpEventTrack As LongPtr) As Long
 Public Declare Function GetComboBoxInfo Lib "user32" (ByVal hwndCombo As LongPtr, ByVal pcbi As LongPtr) As Long
 Public Declare Function GetMessageTime Lib "user32" () As Long
+Public Declare Function InSendMessage Lib "user32" () As Long
 Public Declare Sub InitCommonControls Lib "comctl32" ()
 Public Declare Function GetCurrentThreadId Lib "kernel32" () As Long
+Private Declare Function EnumThreadWindows Lib "user32" (ByVal dwThreadId As Long, ByVal lpfn As LongPtr, ByVal lParam As LongPtr) As Long
 
 Public Declare Function GetDeviceCaps Lib "gdi32" (ByVal hDC As LongPtr, ByVal index As Long) As Long
 Public Declare Function CreateSolidBrush Lib "gdi32" (ByVal color As Long) As LongPtr
@@ -288,4 +292,18 @@ Public Function PointerIsTouch(ByVal Id As Long, ByRef IsPen As Boolean, ByRef F
         PointerIsTouch = True
         If GetPointerTouchInfo(Id, VarPtr(i(0))) <> 0 Then If (MemLong(VarPtr(i(0)) + 100) And 4) <> 0 Then Force = MemLong(VarPtr(i(0)) + 140) / 1024
     End If
+End Function
+
+' The program ends. 0: the windows of this thread hear it, as Windows tells them, and its boxes close.
+Public Sub EndWindows(ByVal What As LongLong)
+    Dim rc As Long
+    If What = 0 Then rc = EnumThreadWindows(GetCurrentThreadId(), AddressOf EndWindow, 0)
+End Sub
+
+Private Function EndWindow(ByVal hWnd As LongPtr, ByVal A As LongPtr) As Long
+    Dim r As LongPtr, c(0 To 7) As Integer
+    EndWindow = 1
+    r = SendMessageW(hWnd, 22, 1, 1)                     ' WM_ENDSESSION, ENDSESSION_CLOSEAPP
+    ' (a box closes with its owner, but one whose owner is a window of GTK's thread does not)
+    If GetClassNameW(hWnd, VarPtr(c(0)), 8) = 6 Then If MemLongLong(VarPtr(c(0))) = &H37003200330023^ And c(4) = 55 Then r = EndDialog(hWnd, 0)          ' #32770
 End Function

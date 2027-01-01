@@ -39,7 +39,7 @@ Sub Work()
     Err.Clear: i = FMain.Oops: CheckIs Err.Number, 11, "division in a property of the form"
     Err.Clear: FMain.txtA.Text = "bad": CheckIs Err.Number, 0, "error handled in the event"
     CheckIs FMain.Caught, 1234, "caught by the event"
-    Err.Clear: Set J = CallNew Lost(-5000): J.Wait: CheckIs Err.Number, 380, "Wait: Move with negative width"
+    Err.Clear: Set J = CallNew Lost(-5000): J.Wait: CheckIs Err.Number, 5, "Wait: Move with negative width"
     Err.Clear: Set J = CallNew LostPic(): J.Wait: CheckIs Err.Number, 53, "Wait: LoadPicture of no file"
     Err.Clear: Set J = CallNew LostOwn(): J.Wait: CheckIs Err.Number, 777, "Wait: own error"
     CheckIs Err.Source, "FMain", "its source"

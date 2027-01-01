@@ -256,6 +256,58 @@ Public Sub EvFree(ByVal Src As LongLong, ByVal Offset As LongLong)
 End Sub
 
 ' A count on object Obj, unless it has none left (it is being destroyed).
+#If LockCheck Then
+' (-locks.) The library's locks are leaves: who has one uses plain memory and functions of the system that do not wait, and nothing else.
+Public Sub LockBegins(ByVal At As LongLong)
+    If ThreadBlock = 0 Then Exit Sub
+    If LocksIn <> 0 Then LockBroken StrPtr("a lock inside a lock")                   ' (the text needs memory, and that a lock)
+    LocksIn = At
+End Sub
+
+Public Sub LockOver()
+    If ThreadBlock = 0 Then Exit Sub
+    If LocksIn <> 0 Then LocksIn = 0 Else LocksOut = 0
+End Sub
+
+' The lock that was just taken is that of an open file, of the keys that are being typed, of what X shows of the windows, or of the console while it opens and closes: a leaf may come under it, and nothing else.
+Public Sub LockOuter()
+    LocksOut = LocksIn
+    LocksIn = 0
+End Sub
+
+' Memory may be asked for under such a lock: its own locks are below all others. Gives what LocksBack gets afterwards.
+Public Function LocksAside() As LongLong
+    If ThreadBlock = 0 Then Exit Function
+    LocksAside = LocksIn
+    LocksIn = 0
+End Function
+
+Public Sub LocksBack(ByVal Was As LongLong)
+    If ThreadBlock <> 0 Then LocksIn = Was
+End Sub
+
+' (Called at the start of every procedure of a library class. What is the address of a text: a String here would take memory each time.)
+Public Sub LockFree(ByVal What As LongLong)
+    If ThreadBlock = 0 Then Exit Sub
+    If LocksIn <> 0 Or LocksOut <> 0 Then LockBroken What
+End Sub
+
+Private Sub LockBroken(ByVal What As LongLong)
+    Dim s As String, i As Long, at As LongLong
+    i = IIf(LocksIn <> 0, 1, 2)
+    at = IIf(LocksIn <> 0, LocksIn, LocksOut)
+    LocksIn = 0: LocksOut = 0
+    s = Space$(StrLenB(What) \ 2)
+    MemCopy StrPtr(s), What, Len(s) * 2&
+    s = "LOCK RULE: " & s & " under a lock of the library, the one at " & Hex$(at) & IIf(i = 2, " (one that may have a leaf under it)", "")
+    FaultRoom = SysAlloc(4096)
+    FaultLength = 0
+    For i = 1 To Len(s): FaultPutUnit Asc(Mid$(s, i, 1)): Next
+    SysShowFault FaultRoom, FaultLength, FaultRoom + 264
+    MemLong(1) = 0
+End Sub
+#End If
+
 Public Function ObjTryAddRef(ByVal Obj As LongLong) As Boolean
     Dim n As LongLong
     Do
@@ -265,6 +317,10 @@ Public Function ObjTryAddRef(ByVal Obj As LongLong) As Boolean
     Loop
 End Function
 
+#If LockCheck Then
+Public PerThread LocksIn As LongLong     ' the lock that this thread has,
+Public PerThread LocksOut As LongLong    ' and that of a file (LockOuter)
+#End If
 Public AppExitCode As Long       ' App.ExitCode
 Public ThreadsLive As Long       ' in a program whose threads have forms: how many run that CallNew started
 Public FormLoop As LongLong      ' as FilesAtEnd: runs the program after Main, while a form is loaded
@@ -321,9 +377,18 @@ End Sub
 ' After a MsgBox or InputBox; Before: SessionOver when it was opened. A box that was closed because the program is to end has no answer: the code that
 ' asked does not go on with a wrong one, the program ends as with End.
 Public Sub BoxOver(ByVal Before As Boolean)
-    If SessionOver And Not Before Then EndProgram 0
+    If ProjectCarried Then
+        If BoxBegins() And Not Before Then CarryOver: EndProgram 0
+    Else
+        If SessionOver And Not Before Then EndProgram 0
+    End If
     If ProjectCarried Then If FormMessage <> 0 Then ObjDefault FormMessage, 1, 0
 End Sub
+
+' (In a program with threads each one hears of the end at a moment of its own.)
+Public Function BoxBegins() As Boolean
+    If HomeNumber = 0 Then BoxBegins = SessionOver Else BoxBegins = CarryEnding()
+End Function
 
 ' A handler returned Status, not 0: an unhandled error in it ends the program as in an event
 ' procedure (the message, exit code 1); End in it ends the program.
@@ -1834,7 +1899,7 @@ End Sub
 Public Function ThreadRecWait(ByVal Rec As LongLong, ByVal Milliseconds As Long) As Boolean
     If Milliseconds < -1 Then RaiseNumber 5
     If ProjectCarried Then
-        If Not WaitWhile(Rec + TR_STATE, 0, Milliseconds) Then Exit Function
+        If Not WaitWhile(Rec + TR_STATE, 0, Milliseconds, WAIT_THREAD, ThreadRecId(Rec)) Then Exit Function
     Else
         If Not SysWaitWhile(Rec + TR_STATE, 0, Milliseconds) Then Exit Function
     End If
@@ -1922,7 +1987,7 @@ End Function
 ' nobody can wait for it any more it is reported and ends the program, as in an event procedure
 ' (vb6-lang/03-threads.md "Errors in threads"). End on any thread ends the program at once.
 Public Sub ThreadExit(ByVal Status As Long, ByVal Block As LongLong)
-    Dim rec As LongLong, k As Long
+    Dim rec As LongLong, k As Long, again As LongLong
     rec = MemLongLong(Block)
     If Status = 2 Then EndProgram 0
     If Status = 1 Then
@@ -1934,9 +1999,14 @@ Public Sub ThreadExit(ByVal Status As Long, ByVal Block As LongLong)
     End If
     If ProjectHomes Then
         ' (its forms are its own: it stays until they are closed, then its variables go, and last the hidden window)
-        If FormLoop <> 0 Then ObjDefault FormLoop, 0, 0
-        If ProjectCarried Then CarryLeave
-        k = ProjectThreadEnd
+        Do
+            If FormLoop <> 0 Then ObjDefault FormLoop, 0, 0
+            If ProjectCarried Then CarryLeave
+            k = ProjectThreadEnd
+            ' (Class_Terminate of an object that went with them may have loaded a form)
+            again = 0
+            If ProjectCarried Then again = HomeNumber
+        Loop While again <> 0
         If GuiAtEnd <> 0 Then k = ComCall(GuiAtEnd, -1, 0, 0)
     End If
     k = ProjectThreadEnd      ' frees what the PerThread variables hold
@@ -2211,6 +2281,9 @@ End Function
 ' (Its class info has it as the last of the classes, with the place of its address below 0. compiler/DESIGN.md "UserControls")
 Public Function ObjInside(ByVal Obj As LongLong) As LongLong
     Dim ci As LongLong, at As LongLong
+#If LockCheck Then
+    LockFree StrPtr("the inside of a UserControl")
+#End If
     ci = MemLongLong(MemLongLong(Obj) - 16)
     at = MemLongLong(ci + 32)
     If at = 0 Then Exit Function

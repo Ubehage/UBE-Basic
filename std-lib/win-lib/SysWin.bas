@@ -482,24 +482,39 @@ End Function
 
 ' A lock is a LongLong variable that starts as 0 (an SRW lock).
 Public Sub SysLockEnter(ByRef LockVar As LongLong)
+#If LockCheck Then
+    LockBegins VarPtr(LockVar)
+#End If
     AcquireSRWLockExclusive VarPtr(LockVar)
 End Sub
 
 ' True: this thread has it now; it does not wait.
 Public Function SysLockTry(ByRef LockVar As LongLong) As Boolean
     SysLockTry = (TryAcquireSRWLockExclusive(VarPtr(LockVar)) And 255) <> 0
+#If LockCheck Then
+    If SysLockTry Then LockBegins VarPtr(LockVar)
+#End If
 End Function
 
 Public Sub SysLockLeave(ByRef LockVar As LongLong)
+#If LockCheck Then
+    LockOver
+#End If
     ReleaseSRWLockExclusive VarPtr(LockVar)
 End Sub
 
 ' The same for a lock kept in memory at Address (8 bytes that start as 0).
 Public Sub SysLockEnterAt(ByVal Address As LongLong)
+#If LockCheck Then
+    LockBegins Address
+#End If
     AcquireSRWLockExclusive Address
 End Sub
 
 Public Sub SysLockLeaveAt(ByVal Address As LongLong)
+#If LockCheck Then
+    LockOver
+#End If
     ReleaseSRWLockExclusive Address
 End Sub
 

@@ -193,7 +193,12 @@ Private Sub Shuts(ByVal Begins As Boolean)
         Announce TellSessionEnding, 0, Cancel:=cancel
         If Not cancel Then
             EndIsNear 15
-            If Not NoForms() Then Exit Sub          ' (they are asked now: logind waits until the program has ended)
+            ' (they are asked now: logind waits until the program has ended)
+            If ProjectCarried Then
+                If Not NoneLoaded() Then Exit Sub
+            Else
+                If Not NoForms() Then Exit Sub
+            End If
         End If
         LetGo mEndLock
     End If

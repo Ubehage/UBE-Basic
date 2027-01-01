@@ -198,7 +198,7 @@ Public Sub OleStart()
         ComDoor = AddressOf CallDoor
         ' (the free apartment has every thread without being told, but COM finds what ProxiesHere gives it only for one that did tell)
         If (w And 2) = 0 Then If ProxiesKnown() Then If CoInitializeEx(0, 0) >= 0 Then MemLong(ThreadBlock + TB_COM) = w Or 5
-        hr = CrossObjects(CROSS_BASE, 0, 0, 0)
+        CarryCom
         PartHere
     End If
 End Sub

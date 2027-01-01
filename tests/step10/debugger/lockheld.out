@@ -1,0 +1,32 @@
+> break LockHeld 17
+> break LockHeld 34
+> start $prog
+  [breakpoint] LockHeld.Main, line 17
+> stack
+  LockHeld | Main | 17
+> ? FHeldCall.Text1.Text; FHeldCall.Changes
+  = empty 0 
+> sleep 300
+> ? FHeldCall.Changes
+  =  0 
+> go
+  [breakpoint] LockHeld.Helper, line 34
+> stack
+  LockHeld | Helper | 34
+> ? FHeldCall.Text1.Text; FHeldCall.Changes
+  = empty 0 
+> do FHeldCall.Caption = "by hand"
+> ? FHeldCall.Caption
+  = by hand
+> over
+  [step] LockHeld.Helper, line 35
+> ? FHeldCall.Caption
+  = by hand
+> sleep 300
+> ? FHeldCall.Text1.Text; FHeldCall.Changes
+  = empty 0 
+> clearall
+> go
+  Debug.Print: in the lock  0 
+  Debug.Print: stranger 1 
+  [ended] exit code 0

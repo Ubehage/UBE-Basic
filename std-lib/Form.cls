@@ -98,20 +98,20 @@ Private mIconBig As LongLong      ' what Windows shows of it: to be given back
 Private mIconSmall As LongLong
 
 Private Sub Class_Initialize()
+    If ProjectCarried Then RootBegins ObjPtr(Me)
     Set mList = New Collection
     Set mArrays = New Collection
 End Sub
 
 Private Sub Class_Terminate()
     Dim c As Control, a As ControlArray
-    If ProjectCarried Then CarryGate True
+    If ProjectCarried Then RootEnds ObjPtr(Me)
     For Each c In mList
         c.Orphan
     Next
     For Each a In mArrays
         a.Orphan
     Next
-    If ProjectCarried Then CarryGate False
     DropIcons
 End Sub
 
@@ -609,7 +609,9 @@ Friend Function UnloadAsked() As Boolean
             End If
         Next
     End If
+    If ProjectCarried Then CarryLeaves 1
     RaiseEvent Unload(no)
+    If ProjectCarried Then CarryLeaves -1
     If no <> 0 Then mState = 2: Exit Function
     TearDown
     UnloadAsked = True
@@ -655,7 +657,10 @@ Friend Sub TearDown()
         Set c = mList.At(i)
         c.FormGone
         c.BindEnd
-        If c.ByCode Then mList.TakeOut i
+        If c.ByCode Then
+            mList.TakeOut i
+            If ProjectCarried Then CarryOff ObjPtr(c)
+        End If
     Next
     If back <> 0 Then If Win32.IsWindowVisible(back) <> 0 Then Win32.SetActiveWindow back
     For i = 1 To Loaded.Count
@@ -1003,7 +1008,7 @@ End Property
 ' Made with the form, they stand as in VB6: in each container first those with a window, each followed by what is on it, then those without one, then menus.
 Friend Sub AddControl(ByVal Box As Control)
     Dim c As Control, i As Long, at As Long, past As Boolean, box_ As LongLong
-    If ProjectCarried Then MemLongLong(ObjPtr(Box) + OBJ_HOME) = HomeNumber
+    If ProjectCarried Then CarryOn ObjPtr(Box), ObjPtr(Me), HomeNumber
     If Box.TakesTab Then mMade = mMade + 1
     box_ = Box.BoxAddress
     past = (mState <> 1 Or box_ = ObjPtr(Me))
@@ -1040,6 +1045,7 @@ Friend Sub DropControl(ByVal Box As Control)
     For i = 1 To mList.Count
         If mList.At(i) Is Box Then mList.TakeOut i: Exit For
     Next
+    If ProjectCarried Then CarryOff ObjPtr(Box)
     RenumberTabs 0, -1
     ShowDefaults
     If Box.DockedAt <> 0 Then DockAll
@@ -1976,11 +1982,11 @@ End Sub
 
 ' Show in a program with threads, on the form's own one.
 Friend Sub ShowHere(ByVal isModal As Boolean, OwnerForm As Variant)
-    Dim used(0 To 1) As LongLong
+    Dim used(0 To USE_TOP) As LongLong
     ShowOn isModal, OwnerForm
     If Not isModal Then Exit Sub
     ' (when it is unloaded, no other thread can show it modally before this loop has ended)
-    UseForm VarPtr(used(0)), ObjPtr(Me)
+    UseLoop VarPtr(used(0)), ObjPtr(Me)
     Do While mModal
         NextMessage
     Loop
@@ -1990,14 +1996,14 @@ End Sub
 ' Show vbModal of a form that another thread has: that one only shows it, and goes on with its own work. This one waits here until the form is hidden or unloaded.
 ' False: it is not another one's.
 Private Function ShowAway(OwnerForm As Variant) As Boolean
-    Dim w(0 To 4) As LongLong, n As LongLong
+    Dim w(0 To WORD_TOP) As LongLong, n As LongLong
     Do
         n = AtomicAdd(MemLongLong(ObjPtr(Me) + OBJ_HOME), 0)
         If n <= 1 Or n = HomeNumber Then Exit Function
         If ShowFor(VarPtr(w(0)), ThreadBlock, CarryLevel(), OwnerForm) Then Exit Do       ' (else it was given up in between)
     Loop
     ShowAway = True
-    WaitWhile VarPtr(w(0)) + WORD_GIVEN, 0, -1
+    WaitWhile VarPtr(w(0)) + WORD_GIVEN, 0, -1, WAIT_WORD, VarPtr(w(0))
 End Function
 
 Friend Function ShowFor(ByVal Word As LongLong, ByVal Block As LongLong, ByVal Level As LongLong, OwnerForm As Variant) As Boolean

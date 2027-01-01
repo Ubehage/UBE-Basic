@@ -40,7 +40,16 @@ Attribute VB_Name = "FMain"
 Attribute VB_PredeclaredId = True
 Option Explicit
 Private Sub cmdA_Click()
+    Pressed = False
     AtomicAdd Clicks, 1: txtA.Text = "clicked": DoEvents
+End Sub
+Private Sub cmdA_MouseDown(Button As Integer, Shift As Integer, X As Single, Y As Single)
+    Released
+    WatchButton cmdA.hWnd
+    Downs = Downs + 1: Pressed = True: PressTaken = AtomicAdd(Taken, 0)
+End Sub
+Private Sub cmdA_MouseUp(Button As Integer, Shift As Integer, X As Single, Y As Single)
+    Ups = Ups + 1
 End Sub
 Private Sub tmrA_Timer()
     picA.Line (Rnd * 3000, Rnd * 1500)-(Rnd * 3000, Rnd * 1500), QBColor(Int(Rnd * 16))

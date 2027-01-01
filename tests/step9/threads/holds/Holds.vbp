@@ -1,0 +1,7 @@
+Type=Exe
+Module=MHolds; MHolds.bas
+Module=MWatch; MWatch.bas
+Form=FHold.frm
+Form=FAsk.frm
+Startup="Sub Main"
+Name="Holds"

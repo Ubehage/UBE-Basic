@@ -87,8 +87,30 @@ End Property
 
 ' Windows' font.
 Friend Function Handle() As LongLong
-    Dim dc As LongLong, tm(0 To 14) As Long, old As LongLong, dpi As Double
-    If ProjectCarried Then SysLockEnter FontGate
+    Dim dc As LongLong, tm(0 To 14) As Long, old As LongLong, dpi As Double, h As LongLong, size As Double, look As Long
+    If ProjectCarried Then
+        ' (Several threads may ask at once: each makes one, the first one stays. Nothing but this object's own numbers is used under the lock.)
+        Do
+            Handle = mHandle
+            If Handle <> 0 Then Exit Function
+            size = mSize: look = LookNow()
+            dpi = mDpi
+            If dpi = 0 Then dpi = ScreenDpi()
+            h = Win32.CreateFontW(-Int(size * dpi / 72 + 0.5), 0, 0, 0, mWeight, -mItalic, -mUnderline, -mStrike, mCharset, 0, 0, 0, 0, StrPtr(mName))
+            dc = Win32.GetDC(0)
+            old = Win32.SelectObject(dc, h)
+            Win32.GetTextMetricsW dc, VarPtr(tm(0))
+            old = Win32.SelectObject(dc, old)
+            Win32.ReleaseDC 0, dc
+            SysLockEnter FontGate
+            ' (not when the font was changed meanwhile)
+            If mHandle = 0 And size = mSize And look = LookNow() Then mHandle = h: h = 0: mReal = (tm(0) - tm(3)) * 72 / dpi
+            Handle = mHandle
+            SysLockLeave FontGate
+            If h <> 0 Then Win32.DeleteObject h
+        Loop While Handle = 0 And h <> 0            ' (0: Windows has no room for another font)
+        Exit Function
+    End If
     If mHandle = 0 Then
         dpi = mDpi
         If dpi = 0 Then dpi = ScreenDpi()
@@ -101,22 +123,36 @@ Friend Function Handle() As LongLong
         mReal = (tm(0) - tm(3)) * 72 / dpi     ' tmHeight, tmInternalLeading
     End If
     Handle = mHandle
-    If ProjectCarried Then SysLockLeave FontGate
+End Function
+
+Private Function LookNow() As Long
+    LookNow = (mWeight And &HFFFF&) Or (mItalic And &H10000) Or (mUnderline And &H20000) Or (mStrike And &H40000) Or (mCharset And 255) * &H100000
 End Function
 
 #If GtkControls Then
 ' The same font, whose letters get gray edges and no colored ones (ClearType): GTK's own texts have them too, and only these can follow another theme
 ' (Canvas.Retint).
 Friend Function Even() As LongLong
-    Dim dpi As Double
-    If ProjectCarried Then SysLockEnter FontGate
-    If mEven = 0 Then
+    Dim dpi As Double, size As Double, look As Long, h As LongLong
+    Do
+        Even = mEven
+        If Even <> 0 Then Exit Function
+        size = mSize: look = LookNow()
         dpi = mDpi
         If dpi = 0 Then dpi = ScreenDpi()
-        mEven = Win32.CreateFontW(-Int(mSize * dpi / 72 + 0.5), 0, 0, 0, mWeight, -mItalic, -mUnderline, -mStrike, mCharset, 0, 0, 4, 0, StrPtr(mName))      ' ANTIALIASED_QUALITY
-    End If
-    Even = mEven
-    If ProjectCarried Then SysLockLeave FontGate
+        h = Win32.CreateFontW(-Int(size * dpi / 72 + 0.5), 0, 0, 0, mWeight, -mItalic, -mUnderline, -mStrike, mCharset, 0, 0, 4, 0, StrPtr(mName))      ' ANTIALIASED_QUALITY
+        If ProjectCarried Then
+            ' (several threads, as in Handle)
+            SysLockEnter FontGate
+            If mEven = 0 And size = mSize And look = LookNow() Then mEven = h: h = 0
+            Even = mEven
+            SysLockLeave FontGate
+            If h <> 0 Then Win32.DeleteObject h
+        Else
+            mEven = h: Even = h
+            Exit Function
+        End If
+    Loop While Even = 0 And h <> 0
 End Function
 #End If
 

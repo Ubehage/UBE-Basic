@@ -93,6 +93,7 @@ End Function
 
 Public Function EndProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As LongPtr, ByVal L As LongPtr) As LongPtr
     Dim at As LongLong
+    If Msg = 16 Then Exit Function                 ' WM_CLOSE, which others send to end the program: a conversation ends with its control
     If Msg < DDE_INITIATE Or Msg > DDE_EXECUTE Then EndProc = Win32.DefWindowProcW(hWnd, Msg, W, L): Exit Function
     at = Win32.GetWindowLongPtrW(hWnd, -21)
     If at = 0 Then

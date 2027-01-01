@@ -1,0 +1,20 @@
+# A thread is stopped in a SyncLock block, and one that the block waits for: the use of the form by a third thread stays held back, and is done after Go when the lock is free
+break LockHeld 17
+break LockHeld 34
+start $prog
+stack
+? FHeldCall.Text1.Text; FHeldCall.Changes
+sleep 300
+? FHeldCall.Changes
+go
+# (the thread that is waited for: what it asks of the form is done, the stranger's use is not)
+stack
+? FHeldCall.Text1.Text; FHeldCall.Changes
+do FHeldCall.Caption = "by hand"
+? FHeldCall.Caption
+over
+? FHeldCall.Caption
+sleep 300
+? FHeldCall.Text1.Text; FHeldCall.Changes
+clearall
+go

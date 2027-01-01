@@ -580,6 +580,9 @@ End Sub
 ' waiting thread gives up its turn instead of sleeping.
 Public Sub SysLockEnter(ByRef LockVar As LongLong)
     Dim rc As Long
+#If LockCheck Then
+    LockBegins VarPtr(LockVar)
+#End If
     Do While AtomicCompareExchange(LockVar, 1, 0) <> 0
         rc = sched_yield()
     Loop
@@ -588,16 +591,25 @@ End Sub
 ' True: this thread has it now; it does not wait.
 Public Function SysLockTry(ByRef LockVar As LongLong) As Boolean
     SysLockTry = (AtomicCompareExchange(LockVar, 1, 0) = 0)
+#If LockCheck Then
+    If SysLockTry Then LockBegins VarPtr(LockVar)
+#End If
 End Function
 
 Public Sub SysLockLeave(ByRef LockVar As LongLong)
     Dim old As LongLong
+#If LockCheck Then
+    LockOver
+#End If
     old = AtomicExchange(LockVar, 0)
 End Sub
 
 ' The same for a lock kept in memory at Address (8 bytes that start as 0).
 Public Sub SysLockEnterAt(ByVal Address As LongLong)
     Dim rc As Long
+#If LockCheck Then
+    LockBegins Address
+#End If
     Do While AtomicCompareExchange(MemLongLong(Address), 1, 0) <> 0
         rc = sched_yield()
     Loop
@@ -605,6 +617,9 @@ End Sub
 
 Public Sub SysLockLeaveAt(ByVal Address As LongLong)
     Dim old As LongLong
+#If LockCheck Then
+    LockOver
+#End If
     old = AtomicExchange(MemLongLong(Address), 0)
 End Sub
 

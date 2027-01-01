@@ -66,6 +66,7 @@ Private mLive As Boolean              ' the program shows its controls to the ID
 Private mBare As Boolean              ' the program that is made has no operating system
 Private mLog As String                ' the file for the messages, "": the console
 Private mMostWorkers As Long          ' 0: MAX_WORKERS
+Private mLocks As Boolean             ' -locks: see DESIGN.md "The library's locks are leaves"
 Private mEdit As String               ' -edit: the folder with what a change of the running program needs,
 Private mPatch As String              ' and -patch: the addresses in it; "": the program itself is made
 Private mMoved As String              ' and -moved: what its file has, with the paths as PathKey gives them
@@ -121,6 +122,9 @@ Public Sub RunCommand(ByVal Line As String)
             If i >= argCount Then Usage "-log needs a file": Exit Sub
             mLog = args(i)
 #If UBE Then
+        ElseIf LCase$(a) = "-locks" Then
+            ' (for tests of std-lib: the program ends loudly when anything but plain memory is used under one of the library's locks)
+            mLocks = True
         ElseIf LCase$(a) = "-edit" Then
             ' (from the IDE: a debug build whose code can be changed while it runs. The folder is for this program alone)
             i = i + 1
@@ -585,6 +589,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Set libConsts = PredefinedConsts(Linux)
     If Debugging Then libConsts.SetConst "DebugBuild", CK_BOOLEAN, -1, ""          ' (only std-lib sees it)
     If proj.GtkControls Then libConsts.SetConst "GtkControls", CK_BOOLEAN, -1, ""
+    If mLocks Then libConsts.SetConst "LockCheck", CK_BOOLEAN, -1, ""
     If mEdit <> "" Then libConsts.SetConst "EditBuild", CK_BOOLEAN, -1, ""
     If mBare Then Set userConsts = BareConsts() Else Set userConsts = PredefinedConsts(Linux)
     msg = userConsts.AddList(proj.CondComp)
@@ -1000,6 +1005,7 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     comp.TargetLinux = Linux
     comp.ConsoleProgram = Proj.Console
     comp.DebugBuild = Debugging
+    comp.LockCheck = mLocks
     comp.Edits = (mEdit <> "" And Debugging)
     If mPatch <> "" Then
         comp.Moved = mMoved

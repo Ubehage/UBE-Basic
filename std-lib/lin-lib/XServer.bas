@@ -103,8 +103,12 @@ End Function
 ' Gives why there is no connection.
 Private Function Started() As String
     If Dpy <> 0 Then Exit Function
+    If ProjectCarried Then Started = Connect(): Exit Function
     On Error GoTo Failed
     SysLockEnter mStartLock
+#If LockCheck Then
+    LockOver                        ' (no leaf: connecting takes other locks and makes objects. Nobody who has another lock asks for this one)
+#End If
     If Dpy = 0 Then Started = Connect()
     SysLockLeave mStartLock
     Exit Function
@@ -116,10 +120,15 @@ End Function
 Private Function Connect() As String
     Dim info(0 To 7) As LongLong, d As LongLong, b As LongLong, n As LongLong, p As LongLong, v() As LongLong
     Gdi.GdiStockFont = AddressOf FontInto
-    XLib.XInitThreads
-    b = Utf8Of("", n)
-    setlocale 0, b                        ' (LC_CTYPE: the input method needs the language)
-    d = XLib.XOpenDisplay(0)
+    If ProjectCarried Then
+        b = Utf8Of("", n)
+        XLib.XReady b
+    Else
+        XLib.XInitThreads
+        b = Utf8Of("", n)
+        setlocale 0, b                    ' (LC_CTYPE: the input method needs the language)
+    End If
+    If ProjectCarried Then d = XLib.XOpened() Else d = XLib.XOpenDisplay(0)
     If d = 0 Then MemFree b: Connect = "No connection to the X server (DISPLAY)": Exit Function
     Dpy = d
     d = XLib.XSetErrorHandler(AddressOf XFailed)
@@ -136,8 +145,12 @@ Private Function Connect() As String
     mColors = XLib.XCreateColormap(d, RootWnd, mVisual, 0)
     XLib.XSelectInput d, RootWnd, &H20000                                       ' StructureNotifyMask: its size
     If [@Handled]("Form", "DpiChanged") Then XLib.XSelectInput d, RootWnd, &H420000       ' and PropertyChangeMask
-    XLib.XSetLocaleModifiers b
-    Im = XLib.XOpenIM(d, 0, 0, 0)
+    If ProjectCarried Then
+        ImOpen d, b
+    Else
+        XLib.XSetLocaleModifiers b
+        Im = XLib.XOpenIM(d, 0, 0, 0)
+    End If
     MemFree b
     XLib.XkbSetDetectableAutoRepeat d, 1, 0
     ScreenDots = ReadDpi()
@@ -155,6 +168,13 @@ Private Function Connect() As String
     mEnd.Dpy = d: mEnd.Im = Im: mEnd.WakeFd = WakeFd()
     If ProjectConsole = 0 Then ErrorBox = AddressOf Boxes.ShowErrorBox      ' (an error that ends the program is shown)
 End Function
+
+Private Sub ImOpen(ByVal D As LongLong, ByVal Modifiers As LongLong)
+    XLib.XTurn True
+    XLib.XSetLocaleModifiers Modifiers
+    Im = XLib.XOpenIM(D, 0, 0, 0)
+    XLib.XTurn False
+End Sub
 
 ' Closes this too when the thread ends.
 Public Sub EndsWith(ByVal Fd As Long)
@@ -761,6 +781,9 @@ End Sub
 Public Sub DrawLock()
     If mDrawer <> SysThreadId() Then
         SysLockEnter mDrawLock
+#If LockCheck Then
+        LockOuter
+#End If
         mDrawer = SysThreadId()
     End If
     mDrawDeep = mDrawDeep + 1

@@ -1299,9 +1299,63 @@ all this holds in every kind of program. While a form's thread waits, clicks, ke
 - While a home waits, for whatever reason, it serves carried calls, calls of COM and painting. So two threads that use each other's forms at the same time serve each other. A thread without forms and without an apartment serves nothing, as nobody can ask it anything.
 - A circle needs a member that waits without serving. Left are only those which the program writes itself: two locks taken in different order, or a home that computes without `DoEvents`.
 - The library's own locks are leaves: who holds one does not wait, does not run code of the program and does not call COM.
-- A bell stays rung until it is heard: enlist, look at the value again, sleep. A ring is also posted as a message, so that the loops of Windows (menus, `MsgBox`, sizing) serve calls too.
-- **`SyncLock` and `Mutex` are lent only to a call that comes in on behalf of their holder.** That is so when the holder is found by going back from the running call to its caller, to the call which that one was serving, and so on. Calls of COM are known
-  by COM's logical thread (`CoGetCurrentLogicalThreadId`), which a lock's record keeps when the thread that takes it uses COM. The holder waits for that call, so two threads are never inside at once.
+- Enlist, look at the value again, sleep. A ring is also posted as a message, so that the loops of Windows (menus, `MsgBox`, sizing) serve calls too.
+- `SyncLock` and `Mutex` are lent only to what their holder waits for: next section.
+
+### Locks and calls from others
+
+The promise: while a thread is in a `SyncLock` block or has a `Mutex`, the only other code that gets the lock is code that the holder waits for. A lock belongs to a piece of work, not to a thread: a
+thread that waits and serves does work of several others on one stack.
+
+- **The chain.** Each piece of work has a node: a carried call that the home does, or an event of a form that another thread shows modally. It says who waits for it, in the middle of which node that one was, and what lies
+  below it on this thread's stack. From the running code one comes along these to everybody who waits for it. Calls of COM are known by COM's logical thread.
+- **The lock is lent** to code whose chain comes to the holder, at or above the place where the lock was taken. That also decides for the holder's own thread: the same thread is not enough.
+- **Calls are held back.** While a thread waits and has a lock, or does work for somebody who has one (also over several threads, of which some have no lock themselves), it does only
+  1. calls on behalf of what it waits for: the chain of the call comes to the call, the dialog or the thread (`t.Wait`) that it waits for;
+  2. a call without which its own wait could never end. Whom each waiting thread waits for is one way to go on; if it comes back to this thread by a call that is held here, that call is done.
+     It gets none of the locks that lie below it on the stack.
+  The others stay in the queue until the last lock is given back or the wait is over, reads and labels too: a list of members that can never run code of the program would have to be right for every event that
+  there will ever be, and what it gives is only time.
+  The question of the system whether the program may end (`AskHomes`, `WM_ENDSESSION`) is not held back.
+- **Two threads that each hold a lock and use each other's forms** therefore go on by rule 2. Only when that event then wants the lock that lies below it there is a deadlock: the two locks are taken in two orders, or a lock is held while using a form
+  whose events need it. That is the program's own fault, as with any two locks.
+- **`DoEvents` and a modal form of the thread's own inside a lock** are not waits: the program asks for events. All calls are done there, and their events come into the lock as clicks and timers of the same thread do. (Held back, a worker that closes the
+  "please wait" form would wait for ever.) In `MsgBox`, menus and other loops of the system, calls are held back as in a wait: the user ends these.
+- **Painting** goes on during a wait, but the program's own `Paint` events wait until the lock is given back; then the window is painted again.
+- **COM** calls an object of a thread that waits through that thread's message queue, and does not say beforehand for whom. They are done, as COM does them in every apartment.
+- A thread that waits for another one in a way which the library cannot see (a loop with a variable, a file, a socket) is not in the chain. `SyncLock L: t.Wait`, where `t` waits in a loop for a variable that a third thread
+  sets only after it has changed `Text1.Text` of the first: that hangs, as it does in every system where the waiting thread has the window.
+
+### One way in
+
+All code of the program that the library starts is an event. `RaiseEvent` in std-lib, and in the program's `UserControl`s, is written by the compiler with `Carry.EventComes` before the handlers and `Carry.EventGone` after them; events of ActiveX controls
+go through the same pair in `SysCom`. `EventComes` marks the form as in use (it is not given up, and `Show vbModal` of another thread does not return, before the handler is done), makes the node of the chain, and says that no loop of the program is open. Nothing else in std-lib
+may call a handler: `tests/waytest.sh` looks for that. Around each turn of the message loop stands `UseForm`, which keeps what the events in it used until the library is done with it too; a place where that is missing loses nothing but this.
+
+### A ring that is lost
+
+A ring only makes it faster. A home looks at its queue before it sleeps in any loop of the library and on the way out of every wait, and who waits for a call that nobody has looked at for a second rings again.
+So neither a full message queue nor a loop of the system that swallows the message can stop a call for good.
+
+### The library's locks are leaves
+
+A lock of std-lib (`SysLockEnter`) guards a few numbers for a few instructions. Who has one uses plain memory, objects that no thread owns, and functions of the system that do not wait. He takes no second one, asks nothing of an object that belongs to a
+thread, opens no door, starts no event and does not wait: any of these can come back to the same lock, on this thread or another one. Two exceptions, each with a fixed order: below everything lie the locks of the memory for small blocks and, on Linux, that of the
+messages for other threads (`XEvents.PostAway`: a ring comes under `mGate`); and the locks of an open file (`F_LOCK`) of typing (`SysKeys`), of what X shows of the windows (`XServer.DrawLock`) and of opening and closing the console may have one leaf under them (`Runtime.LockOuter`), since they are held while the disk, the X server or the console works.
+
+- **Who owns an object that stands on a form** must therefore be known without asking the object. Every object with a home number has three words behind its header (`Carry.OBJ_HOME`, `OBJ_ON`, `OBJ_NEXT`): the number of its thread, what it stands on, and the next one on the same. `RootBegins`, `CarryOn`, `CarryIn`,
+  `CarryOff` and `RootEnds` keep them, under `mGate`; `RootAt` walks up, `GiveAll` and `IsRoot` walk over what stands on a form. A UserControl's inside that is not made yet has no words, and needs none: it gets them when it is made.
+- **The option `-locks`** builds a program in which this rule is checked: taking a second lock, a wait, an event, a door, and the start of every member that has a door (also when the object is at home) ends the program with `LOCK RULE:` and what it was; so does a control that is destroyed while it is still in such a list. It is for tests of
+  std-lib only; `LockCheck` is a constant that only std-lib sees.
+
+### What the system has once for all threads
+
+- **The clipboard:** a member of `Clipboard` is one turn, also when it opens the clipboard several times. The turn is not a lock that lets others wait in the dark: who waits for it still answers messages that other windows send (`win-lib/SysClip.bas`). Each module opens the
+  clipboard with a window of its own, so Windows itself keeps two libraries of one process apart. A use inside a use of the same thread, and another program that does not let go within a second, give error 521.
+- **libX11** has lists of all connections, with their extensions and input methods, and two threads that close theirs at the same moment free the same thing twice. Opening and closing a connection or an input method is one thread's turn
+  (`XLib.XTurn`); `setlocale` is called once for the process. libXext also frees its list of connections when the last one in it is closed, without a look at a thread that is
+  about to add one (`_xgeDpyClose`): each new connection is put into that list in the same turn (`XLib.XOpened`), so nobody adds one outside it.
+- **Messages to every thread on Linux** (the messages of a program that are for a window of another connection) stay until each thread with windows has looked at them, however long that takes (`XEvents.Claim`). They used to go after ten seconds, and with them the ring of a thread that computed.
 
 ### Modal forms
 
@@ -1314,7 +1368,16 @@ all this holds in every kind of program. While a form's thread waits, clicks, ke
 
 - A thread whose procedure has ended lives on while a form of its own is loaded; `Wait` and the end of the program wait for that. Then its variables, windows and X connection go.
 - `Unload` from another thread is carried like any call. `End` ends at once, as VB6. The last reference may be given up on any thread; the window is taken down by its own.
-- When Windows ends the session, each thread's forms are asked by their own thread. On Linux the first home that hears SIGTERM asks them all, and one refusal keeps the program. A home that computes for more than two seconds ends it.
+- **The system ends the program** (the end of a session, SIGTERM). First each thread's forms are asked by their own thread: on Windows by the system, on Linux by the first home that hears the signal, one thread after the other. One refusal keeps the
+  program. Then `Carry.CarryEnds`, whoever comes to it first, rings every home, and all of them unload their forms at the same time: an `Unload` may need a lock, or a thread, that another one only gives back when its own dialog or box is closed.
+  A thread at its own end has no home and no forms any more, but still its hidden window, which the system tells of the end too: it does its part once and waits for nobody.
+  - A `MsgBox` or `InputBox` is closed without an answer, so the code that asked does not go on. Its thread gives back the locks and documents which that code had (`CarryOver`), serves the others until their last `Unload` is over, and ends the
+    program. Code round a modal form, a menu or a dialog of the system goes on.
+  - Who waits for the end of the others does not wait for one that waits for him: then he returns, and what that one needs can happen.
+  - The last wait looks at the numbers again at least once a second: it never depends on a ring. The library's hidden windows, which carry the rings, ignore `WM_CLOSE` (the system and `taskkill` send it to every window of a process), and
+    `WM_ENDSESSION` comes to each thread's windows by the thread itself (`EndWindows`).
+  - On Linux the timer that ends a program which still runs two seconds after that is started by the last one. A home that does not come to the question within two seconds, or not to unloading within five while no other one does anything, is not waited for.
+    On Windows the system decides how long it waits.
 - An ActiveX control, an OLE drag and ADO in a form live in the apartment of the form's thread, which becomes an STA with its first window unless it used COM before.
 
 ### Module variables of a thread's own
@@ -1328,7 +1391,7 @@ of them at a time can have forms (error 5), and the library is registered withou
 - **`Sub Main`** runs on each thread before the first other code of the library there, also when that thread only uses an object that another one made: a thread sees its own copy, whoever made the object.
   Code comes in by a function that COM calls (`Runtime.ServerBlock`; `SysServe.RunMain` then runs Main, whose error the caller gets) or by an object's member (`CallbackBlock`, which tells `ServeThreads.HereTold`).
   A thread that the library starts with `CallNew` has its own variables too, but Main does not run on it.
-- **The end of a thread** (`ServeThreads.HereEnd`): its forms are closed (`Unload` runs, nobody is asked), its variables freed, objects first, its hidden window goes. When the thread comes back all begins anew. On
+- **The end of a thread** (`ServeThreads.HereEnd`): its forms are closed (`Unload` runs, nobody is asked), its variables freed, objects first, its hidden window goes. When the thread comes back all begins anew, also as a home: it gets a new number (`Carry.CarryLeave`), and a form that still has the old one is nobody's. On
   Windows this happens just before the thread leaves COM, while objects of others can still be used: COM tells an `IInitializeSpy` (`win-lib/SysHere.bas`). For a thread that has no apartment of its own, or never
   leaves COM, the thread's slot tells (`Runtime.ForeignEnd`). Measured: that callback runs without the loader's lock, except at the end of the process; then no code of the library runs. Linux has only the slot,
   and the thread that ends the program is done at its end.
@@ -1342,11 +1405,12 @@ of them at a time can have forms (error 5), and the library is registered withou
 ### Tests that these rules need
 
 A form's own procedure and property from a worker tell the worker's thread number, early and late bound, and its `List1.AddItem` arrives; `RaiseEvent` of a UserControl from a worker tells the form's thread number and brings ByRef back; a long procedure on a worker
-leaves the form alive. Two threads that print at once give two jobs with whole pages; a thread that ends without `EndDoc` does not hold the others. After Unload a reader of `Form1.Caption` has the events.
+leaves the form alive. In `tests/step9/threads`: `holds` has the locks, circles and modal forms, `over` the end that the system wishes, `clips` what all threads share. Two threads that print at once give two jobs with whole pages; a thread that ends without `EndDoc` does not hold the others. After Unload a reader of `Form1.Caption` has the events.
 
 ### Speed
 
-A program with threads but without forms and controls has none of this: what it needs is known before the objects are laid out. `Set c = v` must not take a lock for an object that is no `UserControl`. Programs with one thread stay the same byte for byte:
+A program that starts threads has all of this, also without a form (`Compilation.Carries`): about 13 KB more, and nothing at run time while no thread has a window. Whether it will have one is not known before the objects are
+laid out: `New Timer`, `Printer`, `StdFont`, a picture or an object that is found by name may bring a class that belongs to a thread, and a part of what stands in `If ProjectCarried` and `If ProjectHomes` is for threads as such (Variants, late binding, file numbers, the clipboard). `Set c = v` must not take a lock for an object that is no `UserControl`. Programs with one thread stay the same byte for byte:
 what only programs with threads need stands in `If ProjectCarried` or `If ProjectHomes` in std-lib, its state in variables of `Carry` and not in fields of `Form`, and the Friend members for it are named in the class's note
 `"Carried members"`, so that other programs have no place for them in the tables of their forms.
 
@@ -2169,6 +2233,11 @@ comes forward by SetForegroundWindow (`GtkSys.ComesFront`); while another progra
 **Several threads.** See "GTK has a thread of its own" above and "Forms and threads". `GtkVisual`, `GtkControlArray` and `GtkControlList` have the door of the other set, `FormData.FormDoor`; a GtkForm is counted among all forms
 (`Forms`, Screen.ActiveForm), by its name there is one for the program, and a member used by another thread is carried to its home. GTK's thread never touches an object, an array or a String of the program, so a program
 with `GtkControls=1` that starts no thread itself counts references as any other does, without locks; programs without the line are not touched.
+GtkForm keeps the same words of what stands on it as Form does (`RootBegins`, `CarryOn`, `CarryOff`, `RootEnds`), so who owns a control of GTK is known without asking it; the events of both sets come in by `EventComes`. While the
+home waits and has a lock, a picture box of GTK's is shown without the program's Paint event, which comes when the lock is given back (`GtkPainter.PaintIt`, `DOOR_PAINT`).
+At the end of a session and with SIGTERM the forms of both sets are asked and unloaded in the same way, each on its own thread. On Windows a box that has a GtkForm as its owner does not close with it, as the owner is another thread's
+window: `Win32.EndWindow` closes it. `taskkill` without `/F` is different: in a program with forms of the other set only, `WM_CLOSE` comes to the
+library's hidden window, and all forms are asked. A GtkForm's window has no owner; when one is visible, `taskkill` was seen to send the message to one such window only, so that form alone is asked and closed, as when the user closes it.
 
 **What is given back.** `Many.vbp` opens and closes a form with every control 200 times and lets controls and menus come and go 1000 times. Handles do not grow, controls and menus keep
 nothing. A window that was shown keeps 2 to 3 KB (Linux) or 4 to 8 KB (Windows) for ever; a window of GTK alone does the same, and on
