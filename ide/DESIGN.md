@@ -652,7 +652,7 @@ Rows that say *missing* are to be built in the order of the list below the table
 
 | VB6 | UBE | Notes |
 |-----|-----|-----|
-| File: New, Open, Add, Remove, Save, Save As of project and module, four recent projects, Exit | seen | |
+| File: New, Open, Add, Remove, Save, Save As of project and module, four recent projects, Exit | seen | Close Project (Close Project Group) is ours: it asks as Open does, and leaves the work area empty |
 | Make | seen | also "Make for the Other System" |
 | Make Project Group | missing | |
 | Print, Print Setup | missing | |

@@ -266,75 +266,80 @@ Begin VB.Form MainWindow
          Tag             =   "removeproject"
       End
       Begin VB.Menu FileDo
-         Caption         =   "-"
+         Caption         =   "&Close Project"
          Index           =   4
+         Tag             =   "closeproject"
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "-"
+         Index           =   5
       End
       Begin VB.Menu FileDo
          Caption         =   "Sa&ve Project"
-         Index           =   5
+         Index           =   6
          Tag             =   "save"
       End
       Begin VB.Menu FileDo
          Caption         =   "Sav&e Project As..."
-         Index           =   6
+         Index           =   7
          Tag             =   "saveas"
       End
       Begin VB.Menu FileDo
          Caption         =   "&Save Module"
-         Index           =   7
+         Index           =   8
          Shortcut        =   ^S
          Tag             =   "savemodule"
       End
       Begin VB.Menu FileDo
          Caption         =   "Save Module &As..."
-         Index           =   8
+         Index           =   9
          Tag             =   "savemoduleas"
       End
       Begin VB.Menu FileDo
          Caption         =   "-"
-         Index           =   9
+         Index           =   10
       End
       Begin VB.Menu FileDo
          Caption         =   "Ma&ke Program..."
-         Index           =   10
+         Index           =   11
          Tag             =   "make"
       End
       Begin VB.Menu FileDo
          Caption         =   "Make for the Other S&ystem..."
-         Index           =   11
+         Index           =   12
          Tag             =   "makeother"
       End
       Begin VB.Menu FileDo
          Caption         =   "-"
-         Index           =   12
+         Index           =   13
       End
       Begin VB.Menu FileDo
          Caption         =   "1"
-         Index           =   13
+         Index           =   14
          Tag             =   "recent0"
       End
       Begin VB.Menu FileDo
          Caption         =   "2"
-         Index           =   14
+         Index           =   15
          Tag             =   "recent1"
       End
       Begin VB.Menu FileDo
          Caption         =   "3"
-         Index           =   15
+         Index           =   16
          Tag             =   "recent2"
       End
       Begin VB.Menu FileDo
          Caption         =   "4"
-         Index           =   16
+         Index           =   17
          Tag             =   "recent3"
       End
       Begin VB.Menu FileDo
          Caption         =   "-"
-         Index           =   17
+         Index           =   18
       End
       Begin VB.Menu FileDo
          Caption         =   "E&xit	Alt+Q"
-         Index           =   18
+         Index           =   19
          Tag             =   "exit"
       End
    End
@@ -4665,13 +4670,14 @@ Private Sub UpdateCommands()
     s = IIf(mDesk.State = dskBreak, "Continue", "Start")
     If RunDo(0).Caption <> IIf(s = "Start", "&Start", "&Continue") Then RunDo(0).Caption = IIf(s = "Start", "&Start", "&Continue")
     Tools1.SetHint "start", s & " (F5)"
+    FileDo(4).Caption = IIf(Work.Projects.Count > 1 Or Work.GroupPath <> "", "&Close Project Group", "&Close Project")
     ' (as VB6: Save Form1, Remove Form1)
     Dim d As ModuleDoc, nm As String
     Set d = DocNow()
     If d Is Nothing Then nm = "Module" Else nm = d.Name
-    If FileDo(7).Caption = "&Save " & nm Then Exit Sub
-    FileDo(7).Caption = "&Save " & nm
-    FileDo(8).Caption = "Save " & nm & " &As..."
+    If FileDo(8).Caption = "&Save " & nm Then Exit Sub
+    FileDo(8).Caption = "&Save " & nm
+    FileDo(9).Caption = "Save " & nm & " &As..."
     ProjectDo(8).Caption = "&Remove " & nm
     ListDo(10).Caption = "&Remove " & nm
 End Sub
@@ -4685,7 +4691,7 @@ Private Function CanDo(ByVal Key As String) As Boolean
     If Not d Is Nothing Then If Not d.MenuPicked Then n = d.PickedCount
     isProject = Work.Projects.Count > 0
     Select Case Key
-    Case "new", "open", "addproject", "removeproject", "make", "makeother", "addform", "addmdi", "addmodule", "addclass", "addcontrol", "addpage", "adddoc", "addfile", "remove", "settings", "startup"
+    Case "new", "open", "addproject", "removeproject", "closeproject", "make", "makeother", "addform", "addmdi", "addmodule", "addclass", "addcontrol", "addpage", "adddoc", "addfile", "remove", "settings", "startup"
         CanDo = s = dskDesign And (isProject Or Key = "new" Or Key = "open")
         If CanDo And Key = "makeother" Then CanDo = Not ProjectNow().IsBare
         If CanDo And Key = "remove" Then CanDo = Not DocNow() Is Nothing
@@ -4746,6 +4752,7 @@ Private Sub Do1(ByVal Key As String)
         s = AskFile("Add Project", False, "Project Files|*.ube;*.vbp|All Files|*.*", FolderForNew(Work.Startup), "")
         If s <> "" Then OpenPath s
     Case "removeproject": RemoveProject
+    Case "closeproject": If CloseProjects() Then FocusHalf
     Case "save": SaveAll
     Case "saveas": SaveProject ProjectNow(), True
     Case "savemodule": SaveDoc DocNow(), False

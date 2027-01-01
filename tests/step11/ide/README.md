@@ -117,6 +117,9 @@ The Windows script needs the IDE maximized at 1024 x 768 with `Seen=1111`, `Dock
 | `empty`, `menu` | no editor and no tabs; in the File menu only New, Open, the recent projects and Exit are not dimmed |
 | `keys` | the same after twelve shortcut keys that need a project |
 | `new` | a new project with Form1 |
+| `again` | the empty area after Close Project, then the project Demo |
+| `ask`, `kept` | "Save changes to the following files?"; after Cancel everything is as it was |
+| `gone` | empty again |
 
 `names-linux.txt` and `names-windows.txt` (with `names/Names.ube`) type names in small letters and give declarations other capitals:
 
