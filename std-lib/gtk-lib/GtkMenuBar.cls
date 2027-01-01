@@ -172,6 +172,7 @@ End Sub
 Public Sub Opening(ByVal Popover As LongLong)
     Dim m As GtkMenu, n As Long
     mOpen = mOpen + 1
+    g_object_set_data Popover, U("ube-kept"), GtkPressesCame - GtkPressesTold
     Set m = GtkControlAt(g_object_get_data(Popover, U("ube-menu")))
     If m Is Nothing Then Exit Sub
     If m.Row.Count = 0 Then gtk_popover_popdown Popover: m.Chosen: Exit Sub           ' (a title without items)
@@ -191,7 +192,8 @@ End Sub
 Public Sub Closing(ByVal Popover As LongLong)
     If mOpen > 0 Then mOpen = mOpen - 1
     mShut = 0
-    If mOpen > 0 Then If GtkPressCloses() Then mShut = Popover: mShutAt = GtkReleases
+    ' (GDK has kept a press to itself since it opened)
+    If mOpen > 0 Then If GtkPressesCame - GtkPressesTold > g_object_get_data(Popover, U("ube-kept")) Then mShut = Popover: mShutAt = GtkReleases
 #If Win32 Then
     If mOpen > 0 Then mDeep = True
     If mLast = 0 Then ReDim mClosed(0 To 7)

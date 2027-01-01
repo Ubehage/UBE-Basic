@@ -31,6 +31,9 @@ Begin VB.GtkForm GMoment
       End
       Begin VB.GtkMenu mnuOther
          Caption = "&Other"
+         Begin VB.GtkMenu mnuDeep
+            Caption = "&Deep"
+         End
       End
    End
 End

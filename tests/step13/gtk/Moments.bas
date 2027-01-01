@@ -86,7 +86,7 @@ Sub Main()
     Next
     i = y + i + 6
     Say "the mouse on the item: " & Subs & " times"
-    If Command$ = "menu" Then MouseTo x + 40, i + 28, 5: Unload GMoment: Exit Sub
+    If Command$ = "menu" Then MouseTo x + 40, i + 28, 9: Unload GMoment: Exit Sub
     Subs = 0
     MouseTo x + 40, i + 28, 0.5: MouseTo x + 40, i, 0.5
     Say "on the next one and back, slowly: " & Subs & " times"

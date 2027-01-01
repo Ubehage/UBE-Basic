@@ -89,8 +89,8 @@ Private mHooked As Boolean
 Public GtkEventNow As Long               ' what the event is that GTK gets, or had last (GDK_...)
 Public GtkInputs As LongLong             ' how many presses and keys came so far
 Public GtkReleases As LongLong           ' and how often GTK heard that a button went up
-Private mEventOn As LongLong             ' the surface of the last event, and the source of GLib that gave it
-Private mTimeWork As LongLong            ' what GLib's timers have in common: their functions
+Public GtkPressesCame As LongLong        ' how many presses the system gave to GDK (GtkSys counts them), and how many of these a surface told of: GDK keeps one that
+Public GtkPressesTold As LongLong        ' closes a menu to itself
 Private mNoHandler As Boolean            ' GTK's handler was not found: said once
 Public GtkHolds As Boolean               ' the thread waits for another one and only draws (FormData.FormDoor): keys, the mouse and timers come after it
 Private mHeldAny As Boolean              ' some of these came
@@ -321,16 +321,13 @@ Private Function OnAnyEvent(ByVal Hint As LongPtr, ByVal Count As Long, ByVal Va
     k = gdk_event_get_event_type(e)
     If e <> mGiven Then
         If k = 2 Or k = 4 Then GtkInputs = GtkInputs + 1                     ' GDK_BUTTON_PRESS, GDK_KEY_PRESS
+        If k = 2 Then GtkPressesTold = GtkPressesTold + 1
     End If
     waits = e <> mGiven And (GtkHolds Or mFraming Or mEventCount > 0)
     id = g_object_get_data(s, U("ube-shut"))
     If Not waits Then
         GtkEventNow = k
         If k = 3 Then GtkReleases = GtkReleases + 1                          ' GDK_BUTTON_RELEASE
-        If s <> mEventOn Then
-            If mEventOn <> 0 Then g_object_unref mEventOn
-            mEventOn = g_object_ref(s)
-        End If
         If id <> 0 Then g_object_set_data s, U("ube-shut"), 0: If g_signal_handler_is_connected(s, id) <> 0 Then g_signal_handler_unblock s, id
         Exit Function
     End If
@@ -347,21 +344,6 @@ Private Function OnAnyEvent(ByVal Hint As LongPtr, ByVal Count As Long, ByVal Va
         g_object_set_data s, U("ube-shut"), id
     End If
     KeepEvent e
-End Function
-
-' A menu closes now because the mouse was pressed outside it: GDK does that before anybody hears of the press, and often nobody ever does. So no surface tells of an
-' event at this moment, and GLib does not serve a timer either (as when the mouse came to another item).
-Public Function GtkPressCloses() As Boolean
-    Dim s As LongLong
-    If mEventOn = 0 Then Exit Function
-    If g_signal_get_invocation_hint(mEventOn) <> 0 Then Exit Function
-    If mTimeWork = 0 Then
-        s = g_timeout_source_new(0)
-        mTimeWork = MemLongLong(s + 16)                                      ' GSource.source_funcs
-        g_source_unref s
-    End If
-    s = g_main_current_source()
-    If s <> 0 Then GtkPressCloses = MemLongLong(s + 16) <> mTimeWork
 End Function
 
 Private Sub KeepEvent(ByVal Ev As LongLong)
@@ -846,8 +828,15 @@ Public Function CharactersAt(ByRef Text As String, ByVal Units As Long) As Long
     Loop
 End Function
 
+' The character at a place as KeyAscii has it (AscW counts up to 65535).
+Public Function KeyAsciiAt(ByRef Text As String, ByVal At As Long) As Integer
+    Dim c As Long
+    c = AscW(Mid$(Text, At, 1))
+    KeyAsciiAt = IIf(c > 32767, c - 65536, c)
+End Function
+
 Private Function IsPair(ByRef Text As String, ByVal At As Long) As Boolean
-    IsPair = (AscW(Mid$(Text, At, 1)) And &HFC00) = &HD800 And At < Len(Text)
+    IsPair = (AscW(Mid$(Text, At, 1)) And &HFC00&) = &HD800& And At < Len(Text)
 End Function
 
 ' A color for a style sheet.

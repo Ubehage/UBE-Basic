@@ -325,7 +325,7 @@ Friend Function KeyGoes(ByVal Symbol As Long, ByVal Code As Long, ByVal State As
     If k = 0 Or mWidget = 0 Then KeyGoes = True: ForgetTyping: ForgetKeys: Exit Function
     If (s And 4) <> 0 And (State And &H2000&) = 0 Then Exit Function          ' Alt
     For i = 1 To Len(typed)
-        k = AscW(Mid$(typed, i, 1))
+        k = KeyAsciiAt(typed, i)
         If Not f Is Me Then If f.KeyPreview Then f.RaiseKeyPress k
         If k <> 0 And mWidget <> 0 Then RaiseEvent KeyPress(k)
         If mWidget = 0 Then KeyGoes = True: Exit Function
@@ -365,12 +365,12 @@ Private Sub Comes(ByVal Text As String)
     Set f = FormOf()
     If f Is Nothing Then Exit Sub
     For i = 1 To Len(Text)
-        k = AscW(Mid$(Text, i, 1))
+        k = KeyAsciiAt(Text, i)
         If Not f Is Me Then If f.KeyPreview Then f.RaiseKeyPress k
         If k <> 0 And mWidget <> 0 Then RaiseEvent KeyPress(k)
         If mWidget = 0 Then Exit Sub
         If k <> 0 Then out = out & ChrW$(k)
-        If (AscW(Mid$(Text, i, 1)) And &HFC00) <> &HD800 Or i = Len(Text) Then
+        If (AscW(Mid$(Text, i, 1)) And &HFC00&) <> &HD800& Or i = Len(Text) Then
             TakeText out
             If mWidget = 0 Then Exit Sub
             out = ""

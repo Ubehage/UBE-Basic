@@ -305,6 +305,10 @@ Private Function OnGet(ByVal Code As Long, ByVal W As LongPtr, ByVal L As LongPt
     Dim h As LongLong, m As Long
     If Code >= 0 And W = 1 Then
         h = MemLongLong(L): m = MemLong(L + 8)
+        Select Case m
+        Case 513, 515, 516, 518, 519, 521, 523, 525                         ' a button goes down
+            If IsGdk(h) Then GtkPressesCame = GtkPressesCame + 1
+        End Select
         If mInside = 0 Then
             If h <> mWin Then Ask
         ElseIf h <> 0 And h <> mWin Then

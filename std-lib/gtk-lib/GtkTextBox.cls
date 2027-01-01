@@ -355,7 +355,7 @@ Private Function Shortened(ByVal Iter As LongLong, ByVal Text As LongLong, ByVal
     For i = 1 To Len(s)
         n = 1
         If Mid$(s, i, 1) = vbLf Then n = 2
-        If (AscW(Mid$(s, i, 1)) And &HFC00) = &HD800 Then If room < 2 Then Exit For        ' (two that are one character)
+        If (AscW(Mid$(s, i, 1)) And &HFC00&) = &HD800& Then If room < 2 Then Exit For        ' (two that are one character)
         If room < n Then Exit For
         room = room - n
     Next
