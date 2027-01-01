@@ -829,7 +829,13 @@ Private Sub TopFocused(ByVal w As WinData)
         Set a = WinOf(ActiveTop)
         If Not a Is Nothing Then If (a.Style And &H8000000) <> 0 Then Set a = Nothing
         If a Is Nothing Then Set a = EnabledTop()
-        If Not a Is Nothing Then Activate a, False, True: XActivate a: Exit Sub
+        If Not a Is Nothing Then
+            ' (the window manager minimized it with its owner, but leaves it to the program to bring it back; a minimized window takes no focus)
+            If (a.Style And &H20000000) <> 0 Then ShowAs a, 9: If a.Handle = 0 Then Exit Sub
+            Activate a, False, True
+            XActivate a
+            Exit Sub
+        End If
         p = NextPartner(0)
         Do While p <> 0
             If AskPartner(p, 5, 0) = 1 Then Exit Sub
