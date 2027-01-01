@@ -1338,6 +1338,9 @@ Private Sub AskFrame(ByVal K As String, ByVal Cmd As String)
     i = Val(K)
     If i >= n Then i = n - 1
     If owned(i) = VarPtr(Card(0)) Then Answer at(i), Cmd Else done = ComCall(MemLongLong(owned(i) + 32), -1, at(i), MemLongLong(VarPtr(Cmd)))
+    ' (a step out of what it ran has ended here)
+    StepMode = 0
+    SkipFrame = 0
 End Sub
 
 Private Sub Answer(ByVal F As LongLong, ByVal Cmd As String)
@@ -1375,6 +1378,8 @@ Public Function DebugRelay(ByVal F As LongLong, ByVal Cmd As LongLong) As Long
     was = Halted
     Halted = 1
     Answer F, DebugText(Cmd)
+    StepMode = 0
+    SkipFrame = 0
     Halted = was
     Leave
     DebugRelay = 1
