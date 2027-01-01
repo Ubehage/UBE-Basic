@@ -567,6 +567,33 @@ Private Sub OutsidePieces()
     WriteBytesFile d.BinaryPath, b, n
     Check "both", Look(s), "0 1 0"
     Check "Save refuses", InStr(d.Save(), "another program") > 0, True
+    RecoveredPieces
+End Sub
+
+' Only the code was changed when the IDE ended, so the recovery has no pieces of its own and draws the form from the file beside it. When that file goes away, Save
+' writes it again.
+Private Sub RecoveredPieces()
+    Dim s As Session, d As ModuleDoc, whole As String, f As String, k As Long
+    For k = 0 To 1              ' 1: another program has changed the file beside it before the recovery
+        Set s = RigOpened(2)
+        Set d = s.DocAt(JoinPath(mAt, "Rig.frm"))
+        d.Buffer.Change 0, 0, 0, 0, "' mine" & vbCrLf
+        Check "kept", s.KeepTexts(990 + k), ""
+        whole = BytesOf("Rig.frx")
+        If k = 1 Then Mid$(whole, Len(whole), 1) = "!": PutBytes "Rig.frx", whole
+        Set s = New Session
+        f = s.LeftBehind()
+        Check "restored", s.Restore(f), ""
+        s.PutAside f
+        Set d = s.DocAt(JoinPath(mAt, "Rig.frm"))
+        Check "drawn after a recovery", d.OpenDesign() & d.DesignFault, ""
+        f = Look(s)
+        If f = "0 1 0" Then d.KeepMine
+        Kill JoinPath(mAt, "Rig.frx")
+        f = Look(s)
+        d.KeepMine
+        Check "the pictures are written again " & k, d.Save() & (BytesOf("Rig.frx") = whole), "True"
+    Next
 End Sub
 
 ' A file that the user may not write (Mode 1), or that cannot be read now (2); 0: as usual.

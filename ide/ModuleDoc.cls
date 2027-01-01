@@ -127,6 +127,7 @@ Public Function OpenDesign() As String
     Set d = New Designer
     d.BinName = FilePart(BinaryPath)
     ' (a .frx that is missing does not matter for the rest)
+    If mBinSize = 0 And mBinPrint = "" Then ReadBeside
     If mBinSize > 0 Then d.Bin.Give mBinName, mBin, mBinSize
     DesignFault = d.Bin.Load(Buffer.Head, FolderPart(Path))
     If DesignFault <> "" Then DesignFault = "The file " & DesignFault & " is missing: the pictures and lists in it are not shown." Else DesignFault = PiecesFault()
@@ -134,6 +135,16 @@ Public Function OpenDesign() As String
     If s <> "" Then OpenDesign = Name & " cannot be drawn: " & s: Exit Function
     Set Design = d
 End Function
+
+' (a recovery does not know the file that is beside the form now: what is drawn of it must be known, or it could not be written again when that file is gone)
+Private Sub ReadBeside()
+    Dim f As New DiskFile, b() As Byte, n As Long
+    On Error GoTo None
+    If Not FileExists(BinaryPath) Then Exit Sub
+    n = f.Load(BinaryPath, b)
+    mBin = b: mBinSize = n: mBinPrint = f.Print1: mBinName = FilePart(BinaryPath)
+None:
+End Sub
 
 ' What the file beside it does not have whole, as it was read: for the user.
 Private Function PiecesFault() As String
