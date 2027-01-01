@@ -6,7 +6,8 @@ Attribute VB_Ext_KEY = "Carried", "DataLook"
 Option Explicit
 
 Private MARK As String                    ' the property of a window that holds the address of its object. (An ActiveX control in this process may
-                                          ' be made with UBE too, and has windows with objects of its own: the name says whose they are)
+                                          ' be made with UBE too, and has windows with objects of its own; and the program may run twice, with its
+                                          ' code at the same place in both: the name says whose they are)
 Public Const FORM_CLASS As String = "UBE.Form"
 Public Const PLAIN_CLASS As String = "UBE.FormNoDC"     ' HasDC False
 Private Const MAIN_CLASS As String = "UBE.Main"
@@ -77,7 +78,7 @@ Public Sub GuiStart()
     ' (a component can show its forms on another thread once none is loaded)
     If GuiThread <> 0 Then If ServeObjects = 0 And ServeApart = 0 Then RaiseNumber 5 Else If GuiStop(0, 0) = 2 Then RaiseNumber 5
     GuiThread = t
-    MARK = "UBE" & Hex$(SysInstance())
+    MARK = "UBE" & Hex$(SysInstance()) & "." & Hex$(SysProcessId())
     If Loaded Is Nothing Then Set Loaded = New Collection
     ReDim mMoves(0 To 15): ReDim mPath(0 To 7)
     MakeClass FORM_CLASS, 40, 32512       ' CS_DBLCLKS, CS_OWNDC
