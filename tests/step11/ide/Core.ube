@@ -22,6 +22,7 @@ Module=IdeFiles; ..\..\..\ide\IdeFiles.bas
 Class=ProjectDoc; ..\..\..\ide\ProjectDoc.cls
 Class=LineTrail; ..\..\..\ide\LineTrail.cls
 Class=MistakeBook; ..\..\..\ide\MistakeBook.cls
+Class=Overview; ..\..\..\ide\Overview.cls
 Class=ModuleDoc; ..\..\..\ide\ModuleDoc.cls
 Module=ControlBook; ..\..\..\ide\ControlBook.bas
 Class=Designer; ..\..\..\ide\Designer.cls

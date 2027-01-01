@@ -6,7 +6,7 @@
     Core.com .
 
 It prints `WRONG` for each fault and ends with `N good, 0 wrong`. It checks undo and redo with 400 random changes, the speed with 20,000 lines, the
-tidying of lines, the checking of single lines, the lines of a project file (where a new one goes, the section `[UBE]`, Version Information, Save As), and for every project and source file below the folder that opening and saving gives the same bytes. The
+tidying of lines, the code overview (400 random steps: kept up to date line by line it has the same pixels as one that is drawn at once; the places of the mouse; the time for a key and a page), the checking of single lines, the lines of a project file (where a new one goes, the section `[UBE]`, Version Information, Save As), and for every project and source file below the folder that opening and saving gives the same bytes. The
 sources go through the tidying and the line check too; what it would change or object to is printed (mistakes on purpose in the tests).
 
 `Definitions.ube` is a console program that asks for the definitions of names in `demo/` and in std-lib (run it from the repository's root):
@@ -120,6 +120,26 @@ The Windows script needs the IDE maximized at 1024 x 768 with `Seen=1111`, `Dock
 | `again` | the empty area after Close Project, then the project Demo |
 | `ask`, `kept` | "Save changes to the following files?"; after Cancel everything is as it was |
 | `gone` | empty again |
+
+`overview-linux.txt` and `overview-windows.txt` (with `compiler/CodeGen.cls` as the only module of a project) use the code overview:
+
+| Picture | What it must show |
+|-----|-----|
+| `open` | the beginning of the text in the overview, the part that is seen marked at its top |
+| `click` | the text from the place that was clicked |
+| `pull`, `wheel` | the mark under the mouse, text and overview further on; then nine lines on |
+| `marks` | the selected lines |
+| `split` | both editors with an overview of their own |
+| `off` | no overview: the text goes to the scroll bar |
+
+`marks.txt` does the same on either system with `clean/Clean.ube`, which has no mistakes:
+
+| Picture | What it must show |
+|-----|-----|
+| `marks` | in the overview a red square for the breakpoint, a blue one for the bookmark and the line of the cursor |
+| `find` | the line that was found |
+| `stop` | the yellow line of the statement that runs next |
+| `menu` | Close Project, New and Open are dimmed while the program is stopped |
 
 `names-linux.txt` and `names-windows.txt` (with `names/Names.ube`) type names in small letters and give declarations other capitals:
 

@@ -584,8 +584,13 @@ Begin VB.Form MainWindow
          Tag             =   "split"
       End
       Begin VB.Menu ViewDo
-         Caption         =   "D&ark Colours"
+         Caption         =   "Code O&verview"
          Index           =   16
+         Tag             =   "overview"
+      End
+      Begin VB.Menu ViewDo
+         Caption         =   "D&ark Colours"
+         Index           =   17
          Tag             =   "dark"
       End
    End
@@ -1385,6 +1390,7 @@ Public Sub UseLooks()
         Code(k).UseFont OptFace, OptPoints
         Code(k).TabSize = OptTab
         Code(k).ShowsNumbers = OptNumbers
+        Code(k).ShowsMap = OptMap
         Code(k).Looks
         Bare(k).BackColor = cFace
         If Not mShown(k) Is Nothing Then If Not mShown(k).Design Is Nothing Then GiveFrames mShown(k).Design
@@ -1401,6 +1407,7 @@ Public Sub UseLooks()
     Tools1.Draw
     Status.Font.Name = UiFace: Status.Font.Size = UiPoints
     DrawStatus
+    CheckMenu "View", "overview", OptMap
     CheckMenu "View", "dark", OptDark
     CheckMenu "View", "toolbox", mSeeTools
 End Sub
@@ -4824,6 +4831,7 @@ Private Sub Do1(ByVal Key As String)
     Case "project": mSeeProject = True: Arrange: ProjectList.SetFocus
     Case "properties": mSeeProps = True: Arrange: PropertyList.SetFocus
     Case "split", "splitw": SplitView Not mSplit
+    Case "overview": OptMap = Not OptMap: SaveOptions: UseLooks
     Case "dark": OptDark = Not OptDark: SaveOptions: PickTheme OptDark: UseLooks
     ' ---- Project
     Case "addform": AddKind "form"

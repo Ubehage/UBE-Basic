@@ -50,6 +50,22 @@ tips (all drawn by itself, so the keyboard stays where it is). `CodeText` splits
 cursor leaves it: keywords and known names get their case, operators their blanks. Tidying never touches texts, comments and the indentation,
 and keeps blanks that align `As` and comments.
 
+### The code overview
+
+At the right of the text stands the whole module in small, two pixels for a line. `Overview.cls` makes the picture in memory and has the sums for the
+mouse, without a window, so `tests/step11/ide/Core` can look at every pixel; `CodeMap.ctl` is its window in `CodeBox`, and `CodeBox.DrawMap` tells it at
+the end of each `Draw` what the editor shows.
+
+- **Places.** A long text goes through it in step: at the first line both are at the top, at the last line both are at the end (`FirstFor`), and
+  `Pulled` is the way back, so that the mark stays under the mouse. Its width is a seventh of the editor, at most 110 units; below 48 there is none.
+- **Speed.** What was drawn of a line is kept in a slot (colour and strength of each pixel) that goes with the line, until `TextBuffer.Changed` says
+  that the line is another one. A key costs the drawing of one line, scrolling that of the lines that come in. Then the picture is put together and
+  compared with the one that is shown, and only the rows that differ go to the screen, through `[@LivePicture]`.
+- **Marks.** The part that the editor shows; the cursor's line, the selection (so also what Find has found), lines with mistakes, breakpoints,
+  bookmarks, the running statement and the call that is shown. Each has a colour of the theme. The band of a mistake is faint, so that the code can be seen
+  through many of them; the square at its right end is not.
+- The Immediate window and Compare have none. View, Code Overview and the same box in Options switch it (setting `Overview`).
+
 ### The capitals of names
 
 A name has the capitals of its declaration, as in VB6: `Spelling.bas`, `NameBook`, `CodeModel`.
@@ -682,6 +698,7 @@ Rows that say *missing* are to be built in the order of the list below the table
 | Tools: Add Procedure, Procedure Attributes, Menu Editor, Options | seen | Add Procedure has no Event and no "All Local variables as Statics" |
 | Publish, SourceSafe | left out | Microsoft's own services |
 | Add-Ins, Add-In Manager | missing | a question for the owner |
+| (not in VB6) View: Code Overview | seen | on at first |
 | Window: Split, Close, Next | seen | Split is side by side, not above and below; no list of the open windows |
 | Tile, Cascade, Arrange Icons | left out | the modules are tabs |
 | Help: Contents, Index, Search | missing | the help is not opened from the IDE |

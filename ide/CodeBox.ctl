@@ -15,6 +15,15 @@ Begin VB.UserControl CodeBox
       Left            =   120
       Top             =   120
    End
+   Begin UBEIde.CodeMap Map
+      Height          =   1800
+      Left            =   2400
+      TabIndex        =   0
+      TabStop         =   0   'False
+      Top             =   600
+      Visible         =   0   'False
+      Width           =   1650
+   End
    Begin VB.Timer Pull
       Enabled         =   0   'False
       Interval        =   60
@@ -63,6 +72,7 @@ Public ReadOnly As Boolean
 Public ShowsHead As Boolean                ' the two fields for objects and procedures
 Public ShowsNumbers As Boolean
 Public ShowsMargin As Boolean
+Public ShowsMap As Boolean                 ' the overview at the right (CodeMap)
 
 Private WithEvents mBuffer As TextBuffer
 Private mL As Long, mC As Long             ' the cursor
@@ -78,6 +88,7 @@ Private mOver As Boolean                   ' Insert: letters replace letters
 Private mCw As Long, mRowHigh As Long, mGutter As Long, mMarks As Long, mHeadHigh As Long
 Private mWide As Long, mHigh As Long, mRows As Long
 Private mTextWide As Long                  ' the widest line seen
+Private mTextEnd As Long                   ' where the text ends at the right: there the overview begins, or the bar
 Private mUpright As BarPart, mFlat As BarPart
 Private mCaretOn As Boolean, mHasFocus As Boolean
 Private mPress As Long                     ' what the mouse does: 1 selects, 2 upright bar, 3 flat bar, 4 may drag the text, 5 drags it, 6 selects lines, 7 the bar of the list
@@ -106,6 +117,7 @@ Private Sub UserControl_Initialize()
     mRunLine = -1: mCallLine = -1: mFirstEdit = -1: mWish = -1
     Set mUpright = New BarPart: Set mFlat = New BarPart: Set mListBar = New BarPart
     Set mBuffer = New TextBuffer
+    Set Map.Buffer = mBuffer
     UseFont "Courier New", 10
 End Sub
 
@@ -124,6 +136,7 @@ End Property
 
 Public Property Set Buffer(ByVal NewBuffer As TextBuffer)
     Set mBuffer = NewBuffer
+    Set Map.Buffer = NewBuffer
     mL = 0: mC = 0: mAL = 0: mAC = 0: mTop = 0: mLeft = 0: mFirstEdit = -1: mTextWide = 0: mWish = -1
     mWrongs = 0: mRunLine = -1: mCallLine = -1
     mPurpose = 0: mTip = ""
@@ -143,16 +156,35 @@ Private Sub Measure()
     mGutter = mMarks + IIf(ShowsNumbers, digits * mCw + Dp(8), 0) + IIf(ShowsMargin, Dp(6), Dp(4))
     mRows = (mHigh - mHeadHigh - BarWide) \ mRowHigh
     If mRows < 1 Then mRows = 1
+    PlaceMap
     mUpright.Length = mHigh - mHeadHigh - BarWide
     mUpright.Page = mRows
     mUpright.Total = mBuffer.Count + mRows \ 2
     If mBuffer.Count <= mRows Then mUpright.Total = mBuffer.Count
     mFlat.Length = mWide - BarWide
-    mFlat.Page = mWide - mGutter - BarWide
+    mFlat.Page = mTextEnd - mGutter
     mFlat.Total = mTextWide + 4 * mCw
     mUpright.Value = mTop: mTop = mUpright.Value
     If mFlat.Total < mLeft + mFlat.Page And mLeft > 0 Then mFlat.Total = mLeft + mFlat.Page
     mFlat.Value = mLeft: mLeft = mFlat.Value
+End Sub
+
+' The overview gets a part of the width, and none where that would be too narrow.
+Private Sub PlaceMap()
+    Dim w As Long, h As Long
+    If ShowsMap Then w = Least((mWide - mGutter - BarWide) \ 7, Dp(110))
+    h = mHigh - mHeadHigh - BarWide
+    If w < Dp(48) Or h < Dp(40) Then w = 0
+    mTextEnd = mWide - BarWide - w
+    If w > 0 Then If Map.Left <> mTextEnd Or Map.Top <> mHeadHigh Or Map.Width <> w Or Map.Height <> h Then Map.Move mTextEnd, mHeadHigh, w, h
+End Sub
+
+' It shows the same as the text now. (The list of the field above it lies over it.)
+Private Sub DrawMap()
+    Dim yes As Boolean
+    yes = mTextEnd < mWide - BarWide And mPurpose <> LIST_HEAD1
+    If yes Then Map.Follow mUpright.Total, mTop, mRows, mL, mAL, mRunLine, mCallLine, mWrongL, mWrongs
+    If Map.Visible <> yes Then Map.Visible = yes
 End Sub
 
 Private Function BarWide() As Long
@@ -250,6 +282,7 @@ Public Sub Draw()
     DrawBars
     DrawHead
     DrawOver
+    DrawMap
 End Sub
 
 ' One line, when nothing else changed.
@@ -314,7 +347,7 @@ Private Sub DrawRow(ByVal L As Long)
     If t <> "" Then
         n = Pieces(t, p, IsCarried(L))
         first = mLeft \ mCw
-        last = first + (mWide - mGutter) \ mCw + 1
+        last = first + (mTextEnd - mGutter) \ mCw + 1
         For k = 0 To n - 1
             tint = cInk
             If p(k).Kind = PC_WORD Then tint = cWord Else If p(k).Kind = PC_COMMENT Then tint = cComment
@@ -485,7 +518,7 @@ Private Sub DrawTip()
     Next
     w = w + Dp(10) + mTipBoldSize * Dp(1): h = (UBound(rows) + 1) * mRowHigh + Dp(6)
     x = mTipX: y = mTipY
-    If x + w > mWide - BarWide Then x = Most(mWide - BarWide - w, 0)
+    If x + w > mTextEnd Then x = Most(mTextEnd - w, 0)
     If (y + h > mHigh Or Not mTipUnder) And y - mRowHigh - h - Dp(4) >= mHeadHigh Then y = y - mRowHigh - h - Dp(4)
     Fill x, y, x + w, y + h, cEdge
     Fill x + 1, y + 1, x + w - 1, y + h - 1, cTip
@@ -563,6 +596,7 @@ End Function
 
 ' After a change of TabSize, ShowsHead and the like, or of the theme.
 Public Sub Looks()
+    Map.Looks TabSize
     Measure
     Draw
 End Sub
@@ -666,7 +700,7 @@ End Function
 
 ' Opens a list: Items and Kinds from 0; Chosen: what is marked first (-1: what fits the word). For Purpose 1 the word begins at column FromC.
 Public Sub ShowList(ByVal Purpose As Long, ByRef Items() As String, ByRef Kinds() As Long, ByVal Count As Long, ByVal Chosen As Long, Optional ByVal FromC As Long)
-    Dim k As Long, w As Long, room As Long, y As Long
+    Dim k As Long, w As Long, room As Long, y As Long, x As Long
     If Count = 0 Then CloseList: Exit Sub
     mItems = Items: mKinds = Kinds
     mItemCount = Count
@@ -677,8 +711,9 @@ Public Sub ShowList(ByVal Purpose As Long, ByRef Items() As String, ByRef Kinds(
         For k = 0 To Count - 1
             If Len(Items(k)) > w Then w = Len(Items(k))
         Next
-        mListW = Least(w * mCw + Dp(44), mWide - Dp(20))
-        mListX = Least(mGutter - mLeft + XOf(mBuffer.Item(mL), FromC) - Dp(22), mWide - mListW)
+        x = IIf(mTextEnd < mWide - BarWide, mTextEnd, mWide)
+        mListW = Least(w * mCw + Dp(44), x - Dp(20))
+        mListX = Least(mGutter - mLeft + XOf(mBuffer.Item(mL), FromC) - Dp(22), x - mListW)
         If mListX < 0 Then mListX = 0
         y = RowY(mL) + mRowHigh + 1
         mListRows = Least(Count, 10)
@@ -932,7 +967,7 @@ Private Sub CaretInView()
     t = mBuffer.Item(mL)
     x = XOf(t, Len(t)): If x > mTextWide Then mTextWide = x
     x = XOf(t, mC)
-    room = mWide - mGutter - BarWide - mCw
+    room = mTextEnd - mGutter - mCw
     If x < mLeft Then mLeft = Most(x - 4 * mCw, 0)
     If x > mLeft + room And room > 0 Then mLeft = x - room + 4 * mCw
 End Sub
@@ -1529,7 +1564,7 @@ Private Sub UserControl_MouseMove(Button As Integer, Shift As Integer, X As Sing
         Exit Sub
     End If
     Pulled
-    Pull.Enabled = (mPress = 1 Or mPress = 5 Or mPress = 6) And (Y < mHeadHigh Or Y > mHigh - BarWide Or X > mWide - BarWide Or X < mGutter)
+    Pull.Enabled = (mPress = 1 Or mPress = 5 Or mPress = 6) And (Y < mHeadHigh Or Y > mHigh - BarWide Or X > mTextEnd Or X < mGutter)
     Exit Sub
 Fault:
     Oops "UserControl_MouseMove"
@@ -1681,6 +1716,32 @@ Private Sub UserControl_MouseWheel(Button As Integer, Shift As Integer, X As Sin
     Exit Sub
 Fault:
     Oops "UserControl_MouseWheel"
+End Sub
+
+' The overview was clicked or its mark is pulled.
+Private Sub Map_Scrolled(ByVal Top As Long)
+    On Error GoTo Fault
+    If Top = mTop Then Exit Sub
+    mTop = Top
+    mTip = ""
+    Measure
+    Draw
+    Exit Sub
+Fault:
+    Oops "Map_Scrolled"
+End Sub
+
+Private Sub Map_Rolled(ByVal Delta As Single)
+    Map_Scrolled Most(mTop - Delta * 3, 0)
+End Sub
+
+Private Sub Map_Pressed()
+    On Error GoTo Fault
+    CloseList
+    If Not mHasFocus Then UserControl.SetFocus
+    Exit Sub
+Fault:
+    Oops "Map_Pressed"
 End Sub
 
 Private Sub UserControl_MouseTilt(Button As Integer, Shift As Integer, X As Single, Y As Single, Delta As Single)
