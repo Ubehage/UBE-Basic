@@ -585,6 +585,28 @@ Public Function DebugFault(ByVal F As LongLong, ByVal P As LongLong, ByVal Statu
     ErrRestore VarPtr(e)
 End Function
 
+' An event's procedure has failed, which ends the program, and no statement has told the debugger: there was no stack left to begin the procedure. The statement that
+' raised the event shows the error. It cannot be tried again in the middle of the event, so it stays there until the program is ended or gets the error.
+Public Sub DebugUnseen()
+    Dim e As ErrBox, n As Long, text As String, was As LongLong, r As Long
+    If State <> 2 Or Top = 0 Then Exit Sub
+    If MemLong(Top + DF_LEFT) <> 0 Then Exit Sub
+    If IsAsked() Then Exit Sub
+    n = ErrNumber()
+    text = ErrDescription()
+    ErrSave VarPtr(e)
+    was = DebugErr
+    DebugErr = VarPtr(e)
+    Enter
+    Do
+        If State <> 2 Then r = 0 Else r = Stopped(Top, "error", n, text, 5)
+    Loop While r > 0
+    Leave
+    DebugErr = was
+    ErrRestore VarPtr(e)
+    If r = -1 Then EventEnd 2
+End Sub
+
 ' What runs on this thread was asked for by the debugger, as a value: nothing stops in it.
 Private Function IsAsked() As Boolean
     Dim wish As Long
@@ -654,7 +676,7 @@ Public Function DebugShown(ByVal Text As String) As Boolean
 End Function
 
 ' The thread stops at F, and does what the debugger says until it shall go on. What: 0 before a statement, 1 an error, 2 in a Stop, 3 while it
-' waits for an event (F may be 0).
+' waits for an event (F may be 0), 5 see DebugUnseen: 1 when the error is not passed on.
 Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number As Long, ByVal Text As String, ByVal What As Long) As Long
     Dim cmd As String, w() As String, was As Long, target As Long, n As Long
 #If EditBuild Then
@@ -690,7 +712,7 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
 #End If
         Case "end": Stopped = -1: Exit Do
         Case "next"
-            If What <> 3 Then n = NextAt(F, CLng(w(1)), Val(w(2))) Else n = 0
+            If What < 3 Then n = NextAt(F, CLng(w(1)), Val(w(2))) Else n = 0
             If n > 0 Then
                 target = n
 #If EditBuild Then
@@ -727,7 +749,8 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
         End If
     End If
 #End If
-    If Stopped <> -1 Then
+    If What = 5 And Stopped <> -1 Then Stopped = 1: StepMode = 0
+    If Stopped <> -1 And What <> 5 Then
         If target = 0 And What = 1 Then target = MemLong(F + DF_AT)          ' the statement is tried again
         If target <> 0 Then
             Stopped = target

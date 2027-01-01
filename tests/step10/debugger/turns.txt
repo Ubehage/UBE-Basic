@@ -1,0 +1,13 @@
+# an endless recursion through the event of a control: the error is shown at the statement that raised the event
+start $prog
+locals
+? Felt.Enabled; Err.Number
+go
+next 31
+end
+start $prog 1
+? Bar.Max
+end
+start $prog
+? FTurns.Begin(1)
+end

@@ -1,0 +1,24 @@
+> start $prog
+  [error] FTurns.Felt_Change, line 34: error 28, Out of stack space
+> locals
+  + Me =  : FTurns/FTurns
+> ? Felt.Enabled; Err.Number
+  = True 28 
+> go
+  [error] FTurns.Felt_Change, line 34: error 28, Out of stack space
+> next 31
+  no: that line is not a statement of the procedure
+> end
+  [ended] exit code 0
+> start $prog 1
+  [error] FTurns.Bar_Change, line 38: error 28, Out of stack space
+> ? Bar.Max
+  =  1000 
+> end
+  [ended] exit code 0
+> start $prog
+  [error] FTurns.Felt_Change, line 34: error 28, Out of stack space
+> ? FTurns.Begin(1)
+  = Run-time error '28': Out of stack space
+> end
+  [ended] exit code 0
