@@ -124,6 +124,16 @@ Public Property Set Compiled(ByVal NewOne As Compilation)
     Next
 End Property
 
+' The project was closed: only the names of the library stay.
+Public Sub Forget()
+    Set c = Nothing
+    Set mText = Nothing
+    mM = -1: mFor = ""
+    Set Names = New NameBook: Set Names.Under = mLibrary
+    Set Shared1 = New NameBook: Set Shared1.Under = mLibrary
+    Set mFresh = New NameBook
+End Sub
+
 ' A check begins, with the texts as they are now.
 Public Sub CheckBegins()
     Set mFresh = New NameBook

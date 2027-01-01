@@ -2,13 +2,13 @@ VERSION 5.00
 Begin VB.Form NewBox
    BorderStyle     =   3  'Fixed Dialog
    Caption         =   "New Project"
-   ClientHeight    =   3150
+   ClientHeight    =   3600
    ClientLeft      =   45
    ClientTop       =   435
    ClientWidth     =   5100
    MaxButton       =   0   'False
    MinButton       =   0   'False
-   ScaleHeight     =   3150
+   ScaleHeight     =   3600
    ScaleWidth      =   5100
    ShowInTaskbar   =   0   'False
    StartUpPosition =   1  'CenterOwner
@@ -37,6 +37,14 @@ Begin VB.Form NewBox
       Top             =   2580
       Width           =   1380
    End
+   Begin VB.CheckBox NotAgain
+      Caption         =   "&Don't show this dialog in the future"
+      Height          =   270
+      Left            =   180
+      TabIndex        =   3
+      Top             =   3150
+      Width           =   4740
+   End
 End
 Attribute VB_Name = "NewBox"
 Attribute VB_GlobalNameSpace = False
@@ -48,8 +56,11 @@ Option Explicit
 Private mAnswer As Long
 
 ' 1 a program with windows, 2 a console program, 3 ActiveX DLL, 4 ActiveX EXE, 5 ActiveX control; 0: cancelled.
-Public Function Ask() As Long
+' AtStart: with VB6's check box for the next starts (OptPrompt).
+Public Function Ask(ByVal AtStart As Boolean) As Long
     mAnswer = 0                               ' (a form keeps its variables when it is unloaded)
+    NotAgain.Visible = AtStart
+    If Not AtStart Then Height = Height - 450
     Dress Me
     Kinds.AddItem "Standard EXE"
     Kinds.AddItem "Console Program"
@@ -59,6 +70,7 @@ Public Function Ask() As Long
     Kinds.ListIndex = 0
     Show vbModal, MainWindow
     Ask = mAnswer
+    If AtStart And NotAgain.Value = vbChecked Then OptPrompt = False: SaveOptions
 End Function
 
 Private Sub TakeIt_Click()

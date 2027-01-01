@@ -11,6 +11,13 @@
 <section id="overview">
 <p>The <strong>IDE</strong> (integrated development environment) combines an editor, a form designer, the compiler and the debugger in one program. Its layout, menus and keys follow those of Visual Basic 6. The lesson <a href="../learn/install.html#ide">Install UBE</a> describes how to start it and run a project. This page describes the features that VB6 does not have, or that work differently.</p>
 </section>
+<section id="start"><h2>Starting, opening and closing projects</h2>
+<p>If the IDE is started without a file name, it displays the New Project dialog box. Cancel leaves the work area empty: there is no editor until a project is opened (Ctrl+O) or created (Ctrl+N), and the commands that require a project are dimmed.</p>
+<ul>
+<li>To start without this dialog box, select "Don't show this dialog in the future" in it. The IDE then creates a Standard EXE project at each start. Tools &gt; Options &gt; When UBE Starts contains the same setting: Prompt for Project or Create Default Project.</li>
+<li>If the IDE was terminated before changes were saved, it first offers to restore them.</li>
+</ul>
+</section>
 <section id="properties"><h2>Project properties</h2>
 <p>Project &gt; Properties contains the settings of the project on the pages General and Make. The IDE writes them as <a href="../tables/project-lines.html">lines in the project file</a>. Settings marked with "UBE" do not exist in VB6. In a <code>.vbp</code> file, they are written in the section <code>[UBE]</code>, so that VB6 can still open the project.</p>
 <h3 id="license-key">Require License Key</h3>

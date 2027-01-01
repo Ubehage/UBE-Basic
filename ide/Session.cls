@@ -25,9 +25,17 @@ Private Sub Class_Initialize()
 End Sub
 
 Public Sub CloseAll()
+    Dim p As ProjectDoc
+    For Each p In Projects: LetGo p: Next
     Set Projects = New Collection
     Set Startup = Nothing
     GroupPath = "": GroupDirty = False
+End Sub
+
+' Project is closed. It and its modules keep each other in memory for as long as they know each other.
+Private Sub LetGo(ByVal Project As ProjectDoc)
+    Dim d As ModuleDoc
+    For Each d In Project.Docs: Set d.Project = Nothing: Next
 End Sub
 
 ' Opens a project or a group beside those that are open. "" or what is wrong; Missing: files that are not there.
@@ -74,6 +82,7 @@ Public Sub RemoveProject(ByVal Doc As ProjectDoc)
     For k = 1 To Projects.Count
         If Projects(k) Is Doc Then Projects.Remove k: Exit For
     Next
+    LetGo Doc
     If Startup Is Doc Then
         Set Startup = Nothing
         If Projects.Count > 0 Then Set Startup = Projects(1)

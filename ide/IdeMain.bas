@@ -22,6 +22,7 @@ Public OptFace As String
 Public OptPoints As Single
 Public OptTrap As Long                   ' DebugErrorMode
 Public OptSaveFirst As Long              ' when a program starts: 0 nothing is saved, 1 ask, 2 save
+Public OptPrompt As Boolean              ' when the IDE starts: the dialog New Project, else a Standard EXE at once
 
 Public Sub Main()
     If Left$(CommandText(), 5) = "-ube " Then RunCommand Mid$(CommandText(), 6): Exit Sub
@@ -52,6 +53,7 @@ Public Sub LoadOptions()
     If OptTab < 1 Or OptTab > 32 Then OptTab = 4
     OptTrap = Kept("Trap", 1)
     OptSaveFirst = Kept("SaveFirst", 0)
+    OptPrompt = Kept("Prompt", 1) <> 0
     OptFace = GetSetting("UBE", "Options", "Face", CODE_FACE)
     OptPoints = Val(GetSetting("UBE", "Options", "Points", Replace(CStr(CODE_POINTS), ",", ".")))
     If OptPoints < 5 Or OptPoints > 48 Then OptPoints = CODE_POINTS
@@ -60,7 +62,7 @@ End Sub
 Public Sub SaveOptions()
     Keep "Members", OptMembers: Keep "Parameters", OptParams: Keep "Tips", OptTips: Keep "SyntaxBox", OptSyntaxBox
     Keep "Declare", OptDeclare: Keep "Numbers", OptNumbers: Keep "Dark", OptDark: Keep "Tab", OptTab
-    Keep "Trap", OptTrap: Keep "SaveFirst", OptSaveFirst
+    Keep "Trap", OptTrap: Keep "SaveFirst", OptSaveFirst: Keep "Prompt", OptPrompt
     Keep "Grid", OptGrid: Keep "Align", OptAlign: Keep "GridWidth", OptGridX: Keep "GridHeight", OptGridY
     SaveSetting "UBE", "Options", "Face", OptFace
     SaveSetting "UBE", "Options", "Points", Trim$(Str$(OptPoints))

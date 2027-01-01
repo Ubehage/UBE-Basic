@@ -86,6 +86,32 @@ Begin VB.Form MainWindow
       Top             =   0
       Width           =   3000
    End
+   Begin VB.PictureBox Bare
+      Appearance      =   0  'Flat
+      BorderStyle     =   0  'None
+      Height          =   1500
+      Index           =   0
+      Left            =   0
+      MousePointer    =   1  'Arrow
+      TabIndex        =   91
+      TabStop         =   0   'False
+      Top             =   0
+      Visible         =   0   'False
+      Width           =   3000
+   End
+   Begin VB.PictureBox Bare
+      Appearance      =   0  'Flat
+      BorderStyle     =   0  'None
+      Height          =   1500
+      Index           =   1
+      Left            =   0
+      MousePointer    =   1  'Arrow
+      TabIndex        =   92
+      TabStop         =   0   'False
+      Top             =   0
+      Visible         =   0   'False
+      Width           =   3000
+   End
    Begin UBEIde.CodeBox Code
       Height          =   1500
       Index           =   0
@@ -1355,6 +1381,7 @@ Public Sub UseLooks()
         Code(k).TabSize = OptTab
         Code(k).ShowsNumbers = OptNumbers
         Code(k).Looks
+        Bare(k).BackColor = cFace
         If Not mShown(k) Is Nothing Then If Not mShown(k).Design Is Nothing Then GiveFrames mShown(k).Design
         Stage(k).ShowsGrid = OptGrid
         Stage(k).Looks
@@ -1373,7 +1400,7 @@ Public Sub UseLooks()
     CheckMenu "View", "toolbox", mSeeTools
 End Sub
 
-' After Show: a project from the command line, or the texts of an IDE that is gone.
+' After Show: the texts of an IDE that is gone, a project from the command line, or else a new one.
 Public Sub Begin1(ByVal Line As String)
     Dim f As String, s As String
     ' (the commands as they are without a project, also while the question is shown)
@@ -1399,6 +1426,8 @@ Public Sub Begin1(ByVal Line As String)
     If Work.Projects.Count = 0 And Line <> "" Then OpenPath FullPath(CurDir$, Line)
     FillProject
     StateChanged
+    FocusHalf
+    If Work.Projects.Count = 0 And Line = "" Then NewProject False, True
     If Work.Projects.Count = 0 Then Say "Open a project (Ctrl+O) or begin a new one (Ctrl+N)."
 End Sub
 
@@ -1449,7 +1478,7 @@ Private Sub Place(ByVal What As Object, ByVal X As Long, ByVal Y As Long, ByVal 
 End Sub
 
 Private Sub Arrange()
-    Dim w As Long, h As Long, t As Long, b As Long, g As Long, x As Long, wide As Long, ph As Long, th As Long, lowTop As Long, k As Long, half As Long, y As Long, a As Long
+    Dim w As Long, h As Long, t As Long, b As Long, g As Long, x As Long, wide As Long, ph As Long, th As Long, lowTop As Long, k As Long, half As Long, y As Long, a As Long, isTwo As Boolean
     If Not mReady Or WindowState = vbMinimized Then Exit Sub
     w = ScaleWidth: h = ScaleHeight: g = Dp(4)
     t = Dp(31): th = Dp(27)
@@ -1514,15 +1543,26 @@ Private Sub Arrange()
     Place Tools2, 0, t, a, b - t
     If a > 0 Then a = a + g
     mGapA = a
-    ' the editors
-    If mSplit Then half = a + CLng((x - g - a) * mSplitPart): mGapH = half Else half = x
-    Place Tabs(0), a, t, half - a, th
-    Place Code(0), a, t + th, IIf(mForm(0), 0, half - a), b - t - th
-    Place Stage(0), a, t + th, IIf(mForm(0), half - a, 0), b - t - th
-    Place Tabs(1), half + g, t, IIf(mSplit, x - half - g, 0), th
-    Place Code(1), half + g, t + th, IIf(mSplit And Not mForm(1), x - half - g, 0), b - t - th
-    Place Stage(1), half + g, t + th, IIf(mSplit And mForm(1), x - half - g, 0), b - t - th
+    ' the editors; a half without a module is empty, and when both are, they are one
+    isTwo = mSplit And HasView()
+    If isTwo Then half = a + CLng((x - g - a) * mSplitPart): mGapH = half Else half = x
+    PlaceHalf 0, a, t, half - a, b - t, th
+    PlaceHalf 1, half + g, t, IIf(isTwo, x - half - g, 0), b - t, th
 End Sub
+
+Private Sub PlaceHalf(ByVal K As Long, ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Long, ByVal TabsHigh As Long)
+    Dim isOn As Boolean
+    isOn = Not mShown(K) Is Nothing
+    Place Bare(K), X, Y, IIf(isOn, 0, W), H
+    Place Tabs(K), X, Y, IIf(isOn, W, 0), TabsHigh
+    Place Code(K), X, Y + TabsHigh, IIf(isOn And Not mForm(K), W, 0), H - TabsHigh
+    Place Stage(K), X, Y + TabsHigh, IIf(isOn And mForm(K), W, 0), H - TabsHigh
+End Sub
+
+' A module is shown, in one of the halves or in both.
+Private Function HasView() As Boolean
+    HasView = Not (mShown(0) Is Nothing And mShown(1) Is Nothing)
+End Function
 
 ' Which gap is at X, Y; 0: none. A gap is only between the panes that it separates.
 Private Function GapAt(ByVal X As Long, ByVal Y As Long) As Long
@@ -1663,8 +1703,13 @@ Private Function PlanNow() As Designer
 End Function
 
 Private Sub FocusHalf()
-    If mShown(mNow) Is Nothing Then Exit Sub
-    If mForm(mNow) Then Stage(mNow).SetFocus Else Code(mNow).SetFocus
+    If mShown(mNow) Is Nothing Then
+        If Bare(mNow).Visible Then Bare(mNow).SetFocus
+    ElseIf mForm(mNow) Then
+        Stage(mNow).SetFocus
+    Else
+        Code(mNow).SetFocus
+    End If
 End Sub
 
 ' Shows Doc in the half that is worked in, its code or (AsForm) the form.
@@ -1702,7 +1747,9 @@ Private Sub PutDesign(ByVal Half As Long)
     Set Stage(Half).Design = mShown(Half).Design
 End Sub
 
+' Doc Nothing: the half is empty.
 Private Sub PutInto(ByVal Half As Long, ByVal Doc As ModuleDoc, Optional ByVal AsForm As Boolean)
+    Dim isOther As Boolean, hadFocus As Boolean
     If mShown(Half) Is Doc And mForm(Half) = AsForm Then
         If Not Doc Is Nothing Then Exit Sub
     End If
@@ -1710,13 +1757,20 @@ Private Sub PutInto(ByVal Half As Long, ByVal Doc As ModuleDoc, Optional ByVal A
         Code(Half).Leave
         mShown(Half).CaretL = Code(Half).CaretL: mShown(Half).CaretC = Code(Half).CaretC: mShown(Half).TopLine = Code(Half).TopLine
     End If
+    isOther = (mForm(Half) <> AsForm) Or (mShown(Half) Is Nothing) <> (Doc Is Nothing)
+    hadFocus = ActiveControl Is Code(Half) Or ActiveControl Is Stage(Half)
     Set mShown(Half) = Doc
     If AsForm Then
         PutDesign Half
     Else
         Set Stage(Half).Design = Nothing
     End If
-    If mForm(Half) <> AsForm Then mForm(Half) = AsForm: Arrange
+    If isOther Then
+        mForm(Half) = AsForm
+        If Not HasView() Then mNow = 0
+        Arrange
+        If Doc Is Nothing And hadFocus Then FocusHalf
+    End If
     If AsForm Then FillTools Doc
     Code(Half).Hold
     If Doc Is Nothing Or AsForm Then
@@ -1911,11 +1965,10 @@ Private Sub CloseTab(ByVal Half As Long, ByVal K As Long)
     Dim v As DocView
     If K < 1 Or K > mDocs(Half).Count Then Exit Sub
     Set v = mDocs(Half)(K)
-    If v.Doc Is mShown(Half) And v.AsForm = mForm(Half) Then PutInto Half, Nothing
     mDocs(Half).Remove K
-    If mShown(Half) Is Nothing And mDocs(Half).Count > 0 Then
+    If v.Doc Is mShown(Half) And v.AsForm = mForm(Half) Then
         If K > mDocs(Half).Count Then K = mDocs(Half).Count
-        PutView Half, K
+        If K > 0 Then PutView Half, K Else PutInto Half, Nothing
     End If
     ShowTabs
 End Sub
@@ -1981,6 +2034,8 @@ Private Function ProjectNow() As ProjectDoc
     If Not mShown(mNow) Is Nothing Then
         Set ProjectNow = mShown(mNow).Project
         If mShown(mNow).FromLibrary Then Set ProjectNow = mShown(mNow).ForProject
+    ElseIf Not mPropDoc Is Nothing Then
+        Set ProjectNow = mPropDoc.Project
     End If
     If ProjectNow Is Nothing Then Set ProjectNow = Work.Startup
 End Function
@@ -2217,6 +2272,15 @@ Private Sub Code_Entered(Index As Integer)
     Exit Sub
 Fault:
     Oops "Code_Entered"
+End Sub
+
+' The empty half was clicked: what is opened next comes here.
+Private Sub Bare_GotFocus(Index As Integer)
+    On Error GoTo Fault
+    Code_Entered Index
+    Exit Sub
+Fault:
+    Oops "Bare_GotFocus"
 End Sub
 
 Private Sub Code_CaretMoved(Index As Integer)
@@ -3125,6 +3189,13 @@ Private Sub DropStrays(ByVal Project As ProjectDoc)
             End If
         Next
     Next
+    ' (the one that is chosen in the Project window has no view perhaps)
+    If mPropDoc Is Nothing Then Exit Sub
+    If Not mPropDoc.Project Is Project Then Exit Sub
+    For Each e In Project.Docs
+        If e Is mPropDoc Then Exit Sub
+    Next
+    Set mPropDoc = Nothing
 End Sub
 
 ' ---------------------------------------------------------------- mistakes
@@ -3740,10 +3811,11 @@ Fault:
     Oops "PropertyList_CloseAsked"
 End Sub
 
-' The module that commands of the Project menu are about.
+' The module that commands of the Project menu are about: the one that is worked on, and where none is shown the one that was chosen last.
 Private Function DocNow() As ModuleDoc
     If ActiveControl Is ProjectList Or ActiveControl Is PropertyList Then Set DocNow = mPropDoc
     If DocNow Is Nothing Then Set DocNow = mShown(mNow)
+    If DocNow Is Nothing Then Set DocNow = mPropDoc
 End Function
 
 ' ---------------------------------------------------------------- the Properties window
@@ -3751,7 +3823,7 @@ End Function
 Private Sub FillProperties()
     Dim d As ModuleDoc, s As String, plan As Designer, k As Long
     Set d = mPropDoc
-    If d Is Nothing Or Not ActiveControl Is ProjectList Then Set d = mShown(mNow)
+    If d Is Nothing Or Not ActiveControl Is ProjectList Then If Not mShown(mNow) Is Nothing Then Set d = mShown(mNow)
     If d Is Nothing Then PropertyList.ShowPlan Nothing, "": Exit Sub
     If d.OpenText() <> "" Then PropertyList.ShowPlan Nothing, "": Exit Sub
     Set mPropDoc = d
@@ -4039,14 +4111,19 @@ Private Function CloseProjects() As Boolean
     Set mPropDoc = Nothing: Set mRunDoc = Nothing: Set mCheckedFor = Nothing
     Set mPlan = Nothing: Set mPlanDoc = Nothing
     Set mTrail = New Collection
+    Set mLibrary = New Collection
     mMistakes = 0
     ClearErrors
+    mDesk.ForgetWatches
+    mHelp.Model.Forget
     Work.CloseAll
     TidyLives
     Edited1
     ShowTabs
     FillProject
     FillProperties
+    StateChanged
+    Say ""
     CloseProjects = True
 End Function
 
@@ -4185,10 +4262,11 @@ Private Function SaveAll() As Boolean
     SaveAll = True
 End Function
 
-Private Sub NewProject(ByVal Beside As Boolean)
+' AtStart: the IDE has just been started, and nothing is open.
+Private Sub NewProject(ByVal Beside As Boolean, Optional ByVal AtStart As Boolean)
     Dim kind As Long, p As ProjectDoc, d As ModuleDoc, nm As String, n As Long, q As ProjectDoc, used As Boolean
-    kind = NewBox.Ask()
-    Unload NewBox
+    kind = 1
+    If OptPrompt Or Not AtStart Then kind = NewBox.Ask(AtStart): Unload NewBox
     If kind = 0 Then Exit Sub
     If Not Beside Then If Not CloseProjects() Then Exit Sub
     Do
@@ -4318,7 +4396,7 @@ Private Sub RemoveProject()
     Dim p As ProjectDoc, d As ModuleDoc
     Set p = ProjectNow()
     If p Is Nothing Or mDesk.State <> dskDesign Then Exit Sub
-    If Work.Projects.Count = 1 Then If CloseProjects() Then Edited1: Exit Sub Else Exit Sub
+    If Work.Projects.Count = 1 Then CloseProjects: Exit Sub
     If Not MayLoseTexts("") Then Exit Sub
     For Each d In p.Docs
         ForgetDoc d
@@ -4330,6 +4408,8 @@ Private Sub RemoveProject()
     FillProject
     FillProperties
     Set mCheckedFor = Nothing
+    ShowCaption
+    UpdateCommands
 End Sub
 
 Private Sub KeepRecent(ByVal Path As String)
@@ -4560,9 +4640,12 @@ Private Sub CheckMenu(ByVal Name As String, ByVal Tag As String, ByVal Yes As Bo
 End Sub
 
 Private Sub Enable(ByVal Items As Object)
-    Dim m As Menu
+    Dim m As Menu, yes As Boolean
     For Each m In Items
-        If m.Tag <> "" And Left$(m.Tag, 6) <> "recent" Then If m.Enabled <> CanDo(m.Tag) Then m.Enabled = CanDo(m.Tag)
+        If m.Tag <> "" And Left$(m.Tag, 6) <> "recent" Then
+            yes = CanDo(m.Tag)
+            If m.Enabled <> yes Then m.Enabled = yes
+        End If
     Next
 End Sub
 
@@ -4578,7 +4661,7 @@ Private Sub UpdateCommands()
     For Each k In Array("save", "cut", "copy", "paste", "find", "undo", "redo", "start", "break", "end", "breakpoint", "into", "over", "out", "menus")
         Tools1.SetButton CStr(k), CanDo(CStr(k))
     Next
-    Tools1.SetButton "split", True, mSplit
+    Tools1.SetButton "split", CanDo("split"), mSplit
     s = IIf(mDesk.State = dskBreak, "Continue", "Start")
     If RunDo(0).Caption <> IIf(s = "Start", "&Start", "&Continue") Then RunDo(0).Caption = IIf(s = "Start", "&Start", "&Continue")
     Tools1.SetHint "start", s & " (F5)"
@@ -4605,10 +4688,11 @@ Private Function CanDo(ByVal Key As String) As Boolean
     Case "new", "open", "addproject", "removeproject", "make", "makeother", "addform", "addmdi", "addmodule", "addclass", "addcontrol", "addpage", "adddoc", "addfile", "remove", "settings", "startup"
         CanDo = s = dskDesign And (isProject Or Key = "new" Or Key = "open")
         If CanDo And Key = "makeother" Then CanDo = Not ProjectNow().IsBare
+        If CanDo And Key = "remove" Then CanDo = Not DocNow() Is Nothing
     Case "compare"
         If isProject And s = dskDesign Then CanDo = (ProjectNow().Setting("LibraryCopy") <> "")
     Case "save", "saveas": CanDo = isProject
-    Case "savemodule", "savemoduleas", "code": CanDo = isDoc Or Not mPropDoc Is Nothing
+    Case "savemodule", "savemoduleas", "code": CanDo = Not DocNow() Is Nothing
     Case "object"
         If Not DocNow() Is Nothing Then CanDo = DocNow().HasForm
     Case "undo"
@@ -4628,6 +4712,7 @@ Private Function CanDo(ByVal Key As String) As Boolean
     Case "find", "findnext", "findback", "replace", "goto", "indent", "outdent", "comment", "uncomment", "insertfile", "members", "info", "params", "complete", "mark", "marknext", "markback", "markclear", _
         "definition", "breakpoint", "addproc", "notes": CanDo = isCode
     Case "closetab", "nexttab", "closeall": CanDo = isDoc
+    Case "split", "splitw": CanDo = HasView()
     Case "lastplace": CanDo = mTrail.Count > 0
     Case "start": CanDo = isProject And (s = dskDesign Or s = dskBreak)
     Case "break": CanDo = s = dskRunning Or s = dskCompiling
@@ -4636,7 +4721,8 @@ Private Function CanDo(ByVal Key As String) As Boolean
     Case "into", "over": CanDo = isProject And (s = dskDesign Or s = dskBreak)
     Case "runto": CanDo = isCode And (s = dskDesign Or s = dskBreak)
     Case "out", "setnext", "shownext", "quickwatch": CanDo = s = dskBreak
-    Case "addwatch", "editwatch", "dropwatch": CanDo = s <> dskRunning
+    Case "addwatch", "editwatch", "dropwatch": CanDo = isProject And s <> dskRunning
+    Case "clearbreaks": CanDo = isProject
     Case Else: CanDo = True
     End Select
 End Function

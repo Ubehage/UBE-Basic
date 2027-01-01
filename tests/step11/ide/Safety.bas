@@ -13,6 +13,19 @@ Private Declare Function CSetEnv Lib "libc.so.6" Alias "setenv" (ByVal Name As L
 Private Declare Function CChmod1 Lib "libc.so.6" Alias "chmod" (ByVal Path As LongPtr, ByVal Mode As Long) As Long
 Private Declare Function CKill1 Lib "libc.so.6" Alias "kill" (ByVal Pid As Long, ByVal Signal As Long) As Long
 #Else
+Private Type MemoryUsed
+    Size As Long
+    Faults As Long
+    PeakSet As LongPtr
+    WorkingSet As LongPtr
+    PeakPaged As LongPtr
+    Paged As LongPtr
+    PeakNonPaged As LongPtr
+    NonPaged As LongPtr
+    Pagefile As LongPtr
+    PeakPagefile As LongPtr
+End Type
+Private Declare Function K32GetProcessMemoryInfo Lib "kernel32" (ByVal Process As LongPtr, ByRef Used As MemoryUsed, ByVal Size As Long) As Long
 Private Declare Function SetEnvironmentVariableW Lib "kernel32" (ByVal Name As LongPtr, ByVal Value As LongPtr) As Long
 Private Declare Function TerminateProcess Lib "kernel32" (ByVal Process As LongPtr, ByVal Code As Long) As Long
 #End If
@@ -72,6 +85,7 @@ Public Sub Main()
     FailedSaves
     Recovery
     OnlyCapitals
+    LetGoOf
     Rnd -1: Randomize 7
     LinesKeepTheirNumbers
     TestChanges
@@ -1205,6 +1219,52 @@ Private Sub OnlyCapitals()
     Check "restored", s.Restore(JoinPath(StateFolder(), "recover-" & ProcessId())), ""
     Check "each its own", s.Projects(1).Docs(1).Buffer.Item(0) & s.Projects(1).Docs(2).Buffer.Item(0), "'One' big'Uno' small"
 End Sub
+
+' ---------------------------------------------------------------- closing
+
+' A project that was closed is gone from the memory: its modules, its texts, its forms.
+Private Sub LetGoOf()
+    Dim s As Session, missing As String, d As ModuleDoc, r As Long, first As Double, last As Double, other As ProjectDoc
+    PutFile "Long.ube", "Type=Exe/Module=Long1; Long1.bas/Form=FLetters.frm/Startup=""Sub Main""/Name=""Long0""/"
+    PutFile "Long1.bas", "Attribute VB_Name = ""Long1""/" & Replace(Space$(20000), " ", "' a line of a text that takes some room in the memory/")
+    CopyPieces
+    Set s = New Session
+    For r = 1 To 24
+        If s.OpenFile(JoinPath(mAt, "Long.ube"), missing) <> "" Then Check "opened", "", "yes": Exit Sub
+        For Each d In s.Projects(1).Docs
+            If d.OpenText() <> "" Then Check "the text", "", "yes"
+        Next
+        Set d = Nothing
+        ' (the last project that is removed, as well as all of them closed)
+        If r Mod 2 = 0 Then
+            s.CloseAll
+        Else
+            Set other = s.Projects(1)
+            s.RemoveProject other
+            Set other = Nothing
+        End If
+        Check "nothing is open", s.Projects.Count, 0
+        If r = 4 Then first = Megabytes()
+    Next
+    last = Megabytes()
+    Console.WriteLine "opened and closed 20 times: " & Format$(last - first, "0.0") & " MB more"
+    Check "closed projects leave the memory", last - first < 6, True
+End Sub
+
+Private Function Megabytes() As Double
+#If Linux Then
+    Dim f As Long, t As String
+    f = FreeFile
+    Open "/proc/self/statm" For Input As #f
+    Line Input #f, t
+    Close #f
+    Megabytes = Val(Split(t, " ")(1)) * 4096 / 1048576
+#Else
+    Dim m As MemoryUsed
+    m.Size = LenB(m)
+    If K32GetProcessMemoryInfo(-1, m, m.Size) <> 0 Then Megabytes = m.Pagefile / 1048576
+#End If
+End Function
 
 Private Function Any1(ByVal N As Long) As Long
     Any1 = Int(Rnd * N)

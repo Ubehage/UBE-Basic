@@ -270,6 +270,17 @@ lines elsewhere. Save As moves the lines when it changes the kind of file.
 `ListPane`s for the project, the properties, errors, locals, watches and the call stack. The Immediate window is a `CodeBox` too. Colours come
 from `Theme`.
 
+Without a project there is nothing to edit, so nothing is shown that looks as if it could be: each half has a `Bare` (an empty area in the colour of the
+bars) in the place of its editor and its tabs while it has no view, and when both are empty they are one area. `HasView` and `DocNow` say what there is;
+`CanDo` asks them, so the menus, the toolbar and the keys follow. With a project but without a view `DocNow` is the module chosen in the Project window,
+as in VB6.
+
+The IDE starts with the dialog New Project, as VB6 does: after the question about the texts of an IDE that is gone, and not when a file was named or
+restored. "Don't show this dialog in the future" and Options, When UBE Starts are VB6's one setting (Prompt for Project or Create Default Project).
+
+A closed project must be let go of by hand: a project and its modules, and a form's item and the items on it, hold each other, and the counting of
+references never ends such a ring. `Session.LetGo` and `FormTree.LetGo` cut them.
+
 Behind the window:
 
 - `Session` holds the open projects (`ProjectDoc`) with their modules (`ModuleDoc`, whose text is a `TextBuffer`), and the group. A project or module
@@ -700,8 +711,8 @@ Rows that say *missing* are to be built in the order of the list below the table
 | Options, Editor and Editor Format | different, seen | one page. Missing: Auto Indent, Drag-and-Drop, Full Module View, Procedure Separator, the colours, Margin Indicator Bar |
 | Options, General | seen | missing: Show ToolTips, Collapse Proj. Hides Windows |
 | Options, Docking and Advanced | left out | the panes have fixed places, there is one window |
-| Options, Environment | different, seen | missing: Prompt for Project, Show Templates For, Templates Directory |
-| start dialog | missing | the IDE starts empty |
+| Options, Environment | different, seen | missing: Show Templates For, Templates Directory |
+| start dialog | seen | New only; missing: its tabs Existing and Recent |
 | Project Properties, General and Make | seen | |
 | Project Properties, Compile, Component, Debugging | missing | the compiler reads some of their lines |
 | Project window | seen | without the buttons View Code, View Object, Toggle Folders |

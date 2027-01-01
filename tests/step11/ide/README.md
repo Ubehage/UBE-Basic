@@ -38,7 +38,7 @@ It ends with `91 good, 0 wrong`.
 It checks the numbers of the lines with 300 rounds of random changes (cut, paste, undo, the program's text put back, another text on the disk), files that another program changes, empties,
 cuts off or deletes, Undo and Redo over a file that was read again with Save after each (byte for byte, for a module, class, UserControl and a form with pictures),
 files that may not be written or cannot be read, saves that fail, and the recovery: a process of its own is ended at every step at which a file is written, renamed or deleted, and each time one whole round of the texts must be found.
-It ends with `... good, 0 wrong` (7698 on Windows, 7705 on Linux, which has two files whose names differ in capitals).
+It opens and closes a project with a large module 24 times: the memory must not grow. It ends with `... good, 0 wrong` (Linux has some more, for two files whose names differ in capitals).
 
 `Drive.ube` makes a small program that works the IDE with the mouse and keys, for the tests in the virtual machines. It reads lines such as `click 100 200`,
 `type Dim a As Long`, `key C-S-F8`, `move X Y`, `drag X1 Y1 X2 Y2`, `wheel X Y -3`, `wait 500`. A wait of a fixed length is only for what is over at once.
@@ -108,6 +108,15 @@ The Windows script needs the IDE maximized at 1024 x 768 with `Seen=1111`, `Dock
 | `many`, `more` | twelve bold rows, then twelve pale ones and twelve new bold ones, the first of them is seen |
 | `question` | "Save changes to the following files?", the old project still behind it |
 | `opened` | the project Names; the pane says "No errors", the tab Errors without a number |
+
+`empty.txt` works the IDE on either system, started without a file name, with keys only. Before it, an IDE must have opened `demo/Demo.ube` once (it is the first of the recent projects):
+
+| Picture | What it must show |
+|-----|-----|
+| `start` | the dialog New Project over an empty work area, with the check box "Don't show this dialog in the future" |
+| `empty`, `menu` | no editor and no tabs; in the File menu only New, Open, the recent projects and Exit are not dimmed |
+| `keys` | the same after twelve shortcut keys that need a project |
+| `new` | a new project with Form1 |
 
 `names-linux.txt` and `names-windows.txt` (with `names/Names.ube`) type names in small letters and give declarations other capitals:
 

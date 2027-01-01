@@ -1038,6 +1038,16 @@ Public Sub RemoveWatch(ByVal Key As String)
     FillWatches
 End Sub
 
+' The project was closed.
+Public Sub ForgetWatches()
+    Dim rows() As String, k As Long
+    rows = Split(mBug.Watches(), vbLf)
+    For k = 0 To UBound(rows)
+        If rows(k) <> "" Then mBug.RemoveWatch Val(rows(k))
+    Next
+    FillWatches
+End Sub
+
 ' What a watch is: expression, kind, module, procedure.
 Public Function WatchAt(ByVal Key As String) As String
     Dim rows() As String, w() As String, k As Long

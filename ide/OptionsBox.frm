@@ -2,13 +2,13 @@ VERSION 5.00
 Begin VB.Form OptionsBox
    BorderStyle     =   3  'Fixed Dialog
    Caption         =   "Options"
-   ClientHeight    =   7320
+   ClientHeight    =   8070
    ClientLeft      =   45
    ClientTop       =   435
    ClientWidth     =   6450
    MaxButton       =   0   'False
    MinButton       =   0   'False
-   ScaleHeight     =   7320
+   ScaleHeight     =   8070
    ScaleWidth      =   6450
    ShowInTaskbar   =   0   'False
    StartUpPosition =   1  'CenterOwner
@@ -245,13 +245,39 @@ Begin VB.Form OptionsBox
          Width           =   720
       End
    End
+   Begin VB.Frame Frame6
+      Caption         =   "When UBE Starts"
+      Height          =   720
+      Left            =   180
+      TabIndex        =   29
+      Top             =   6570
+      Width           =   6090
+      Begin VB.OptionButton StartOf
+         Caption         =   "Pro&mpt for Project"
+         Height          =   270
+         Index           =   0
+         Left            =   180
+         TabIndex        =   30
+         Top             =   330
+         Width           =   2550
+      End
+      Begin VB.OptionButton StartOf
+         Caption         =   "Create Default Pro&ject"
+         Height          =   270
+         Index           =   1
+         Left            =   3000
+         TabIndex        =   31
+         Top             =   330
+         Width           =   2900
+      End
+   End
    Begin VB.CommandButton TakeIt
       Caption         =   "OK"
       Default         =   -1  'True
       Height          =   390
       Left            =   3390
-      TabIndex        =   29
-      Top             =   6720
+      TabIndex        =   32
+      Top             =   7470
       Width           =   1380
    End
    Begin VB.CommandButton LeaveIt
@@ -259,8 +285,8 @@ Begin VB.Form OptionsBox
       Caption         =   "Cancel"
       Height          =   390
       Left            =   4890
-      TabIndex        =   30
-      Top             =   6720
+      TabIndex        =   33
+      Top             =   7470
       Width           =   1380
    End
 End
@@ -288,6 +314,7 @@ Public Function Ask() As Boolean
     If FaceList.ListIndex < 0 Then FaceList.AddItem OptFace: FaceList.ListIndex = FaceList.NewIndex
     TrapOf(Array(0, 2, 1)(OptTrap)).Value = True
     SaveOf(OptSaveFirst).Value = True
+    StartOf(IIf(OptPrompt, 0, 1)).Value = True
     Show vbModal, MainWindow
     If Not mTaken Then Exit Function
     OptSyntaxBox = SyntaxBox.Value = vbChecked: OptDeclare = NeedDeclare.Value = vbChecked: OptMembers = Members.Value = vbChecked: OptParams = Params.Value = vbChecked
@@ -300,6 +327,7 @@ Public Function Ask() As Boolean
     OptFace = FaceList.Text
     OptTrap = IIf(TrapOf(1).Value, dbgAllErrors, IIf(TrapOf(2).Value, dbgInClassModule, dbgUnhandledErrors))
     OptSaveFirst = IIf(SaveOf(1).Value, 1, IIf(SaveOf(2).Value, 2, 0))
+    OptPrompt = StartOf(0).Value
     Ask = True
 End Function
 

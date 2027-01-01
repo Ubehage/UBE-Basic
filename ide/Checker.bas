@@ -173,6 +173,6 @@ Public Sub CheckWait()
     On Error Resume Next
     Kill JoinPath(StateFolder(), "check-" & ProcessId() & "-*.frx")
     Kill JoinPath(StateFolder(), "check-" & ProcessId() & "-*.tlb")
-    Set mParts = Nothing: Set mMadeFrom = Nothing
+    Set mParts = Nothing: Set mMadeFrom = Nothing: Set mFound = Nothing
     mHasPieces = False
 End Sub
