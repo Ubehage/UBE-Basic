@@ -51,7 +51,7 @@ Sub User()
     For i = 1 To 3: Unload F(i): Next i           ' (their threads live as long as they are loaded)
     For i = 1 To 6: J(i).Wait: Next i
     Note ":: operations " & Ops & ", allowed errors " & E1 & ", clicks " & Clicks
-    Check Clicks > 25, "clicks " & Clicks
+    Check Clicks > 10, "clicks " & Clicks
     Unload FMain
     CheckIs Forms.Count, 0, "forms left"
     TkDone

@@ -18,7 +18,7 @@ A run is good when the log says `RESULT PASS` and the program has ended by itsel
 | P03 | eight workers with a form of their own each, three rounds: each form's events come to the thread that loaded it |
 | P04 | modal forms of two threads: each `Show vbModal` comes back when its own form is closed or hidden, in any order |
 | P05 | the user closes a form that four workers use through its name: only error 364 may come, and the form is loaded again |
-| P06 | three timers beside three computing threads; a worker stops and starts a timer |
+| P06 | three timers beside three computing threads; a worker stops and starts a timer. It counts ticks against `Timer`: when a virtual machine corrects its clock meanwhile, the counts are wrong, and a busy processor gives fewer |
 | P07 | errors: on the worker, in `Wait`, in a form's own procedure, handled inside an event |
 | P07b | an error that nobody handles, in an event that a worker caused: a message box, exit code 1, no `RESULT` |
 | P08 | workers load and unload elements of one control array; errors 340 and 360 reach the worker |
@@ -36,7 +36,7 @@ A run is good when the log says `RESULT PASS` and the program has ended by itsel
 | P20 | a worker has the first form while Main computes; after that Main loads it and has it |
 | P21 | message and input boxes of four threads at once |
 | P22 | a class raises an event on a worker: its handler in a form runs on the worker, as the class is no form |
-| P23 | six threads do anything with four forms for 15 seconds while the user clicks |
+| P23 | six threads do anything with four forms for 15 seconds while the user clicks. A form that takes the focus between press and release costs a click, as in `M6`, so a part of the 40 is enough |
 | O1 | who loads a form has its events; its own procedures run where they are called; unloading by another thread; the next reader has it; a race of many to load it; two threads use each other's forms |
 | O2 | modal forms in all orders, a lock that the waiting caller holds, two callers for forms of one thread |
 | O3 | one thread, three modal forms that end in another order than they were shown: `Show` works afterwards, the first form is enabled |
