@@ -2080,7 +2080,7 @@ it is the same call, from whatever thread. When all forms are unloaded from outs
 | Where is the window after a move? | the ConfigureNotify whose serial is not before that of the move; until then the place that was asked for |
 | How wide is the frame of a window that is not shown yet? | PropertyNotify of `_NET_FRAME_EXTENTS` on a window of the library's; not asked when `_NET_SUPPORTED` does not have the request |
 | Has another program taken PRIMARY? | the SelectionClear, and XFixes' event: late when X still names that same window as the owner, and then GDK does not get it |
-| Did a click on the open item of a submenu close it? | GDK keeps such a press to itself: a button is held or goes up, and GTK has heard no press since the last time that one went up (`GtkPressKept`) |
+| Did a click on the open item of a submenu close it? | GDK keeps such a press to itself: a button is held or goes up, and GTK has heard no press since the last time that one went up, or that was so less than 250 ms ago: GTK opens the submenu again by a timer of 80 ms, and the mouse may have told more by then (`GtkPressKept`) |
 | Did the keys go to the menu bar after a menu closed? | `notify::focus-widget` of the window, when there was no input since |
 | Is the picture for the designer ready? | `after-paint` of the frame clock, when nothing is put off (`GtkPutOff`); `invalidate-contents` of the control's GtkWidgetPaintable says which one changed |
 

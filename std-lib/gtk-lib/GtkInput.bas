@@ -30,6 +30,7 @@ Private Const EV_WORDS As Long = 18
 Private mGiven As LongLong                ' the event that GTK gets at this moment
 Private mPressHeard As Boolean            ' a press came since a button went up last
 Private mPressKept As Boolean             ' the button of the last event went down without a word to GTK: GDK keeps the press that closes a menu to itself
+Private mKeptAt As LongLong               ' when that was so last, 0: a press came since
 Private mNoHandler As Boolean             ' GTK's handler was not found: said once
 Private mHooked As Boolean
 Private mShut As LongLong
@@ -75,8 +76,9 @@ Private Function OnAnyEvent(ByVal Hint As LongPtr, ByVal Count As Long, ByVal Va
     id = g_object_get_data(s, WordShut())
     If e <> mGiven Then
         k = gdk_event_get_event_type(e)
-        If k = 2 Then mPressHeard = True                                     ' GDK_BUTTON_PRESS
+        If k = 2 Then mPressHeard = True: mKeptAt = 0                        ' GDK_BUTTON_PRESS
         If k >= 1 And k <= 7 Or k = 15 Then mPressKept = Not mPressHeard And (k = 3 Or (gdk_event_get_modifier_state(e) And &H1F00) <> 0)      ' (the others have no state)
+        If mPressKept Then mKeptAt = g_get_monotonic_time()
         If k = 3 Then mPressHeard = False
         w = gtk_native_get_for_surface(s)
         If w = 0 Then Exit Function                                          ' (one of GDK's own, for a drag)
@@ -208,15 +210,18 @@ Private Function GivesEvent(ByVal B As LongPtr) As Long
     If gdk_surface_get_mapped(s) = 0 And k <> 7 And k <> 16 Then Exit Function              ' GDK_LEAVE_NOTIFY, GDK_GRAB_BROKEN
     was = mGiven: mGiven = e
     mPressKept = MemLongLong(B + EV_KEPT) <> 0                                 ' (others came since)
+    If mPressKept Then mKeptAt = g_get_monotonic_time() Else If k = 2 Then mKeptAt = 0
     k = 0
     g_signal_emit_by_name s, U("event"), e, VarPtr(k)
     mGiven = was
     MemLongLong(B + EV_TAKEN) = k
 End Function
 
-' For GtkMenuBar, on GTK's thread.
+' For GtkMenuBar, on GTK's thread: a menu that opens now does so because of a press that GTK did not hear of. (GTK opens a menu in another one 80 ms after the mouse
+' came to its item, and by then the button can be up and the mouse have told more.)
 Public Property Get GtkPressKept() As Boolean
     GtkPressKept = mPressKept
+    If mKeptAt <> 0 Then If g_get_monotonic_time() - mKeptAt < 250000 Then GtkPressKept = True
 End Property
 
 ' The keys under which a surface and a window have what belongs to them.

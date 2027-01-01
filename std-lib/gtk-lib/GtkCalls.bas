@@ -327,6 +327,7 @@ Public Declare Sub gdk_event_unref Lib "~gtk>" (ByVal ev As LongPtr)
 Public Declare Function gdk_event_get_surface Lib "~gtk" (ByVal ev As LongPtr) As LongPtr
 Public Declare Function gdk_surface_get_mapped Lib "~gtk" (ByVal surface As LongPtr) As Long
 Public Declare Sub g_free Lib "~glib*" (ByVal p As LongPtr)
+Public Declare Function g_get_monotonic_time Lib "~glib*" () As LongLong
 Public Declare Function g_strdup Lib "~glib*" (ByVal text As LongPtr) As LongPtr
 Public Declare Function g_main_context_acquire Lib "~glib" (ByVal context As LongPtr) As Long
 Public Declare Function g_main_context_iteration Lib "~glib" (ByVal context As LongPtr, ByVal block As Long) As Long
