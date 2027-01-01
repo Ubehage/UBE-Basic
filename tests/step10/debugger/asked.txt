@@ -49,7 +49,6 @@ do Count = 0
 watches
 # ---- where no statement comes
 value Asleep
-wait
 value Asleep
 value n
 clearall

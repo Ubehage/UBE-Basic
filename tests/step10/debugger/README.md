@@ -24,6 +24,7 @@ here is a script, the `.out` beside it is what must be printed. The programs are
 | `heldlong.txt` | HeldCall | after a stop of 25 seconds with a waiting call that call is done, and the thread of the form gets its messages. The fault it is for (each round of the wait posted a message, until the queue was full) shows with `sleep 240000` |
 | `heldlock.txt` | HeldLock | what the Immediate window calls is in a loop, or wants a lock that a held thread has: the program counts as running after a moment, Break stops it, End ends it |
 | `asked.txt` | Asked, `Sleeper.cls` | a tip runs no code; values that are in a loop, that wait for a lock or in the system are broken off after their time, and the program stands where it stood |
+| `calls.txt` | Calls | what the Immediate window, a value or a watch calls stops, fails, has no end, is left by a step out, or ends the program: the next call runs through, and End ends it from anywhere |
 | `carried.txt` | Carried | a thread uses the form of Main's thread: the event that it causes stands above it on the call stack; steps, questions and a breakpoint in it, also from the Immediate window |
 | `parts.txt` | Parts, `part/DebugPart` | a DLL made with `-debug`: one call stack over both, steps into and out of it, events; a form with a Timer |
 | `idle.txt` | Idle | Break while the program waits for an event |

@@ -153,7 +153,9 @@ Private Sub Perform(ByVal Text As String)
     Case "locals": WriteLocals mDbg.Locals(mFrame)
     Case "open": WriteLocals mDbg.Members(rest, mFrame)
     Case "more": WriteLocals mDbg.Members(Trim$(Mid$(rest, Len(w(1)) + 1)), mFrame, Val(w(1)))
-    Case "value": WriteLocals mDbg.Value(rest, mFrame)
+    Case "value"
+        WriteLocals mDbg.Value(rest, mFrame)
+        If mDbg.State = dbgRunning Then WaitNow         ' (the value has ended the program, or is still worked out)
     Case "tip": WriteLocals mDbg.Value(rest, mFrame, True)
     Case "do", "?", "print"
         If LCase$(w(0)) <> "do" Then rest = Text

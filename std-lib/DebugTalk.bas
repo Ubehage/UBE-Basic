@@ -147,6 +147,7 @@ Private SkipFrame As LongLong                ' this statement is run without ano
 Private SkipAt As Long
 Private Watches() As Watch
 Private WatchCount As Long
+Private WatchSaid As String                  ' what DebugWatched has found
 #If EditBuild Then
 Private LookOnce As Long                     ' a procedure's code changed while it runs: the next statement asks
 Private UndoFrame() As LongLong              ' BringAll: the frames that it changed, and the tables that they had
@@ -527,7 +528,11 @@ Public Function DebugStep(ByVal F As LongLong, ByVal P As LongLong) As Long
         End If
     End If
     ' (every watch is looked at, so that "changed" means since the last statement)
-    If WatchCount > 0 Then more = Watched(F)
+    If WatchCount > 0 Then
+        m = AddressOf DebugWatched                  ' (End in a Property that is watched: see AskFrame)
+        b = ComCall(m, -1, F)
+        more = WatchSaid
+    End If
     If why = "" And more <> "" Then why = "watch"
 #If EditBuild Then
     ' (it was asked only because of a change, IsOld: from now on not at every statement)
@@ -1212,6 +1217,10 @@ End Sub
 
 ' ---------------------------------------------------------------- watches
 
+Public Function DebugWatched(ByVal F As LongLong) As Long
+    WatchSaid = Watched(F)
+End Function
+
 ' One on each line: id, kind, module, procedure, expression.
 Private Sub SetWatches(ByVal Text As String)
     Dim all() As String, w() As String, k As Long
@@ -1331,13 +1340,18 @@ End Function
 
 ' A command about the frame number K (0 the newest) of the thread that is stopped: the part that has it answers. (A part's strings are
 ' its own: another could not free them.)
+' It is called by address, as an event is: End in what it runs, or the debugger's End where that has stopped, ends the program there.
+' Else the End would come through here to the statement that stopped, which takes its answer from Stopped and would go on.
 Private Sub AskFrame(ByVal K As String, ByVal Cmd As String)
-    Dim at() As LongLong, owned() As LongLong, n As Long, i As Long, done As Long
+    Dim at() As LongLong, owned() As LongLong, n As Long, i As Long, done As Long, f As LongLong, part As LongLong
     n = AllFrames(Owner, at, owned)
-    If n = 0 Then Answer 0, Cmd: Exit Sub
-    i = Val(K)
-    If i >= n Then i = n - 1
-    If owned(i) = VarPtr(Card(0)) Then Answer at(i), Cmd Else done = ComCall(MemLongLong(owned(i) + 32), -1, at(i), MemLongLong(VarPtr(Cmd)))
+    part = VarPtr(Card(0))
+    If n > 0 Then
+        i = Val(K)
+        If i >= n Then i = n - 1
+        f = at(i): part = owned(i)
+    End If
+    done = ComCall(MemLongLong(part + 32), -1, f, MemLongLong(VarPtr(Cmd)))
     ' (a step out of what it ran has ended here)
     StepMode = 0
     SkipFrame = 0

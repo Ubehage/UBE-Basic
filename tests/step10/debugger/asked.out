@@ -107,7 +107,6 @@
   4 | 0 | * | * | Quick() + 1 | 43 | Long | 0
   5 | 0 | * | * | Locked() | <took longer than 3 seconds and was broken off> |  | 0
 > value Asleep
-> wait
   (the value is there; it stands at Asked.Main, line 26)
 > value Asleep
   <took longer than 1 second and was broken off>

@@ -1,0 +1,100 @@
+> start $prog
+  Debug.Print: begins
+  [stop] Calls.Main, line 7
+> ? Boom(2)
+  [error] Calls.Boom, line 24 column 19: error 1000, too many
+  (held up)
+> stack
+  Calls | Boom | 24 | 19
+  Calls | Main | 7
+> end
+  [ended] exit code 0
+> start $prog
+  Debug.Print: begins
+  [stop] Calls.Main, line 7
+> ? Stands(2)
+  [stop] Calls.Stands, line 19
+  (held up)
+> end
+  [ended] exit code 0
+> start $prog
+  Debug.Print: begins
+  [stop] Calls.Main, line 7
+> ? NoEnd(1)
+  [error] Calls.NoEnd, line 29: error 28, Out of stack space
+  (held up)
+> end
+  [ended] exit code 0
+> start $prog
+  Debug.Print: begins
+  [stop] Calls.Main, line 7
+> do Quit
+  Debug.Print: quits
+  [ended] exit code 0
+> start $prog
+  Debug.Print: begins
+  [stop] Calls.Main, line 7
+> ? Plus(1)
+  =  2 
+> ? Stands(2)
+  [stop] Calls.Stands, line 19
+  (held up)
+> over
+  [step] Calls.Stands, line 20
+> over
+  [step] Calls.Stands, line 21
+> over
+  (the held up statement is finished; it stands at Calls.Main, line 7)
+  =  6 
+> ? Plus(2)
+  =  3 
+> do Plus 3
+> ? Stands(1)
+  [stop] Calls.Stands, line 19
+  (held up)
+> into
+  [step] Calls.Stands, line 20
+> into
+  [step] Calls.Plus, line 13
+> ? Plus(4)
+  =  5 
+> go
+  (the held up statement is finished; it stands at Calls.Main, line 7)
+  =  4 
+> ? Plus(5)
+  =  6 
+> go
+  Debug.Print: after the Stop
+  [stop] Calls.Main, line 9
+> ? Plus(6)
+  =  7 
+> end
+  [ended] exit code 0
+> start $prog
+  Debug.Print: begins
+  [stop] Calls.Main, line 7
+> ? Stands(2)
+  [stop] Calls.Stands, line 19
+  (held up)
+> ? Stands(3)
+  [stop] Calls.Stands, line 19
+  (held up)
+> ? Boom(2)
+  [error] Calls.Boom, line 24 column 19: error 1000, too many
+  (held up)
+> end
+  [ended] exit code 0
+> start $prog
+  Debug.Print: begins
+  [stop] Calls.Main, line 7
+> value Leaves(0)
+    Leaves(0) = 0 : Long
+> value Leaves(1)
+  [ended] exit code 0
+> start $prog
+  Debug.Print: begins
+  [stop] Calls.Main, line 7
+> whentrue Leaves(1) = 5
+  number 1
+> over
+  [ended] exit code 0

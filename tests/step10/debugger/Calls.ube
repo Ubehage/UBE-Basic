@@ -1,0 +1,5 @@
+Type=Exe
+Module=Calls; Calls.bas
+Startup="Sub Main"
+Name="Calls"
+Console=Yes
