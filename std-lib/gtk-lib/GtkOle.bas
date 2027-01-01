@@ -49,17 +49,14 @@ Public Sub GtkCarryEnds(ByVal Button As Long)
     Dim v As GtkVisual, f As GtkForm, pressed As Boolean
     GtkCarrying = False
     pressed = GtkPressed <> 0
-    GtkPressed = 0
-    GtkAtePress = True: GtkPresses = 0
+    If pressed Then PressGone GtkPressed
+    GtkAtePress = True: ForgetPresses
     If IsFormThere(mHeldForm) Then
         Set v = GtkAt(mHeld): Set f = GtkFormAt(mHeldForm)
         If Not v.FormOf() Is Nothing Then v.PutPointer
-        ' (what heard the press waits for the button to go up, and may never hear of it: then it would not hear the next press)
-        If pressed And v.Widget <> 0 Then gtk_event_controller_reset GtkHeard
-        If Button <> 0 Then GtkCarried = GtkSys.ButtonLost(f.Handle, Button)
+        ' (Windows kept it to itself that the button went up: GTK would hold it for ever)
+        If Button <> 0 Then GtkSys.ButtonLost f.Handle, Button
     End If
-    ' (Esc: it is still down)
-    If GtkSys.HeldButton() <> 0 Then GtkCarried = GtkCarried + 1
     mHeld = 0: mHeldForm = 0
     Set mKept = Nothing
 End Sub
@@ -92,24 +89,27 @@ Public Function ToVisual(ByVal V As GtkVisual, ByVal Px As Long, ByVal Py As Lon
     ToVisual = OnTarget(f, w, Px, Py, X, Y)
 End Function
 
-Private Function OnTarget(ByVal F As GtkForm, ByVal Target As LongLong, ByVal Px As Long, ByVal Py As Long, ByRef X As Double, ByRef Y As Double) As Boolean
-    Dim a As Double, b As Double, k As Long, s As Double
+Private Function OnTarget(ByVal F As GtkForm, ByVal Target As LongLong, ByVal Px As Long, ByVal Py As Long, ByRef X As Double, ByRef Y As Double, Optional ByRef Under As LongLong) As Boolean
+    Dim q(0 To 4) As LongLong, a As Double, b As Double, k As Long, s As Double
     GtkSys.ToClient F.Handle, Px, Py
     s = WindowScale(F.Widget)
     gtk_native_get_surface_transform F.Widget, VarPtr(a), VarPtr(b)
     k = gtk_widget_translate_coordinates(F.Widget, Target, Px / s - a, Py / s - b, VarPtr(X), VarPtr(Y))
-    OnTarget = X >= 0 And Y >= 0 And X < gtk_widget_get_width(Target) And Y < gtk_widget_get_height(Target)
+    q(0) = Target: DoubleAt(VarPtr(q(1))) = X: DoubleAt(VarPtr(q(2))) = Y
+    GtkRun AddressOf WhatIsAt, VarPtr(q(0))
+    OnTarget = q(3) <> 0
+    Under = q(4)
 End Function
 
 ' The form or control at a place of the screen; none while its form waits for another one.
 Public Function GtkFaceAt(ByVal Px As Long, ByVal Py As Long) As GtkOleFace
-    Dim f As GtkForm, x As Double, y As Double, v As GtkVisual
+    Dim f As GtkForm, x As Double, y As Double, v As GtkVisual, at As LongLong
     If GtkForms Is Nothing Then Exit Function                ' (GTK may not be loaded)
     Set f = GtkFormOfWindow(GtkSys.TopWindowAt(Px, Py))
     If f Is Nothing Then Exit Function
     If Not f.CanBeUsed Then Exit Function
-    If Not OnTarget(f, f.Area, Px, Py, x, y) Then Exit Function
-    Set v = OwnerOf(gtk_widget_pick(f.Area, x, y, 0))
+    If Not OnTarget(f, f.Area, Px, Py, x, y, at) Then Exit Function
+    Set v = GtkAt(at)
     If Not v Is Nothing Then Set GtkFaceAt = v.Face()
 End Function
 

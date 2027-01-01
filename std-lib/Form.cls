@@ -84,6 +84,9 @@ Private mOwner As LongLong        ' the form that owns it
 Private mModal As Boolean
 Private mModalWas As LongLong
 Private mOthers As LongLong       ' Runtime.OthersAtModal's
+#If GtkControls Then
+Private mGtkHolds As Long         ' how many modal forms of GTK's this one waits for
+#End If
 Private mBackTo As LongLong       ' the window that was active before it was shown modally
 Private mFocused As LongLong      ' the control that has the focus, or gets it with the form
 Private mBoard As Board           ' the controls without a window, the mouse, painting
@@ -435,6 +438,9 @@ Private Sub Reset()
     mTopic = OwnName: mLink = 0: mAskButton = False: mAskHelp = False
     mShown = False: mTold = False: mShowFirst = False: mHold = False: mSeen = False: mBusy = 0
     mOwner = 0: mModal = False: mFocused = 0
+#If GtkControls Then
+    mGtkHolds = 0
+#End If
     Set mBoard = New Board
     mBoard.Start ObjPtr(Me)
     Set mIcon = Nothing
@@ -904,8 +910,19 @@ Friend Sub Block(ByVal Modal As LongLong, ByVal Waits As Boolean)
     EnabledChanged
 End Sub
 
+#If GtkControls Then
+' The same for a modal form that GTK draws.
+Friend Sub GtkHold(ByVal Waits As Boolean)
+    If Waits Then mGtkHolds = mGtkHolds + 1 Else mGtkHolds = mGtkHolds - 1
+    EnabledChanged
+End Sub
+#End If
+
 ' It waits for a modal form: the newest one of its thread blocks every other form, also an older modal one.
 Private Function Blocked() As Boolean
+#If GtkControls Then
+    If mGtkHolds > 0 Then Blocked = True: Exit Function
+#End If
     Blocked = ModalForm <> 0 And ModalForm <> ObjPtr(Me)
     If ProjectCarried Then If Stopped(ObjPtr(Me)) Then Blocked = True
 End Function
@@ -1914,6 +1931,9 @@ Public Sub Show(Optional Modal As Variant, Optional OwnerForm As Variant)
     If isModal Then CheckModal
     If isModal And mShown Then FormError 400
     If Not isModal And ModalForm <> 0 And Not mModal Then FormError 401
+#If GtkControls Then
+    If Not isModal And GtkModal <> 0 And Not mModal Then FormError 401
+#End If
     If Not f Is Nothing Then
         f.Ready
         If ParentNow() = MainWindow Then
@@ -1983,6 +2003,9 @@ Private Sub ShowOn(ByVal isModal As Boolean, OwnerForm As Variant)
     If isModal Then CheckModal
     If isModal And mShown Then FormError 400
     If Not isModal And ModalForm <> 0 And Not mModal Then FormError 401
+#If GtkControls Then
+    If Not isModal And GtkModal <> 0 And Not mModal Then FormError 401
+#End If
     If Not f Is Nothing Then
         f.Ready
         If ParentNow() = MainWindow Then

@@ -3,18 +3,10 @@ Attribute VB_Name = "Waits"
 ' makes a frame (GtkData.GtkCatch). The test moves the real mouse. Waits.exe writes waits.txt (expected-waits.txt); "show" stays open for a picture.
 Option Explicit
 #If Win32 Then
-Private Declare Function gtk_window_get_toplevels Lib "gtk-4-1.dll" () As LongPtr
-Private Declare Function g_list_model_get_item Lib "gio-2.0-0.dll" (ByVal m As LongPtr, ByVal i As Long) As LongPtr
-Private Declare Function gtk_widget_get_frame_clock Lib "gtk-4-1.dll" (ByVal w As LongPtr) As LongPtr
-Private Declare Function gdk_frame_clock_get_frame_counter Lib "gtk-4-1.dll" (ByVal w As LongPtr) As LongLong
 Private Declare Function SetCursorPos Lib "user32" (ByVal x As Long, ByVal y As Long) As Long
 Private Declare Sub mouse_event Lib "user32" (ByVal f As Long, ByVal x As Long, ByVal y As Long, ByVal d As Long, ByVal e As LongPtr)
 Private Declare Sub keybd_event Lib "user32" (ByVal k As Byte, ByVal s As Byte, ByVal f As Long, ByVal e As LongPtr)
 #Else
-Private Declare Function gtk_window_get_toplevels Lib "libgtk-4.so.1" () As LongPtr
-Private Declare Function g_list_model_get_item Lib "libgio-2.0.so.0" (ByVal m As LongPtr, ByVal i As Long) As LongPtr
-Private Declare Function gtk_widget_get_frame_clock Lib "libgtk-4.so.1" (ByVal w As LongPtr) As LongPtr
-Private Declare Function gdk_frame_clock_get_frame_counter Lib "libgtk-4.so.1" (ByVal w As LongPtr) As LongLong
 Private Declare Function XOpenDisplay Lib "libX11.so.6" (ByVal n As LongPtr) As LongPtr
 Private Declare Function XFlush Lib "libX11.so.6" (ByVal d As LongPtr) As Long
 Private Declare Function XKeysymToKeycode Lib "libX11.so.6" (ByVal d As LongPtr, ByVal k As LongPtr) As Byte
@@ -38,9 +30,6 @@ Private Sub keybd_event(ByVal k As Byte, ByVal s As Byte, ByVal f As Long, ByVal
 End Sub
 #End If
 Private mDone As String, mIn As Boolean, mN As Long
-Private Function Frames() As LongLong
-    Frames = gdk_frame_clock_get_frame_counter(gtk_widget_get_frame_clock(g_list_model_get_item(gtk_window_get_toplevels(), 0)))
-End Function
 Private Sub Turn(ByVal S As Single)
     Dim t As Double
     t = Timer

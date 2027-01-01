@@ -9,7 +9,8 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Attribute VB_Ext_KEY = "Fixed", "Name"
 Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
-Attribute VB_Ext_KEY = "Carried", "Ready"
+Attribute VB_Ext_KEY = "Carried", "Ready mFont_FontChanged UnloadNow DropControl AskUnload UnloadAsked Block ShowHere ShowFor !Show"
+Attribute VB_Ext_KEY = "Homes", "Loads"
 ' What every form and control that GTK draws has: GtkForm and GtkControl extend it. Names and meanings are those of VB's own forms.
 Option Explicit
 
@@ -62,16 +63,12 @@ Private mAgain As Boolean         ' GTK changed it: at the next move of the mous
 Private mTwice As Boolean         ' the button is down for the second time: no Click after DblClick
 Private mDrops As Long            ' OLEDropMode
 Private mFace As GtkOleFace       ' it, for OLE drag and drop
-Private mHeard As LongLong        ' the widget whose mouse it hears
 Private WithEvents mFont As StdFont
 Private mPainter As GtkPainter    ' what is drawn on it, from the first use on
 Private mWriter As LongLong       ' where its input method puts characters, when it is a text, and GTK's own handler for these
 Private mWriterId As LongLong
 Private mComposing As Boolean     ' the input method has keys that are no characters yet
 Private mGiving As Boolean        ' GTK gets characters
-Private mLater As String          ' characters that came while the program waits for another thread, and the timer for them
-Private mLaterId As Long
-Private mLaterBlock As LongLong
 
 Private Sub Class_Terminate()
     If Not mFace Is Nothing Then mFace.Start 0
@@ -90,7 +87,6 @@ Friend Property Let Widget(ByVal NewWidget As LongLong)
     DropSheet
     If NewWidget <> 0 Then Exit Property
     mWriter = 0: mComposing = False
-    If mLaterId <> 0 Then TimeEnds mLaterId, mLaterBlock: mLaterId = 0
 End Property
 
 Friend Property Get OwnName() As String
@@ -204,14 +200,13 @@ End Property
 Friend Function FormOf() As GtkForm
 End Function
 
-' The children of one of its areas get their places.
-Friend Sub PutPlaces(ByVal What As GtkSignals, ByVal Wide As Long, ByVal High As Long)
-End Sub
+' What it stands on, or Nothing.
+Friend Function Around() As GtkVisual
+End Function
 
-' The controls on it are to get their places again.
-Friend Sub PlacesChanged()
-    If Area <> 0 Then gtk_widget_queue_allocate Area
-End Sub
+' It waits for what the mouse does next: whether a press becomes a drag.
+Friend Property Get HasPend() As Boolean
+End Property
 
 Friend Sub EnabledChanged()
 End Sub
@@ -222,18 +217,11 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
 End Function
 
 Friend Function SharedSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
-    Dim d As Single, n As Long, late As String
+    Dim d As Single, n As Long
     If What = sgPress Or What = sgRelease Or What = sgMove Then
-        If What = sgPress Then GtkPressed = ObjPtr(Me) Else If What = sgRelease Then GtkPressed = 0
         If GtkDragging <> 0 Then GtkDragMouse What: SharedSignal = 1: Exit Function
-        ' OLE drag and drop has the mouse, or had it until the button went up
-        If What = sgPress Then GtkCarried = 0
-        If GtkCarrying Or GtkCarried > 0 Then
-            If What = sgRelease And GtkCarried > 0 Then GtkCarried = GtkCarried - 1
-            SharedSignal = 1
-            Exit Function
-        End If
-        FromPlace X, Y
+        ' OLE drag and drop has the mouse
+        If GtkCarrying Then SharedSignal = 1: Exit Function
     End If
     Select Case What
     Case sgPress
@@ -253,10 +241,6 @@ Friend Function SharedSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVa
         If X = mX And Y = mY Then Exit Function                    ' (GDK tells again when something below the mouse changes)
         mX = X: mY = Y
         RaiseMouse 1, ButtonsIn(C), ShiftIn(C), X, Y
-    Case sgDragMove
-        If GtkDragging <> 0 Then GtkDragMouse sgMove
-    Case sgDragDrop
-        If GtkDragging <> 0 Then GtkPressed = 0: GtkDragMouse sgRelease
     Case sgEnter
         RaiseEvent MouseEnter
     Case sgLeave
@@ -268,17 +252,7 @@ Friend Function SharedSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVa
         If KeyGoes(A, B, C) Then SharedSignal = 1
     Case sgTyped
         If mGiving Then Exit Function
-        If GtkHolds Or mLaterId <> 0 Then
-            mLater = mLater & GtkText(B)
-            If mLaterId = 0 Then mLaterId = TimeStart(ObjPtr(Me), 1, mLaterBlock, sgTypedLater)
-        Else
-            Comes GtkText(B)
-        End If
-    Case sgTypedLater
-        mLaterId = 0                                                ' (it ends with this answer)
-        SysFree mLaterBlock
-        late = mLater: mLater = ""
-        Comes late
+        Comes GtkText(B)
     Case sgComposes, sgComposed
         mComposing = What = sgComposes
     Case sgDraw
@@ -292,13 +266,6 @@ Friend Function SharedSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVa
         RaiseKeyUp KeyCodeOf(A, B), ShiftIn(C)
     End Select
 End Function
-
-' GTK counts the mouse from inside the padding of a widget, VB from the control's corner.
-Friend Sub FromPlace(X As Double, Y As Double)
-    Dim k As Long
-    If IsContainer Or mHeard = 0 Or Place = 0 Then Exit Sub
-    k = gtk_widget_translate_coordinates(mHeard, Place, X, Y, VarPtr(X), VarPtr(Y))
-End Sub
 
 ' The widget that has exactly the control's place.
 Friend Property Get Place() As LongLong
@@ -346,7 +313,7 @@ End Function
 Friend Sub WritesIn(ByVal Inner As LongLong)
     mWriter = WriterOf(Inner, mWriterId)
     If mWriter = 0 Then Exit Sub
-    Listen mWriter, "commit", ObjPtr(Me), sgTyped, 1
+    Listen mWriter, "commit", ObjPtr(Me), sgTyped, 4
     Listen mWriter, "preedit-start", ObjPtr(Me), sgComposes
     Listen mWriter, "preedit-end", ObjPtr(Me), sgComposed
 End Sub
@@ -385,13 +352,13 @@ End Sub
 
 ' GTK writes Text as if the user had typed it.
 Private Sub TakeText(ByVal Text As String)
+    Dim b(0 To 2) As LongLong
     If mWriter = 0 Or Not Writes Or Text = "" Then Exit Sub
     If Text = vbCr Then If TakesLines Then Text = vbLf
     If AscW(Text) >= 0 And AscW(Text) < 32 And Text <> vbLf Then Exit Sub
+    b(0) = mWriter: b(1) = mWriterId: b(2) = U(Text)
     mGiving = True
-    g_signal_handler_unblock mWriter, mWriterId
-    g_signal_emit_by_name mWriter, U("commit"), U(Text), 0
-    g_signal_handler_block mWriter, mWriterId
+    GtkRun AddressOf Commits, VarPtr(b(0))
     mGiving = False
     Written
 End Sub
@@ -480,7 +447,6 @@ End Sub
 
 ' A press that waited, as it could have become a drag, is one now.
 Friend Sub PressNow(ByVal State As LongLong, ByVal X As Double, ByVal Y As Double)
-    FromPlace X, Y
     mTwice = False
     mX = X: mY = Y
     RaiseMouse 0, 1, ShiftIn(State), X, Y
@@ -534,47 +500,19 @@ Friend Function MouseY(ByVal Y As Double) As Single
     If Units Is Nothing Then MouseY = TwipsOf(Y) Else MouseY = Units.PlaceY(TwipsOf(Y))
 End Function
 
-' The mouse, the keys and the focus of Widget from now on. What the program has no event for is not asked for.
+' The mouse and the focus of Target from now on, and the keys with Keys. (Presses, keys and the wheel come from GtkInput.)
 Friend Sub ListenTo(ByVal Target As LongLong, ByVal Keys As Boolean)
-    Dim c As LongLong, own As LongLong, wheel As Boolean
+    Dim c As LongLong, own As LongLong, from As LongLong
     own = ObjPtr(Me)
-    mHeard = Target
-    ' (GTK asks the last one first: this one hears of a press after the next one)
-    c = gtk_event_controller_legacy_new()
-    gtk_event_controller_set_propagation_phase c, IIf(IsContainer, 3, 1)
-    Listen c, "event", own, sgPressOver, 6
-    gtk_widget_add_controller Target, c
-    c = gtk_gesture_click_new()
-    gtk_gesture_single_set_button c, 0
-    gtk_event_controller_set_propagation_phase c, IIf(IsContainer, 3, 1)        ' GTK_PHASE_TARGET for what others stand on: not what goes on on those; else GTK_PHASE_CAPTURE
-    Listen c, "pressed", own, sgPress, 2
-    Listen c, "update", own, sgDragMove, 1
-    Listen c, "end", own, sgDragDrop, 1
-    gtk_widget_add_controller Target, c
-    c = gtk_event_controller_legacy_new()
-    gtk_event_controller_set_propagation_phase c, IIf(IsContainer, 3, 1)
-    Listen c, "event", own, sgRelease, 6
-    gtk_widget_add_controller Target, c
+    ' (GTK counts the mouse from inside the padding of a widget, VB from the control's corner)
+    If Not IsContainer Then from = Place
     c = gtk_event_controller_motion_new()
-    If IsContainer Then gtk_event_controller_set_propagation_phase c, 3  
-    Listen c, "motion", own, sgMove, 3
+    gtk_event_controller_set_propagation_phase c, IIf(IsContainer, 3, 1)        ' GTK_PHASE_TARGET for what others stand on: not what goes on on those; else GTK_PHASE_CAPTURE
+    Listen c, "motion", own, sgMove, 3, IIf(from = Target, 0, from)
     If [@Handled]("GtkVisual", "MouseEnter") Then Listen c, "enter", own, sgEnter, 3
     If [@Handled]("GtkVisual", "MouseLeave") Then Listen c, "leave", own, sgLeave
     gtk_widget_add_controller Target, c
-    If [@Handled]("GtkVisual", "MouseWheel") Then wheel = True
-    If [@Handled]("GtkVisual", "MouseTilt") Then wheel = True
-    If wheel Then
-        c = gtk_event_controller_scroll_new(3)
-        gtk_event_controller_set_propagation_phase c, IIf(IsContainer, 2, 1)
-        Listen c, "scroll", own, sgWheel, 3
-        gtk_widget_add_controller Target, c
-    End If
     If Not Keys Then Exit Sub
-    c = gtk_event_controller_key_new()
-    gtk_event_controller_set_propagation_phase c, 1
-    Listen c, "key-pressed", own, sgKeyDown, 4
-    Listen c, "key-released", own, sgKeyUp, 4
-    gtk_widget_add_controller Target, c
     c = gtk_event_controller_focus_new()
     Listen c, "enter", own, sgFocus
     Listen c, "leave", own, sgBlur

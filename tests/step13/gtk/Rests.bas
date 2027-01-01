@@ -1,6 +1,6 @@
 Attribute VB_Name = "Rests"
 ' Main has used the windows and computes: a worker's first form, one of GTK, must not wait for it. And a box that Main shows while a timer or a thread closes its
-' form of GTK. GTK stays on the thread that started it, so each case is a run of its own: Rests.exe starts itself with the number of the case, and writes
+' form of GTK. Each case is a run of its own: Rests.exe starts itself with the number of the case, and writes
 ' rests.txt, which must end with "wrong 0". "show": Main's box beside a worker's form, for a picture.
 Option Explicit
 Private Const ALL As Long = 23
@@ -101,23 +101,18 @@ Private Sub Does(ByVal Which As Long)
 End Sub
 
 Private Sub Case_(ByVal Which As Long)
-    Dim t As Thread, first As Double, own As Boolean
+    Dim t As Thread, first As Double
     Does Which
-    ' (Main started GTK: a worker's form has to wait until Main turns to it, as GTK works on one thread only)
-    own = Which >= 15 And Which <= 22
     Ticks = 0
     first = Timer
     Set t = CallNew Worker()
-    Do Until AtomicAdd(mDone, 0) = 1 Or Timer - first > IIf(own, 0.3, 8): Loop
-    If own Then
-        Do Until AtomicAdd(mDone, 0) = 1 Or Timer - first > 8: DoEvents: Loop
-    End If
+    Do Until AtomicAdd(mDone, 0) = 1 Or Timer - first > 8: Loop
     If AtomicAdd(mDone, 0) = 0 Then
         Say NameOf(Which) & ": HANGS": Say "end 1"
         End
     End If
     t.Wait
-    ' (and Main's own one after it, wherever GTK lives now)
+    ' (and Main's own one after it)
     GBox.Show: DoEvents
     GBox.Text1.Text = "Main's"
     If GBox.Text1.Text <> "Main's" Or Forms.Count <> 1 Then mWrong = mWrong + 1: Say "WRONG Main's form, Forms.Count " & Forms.Count

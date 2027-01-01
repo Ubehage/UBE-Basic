@@ -18,8 +18,6 @@ Private mPicture As StdPicture
 Private mStretch As Boolean
 Private mBorder As Long
 Private mView As LongLong         ' GTK's picture
-Private mPixW As Long             ' its size, in pixels
-Private mPixH As Long
 
 Friend Property Get BoundValue() As Variant
     BoundValue = FieldOfPicture(mPicture)
@@ -99,10 +97,9 @@ Private Sub ShowIt()
         h = (UnitsOf(CDbl(TwipsTop) + TwipsHeight) - UnitsOf(TwipsTop) - 2 * mBorder) * s
     End If
     t = TextureOfPicture(mPicture, w, h)
-    mPixW = w: mPixH = h
     gtk_picture_set_paintable mView, t
     If t <> 0 Then g_object_unref t
-    gtk_widget_queue_allocate Widget
+    If w > 0 And h > 0 Then PlaceAt mView, 0, 0, w / s, h / s, True Else PlaceAt mView, 0, 0, 1, 1, True
 End Sub
 
 Friend Sub Restyle(ByVal Sized As Boolean)
@@ -112,15 +109,8 @@ Friend Sub Restyle(ByVal Sized As Boolean)
 End Sub
 
 Friend Sub PlaceChanged()
-    PlaceIsNew
+    PutCell
     If mStretch Then ShowIt
-End Sub
-
-Friend Sub PutPlaces(ByVal What As GtkSignals, ByVal Wide As Long, ByVal High As Long)
-    Dim s As Double
-    If What = sgCell Then PutAt Widget, 0, 0, Wide, High: Exit Sub
-    s = GtkScale()
-    If mPixW > 0 And mPixH > 0 Then PutAt mView, 0, 0, mPixW / s, mPixH / s Else PutAt mView, 0, 0, 1, 1
 End Sub
 
 Public Property Get Picture() As StdPicture

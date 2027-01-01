@@ -64,7 +64,8 @@ Friend Sub Build()
         gtk_text_view_set_wrap_mode mView, IIf((mBars And 1) <> 0, 0, 3)
         gtk_scrolled_window_set_child w, mView
         gtk_scrolled_window_set_has_frame w, mBorder
-        Listen mBuffer, "insert-text", ObjPtr(Me), sgInsert, 7
+        TextLimits mBuffer
+        TextLimit mBuffer, mMax
         Listen mBuffer, "begin-user-action", ObjPtr(Me), sgGroup
         Listen mBuffer, "end-user-action", ObjPtr(Me), sgGroupEnds
     Else
@@ -137,13 +138,13 @@ Private Sub PutAll(ByVal Text As String)
 End Sub
 
 Private Function TextNow() As String
-    Dim a(0 To 9) As LongLong, b(0 To 9) As LongLong, p As LongLong
-    If Widget = 0 Then TextNow = mText: Exit Function
-    If Not mMulti Then TextNow = GtkText(gtk_editable_get_text(Widget)): Exit Function
-    gtk_text_buffer_get_bounds mBuffer, VarPtr(a(0)), VarPtr(b(0))
-    p = gtk_text_buffer_get_text(mBuffer, VarPtr(a(0)), VarPtr(b(0)), 1)
-    TextNow = Replace(GtkText(p), vbLf, vbCrLf)
-    g_free p
+    If Widget = 0 Then
+        TextNow = mText
+    ElseIf mMulti Then
+        TextNow = Replace(TextOfBuffer(mBuffer), vbLf, vbCrLf)
+    Else
+        TextNow = GtkText(gtk_editable_get_text(Widget))
+    End If
 End Function
 
 ' What is selected, in characters of GTK; without a selection both are the cursor.
@@ -344,26 +345,6 @@ Friend Sub Written()
     RaiseEvent Change
 End Sub
 
-' MaxLength of MultiLine (GtkEntry has one of its own): only what there is room for goes into the buffer; a line end counts two. True: not all of it.
-Private Function Shortened(ByVal Iter As LongLong, ByVal Text As LongLong, ByVal Count As Long) As Boolean
-    Dim room As Long, s As String, i As Long, n As Long, p As LongLong
-    If mMax = 0 Then Exit Function
-    room = mMax - Len(TextNow())
-    p = g_strndup(Text, Count)
-    s = Replace(GtkText(p), vbCrLf, vbLf)
-    g_free p
-    For i = 1 To Len(s)
-        n = 1
-        If Mid$(s, i, 1) = vbLf Then n = 2
-        If (AscW(Mid$(s, i, 1)) And &HFC00&) = &HD800& Then If room < 2 Then Exit For        ' (two that are one character)
-        If room < n Then Exit For
-        room = room - n
-    Next
-    If i > Len(s) Then Exit Function
-    Shortened = True
-    If i > 1 Then gtk_text_buffer_insert mBuffer, Iter, U(Strings.Left$(s, i - 1)), -1
-End Function
-
 Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
     If What = sgChanged Then
         If Not mQuiet Then mAltered = True: Written
@@ -372,12 +353,9 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
     ElseIf What = sgGroupEnds Then
         mGroup = False
         Written
-    ElseIf What = sgInsert Then
-        If Shortened(A, B, C) Then Signal = 1
     Else
         Signal = ControlSignal(What, A, B, C, X, Y)
         If What <> sgPress Or A <> 1 Or Signal <> 0 Or Widget = 0 Or ShiftIn(C) <> 0 Then Exit Function
-        FromPlace X, Y
         If (B And 1) = 0 Then
             If DragsOle Then PickWord X, Y: Signal = 1
         ElseIf OnSelection(X, Y) Then
@@ -540,7 +518,7 @@ Public Property Let MaxLength(ByVal NewLength As LongLong)
     Ready
     If NewLength < 0 Or NewLength > 2147483647 Then RaiseNumber 380
     mMax = NewLength
-    If Widget <> 0 And Not mMulti Then gtk_entry_set_max_length Widget, mMax
+    If Widget <> 0 Then If mMulti Then TextLimit mBuffer, mMax Else gtk_entry_set_max_length Widget, mMax
 End Property
 
 Public Property Get PasswordChar() As String

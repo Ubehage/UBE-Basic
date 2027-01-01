@@ -102,11 +102,11 @@ End Sub
 
 ' Handles waiting messages and lets other programs run; the number of visible forms.
 Public Function DoEvents() As Integer
+#If GtkControls Then
+    GtkSettle
+#End If
     If ProjectCarried Then CarryEvents Else SysDoEvents
     If FormMessage <> 0 Then ObjDefault FormMessage, 0, 0
-#If GtkControls Then
-    GtkTurn
-#End If
     If ProjectLanes Then
         DoEvents = VisibleForms
     ElseIf ProjectCarried Then

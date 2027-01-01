@@ -114,8 +114,14 @@ Public Function GuiStop(ByVal A As LongLong, ByVal B As LongLong) As Long
         ' (at the thread's end its list is gone already)
         If Not NoForms() Or Carried > 0 Then GuiStop = 2: Exit Function
     Else
+#If GtkControls Then
+        If Not NoForms() Then GuiStop = 2: Exit Function
+#End If
         If Loaded.Count > 0 Or Carried > 0 Then GuiStop = 2: Exit Function
     End If
+#If GtkControls Then
+    HomeEnds
+#End If
     mLate = 0                             ' (its timer goes with the window, whose last messages come to CountedProc)
     If Win32.IsWindow(MainWindow) <> 0 Then
         If GuiThread = Win32.GetCurrentThreadId() Then
@@ -167,6 +173,9 @@ Public Function FormDoor(ByVal What As Long, ByVal Milliseconds As Long) As Long
             If WakeThread <> 0 Then k = ComCall(WakeThread, -1, MemLong(VarPtr(mThread) + at))
         End If
     Case DOOR_WAIT
+#If GtkControls Then
+        GtkDrawNow
+#End If
         ' (the ring last: what comes after it was looked for ends the wait)
         If CrossProc <> 0 Then If ComCall(CrossProc, -1, CROSS_WAIT, 0, 0, 0) <> 0 Then Exit Function
         If Win32.PeekMessageW(VarPtr(msg(0)), 0, 15, 15, 1) <> 0 Then            ' WM_PAINT
@@ -177,6 +186,9 @@ Public Function FormDoor(ByVal What As Long, ByVal Milliseconds As Long) As Long
                 Win32.DispatchMessageW VarPtr(msg(0))
             End If
         ElseIf Win32.PeekMessageW(VarPtr(msg(0)), MainWindow, RING, POINTED, 1) <> 0 Then
+#If GtkControls Then
+            If MemLong(VarPtr(msg(1))) = POINTED Then GtkPointers
+#End If
             If MemLong(VarPtr(msg(1))) = POINTED Then ShowPointer
         Else
             If Milliseconds < 0 Or Milliseconds > 1000 Then Milliseconds = 1000
@@ -210,19 +222,30 @@ Private Function RootOf() As Long
             Set f = o
             Set c = f.Host()
             If Not c Is Nothing Then here1 = ObjPtr(c)
+#If GtkControls Then
+        Else
+            here1 = GtkFormAround(o)
+#End If
         End If
         If here1 = 0 Then Exit Do
         If Not ObjTryAddRef(here1) Then here1 = 0: Exit Do
         Set o = Nothing
         at = here1
     Loop
+#If GtkControls Then
+    If Not TypeOf o Is Form Then If Not TypeOf o Is GtkForm Then RootOf = 1
+#Else
     If Not TypeOf o Is Form Then RootOf = 1
+#End If
     DoorObject = at
     MemLongLong(VarPtr(o)) = 0
 End Function
 
 Private Function FirstOf() As Long
     Dim f As Form, c As ChildForm
+#If GtkControls Then
+    If GtkIs(DoorObject) Then DoorObject = 0: Exit Function
+#End If
     Set f = FormObject(DoorObject)
     DoorObject = 0
     If Not TypeOf f Is ChildForm Then Exit Function
@@ -245,11 +268,18 @@ Private Function IsLoose() As Long
         If Not f.IsLoaded Then If f.Host() Is Nothing Then IsLoose = 1
     ElseIf TypeOf o Is Visual Then
         If Not TypeOf o Is Control Then IsLoose = 1
+#If GtkControls Then
+    ElseIf TypeOf o Is GtkForm Then
+        If Not GtkFormAt(DoorObject).IsLoaded Then IsLoose = 1
+#End If
     End If
 End Function
 
 Private Sub GiveAll()
     Dim f As Form, c As Control, a As ControlArray
+#If GtkControls Then
+    If GtkIs(DoorObject) Then GtkFormAt(DoorObject).GiveAll DoorNumber: Exit Sub
+#End If
     If Not TypeOf VisualAt(DoorObject) Is Form Then Exit Sub
     Set f = FormObject(DoorObject)
     For Each c In f.Items
@@ -740,6 +770,9 @@ Public Function CountedProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As
     If hWnd = MainWindow And (Msg = RING Or (Msg = 275 And W = RING)) Then           ' WM_TIMER
         RingCame Msg = 275
     ElseIf hWnd = MainWindow And Msg = POINTED Then
+#If GtkControls Then
+        GtkPointers
+#End If
         ShowPointer
     Else
         ' (Paint may come all the time, and a timer only after it. Only the ring: this message may be sent in the middle of something)
@@ -805,6 +838,9 @@ Public Function WindowProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As 
         If MessageTold(hWnd, Msg, W, L, r) Then WindowProc = r: Exit Function
     End If
     If Msg = 32769 Then FocusMoves: Exit Function            ' WM_APP + 1: see FocusCame
+#If GtkControls Then
+    If Msg = GTKRING And hWnd = MainWindow Then GtkRang: Exit Function
+#End If
     If CarryProc <> 0 And (Msg = 7 Or Msg = 8) Then If Win32.CallWindowProcW(CarryProc, hWnd, Msg, W, L) <> 0 Then Exit Function
     If DragProc <> 0 Then
         If hWnd = MainWindow Or Msg = 513 Or Msg = 515 Then If Win32.CallWindowProcW(DragProc, hWnd, Msg, W, L) <> 0 Then Exit Function
@@ -878,12 +914,18 @@ Private Function EndSession(ByVal Signal As LongLong) As Boolean
     For Each f In Loaded
         If Not f.AskUnload(mode) Then EndSession = False: Exit Function
     Next
+#If GtkControls Then
+    EndSession = GtkMayEnd(mode)
+#End If
 End Function
 
 ' True when no form is loaded: nothing else asks the program or ends it when the session does.
 Public Function NoForms() As Boolean
     NoForms = True
     If Not Loaded Is Nothing Then NoForms = (Loaded.Count = 0)
+#If GtkControls Then
+    If Not GtkForms Is Nothing Then If GtkForms.Count > 0 Then NoForms = False
+#End If
 End Function
 
 Private Sub UnloadAll()
@@ -891,6 +933,9 @@ Private Sub UnloadAll()
     For Each f In Loaded
         done = f.UnloadAsked()
     Next
+#If GtkControls Then
+    GtkUnloadAll
+#End If
 End Sub
 
 ' ---------------------------------------------------------------- messages
@@ -925,11 +970,69 @@ Public Function AllForms() As Collection
     Set c = New Collection
     SysLockEnter mAllGate
     For i = 0 To mAllCount - 1
+#If GtkControls Then
+        If (mAllForms(i) And 1) = 0 Then c.Put FormObject(mAllForms(i))
+#Else
         c.Put FormObject(mAllForms(i))
+#End If
     Next
     SysLockLeave mAllGate
     Set AllForms = c
 End Function
+
+#If GtkControls Then
+' As CountForm, for the form at Address, which GTK draws: 1 is added to mark it.
+Public Sub CountGtk(ByVal Address As LongLong, ByVal Comes As Boolean)
+    Dim i As Long, k As Long, n As Long
+    SysLockEnter mAllGate
+    If Comes Then
+        If mAllCount = 0 Then ReDim mAllForms(0 To 15)
+        If mAllCount > UBound(mAllForms) Then ReDim Preserve mAllForms(0 To 2 * mAllCount - 1)
+        mAllForms(mAllCount) = Address + 1
+        mAllCount = mAllCount + 1
+    Else
+        If mFront = Address + 1 Then mFront = 0
+        For i = 0 To mAllCount - 1
+            If k > 0 Then mAllForms(i - 1) = mAllForms(i) Else If mAllForms(i) = Address + 1 Then k = 1
+        Next
+        mAllCount = mAllCount - k
+    End If
+    n = mAllCount
+    SysLockLeave mAllGate
+    If n = 0 Then If FormsGone <> 0 Then k = ComCall(FormsGone, -1)
+End Sub
+
+' The one at Address is the active form of the program.
+Public Sub GtkInFront(ByVal Address As LongLong)
+    Dim k As LongLong
+    k = AtomicExchange(mFront, Address + 1)
+End Sub
+
+' The form of GTK's that is active or was so last, when none of the others was it later.
+Public Function GtkFrontForm() As GtkForm
+    Dim i As Long
+    SysLockEnter mAllGate
+    If (mFront And 1) <> 0 Then
+        For i = 0 To mAllCount - 1
+            If mAllForms(i) = mFront Then Set GtkFrontForm = GtkFormAt(mFront - 1): Exit For
+        Next
+    End If
+    SysLockLeave mAllGate
+End Function
+
+' The forms of both sets, of all threads, in the order of loading.
+Public Function EveryForm() As Collection
+    Dim i As Long, c As Collection
+    If ProjectLanes Then Set EveryForm = GtkAndOthers(AllForms()): Exit Function
+    Set c = New Collection
+    SysLockEnter mAllGate
+    For i = 0 To mAllCount - 1
+        If (mAllForms(i) And 1) <> 0 Then c.Put GtkFormAt(mAllForms(i) - 1) Else c.Put FormObject(mAllForms(i))
+    Next
+    SysLockLeave mAllGate
+    Set EveryForm = c
+End Function
+#End If
 
 ' After Main, while a form is loaded (Runtime.FormLoop). Block -1 only asks how many there are, -2 the same and 1 more when this thread has
 ' the forms, 0 when it has not.
@@ -942,12 +1045,21 @@ Public Function FormsRun(ByVal Block As LongLong, ByVal A As LongLong, ByVal B A
         End If
         If Block = -2 And GuiThread <> 0 And NoForms() Then FormsRun = 1: Exit Function
     End If
+#If GtkControls Then
+    If Block = -1 Then FormsRun = Loaded.Count + GtkFormCount(): Exit Function
+    If GuiThread <> Win32.GetCurrentThreadId() Then Exit Function
+    If Block = -2 Then FormsRun = Loaded.Count + GtkFormCount() + 1: Exit Function
+    Do Until NoForms()
+        NextMessage
+    Loop
+#Else
     If Block = -1 Then FormsRun = Loaded.Count: Exit Function
     If GuiThread <> Win32.GetCurrentThreadId() Then Exit Function
     If Block = -2 Then FormsRun = Loaded.Count + 1: Exit Function
     Do While Loaded.Count > 0
         NextMessage
     Loop
+#End If
 End Function
 
 ' Waits for a message and does what it says.

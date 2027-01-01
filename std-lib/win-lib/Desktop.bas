@@ -65,6 +65,9 @@ Public Function MsgBox(Prompt As Variant, Optional ByVal Buttons As VbMsgBoxStyl
         Exit Function
     End If
     help.Owner = GetActiveWindow()
+#If GtkControls Then
+    help.Owner = GtkBoxBegins(help.Owner)
+#End If
     ' without an active window to disable: all the windows of this thread (MB_TASKMODAL)
     If help.Owner = 0 And (Buttons And &H3000) = 0 Then Buttons = Buttons Or &H2000
     p(0) = 80                                      ' MSGBOXPARAMSW
@@ -80,6 +83,9 @@ Public Function MsgBox(Prompt As Variant, Optional ByVal Buttons As VbMsgBoxStyl
     ' (MB_TASKMODAL looks after them all itself)
     If (Buttons And &H2000) = 0 Then held = HoldWindows(help.Owner)
     MsgBox = MessageBoxIndirectW(VarPtr(p(0)))
+#If GtkControls Then
+    GtkBoxEnds
+#End If
     Runtime.BoxOver over
     If held <> 0 Then FreeWindows held
     If help.Id <> 0 Then BoxLeave VarPtr(help)
@@ -197,8 +203,14 @@ Public Function InputBox(Prompt As Variant, Optional Title As Variant, Optional 
     End If
     t = InputTemplate()
     owner = GetActiveWindow()
+#If GtkControls Then
+    owner = GtkBoxBegins(owner)
+#End If
     held = HoldWindows(owner)
     r = DialogBoxIndirectParamW(0, StrPtr(t), owner, AddressOf InputProc, VarPtr(st))
+#If GtkControls Then
+    GtkBoxEnds
+#End If
     Runtime.BoxOver over
     FreeWindows held
     If r = -1 Then RaiseNumber 7

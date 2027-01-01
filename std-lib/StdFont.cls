@@ -28,6 +28,9 @@ Private mHandle As LongLong       ' Windows' font, made when it is needed; 0 aft
 Private mReal As Double           ' its size, in points: whole pixels
 Private mFar As LongLong          ' the font of another program that this one is like, and changes with it (FarLooks.LookCast)
 Private mDpi As Double            ' of what it is for (a printer, SetRatio), 0: the screen's
+#If GtkControls Then
+Private mEven As LongLong         ' the same with gray edges
+#End If
 
 Private Sub Class_Initialize()
     mName = "MS Sans Serif"
@@ -37,6 +40,9 @@ End Sub
 
 Private Sub Class_Terminate()
     GiveBack mHandle
+#If GtkControls Then
+    GiveBack mEven
+#End If
     If mFar <> 0 Then ObjRelease mFar
 End Sub
 
@@ -54,11 +60,18 @@ End Sub
 
 Private Sub Changed(ByVal What As String)
     Dim old As LongLong, k As Long
+#If GtkControls Then
+    Dim old2 As LongLong
+    old2 = mEven: mEven = 0
+#End If
     If mFar <> 0 Then k = ComCall(FontFollows, -1, ObjPtr(Me), mFar, StrPtr(What))
     old = mHandle                 ' in use until everybody has the new one
     mHandle = 0
     RaiseEvent FontChanged(What)
     GiveBack old
+#If GtkControls Then
+    GiveBack old2
+#End If
 End Sub
 
 ' For a printer.
@@ -90,6 +103,22 @@ Friend Function Handle() As LongLong
     Handle = mHandle
     If ProjectCarried Then SysLockLeave FontGate
 End Function
+
+#If GtkControls Then
+' The same font, whose letters get gray edges and no colored ones (ClearType): GTK's own texts have them too, and only these can follow another theme
+' (Canvas.Retint).
+Friend Function Even() As LongLong
+    Dim dpi As Double
+    If ProjectCarried Then SysLockEnter FontGate
+    If mEven = 0 Then
+        dpi = mDpi
+        If dpi = 0 Then dpi = ScreenDpi()
+        mEven = Win32.CreateFontW(-Int(mSize * dpi / 72 + 0.5), 0, 0, 0, mWeight, -mItalic, -mUnderline, -mStrike, mCharset, 0, 0, 4, 0, StrPtr(mName))      ' ANTIALIASED_QUALITY
+    End If
+    Even = mEven
+    If ProjectCarried Then SysLockLeave FontGate
+End Function
+#End If
 
 ' The size that it was given; Size is that of the whole pixels which came of it.
 Friend Property Get Asked() As Double

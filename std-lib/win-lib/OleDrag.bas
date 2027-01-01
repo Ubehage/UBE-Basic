@@ -303,7 +303,7 @@ End Function
 Public Function SourceFeed(ByVal This As LongLong, ByVal Effect As Long) As Long
     If Not DragShowsOwn(Effect) Then SourceFeed = &H40102     ' DRAGDROP_S_USEDEFAULTCURSORS
 #If GtkControls Then
-    GtkTurn                                                   ' (GTK draws the mark, which it does not in the loop of Windows)
+    GtkDoAll
 #End If
 End Function
 

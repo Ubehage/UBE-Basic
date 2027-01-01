@@ -23,7 +23,6 @@ Private mFloor As LongLong        ' GTK's widget that shows it, below all others
 Private mShownW As Long           ' the size of the texture that it has now, in pixels
 Private mShownH As Long
 Private mTimer As Long            ' it is to be shown anew
-Private mBlock As LongLong
 Private mStale As Boolean         ' the picture in memory of AutoRedraw has changed
 Private mDue As Boolean           ' Paint is to come
 Private mBusy As Boolean
@@ -38,6 +37,7 @@ Friend Sub Start(ByVal Box As GtkVisual)
     Set Font = Box.OwnFont
     Set Surface.Units = Box.Units
     Surface.IsBare = True                         ' (each drawing says when it is over)
+    Surface.Even = True
     Recolor
 End Sub
 
@@ -73,6 +73,7 @@ Friend Sub Attach()
     gtk_widget_set_can_target mFloor, 0
     gtk_box_prepend v.Area, mFloor
     FloorIs v.Area, mFloor
+    PutFloor
     Recolor
     Listen mFloor, "map", mFor, sgMapped
     mStale = True
@@ -82,7 +83,7 @@ End Sub
 
 ' Its widget goes.
 Friend Sub Halt()
-    If mTimer <> 0 Then TimeEnds mTimer, mBlock: mTimer = 0
+    If mTimer <> 0 Then TimeEnds mTimer: mTimer = 0
     mFloor = 0
     If mDc = 0 Then Exit Sub
     Surface.Drop
@@ -93,11 +94,11 @@ Friend Sub Halt()
 End Sub
 
 ' Its widget gets its place: the size of what it shows, whatever the area is at the moment.
-Friend Sub PutFloor()
+Private Sub PutFloor()
     Dim s As Double
     If mFloor = 0 Then Exit Sub
     s = GtkScale()
-    If mShownW > 0 Then PutAt mFloor, 0, 0, mShownW / s, mShownH / s Else PutAt mFloor, 0, 0, 1, 1
+    If mShownW > 0 Then PlaceAt mFloor, 0, 0, mShownW / s, mShownH / s, True Else PlaceAt mFloor, 0, 0, 1, 1, True
 End Sub
 
 ' ---------------------------------------------------------------- the bitmap
@@ -197,7 +198,7 @@ End Sub
 
 Friend Sub Dirty()
     If mFloor = 0 Then Exit Sub
-    If mTimer = 0 Then mTimer = TimeStart(mFor, 0, mBlock, sgDraw)
+    If mTimer = 0 Then mTimer = TimeStart(mFor, 0, sgDraw)
 End Sub
 
 ' It is on the screen: what was drawn before is not, but for what is in memory.
@@ -233,7 +234,6 @@ End Sub
 Friend Sub Flush()
     Dim t As LongLong
     mTimer = 0
-    SysFree mBlock
     If mFloor = 0 Then Exit Sub
     If mDue Then PaintIt
     If mFloor = 0 Then Exit Sub
@@ -246,5 +246,5 @@ Friend Sub Flush()
     g_object_unref t
     If mShownW = mW And mShownH = mH Then Exit Sub
     mShownW = mW: mShownH = mH
-    gtk_widget_queue_allocate GtkAt(mFor).Area
+    PutFloor
 End Sub

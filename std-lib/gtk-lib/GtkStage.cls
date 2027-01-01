@@ -72,15 +72,16 @@ Friend Function Settled() As Boolean
     ends = SysMilliseconds() + ANSWERS
     Do While mStale Or GtkPutOff > 0
         mStale = False
-        Do While GtkPutOff > 0 And SysMilliseconds() < ends: GtkSys.GuestTurn: Loop
+        Do While GtkPutOff > 0 And SysMilliseconds() < ends: GtkDoAll: Loop
         was = mFrames
         gtk_widget_queue_draw Area
         Do While mFrames = was
             If SysMilliseconds() >= ends Then mStale = True: Exit Function
-            GtkSys.GuestTurn
+            GtkDoAll
             If mFrames = was Then k = 0: k = SysWaitWhile(VarPtr(k), 0, 1)
         Loop
-        GtkSys.GuestTurn                                             ' (GTK's pictures of the controls take it over in the turn after the frame)
+        GtkSettle                                                    ' (GTK's pictures of the controls take it over in the turn after the frame)
+        GtkDoAll
     Loop
     Settled = True
 End Function

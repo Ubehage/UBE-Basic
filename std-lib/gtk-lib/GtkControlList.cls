@@ -14,6 +14,10 @@ Option Explicit
 
 Private mForm As LongLong
 
+Friend Property Get FormAddress() As LongLong
+    FormAddress = mForm
+End Property
+
 Friend Sub Start(ByVal Form As LongLong)
     mForm = Form
 End Sub

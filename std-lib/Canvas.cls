@@ -49,6 +49,9 @@ Private mPaper As Boolean         ' a printer's page, so many pixels high
 Private mHigh As Long
 #If GtkControls Then
 Private mKeeps As Boolean
+Private mEven As Boolean           ' on GTK's forms: gray edges of letters, and the colors that texts had
+Private mInks(0 To 15) As Long
+Private mInkCount As Long
 #End If
 
 Private Sub Class_Initialize()
@@ -159,6 +162,9 @@ Private Sub Sync(ByVal Dc As LongLong)
     Win32.SelectObject Dc, mPen
     Win32.SelectObject Dc, mBrush
     Win32.SelectObject Dc, v.OwnFont.Handle()
+#If GtkControls Then
+    If mEven Then Win32.SelectObject Dc, v.OwnFont.Even()
+#End If
     Win32.SetTextColor Dc, RealColor(v.OwnFore)
     Win32.SetBkColor Dc, RealColor(v.OwnBack)
     Win32.SetBkMode Dc, IIf(mClear, 1, 2)
@@ -332,26 +338,54 @@ Friend Property Let Keeps(ByVal Wanted As Boolean)
     mKeeps = Wanted
 End Property
 
-' In the picture in memory the background becomes NewBack, the text color NewFore, and what is between the two (the edges of letters) the same between the new ones.
+Friend Property Let Even(ByVal Wanted As Boolean)
+    mEven = Wanted
+End Property
+
+Private Sub NoteInk(ByVal Color As Long)
+    Dim i As Long
+    For i = 0 To IIf(mInkCount > 16, 16, mInkCount) - 1
+        If mInks(i) = Color Then Exit Sub
+    Next
+    mInks(mInkCount And 15) = Color
+    mInkCount = mInkCount + 1
+End Sub
+
+' In the picture in memory the background becomes NewBack and the text color NewFore; the edges of letters, which are between the background and a color
+' that texts had, become the same between the new ones.
 Friend Sub Retint(ByVal Back As Long, ByVal NewBack As Long, ByVal Fore As Long, ByVal NewFore As Long)
-    Dim i As LongLong, p As LongLong, c As Long, was As Long, now As Long
+    Dim i As LongLong, p As LongLong, c As Long, was As Long, now As Long, k As Long, inks As Long
     If mMemDc = 0 Then Exit Sub
     Win32.GdiFlush
     was = -1
+    inks = IIf(mInkCount > 16, 16, mInkCount)
     p = mBits
     For i = 1 To CLngLng(mPixW) * mPixH
         c = MemLong(p) And &HFFFFFF
-        If c <> was Then was = c: now = Between(c, Back, NewBack, Fore, NewFore)
+        If c <> was Then
+            was = c: now = c
+            If c = Back Then
+                now = NewBack
+            ElseIf c = Fore Then
+                now = NewFore
+            ElseIf Not Between(now, Back, NewBack, Fore, NewFore) Then
+                For k = 0 To inks - 1
+                    If c = mInks(k) Then Exit For
+                    If mInks(k) <> Fore Then If Between(now, Back, NewBack, mInks(k), mInks(k)) Then Exit For
+                Next
+            End If
+        End If
         If now <> c Then MemLong(p) = now
         p = p + 4
     Next
+    For k = 0 To inks - 1
+        If mInks(k) = Fore Then mInks(k) = NewFore
+    Next
 End Sub
 
-Private Function Between(ByVal C As Long, ByVal Back As Long, ByVal NewBack As Long, ByVal Fore As Long, ByVal NewFore As Long) As Long
+' C is between Back and Fore, the same part of the way in each of the three colors: then it gets its place between the new ones.
+Private Function Between(ByRef C As Long, ByVal Back As Long, ByVal NewBack As Long, ByVal Fore As Long, ByVal NewFore As Long) As Boolean
     Dim k As Long, b As Long, f As Long, part As Double, most As Long, v As Long
-    Between = C
-    If C = Back Then Between = NewBack: Exit Function
-    If C = Fore Then Between = NewFore: Exit Function
     For k = 0 To 16 Step 8
         b = (Back \ 2 ^ k) And 255: f = (Fore \ 2 ^ k) And 255
         If Abs(f - b) > most Then most = Abs(f - b): part = (((C \ 2 ^ k) And 255) - b) / (f - b)
@@ -363,7 +397,8 @@ Private Function Between(ByVal C As Long, ByVal Back As Long, ByVal NewBack As L
         b = (NewBack \ 2 ^ k) And 255: f = (NewFore \ 2 ^ k) And 255
         v = v Or CLng(b + part * (f - b)) * 2 ^ k
     Next
-    Between = v
+    C = v
+    Between = True
 End Function
 #End If
 
@@ -821,6 +856,9 @@ End Sub
 ' N units of text at the pen, line under line.
 Private Sub PutText(ByVal Dc As LongLong, ByVal P As LongLong, ByVal N As LongLong, ByVal High As Long)
     Dim part As LongLong, skip As Long, x As Long, y As Long, tabs As Long, h As Long
+#If GtkControls Then
+    If mEven Then NoteInk GtkPictures.BitsColor(VisualAt(mOwner).OwnFore)
+#End If
     x = PixX(mX): y = PixY(mY)
     Do While N > 0
         part = LineUnits(P, N, skip)

@@ -74,8 +74,12 @@ End Function
 
 ' The picture for a row: 1 a folder, 2 an open one; 3 to 7 a drive that is removable, fixed, in the network, a CD, of memory. It stays with the program.
 Public Function ListIcon(ByVal Kind As Long) As LongLong
+    Dim t As LongLong
     If Kind < 1 Or Kind > 7 Then Exit Function
-    If mIcons(Kind) = 0 Then mIcons(Kind) = TextureOf(Nothing, Nothing, Kind, 0, 0, 16, 13)
+    If mIcons(Kind) = 0 Then
+        t = TextureOf(Nothing, Nothing, Kind, 0, 0, 16, 13)
+        If AtomicCompareExchange(mIcons(Kind), t, 0) <> 0 Then g_object_unref t                ' (another thread was quicker)
+    End If
     ListIcon = mIcons(Kind)
 End Function
 

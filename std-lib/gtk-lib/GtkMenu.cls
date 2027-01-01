@@ -23,7 +23,6 @@ Private mWindows As Boolean       ' WindowList: only an MDI form has such a list
 Private mId As Long               ' its number in the form's GtkMenuBar
 Private mRow As GtkMenuRow        ' the items under it, or Nothing
 Private mTimer As Long            ' it was chosen: Click comes when GTK is done with that
-Private mBlock As LongLong
 
 Friend Sub Reset()
     ResetShared vbButtonText, vbButtonFace
@@ -88,7 +87,7 @@ Friend Sub Build()
 End Sub
 
 Friend Sub Ended()
-    If mTimer <> 0 Then TimeEnds mTimer, mBlock: mTimer = 0
+    If mTimer <> 0 Then TimeEnds mTimer: mTimer = 0
     Set mRow = Nothing
     mId = 0
 End Sub
@@ -101,6 +100,7 @@ Friend Sub Vanish()
     b.Leave mId
     b.Ask
     FormGone
+    PurgeFor ObjPtr(Me)
 End Sub
 
 ' GTK has to show another text or state of it.
@@ -130,7 +130,6 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
         Chosen
     Case sgTimer
         mTimer = 0
-        SysFree mBlock
         GtkFormAt(FormAddress).Menus.Pending = False
         If IsOn Then RaiseClick
     End Select
@@ -139,7 +138,7 @@ End Function
 Friend Sub Chosen()
     If mTimer <> 0 Then Exit Sub
     GtkFormAt(FormAddress).Menus.Pending = True
-    mTimer = TimeStart(ObjPtr(Me), IIf(GtkHolds, 1, 0), mBlock)         ' (one with a time comes after a wait)
+    mTimer = TimeStart(ObjPtr(Me), 0)
 End Sub
 
 ' ---------------------------------------------------------------- the members

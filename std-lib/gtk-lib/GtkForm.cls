@@ -9,6 +9,7 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Attribute VB_Ext_KEY = "Fixed", "ControlBox MaxButton MinButton Moveable ShowInTaskbar StartUpPosition"
 Attribute VB_Ext_KEY = "Unread", "ClientHeight ClientLeft ClientTop ClientWidth"
+Attribute VB_Ext_KEY = "Carried members", "ShowHere ShowFor Block"
 ' A form that GTK draws (compiler/DESIGN.md "Controls drawn by GTK"); only controls of GTK stand on it. A form module extends it as it does Form:
 ' the compiler writes @props and @make from the header of the .frm.
 Option Explicit
@@ -49,10 +50,6 @@ Private mShowFirst As Boolean
 Private mBusy As Long             ' above 0 in Resize: error 365 for Unload
 Private mSeenW As Long            ' the area at the last Resize, in units
 Private mSeenH As Long
-Private mNewW As Long             ' what GTK made of it since
-Private mNewH As Long
-Private mSizing As Long           ' Resize is on its way: GLib's timer
-Private mSizeBlock As LongLong
 Private mModal As Boolean
 Private mModalWas As LongLong
 Private mOthers As Collection     ' the forms of the other set that wait while it is shown modally
@@ -74,12 +71,14 @@ End Sub
 Private Sub Class_Terminate()
     Dim c As GtkControl, a As GtkControlArray
     If mState = 2 Then TearDown
+    If ProjectCarried Then CarryGate True
     For Each c In mList
         c.Orphan
     Next
     For Each a In mArrays
         a.Orphan
     Next
+    If ProjectCarried Then CarryGate False
 End Sub
 
 ' ---------------------------------------------------------------- what a form module has of its own
@@ -137,13 +136,16 @@ End Property
 
 Private Sub LoadNow()
     Dim n As Long, what As String, from As String
-    GtkStart
+    GtkReady
+    GuiStart
+    If ProjectCarried Then MemLongLong(ObjPtr(Me) + OBJ_HOME) = HomeNumber
     mState = 1
     Reset
     On Error GoTo failed
     [@props]
     MakeWindow
     GtkForms.Put Me
+    If ProjectCarried Then CountGtk ObjPtr(Me), True
     [@make]
     If Not mMenus Is Nothing Then mMenus.Fill
     DockAll
@@ -175,35 +177,25 @@ Private Sub Reset()
 End Sub
 
 Private Sub MakeWindow()
-    Dim w As LongLong, c As LongLong
+    Dim w As LongLong
     w = gtk_window_new()
     mBox = gtk_box_new(1, 0)
     mArea = gtk_box_new(0, 0)
     gtk_widget_add_css_class mArea, U("ube")
     gtk_widget_set_vexpand mArea, 1
-    MakeArea mArea, ObjPtr(Me), sgPlaces
+    MakeArea mArea, ObjPtr(Me), sgPlaces, True
     gtk_box_append mBox, mArea
     gtk_window_set_child w, mBox
     Widget = w
+    FormIs w, ObjPtr(Me)
     PutTitle
     gtk_window_set_resizable w, IIf(mBorder = 2 Or mBorder = 5, 1, 0)
     gtk_window_set_decorated w, IIf(mBorder = 0, 0, 1)
     mScales.SetArea mFirstW, mFirstH
     PutSize
-    Listen w, "close-request", ObjPtr(Me), sgClose
+    Listen w, "close-request", ObjPtr(Me), sgClose, 6
     Listen w, "notify::is-active", ObjPtr(Me), sgActive, 1
     Listen w, "notify::focus-widget", ObjPtr(Me), sgKeysMoved, 1
-    ' what comes before its controls get it: the keys that move the focus and press buttons, and Validate
-    c = gtk_event_controller_key_new()
-    gtk_event_controller_set_propagation_phase c, 1
-    Listen c, "key-pressed", ObjPtr(Me), sgFormKey, 4
-    Listen c, "key-released", ObjPtr(Me), sgKeyUp, 4
-    gtk_widget_add_controller w, c
-    c = gtk_gesture_click_new()
-    gtk_gesture_single_set_button c, 0
-    gtk_event_controller_set_propagation_phase c, 1
-    Listen c, "pressed", ObjPtr(Me), sgFormPress, 2
-    gtk_widget_add_controller mArea, c
     ListenTo mArea, False
     ShowShared
 End Sub
@@ -273,8 +265,8 @@ Friend Sub Restyle(ByVal Sized As Boolean)
     If Sized And HasPainter Then Painter.Sized
     For Each c In mList
         c.Restyle Sized
+        If Sized Then c.PutCell
     Next
-    gtk_widget_queue_allocate mArea
 End Sub
 
 ' The menus are closed.
@@ -299,10 +291,14 @@ Friend Function AskUnload(ByVal Mode As Integer) As Boolean
 End Function
 
 Friend Sub UnloadNow(ByVal Mode As Integer)
-    Dim no As Integer
     If mState = 0 Or mState = 3 Then Exit Sub
     If mState = 1 Or mBusy > 0 Then FormError 365
-    If Not AskUnload(Mode) Then Exit Sub
+    If AskUnload(Mode) Then UnloadAsked
+End Sub
+
+Friend Sub UnloadAsked()
+    Dim no As Integer
+    If mState <> 2 Then Exit Sub
     mState = 3
     RaiseEvent Unload(no)
     If no <> 0 Then mState = 2: Exit Sub
@@ -314,10 +310,10 @@ Friend Sub TearDown()
     w = Widget
     ReDim kept(0 To mList.Count)
     If Not mMenus Is Nothing Then mMenus.KeepRows rows: mMenus.Finish
-    If mShown Then VisibleForms = VisibleForms - 1
+    If mShown Then CountShown -1
     mShown = False
     EndModal
-    If mSizing <> 0 Then TimeEnds mSizing, mSizeBlock: mSizing = 0
+    PressGone ObjPtr(Me)
     If GtkActive = ObjPtr(Me) Then GtkActive = 0
     If GtkLast = ObjPtr(Me) Then GtkLast = 0
     LeftEnds ObjPtr(Me)
@@ -333,21 +329,40 @@ Friend Sub TearDown()
     Widget = 0: mArea = 0: mBox = 0
     mState = 0: mFocused = 0
     For i = 1 To GtkForms.Count
-        If GtkForms.At(i) Is Me Then GtkForms.TakeOut i: Exit For
+        If GtkForms.At(i) Is Me Then
+            If ProjectCarried Then CountGtk ObjPtr(Me), False
+            GtkForms.TakeOut i
+            Exit For
+        End If
     Next
-    If w <> 0 Then gtk_window_destroy w
+    If w <> 0 Then FormLeaves w: gtk_window_destroy w
     GtkSys.DropIcons mIcons
+    ' (what GTK told before that comes to nobody)
+    PurgeFor ObjPtr(Me)
+    For Each c In mList: PurgeFor ObjPtr(c): Next
+    For i = 1 To UBound(kept)
+        If Not kept(i) Is Nothing Then PurgeFor ObjPtr(kept(i))
+    Next
+    If ProjectCarried Then
+        StopsFor ObjPtr(Me), 0, False
+        CarryFree ObjPtr(Me)
+    End If
 End Sub
 
 ' ---------------------------------------------------------------- showing
 
+Private Sub CountShown(ByVal More As Long)
+    Dim n As Long
+    VisibleForms = VisibleForms + More
+    If ProjectCarried Then n = AtomicAdd(ShownForms, More)
+End Sub
+
 Friend Sub ShowNow()
-    Dim h As LongLong, held As Boolean
+    Dim h As LongLong
     If mShown Then Exit Sub
-    If GtkModal <> 0 And Not mModal Then FormError 401
-    GtkSys.GuestLoop
+    If (GtkModal <> 0 Or ModalForm <> 0) And Not mModal Then FormError 401
     mShown = True
-    VisibleForms = VisibleForms + 1
+    CountShown 1
     gtk_widget_realize Widget
     GtkCatch Widget
     h = Handle
@@ -361,7 +376,7 @@ Friend Sub ShowNow()
     FirstPlace
     If mPlaced Then GtkSys.PutPlace h, ToPixels(mFirstX), ToPixels(mFirstY)
     If Not mTold Then FocusFirst
-    GtkLast = ObjPtr(Me)                                          ' (Screen knows it at once, as in VB6)
+    ComesLast                                                     ' (Screen knows it at once, as in VB6)
     gtk_window_present Widget
     If mPlaced Then GtkSys.PutPlace h, ToPixels(mFirstX), ToPixels(mFirstY)
     If Not mTold Then
@@ -369,11 +384,14 @@ Friend Sub ShowNow()
         AreaIs UnitsOf(mFirstW), UnitsOf(mFirstH)
     End If
     If mWinState = 1 Or Widget = 0 Then Exit Sub
-    ' Activate and GotFocus come from the loop, as those of the other forms; until the window is there no event of the program and no timer runs
-    held = GtkHolds
-    GtkHolds = True
+    ' Activate and GotFocus come from the loop, as those of the other forms
     GtkSys.WaitShown h
-    GtkHolds = held
+End Sub
+
+' It is the active form now, or the next one to be it.
+Private Sub ComesLast()
+    GtkLast = ObjPtr(Me)
+    If ProjectCarried Then GtkInFront GtkLast
 End Sub
 
 ' Where its window will be: StartUpPosition, or ClientLeft and ClientTop less its frame.
@@ -398,7 +416,7 @@ Private Sub HideNow()
     If Not mShown Then Exit Sub
     ReadPlace
     mShown = False
-    VisibleForms = VisibleForms - 1
+    CountShown -1
     EndModal
     gtk_widget_set_visible Widget, 0
 End Sub
@@ -411,6 +429,7 @@ End Sub
 
 ' Its area has this size now, in units: Resize.
 Private Sub AreaIs(ByVal Wide As Long, ByVal High As Long)
+    Dim c As GtkControl
     If Wide = mSeenW And High = mSeenH Then Exit Sub
     mSeenW = Wide: mSeenH = High
     If mState <> 2 Or Not mTold Then Exit Sub
@@ -422,16 +441,8 @@ Private Sub AreaIs(ByVal Wide As Long, ByVal High As Long)
     RaiseEvent Resize
     mBusy = mBusy - 1
     DockAll
-End Sub
-
-' (GTK lays the window out, inside a frame: Resize comes from the loop after it, and then the controls get their places again.)
-Friend Sub PutPlaces(ByVal What As GtkSignals, ByVal Wide As Long, ByVal High As Long)
-    Dim c As GtkControl
-    mNewW = Wide: mNewH = High
-    If (Wide <> mSeenW Or High <> mSeenH) And mSizing = 0 And mState = 2 And mTold Then mSizing = TimeStart(ObjPtr(Me), 1, mSizeBlock, sgSized)
-    If HasPainter Then Painter.PutFloor
     For Each c In mList
-        If c.BoxAddress = ObjPtr(Me) Then c.PutCell
+        If c.BoxAddress = ObjPtr(Me) Then c.AreaChanged
     Next
 End Sub
 
@@ -494,12 +505,30 @@ End Function
 
 ' ---- modal forms, and boxes that all wait for
 
-Friend Sub Hold(ByVal IsOn As Boolean)
+' Soft: its window stays enabled, as a box looks after that.
+Friend Sub Hold(ByVal IsOn As Boolean, Optional ByVal Soft As Boolean)
     If IsOn Then mHolds = mHolds + 1 Else If mHolds > 0 Then mHolds = mHolds - 1
     If Widget = 0 Then Exit Sub
     gtk_widget_set_can_target Widget, IIf(mHolds = 0, 1, 0)
-    GtkSys.HoldWindow Handle, mHolds > 0
+    If Not Soft Then GtkSys.HoldWindow Handle, mHolds > 0
 End Sub
+
+' It waits for the modal form at Modal, which another thread has, or no longer.
+Friend Sub Block(ByVal Modal As LongLong, ByVal Waits As Boolean)
+    Hold Waits
+End Sub
+
+Friend Property Get ModalBefore() As LongLong
+    ModalBefore = mModalWas
+End Property
+
+Friend Property Let ModalBefore(ByVal NewForm As LongLong)
+    mModalWas = NewForm
+End Property
+
+Friend Property Get IsHeld() As Boolean
+    IsHeld = mHolds > 0
+End Property
 
 Friend Property Get CanBeUsed() As Boolean
     CanBeUsed = mShown And mHolds = 0
@@ -524,16 +553,35 @@ Private Sub StartModal()
 End Sub
 
 Private Sub EndModal()
-    Dim f As GtkForm
+    Dim f As GtkForm, n As LongLong
     If Not mModal Then Exit Sub
     mModal = False
-    GtkModal = mModalWas
+    ' (it need not be the newest: see Form.EndModal)
+    If GtkModal = ObjPtr(Me) Then
+        GtkModal = mModalWas
+    Else
+        Set f = GtkFormAt(GtkModal)
+        Do Until f Is Nothing
+            If f.ModalBefore = ObjPtr(Me) Then f.ModalBefore = mModalWas: Exit Do
+            Set f = GtkFormAt(f.ModalBefore)
+        Loop
+    End If
     FormsGo mOthers
     Set mOthers = Nothing
     For Each f In GtkForms
         If Not f Is Me Then f.Hold False
     Next
     If Widget <> 0 Then gtk_window_set_transient_for Widget, 0
+    If ProjectCarried Then
+        n = ModalStops(ObjPtr(Me), 0)
+        If n <> 0 Then
+            Set f = GtkFormAt(n)
+            ObjRelease n
+            If f.IsLoaded Then f.Block ObjPtr(Me), False
+            Set f = Nothing
+        End If
+        WordDue ObjPtr(Me)
+    End If
 End Sub
 
 ' ---------------------------------------------------------------- the controls
@@ -545,10 +593,22 @@ End Property
 Friend Sub AddControl(ByVal Box As GtkControl)
     Dim c As GtkControl
     If Box.TakesTab Then mMade = mMade + 1
+    If ProjectCarried Then MemLongLong(ObjPtr(Box) + OBJ_HOME) = HomeNumber
     For Each c In mList
         If c Is Box Then Exit Sub
     Next
     mList.Put Box
+End Sub
+
+' For FormData.GiveAll: Number is the home of all that it has.
+Friend Sub GiveAll(ByVal Number As LongLong)
+    Dim c As GtkControl, a As GtkControlArray
+    For Each c In mList
+        MemLongLong(ObjPtr(c) + OBJ_HOME) = Number
+    Next
+    For Each a In mArrays
+        MemLongLong(ObjPtr(a) + OBJ_HOME) = Number
+    Next
 End Sub
 
 Friend Sub DropControl(ByVal Box As GtkControl)
@@ -678,6 +738,16 @@ Friend Function MayLeave(ByVal NewOne As GtkControl) As Boolean
     MayLeave = c.AskValidate()
 End Function
 
+' The mouse goes down on V: a click on another control; Validate may keep the focus where it is.
+Friend Function MayPress(ByVal V As GtkVisual) As Boolean
+    Dim c As GtkControl
+    MayPress = True
+    If mFocused = 0 Then Exit Function
+    If Not TypeOf V Is GtkControl Then Exit Function
+    Set c = GtkControlAt(ObjPtr(V))
+    If c.TakesFocus Then MayPress = MayLeave(c)
+End Function
+
 ' The buttons that Enter and Esc press.
 Friend Function DefaultButton() As GtkControl
     Dim c As GtkControl
@@ -757,20 +827,17 @@ Friend Function FormSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal 
     Select Case What
     Case sgMenuOpens, sgMenuCloses, sgMenusStale
         Set m = mMenus
-        If What = sgMenuOpens Then m.Opening A Else If What = sgMenuCloses Then m.Closing A Else m.Flush
+        If What = sgMenuOpens Then m.Opening A, C <> 0 Else If What = sgMenuCloses Then m.Closing A Else m.Flush
     Case sgKeysMoved
         If Not mMenus Is Nothing Then mMenus.KeysMoved gtk_window_get_focus(Widget)
     Case sgSized
-        mSizing = 0                                                 ' (it ends with this answer)
-        SysFree mSizeBlock
-        AreaIs mNewW, mNewH
-        If mArea <> 0 Then gtk_widget_queue_allocate mArea
+        If mState = 2 And mTold Then AreaIs A, B
     Case sgClose
         FormSignal = 1
         If mHolds = 0 Then UnloadNow vbFormControlMenu
     Case sgActive
         If gtk_window_is_active(Widget) = 0 Then Exit Function
-        GtkLast = ObjPtr(Me)
+        ComesLast
         If GtkActive = ObjPtr(Me) Then Exit Function
         Set f = GtkFormAt(GtkActive)
         GtkActive = ObjPtr(Me)
@@ -790,13 +857,6 @@ Friend Function FormSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal 
         If FormKey(A, B, C) Then FormSignal = 1 Else If mFocused = 0 And Widget <> 0 Then If KeyGoes(A, B, C) Then FormSignal = 1
     Case sgKeyUp
         If mFocused = 0 Then RaiseKeyUp KeyCodeOf(A, B), ShiftIn(C)
-    Case sgFormPress
-        ' a click on another control: Validate may keep the focus where it is
-        Set v = OwnerOf(gtk_widget_pick(mArea, X, Y, 0))
-        If v Is Nothing Or mFocused = 0 Then Exit Function
-        If Not TypeOf v Is GtkControl Then Exit Function
-        If Not GtkControlAt(ObjPtr(v)).TakesFocus Then Exit Function
-        If Not MayLeave(GtkControlAt(ObjPtr(v))) Then FormSignal = 1
     Case Else
         FormSignal = SharedSignal(What, A, B, C, X, Y)
     End Select
@@ -827,10 +887,60 @@ End Sub
 
 Public Sub Show(Optional Modal As Variant, Optional OwnerForm As Variant)
     Dim how As Long
-    Ready
     If Not IsMissing(Modal) Then how = Modal
     If how < 0 Or how > 1 Then RaiseNumber 5
-    If how = 0 Then
+    If ProjectCarried Then
+        ' (this itself is not carried: see ShowAway)
+        If how = 1 Then If ShowAway(OwnerForm) Then Exit Sub
+        ShowHere how = 1, OwnerForm
+        Exit Sub
+    End If
+    ShowOn how = 1, OwnerForm
+    If how = 0 Then Exit Sub
+    Do While mModal
+        NextMessage
+    Loop
+End Sub
+
+' As in Form.
+Friend Sub ShowHere(ByVal isModal As Boolean, OwnerForm As Variant)
+    Dim used(0 To 1) As LongLong
+    ShowOn isModal, OwnerForm
+    If Not isModal Then Exit Sub
+    UseForm VarPtr(used(0)), ObjPtr(Me)
+    Do While mModal
+        NextMessage
+    Loop
+    FormUsed VarPtr(used(0))
+End Sub
+
+Private Function ShowAway(OwnerForm As Variant) As Boolean
+    Dim w(0 To 4) As LongLong, n As LongLong
+    Do
+        n = AtomicAdd(MemLongLong(ObjPtr(Me) + OBJ_HOME), 0)
+        If n <= 1 Or n = HomeNumber Then Exit Function
+        If ShowFor(VarPtr(w(0)), ThreadBlock, CarryLevel(), OwnerForm) Then Exit Do       ' (else it was given up in between)
+    Loop
+    ShowAway = True
+    WaitWhile VarPtr(w(0)) + WORD_GIVEN, 0, -1
+End Function
+
+Friend Function ShowFor(ByVal Word As LongLong, ByVal Block As LongLong, ByVal Level As LongLong, OwnerForm As Variant) As Boolean
+    If Block = ThreadBlock Then Exit Function
+    WordAsked Word, ObjPtr(Me), Block, Level
+    On Error GoTo failed
+    ShowOn True, OwnerForm
+    ShowFor = True
+    Exit Function
+failed:
+    WordGone Word
+    Err.Raise Err.Number, Err.Source, Err.Description
+End Function
+
+Private Sub ShowOn(ByVal isModal As Boolean, OwnerForm As Variant)
+    Ready
+    If mState = 0 Then FormError 364               ' (Load unloaded it)
+    If Not isModal Then
         If mShown Then ComeForward Else ShowNow
         If Not IsMissing(OwnerForm) And Widget <> 0 Then PutOwner OwnerForm
         Exit Sub
@@ -838,11 +948,20 @@ Public Sub Show(Optional Modal As Variant, Optional OwnerForm As Variant)
     If mShown Then FormError 400
     StartModal
     If Not IsMissing(OwnerForm) Then PutOwner OwnerForm
+    If ProjectCarried Then If Not IsMissing(OwnerForm) Then HoldOwner OwnerForm
     ShowNow
-    GtkSys.Ask
-    Do While mModal
-        GtkSys.GuestWait
-    Loop
+End Sub
+
+' The owner cannot be used either, when it is another thread's.
+Private Sub HoldOwner(ByVal Owner As Object)
+    Dim f As GtkForm, n As LongLong
+    If Owner Is Nothing Then Exit Sub
+    If Not TypeOf Owner Is GtkForm Then Exit Sub
+    Set f = Owner
+    f.Ready
+    If MemLongLong(ObjPtr(f) + OBJ_HOME) = HomeNumber Then Exit Sub
+    f.Block ObjPtr(Me), True
+    n = ModalStops(ObjPtr(Me), ObjPtr(f))
 End Sub
 
 Private Sub PutOwner(ByVal Owner As Object)

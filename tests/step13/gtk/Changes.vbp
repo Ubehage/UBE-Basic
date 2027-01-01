@@ -3,6 +3,7 @@ Form=GChange.frm
 Form=GNext.frm
 Form=FBeside.frm
 Module=Changes; Changes.bas
+Module=OnGtk; OnGtk.bas
 Startup="Sub Main"
 Name="Changes"
 GtkControls=1

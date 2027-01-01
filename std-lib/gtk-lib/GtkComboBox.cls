@@ -68,7 +68,7 @@ Friend Sub Build()
     If mStyle = 2 Then
         w = gtk_drop_down_new(MakeModel(), 0)
         PutWidget w, True
-        Listen gtk_widget_get_first_child(w), "toggled", ObjPtr(Me), sgOpened
+        Listen PartIn(w, gtk_popover_get_type()), "show", ObjPtr(Me), sgOpened, 7
         p = PartIn(w, gtk_label_get_type())
         If p <> 0 Then gtk_label_set_text p, U("")                  ' (GTK says "(None)" there as long as nothing is chosen)
         TakeFirst
@@ -102,7 +102,8 @@ Friend Sub Build()
         gtk_widget_add_css_class p, U("ube")
         gtk_widget_add_css_class p, U("ubelist")
         gtk_box_append w, mButton
-        Listen p, "show", ObjPtr(Me), sgOpened
+        gtk_widget_set_size_request mList, UnitsOf(TwipsWidth), -1
+        Listen p, "show", ObjPtr(Me), sgOpened, 7
     End If
     PutWidget w, True
     WritesIn InkWidget
@@ -177,9 +178,11 @@ Friend Property Get FocusWidget() As LongLong
     FocusWidget = IIf(mStyle = 2, Widget, mEntry)
 End Property
 
-Friend Property Get PickedFrom() As LongLong
-    PickedFrom = Widget
-End Property
+' (The list that opens is as wide as it is.)
+Friend Sub PlaceChanged()
+    ListPlaced
+    If mButton <> 0 Then gtk_widget_set_size_request mList, UnitsOf(TwipsWidth), -1
+End Sub
 
 Friend Function BackParts() As String
     BackParts = IIf(mStyle = 2, " > button", " entry")
@@ -239,16 +242,13 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
     Dim k As Long
     Select Case What
     Case sgOpened
-        If mStyle = 2 Then
-            If gtk_toggle_button_get_active(A) = 0 Then Exit Function
-            mWas = Current()
-            If mInner = 0 Then mInner = PartIn(Widget, gtk_list_view_get_type()): If mInner <> 0 Then Listen mInner, "activate", ObjPtr(Me), sgActivated, 1
-        End If
-        If mStyle = 0 Then
-            gtk_widget_set_size_request mList, gtk_widget_get_width(Widget), -1
-            Reveal Current()
-        End If
+        mWas = Current()
+        If mStyle = 2 And mInner = 0 Then mInner = PartIn(Widget, gtk_list_view_get_type()): If mInner <> 0 Then Listen mInner, "activate", ObjPtr(Me), sgActivated, 1
+        ' (the program may fill the list now: until then nothing is seen)
         RaiseEvent DropDown
+        If Widget = 0 Then Exit Function
+        If mStyle = 0 Then Reveal Current()
+        gtk_widget_set_opacity A, 1
     Case sgFocus
         k = GtkFocus <> ObjPtr(Me)
         Signal = ControlSignal(What, A, B, C, X, Y)
@@ -279,7 +279,6 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
     Case Else
         Signal = ListSignal(What, A, B, C, X, Y)
         If What <> sgPress Or A <> 1 Or (B And 1) = 0 Or Signal <> 0 Or Widget = 0 Or ShiftIn(C) <> 0 Then Exit Function
-        FromPlace X, Y
         If OnSelection(X, Y) Then OleClicked X, Y                    ' (as in a TextBox)
     End Select
 End Function

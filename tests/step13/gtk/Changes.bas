@@ -3,29 +3,9 @@ Attribute VB_Name = "Changes"
 ' (expected-changes.txt). "show" and "dark" stay open for a picture, "live" stays open for 20 seconds, for changes of the desktop's settings.
 Option Explicit
 #If Win32 Then
-Private Declare Function gtk_settings_get_default Lib "gtk-4-1.dll" () As LongPtr
-Private Declare Sub g_object_set_property Lib "gobject-2.0-0.dll" (ByVal o As LongPtr, ByVal n As String, ByVal v As LongPtr)
-Private Declare Sub g_object_get_property Lib "gobject-2.0-0.dll" (ByVal o As LongPtr, ByVal n As String, ByVal v As LongPtr)
-Private Declare Function gtk_window_get_toplevels Lib "gtk-4-1.dll" () As LongPtr
-Private Declare Function g_list_model_get_item Lib "gio-2.0-0.dll" (ByVal m As LongPtr, ByVal i As Long) As LongPtr
-Private Declare Function gtk_widget_get_width Lib "gtk-4-1.dll" (ByVal w As LongPtr) As Long
-Private Declare Function gtk_widget_get_height Lib "gtk-4-1.dll" (ByVal w As LongPtr) As Long
-Private Declare Function gtk_widget_get_frame_clock Lib "gtk-4-1.dll" (ByVal w As LongPtr) As LongPtr
-Private Declare Function gdk_frame_clock_get_frame_counter Lib "gtk-4-1.dll" (ByVal w As LongPtr) As LongLong
 Private Declare Function FindWindowW Lib "user32" (ByVal c As LongPtr, ByVal t As LongPtr) As LongPtr
 Private Declare Function GetWindowRect Lib "user32" (ByVal w As LongPtr, ByVal r As LongPtr) As Long
 Private Declare Function MoveWindow Lib "user32" (ByVal w As LongPtr, ByVal x As Long, ByVal y As Long, ByVal cx As Long, ByVal cy As Long, ByVal p As Long) As Long
-#Else
-Private Declare Function gtk_settings_get_default Lib "libgtk-4.so.1" () As LongPtr
-Private Declare Sub g_object_set_property Lib "libgobject-2.0.so.0" (ByVal o As LongPtr, ByVal n As String, ByVal v As LongPtr)
-Private Declare Sub g_object_get_property Lib "libgobject-2.0.so.0" (ByVal o As LongPtr, ByVal n As String, ByVal v As LongPtr)
-Private Declare Function gtk_window_get_toplevels Lib "libgtk-4.so.1" () As LongPtr
-Private Declare Function g_list_model_get_item Lib "libgio-2.0.so.0" (ByVal m As LongPtr, ByVal i As Long) As LongPtr
-Private Declare Function gtk_widget_get_width Lib "libgtk-4.so.1" (ByVal w As LongPtr) As Long
-Private Declare Function gtk_widget_get_height Lib "libgtk-4.so.1" (ByVal w As LongPtr) As Long
-Private Declare Function gtk_widget_get_frame_clock Lib "libgtk-4.so.1" (ByVal w As LongPtr) As LongPtr
-Private Declare Function gdk_frame_clock_get_frame_counter Lib "libgtk-4.so.1" (ByVal w As LongPtr) As LongLong
-Private Declare Sub gtk_window_set_default_size Lib "libgtk-4.so.1" (ByVal w As LongPtr, ByVal x As Long, ByVal y As Long)
 #End If
 Public Ticks As Long, Paints As Long, Resizes As Long, Loops As Boolean, LoopFrames As LongLong
 Private mNotes As String
@@ -46,26 +26,13 @@ Private Sub Say(ByVal S As String)
     Close #1
 End Sub
 
-Private Function Win() As LongPtr
-    Win = g_list_model_get_item(gtk_window_get_toplevels(), 0)
-End Function
-
-Public Function Frames() As LongLong
-    Frames = gdk_frame_clock_get_frame_counter(gtk_widget_get_frame_clock(Win()))
-End Function
-
 ' A whole number (24) or a yes and no (20) of GTK's settings.
 Private Sub PutSetting(ByVal Name As String, ByVal Kind As Long, ByVal Value As Long)
-    Dim v(0 To 2) As LongLong
-    v(0) = Kind: v(1) = Value
-    g_object_set_property gtk_settings_get_default(), Name, VarPtr(v(0))
+    AskGtk "set", Name, Kind, Value
 End Sub
 
 Private Function Setting(ByVal Name As String) As Long
-    Dim v(0 To 2) As LongLong
-    v(0) = 24
-    g_object_get_property gtk_settings_get_default(), Name, VarPtr(v(0))
-    Setting = v(1) And &H7FFFFFFF^
+    Setting = AskGtk("get", Name)
 End Function
 
 ' As the user does it with the mouse: more by so many pixels.
@@ -76,7 +43,7 @@ Private Sub Grow(ByVal X As Long, ByVal Y As Long)
     GetWindowRect w, VarPtr(r(0))
     MoveWindow w, r(0), r(1), r(2) - r(0) + X, r(3) - r(1) + Y, 1
 #Else
-    gtk_window_set_default_size Win(), gtk_widget_get_width(Win()) + X, gtk_widget_get_height(Win()) + Y
+    AskGtk "grow", , X, Y
 #End If
 End Sub
 
@@ -100,15 +67,15 @@ End Sub
 Private Sub Sizes()
     Dim w As Long, h As Long, wide As Long, high As Long, dots As Long, a As Double
     dots = Setting("gtk-xft-dpi")
-    w = GChange.Width: h = GChange.Label1.Width: wide = gtk_widget_get_width(Win()): high = gtk_widget_get_height(Win()): n0
+    w = GChange.Width: h = GChange.Label1.Width: wide = AskGtk("width"): high = AskGtk("height"): n0
     PutSetting "gtk-xft-dpi", 24, IIf(dots > 0, dots, 98304) * 1.5
     Turn 0.5
-    a = gtk_widget_get_width(Win()) / wide
+    a = AskGtk("width") / wide
     Say "Texts 1.5 times as large: the form in twips " & IIf(Abs(GChange.Width - w) < 30, "stays", "changes") & ", on the screen " & Replace(Format$(a, "0.0"), ",", ".") & _
         " times, the label in twips " & IIf(Abs(GChange.Label1.Width - h) < h / 10, "stays", "changes") & ", Resize came " & Resizes & " times"
     PutSetting "gtk-xft-dpi", 24, dots
     Turn 0.5
-    Say "and back: " & IIf(Abs(gtk_widget_get_width(Win()) - wide) < 2 And Abs(gtk_widget_get_height(Win()) - high) < 2, "as before", "not as before")
+    Say "and back: " & IIf(Abs(AskGtk("width") - wide) < 2 And Abs(AskGtk("height") - high) < 2, "as before", "not as before")
 End Sub
 Private Sub n0()
     Resizes = 0: Paints = 0

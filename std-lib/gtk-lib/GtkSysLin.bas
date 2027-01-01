@@ -1,14 +1,11 @@
 Attribute VB_Name = "GtkSys"
-' GTK's work on Linux (GtkSysWin.bas has the same procedures for Windows). GTK is one more partner in the list of lin-lib/Partners.bas: every loop
-' there is (DoEvents, MsgBox, menus, the forms of the other set) serves it. All that GLib waits for stands behind one epoll descriptor.
+' GTK's work on Linux (GtkSysWin.bas has the same procedures for Windows): how its thread and those that call it wake each other, and what GTK has no call for.
+' All that this asks X goes over GDK's connection, so on GTK's thread ("~x11").
 ' GTK uses X11, also in a Wayland session: only there a program can say where its windows are.
 Option Explicit
 
-Private Declare Function CPoll Lib "libc.so.6" Alias "poll" (ByVal fds As LongPtr, ByVal count As LongPtr, ByVal timeout As Long) As Long
-Private Declare Function epoll_create1 Lib "libc.so.6" (ByVal flags As Long) As Long
-Private Declare Function epoll_ctl Lib "libc.so.6" (ByVal ep As Long, ByVal op As Long, ByVal fd As Long, ByVal ev As LongPtr) As Long
-Private Declare Function gdk_x11_surface_get_xid Lib "~gtk" (ByVal surface As LongPtr) As LongPtr
-Private Declare Function gdk_x11_display_get_xdisplay Lib "~gtk" (ByVal display As LongPtr) As LongPtr
+Private Declare Function gdk_x11_surface_get_xid Lib "~gtk*" (ByVal surface As LongPtr) As LongPtr
+Private Declare Function gdk_x11_display_get_xdisplay Lib "~gtk*" (ByVal display As LongPtr) As LongPtr
 Private Declare Sub gdk_x11_surface_set_skip_taskbar_hint Lib "~gtk" (ByVal surface As LongPtr, ByVal skips As Long)
 Private Declare Sub gdk_x11_surface_set_skip_pager_hint Lib "~gtk" (ByVal surface As LongPtr, ByVal skips As Long)
 Private Declare Sub gdk_x11_surface_set_frame_sync_enabled Lib "~gtk" (ByVal surface As LongPtr, ByVal isOn As Long)
@@ -32,11 +29,7 @@ Private Declare Function XChangeProperty Lib "~x11" (ByVal dpy As LongPtr, ByVal
 Private Declare Function XSendEvent Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal propagate As Long, ByVal mask As LongPtr, ByVal ev As LongPtr) As Long
 Private Declare Function XGetSelectionOwner Lib "~x11" (ByVal dpy As LongPtr, ByVal selection As LongPtr) As LongPtr
 Private Declare Function XQueryExtension Lib "~x11" (ByVal dpy As LongPtr, ByVal name As LongPtr, ByVal code As LongPtr, ByVal firstEvent As LongPtr, ByVal firstError As LongPtr) As Long
-Private Declare Function XSelectInput Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal mask As LongPtr) As Long
-Private Declare Function XCheckTypedWindowEvent Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal kind As Long, ByVal ev As LongPtr) As Long
 Private Declare Function XChangeWindowAttributes Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal mask As LongPtr, ByVal values As LongPtr) As Long
-Private Declare Function XPending Lib "~x11" (ByVal dpy As LongPtr) As Long
-Private Declare Function XConnectionNumber Lib "~x11" (ByVal dpy As LongPtr) As Long
 Private Declare Function XGetWindowAttributes Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal attributes As LongPtr) As Long
 Private Declare Function XFlush Lib "~x11" (ByVal dpy As LongPtr) As Long
 Private Declare Function XFree Lib "~x11" (ByVal data As LongPtr) As Long
@@ -45,20 +38,20 @@ Private Declare Function XDeleteProperty Lib "~x11" (ByVal dpy As LongPtr, ByVal
 Private Declare Function XQueryPointer Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal root As LongPtr, ByVal child As LongPtr, ByVal rootX As LongPtr, ByVal rootY As LongPtr, _
     ByVal x As LongPtr, ByVal y As LongPtr, ByVal state As LongPtr) As Long
 
+Private Declare Function RingIdle Lib "~glib*" Alias "g_idle_add_full" (ByVal priority As Long, ByVal proc As LongPtr, ByVal data As LongPtr, ByVal notify As LongPtr) As Long        ' (from any thread)
+
 Private Const SETTLES As LongLong = 500    ' how long a window may be on its way to a new place, in ms, when the window manager never puts it there
 Private Const ANSWERS As LongLong = 1000   ' how long a window manager may take for an answer that it promised
-Private mTurn As LongLong
-Private mForms As LongLong
-Private mEpoll As Long
-Private mFds(0 To 15) As LongLong        ' what the descriptor watches: GPollFD (the descriptor, then what to wait for)
-Private mFdCount As Long
 Private mFrame(0 To 3) As Long           ' what the window manager puts around a window
 Private mFrameKnown As Boolean
 Private mFixes As Long                   ' the number of XFixes' event for another owner of a selection, 0 when X has none
-Private mMoved As LongLong               ' the window that was given a place last and is not there yet, where and when
-Private mMovedX As Long
-Private mMovedY As Long
-Private mMovedAt As LongLong
+Private mDpy As LongLong
+' Of GTK's thread: the windows that were given a place last and are not there yet, where and when
+Private mMoved(0 To 15) As LongLong
+Private mMovedX(0 To 15) As Long
+Private mMovedY(0 To 15) As Long
+Private mMovedAt(0 To 15) As LongLong
+Private mMovedNext As Long
 
 ' ---------------------------------------------------------------- what is different here
 
@@ -70,7 +63,7 @@ Public Sub BeforeStart()
 End Sub
 
 Private Function GdkDpy() As LongLong
-    GdkDpy = gdk_x11_display_get_xdisplay(gdk_display_get_default())
+    GdkDpy = mDpy
 End Function
 
 Private Function AtomOf(ByRef Name As String) As LongLong
@@ -107,34 +100,35 @@ Private Function Supports(ByVal Atom As LongLong) As Boolean
 End Function
 
 ' What the frame of a window with this BorderStyle will take at the four sides. The window manager says it when it is asked (_NET_REQUEST_FRAME_EXTENTS): it puts
-' it into a property of the window that asks, and X tells that.
+' it into a property of the window that asks.
 Public Sub WindowFrameGuess(ByVal Border As Long, F() As Long)
-    Dim w As LongLong, e(0 To 23) As LongLong, root As LongLong, i As Long, a As LongLong, ends As LongLong, k As Long, p As LongLong
+    Dim w As LongLong, e(0 To 23) As LongLong, root As LongLong, i As Long, a As LongLong, ends As LongLong
     If Border = 0 Then F(0) = 0: F(1) = 0: F(2) = 0: F(3) = 0: Exit Sub
     If Not mFrameKnown Then
-        mFrameKnown = True
         a = AtomOf("_NET_REQUEST_FRAME_EXTENTS")
         If Supports(a) Then
             root = XDefaultRootWindow(GdkDpy)
             w = XCreateSimpleWindow(GdkDpy, root, 0, 0, 100, 100, 0, 0, 0)
-            XSelectInput GdkDpy, w, &H400000                            ' PropertyChangeMask
             MemLong(VarPtr(e(0))) = 33                               ' ClientMessage
             e(4) = w: e(5) = a
             MemLong(VarPtr(e(6))) = 32
             i = XSendEvent(GdkDpy, root, 0, &H180000^, VarPtr(e(0)))    ' SubstructureNotifyMask, SubstructureRedirectMask
+            i = XFlush(GdkDpy)
             ends = SysMilliseconds() + ANSWERS
             Do Until ReadFrame(w, mFrame)
-                If XCheckTypedWindowEvent(GdkDpy, w, 28, VarPtr(e(0))) = 0 Then        ' PropertyNotify
-                    k = ends - SysMilliseconds()
-                    If k <= 0 Then Exit Do
-                    p = XConnectionNumber(GdkDpy) + 4294967296^         ' POLLIN
-                    k = CPoll(VarPtr(p), 1, k)
-                End If
+                If SysMilliseconds() >= ends Then Exit Do
+                Rest 1
             Loop
             XDestroyWindow GdkDpy, w
         End If
+        mFrameKnown = True
     End If
     For i = 0 To 3: F(i) = mFrame(i): Next
+End Sub
+
+Private Sub Rest(ByVal Milliseconds As Long)
+    Dim k As Long
+    SysWaitWhile VarPtr(k), 0, Milliseconds
 End Sub
 
 ' The KeyCode of a key by its symbol and X's code.
@@ -150,21 +144,36 @@ End Function
 ' The place of a window on the screen with its frame, in pixels: left, top, right, bottom. False: not known yet, as the window manager has not
 ' had its turn; then the place that it was given counts.
 Public Function WindowPlace(ByVal Handle As LongLong, R() As Long) As Boolean
-    If Handle = mMoved Then If SysMilliseconds() - mMovedAt < SETTLES Then Exit Function Else mMoved = 0
-    WindowPlace = PlaceNow(Handle, R)
+    Dim b(0 To 3) As LongLong
+    b(0) = Handle
+    GtkRun AddressOf FindsPlace, VarPtr(b(0))
+    If b(1) = 0 Then Exit Function
+    MemCopy VarPtr(R(0)), VarPtr(b(2)), 16
+    WindowPlace = True
+End Function
+
+Private Function FindsPlace(ByVal B As LongPtr) As Long
+    Dim i As Long, r(0 To 3) As Long
+    For i = 0 To 15
+        If mMoved(i) = MemLongLong(B) Then If SysMilliseconds() - mMovedAt(i) < SETTLES Then Exit Function Else mMoved(i) = 0
+    Next
+    If Not PlaceNow(MemLongLong(B), r) Then Exit Function
+    MemCopy B + 16, VarPtr(r(0)), 16
+    MemLongLong(B + 8) = 1
 End Function
 
 ' Every event of X before GDK's own handlers have it (the signal xevent of GDK's display).
 Private Function OnX(ByVal Hint As LongPtr, ByVal Count As Long, ByVal Values As LongPtr, ByVal Data As LongPtr) As Long
-    Dim e As LongLong, r(0 To 3) As Long
+    Dim e As LongLong, r(0 To 3) As Long, i As Long
     OnX = 1
     e = MemLongLong(Values + 32)                                     ' (two values of 24 bytes, each with its type first)
     Select Case MemLong(e)
     Case mFixes                                                      ' (the same as SelectionClear below, in another way)
         If mFixes <> 0 And MemLongLong(e + 56) = 1 And MemLongLong(e + 48) <> MemLongLong(e + 32) Then If XGetSelectionOwner(GdkDpy, 1) = MemLongLong(e + 32) Then MemLongLong(e + 56) = 0
     Case 22                                                          ' ConfigureNotify: it is where it was to go, and what comes from now on is true
-        If mMoved = 0 Or MemLongLong(e + 40) <> mMoved Then Exit Function
-        If PlaceNow(mMoved, r) Then If r(0) = mMovedX And r(1) = mMovedY Then mMoved = 0
+        For i = 0 To 15
+            If mMoved(i) <> 0 And mMoved(i) = MemLongLong(e + 40) Then If PlaceNow(mMoved(i), r) Then If r(0) = mMovedX(i) And r(1) = mMovedY(i) Then mMoved(i) = 0
+        Next
     Case 29                                                          ' SelectionClear
         ' A selected text is X's PRIMARY too. Where one was given up and the next one taken at the same time of X (a key, and the program selects in its event), GDK hears
         ' of the first when it has the second, and takes the selection away. Then X still names the window as the owner: GDK is not to take it for PRIMARY (1).
@@ -172,6 +181,7 @@ Private Function OnX(ByVal Hint As LongPtr, ByVal Count As Long, ByVal Values As
     End Select
 End Function
 
+' On GTK's thread.
 Private Function PlaceNow(ByVal Handle As LongLong, R() As Long) As Boolean
     Dim f(0 To 3) As Long, x As Long, y As Long, w As Long, h As Long, k As LongLong, n As Long, d As Long
     If Not ReadFrame(Handle, f) Then Exit Function
@@ -195,27 +205,35 @@ Public Sub DropIcons(Mine() As LongLong)
 End Sub
 
 Public Sub PutPlace(ByVal Handle As LongLong, ByVal X As Long, ByVal Y As Long)
-    XMoveWindow GdkDpy, Handle, X, Y
-    XFlush GdkDpy
-    mMoved = Handle
-    mMovedX = X: mMovedY = Y
-    mMovedAt = SysMilliseconds()
+    Dim b(0 To 2) As LongLong
+    b(0) = Handle: b(1) = X: b(2) = Y
+    GtkRun AddressOf PutsThere, VarPtr(b(0))
 End Sub
+
+Private Function PutsThere(ByVal B As LongPtr) As Long
+    Dim i As Long
+    XMoveWindow GdkDpy, MemLongLong(B), MemLongLong(B + 8), MemLongLong(B + 16)
+    XFlush GdkDpy
+    For i = 0 To 15
+        If mMoved(i) = MemLongLong(B) Then Exit For
+    Next
+    If i = 16 Then i = mMovedNext: mMovedNext = (i + 1) And 15
+    mMoved(i) = MemLongLong(B)
+    mMovedX(i) = MemLongLong(B + 8): mMovedY(i) = MemLongLong(B + 16)
+    mMovedAt(i) = SysMilliseconds()
+End Function
 
 ' A window was shown: returns when the window manager has put it on the screen, or in a second when nobody does.
 Public Sub WaitShown(ByVal Handle As LongLong)
-    Dim a(0 To 16) As LongLong, f As LongLong, ends As LongLong, k As Long
+    Dim a(0 To 16) As LongLong, ends As LongLong
     ends = SysMilliseconds() + 1000
     Do
-        GuestTurn
         If XGetWindowAttributes(GdkDpy, Handle, VarPtr(a(0))) = 0 Then Exit Sub
-        If MemLong(VarPtr(a(0)) + 92) = 2 Then Exit Sub                       ' (its map_state: IsViewable)
-        k = ends - SysMilliseconds()
-        If k <= 0 Then Exit Sub
-        ' (X tells of the change after this: what came with the answer is done first)
-        f = XConnectionNumber(GdkDpy) + 4294967296^                              ' POLLIN
-        If XPending(GdkDpy) = 0 Then k = CPoll(VarPtr(f), 1, k)
+        If MemLong(VarPtr(a(0)) + 92) = 2 Then Exit Do                        ' (its map_state: IsViewable)
+        If SysMilliseconds() >= ends Then Exit Sub
+        Rest 1
     Loop
+    GtkSettle
 End Sub
 
 ' The window that only the IDE's designer needs (GtkStage.cls): the window manager does not see it, so it stays out of sight, and never becomes the active one.
@@ -248,6 +266,11 @@ End Sub
 Public Sub PutBar(ByVal Window As LongLong, ByVal InBar As Boolean)
     gdk_x11_surface_set_skip_taskbar_hint gtk_native_get_surface(Window), IIf(InBar, 0, 1)
     gdk_x11_surface_set_skip_pager_hint gtk_native_get_surface(Window), IIf(InBar, 0, 1)
+End Sub
+
+' The box or modal form that is shown next belongs to this window of GTK's.
+Public Sub BoxOver(ByVal Handle As LongLong)
+    OwnerThere = Handle
 End Sub
 
 ' A window does not take part while another one is answered. (GtkForm keeps the keys and the mouse from its controls; X has nothing for the window.)
@@ -291,109 +314,40 @@ Public Sub ToClient(ByVal Handle As LongLong, ByRef X As Long, ByRef Y As Long)
     If XTranslateCoordinates(GdkDpy, XDefaultRootWindow(GdkDpy), Handle, X + OriginX, Y + OriginY, VarPtr(a), VarPtr(b), VarPtr(child)) <> 0 Then X = a: Y = b
 End Sub
 
-' ---------------------------------------------------------------- the loop
+' ---------------------------------------------------------------- who wakes whom
 
-Public Sub GuestStart(ByVal Turn As LongPtr)
-    mTurn = Turn
+' On GTK's thread, before anybody calls it.
+Public Sub ServeStart()
     Dim k(0 To 1) As Long
-    mEpoll = epoll_create1(524288)                                    ' EPOLL_CLOEXEC
+    mDpy = gdk_x11_display_get_xdisplay(gdk_display_get_default())
     If XQueryExtension(GdkDpy, U("XFIXES"), VarPtr(k(0)), VarPtr(mFixes), VarPtr(k(1))) = 0 Then mFixes = 0
     g_signal_add_emission_hook g_signal_lookup(U("xevent"), MemLongLong(MemLongLong(gdk_display_get_default()))), 0, AddressOf OnX, 0, 0
-    JoinGuest AddressOf Partner
 End Sub
 
-Public Sub Ask()
+' A call waits for GTK's thread.
+Public Sub RingGtk()
+    Dim id As Long
+    id = RingIdle(-100, AddressOf OnRing, 0, 0)
 End Sub
 
-' (Windows: work that draws. Here every look at the messages does it.)
-Public Function DrawWork() As Boolean
+' On it: more of them wait, but GTK draws first.
+Public Sub RingLater()
+    Dim id As Long
+    id = RingIdle(121, AddressOf OnRing, 0, 0)                       ' (GDK draws with 120)
+End Sub
+
+Private Function OnRing(ByVal Data As LongPtr) As Long
+    GtkServe
 End Function
 
-' (GDK takes only its own events here.)
-Public Function MayStep() As Boolean
-    MayStep = True
-End Function
-
-Public Function EnterCode() As Long
-End Function
-
-Public Sub LeaveCode(ByVal Was As Long)
-End Sub
-
-' What the partners ask (XEvents.Turn has the numbers): GtkData.Turn, but the place for what to wait for has room for four descriptors only.
-Private Function Partner(ByVal What As Long, ByVal Place As LongLong) As Long
-    Dim f(0 To 32) As LongLong, i As Long, r As Long, n As Long, e(0 To 2) As Long
-    Partner = ComCall(mTurn, -1, What, IIf(What = 1, VarPtr(f(0)), Place))
-    If What <> 1 Then Exit Function
-    MemLongLong(Place) = mEpoll + 4294967296^                         ' POLLIN
-    For i = 1 To 3: MemLongLong(Place + 8 * i) = 4294967295^: Next     ' (-1: none)
-    n = f(0)
-    For i = 1 To n: f(i) = f(i) And &HFFFFFFFFFFFF^: Next              ' (without what came)
-    If n = mFdCount Then
-        For i = 1 To n
-            If f(i) <> mFds(i - 1) Then Exit For
-        Next
-        If i > n Then Exit Function
-    End If
-    For i = 0 To mFdCount - 1: r = epoll_ctl(mEpoll, 2, mFds(i) And &HFFFFFFFF^, VarPtr(e(0))): Next      ' EPOLL_CTL_DEL
-    For i = 1 To n
-        e(0) = f(i) \ 4294967296^                                     ' (the bits of poll are those of epoll)
-        r = epoll_ctl(mEpoll, 1, f(i) And &HFFFFFFFF^, VarPtr(e(0)))
-        mFds(i - 1) = f(i)
-    Next
-    mFdCount = n
-End Function
-
-Public Sub OneMessage(ByVal Msg As LongLong)
-End Sub
-
-' Before a form is shown: the program runs while there is one.
-Public Sub GuestLoop()
-    Dim own As LongLong
-    own = AddressOf RunAll
-    If FormLoop <> own Then mForms = FormLoop: FormLoop = own
-End Sub
-
-Private Function RunAll(ByVal Block As LongLong, ByVal A As LongLong, ByVal B As LongLong) As Long
-    If Block = -1 Then RunAll = Loaded(): Exit Function
-    If GtkThread <> SysThreadId() Then Exit Function
-    If Block = -2 Then RunAll = Loaded() + 1: Exit Function
-    Do While Loaded() > 0
-        GuestWait
+' Waits until the number at Done is 1, and makes it 2 meanwhile.
+Public Sub Sleeps(ByVal Done As LongLong, ByVal Bell As LongLong)
+    If AtomicCompareExchange(MemLong(Done), 2, 0) <> 0 Then Exit Sub
+    Do While AtomicAdd(MemLong(Done), 0) = 2
+        SysWaitWhile Done, 2, -1
     Loop
-End Function
-
-Private Function Loaded() As Long
-    GuestLoop                                                         ' (the first other form may have come since)
-    Loaded = ComCall(mTurn, -1, 9, 0^)
-    If mForms <> 0 Then Loaded = Loaded + ComCall(mForms, -1, -1, 0^, 0^)
-End Function
-
-' Waits until one of all has something to do, and lets them do it.
-Public Sub GuestWait()
-    Dim f(0 To 35) As LongLong, p As LongLong, n As Long, k As Long, most As Long
-    most = -1
-    p = NextPartner(0)
-    Do While p <> 0 And n < 8
-        k = AskPartner(p, 1, VarPtr(f(4 * n)))
-        If k >= 0 And (most < 0 Or k < most) Then most = k
-        n = n + 1
-        p = NextPartner(p)
-    Loop
-    p = OwnPartner()
-    If p <> 0 Then
-        k = AskPartner(p, 1, VarPtr(f(4 * n)))
-        If k >= 0 And (most < 0 Or k < most) Then most = k
-        n = n + 1
-    End If
-    If most <> 0 Then k = CPoll(VarPtr(f(0)), 4 * n, most)
-    k = PartnersTurn(0, 0, 0)
-    p = OwnPartner()
-    If p <> 0 Then k = AskPartner(p, 0, 0)
 End Sub
 
-' DoEvents: until nothing waits.
-Public Sub GuestTurn()
-    Dim n As Long
-    n = ComCall(mTurn, -1, 0, 0^)
+Public Sub Wakes(ByVal Done As LongLong, ByVal Bell As LongLong)
+    SysWakeAll Done
 End Sub

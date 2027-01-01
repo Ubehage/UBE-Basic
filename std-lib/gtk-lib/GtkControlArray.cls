@@ -9,6 +9,7 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
 Attribute VB_Ext_KEY = "Carried", "All"
+Attribute VB_Ext_KEY = "Homes", "Loads"
 ' A control array of a form that GTK draws: ControlArray for its controls. An element that is unloaded stays here: a program that kept it has the
 ' same object again after the next Load.
 Option Explicit
@@ -20,6 +21,10 @@ Private mOffset As LongLong       ' keeps its list of connections
 Private mAt() As Long             ' the indices, rising, and the element of each
 Private mBox() As GtkControl
 Private mCount As Long
+
+Friend Property Get FormAddress() As LongLong
+    FormAddress = mForm
+End Property
 
 Friend Sub Start(ByVal Form As LongLong, ByVal ArrayName As String, ByVal Table As LongLong, ByVal Offset As LongLong)
     mForm = Form

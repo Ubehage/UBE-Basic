@@ -50,7 +50,7 @@ Friend Sub Start(ByVal Host As LongLong, ByVal Id As Long, ByVal Values As Prope
     If isForm Then CallByName mBox, "BorderStyle", VbLet, 0
     mBox.Built
     mLook = gtk_widget_paintable_new(mBox.Cell)
-    Listen mLook, "invalidate-contents", ObjPtr(StageNow), sgLooks
+    Listen mLook, "invalidate-contents", ObjPtr(StageNow), sgLooks, 2
     SizeIs ToPixels(mBox.TwipsWidth), ToPixels(mBox.TwipsHeight)
     StageNow.Holds Wide, High
     DrawAgain

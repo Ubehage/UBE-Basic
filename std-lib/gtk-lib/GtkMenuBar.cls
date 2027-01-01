@@ -20,7 +20,6 @@ Private mCount As Long
 Private mBar As LongLong          ' GTK's menu bar, 0 until there is one
 Private mActions As LongLong
 Private mTimer As Long            ' changes are to be shown
-Private mBlock As LongLong
 Private mOpen As Long             ' how many menus are open
 Private mInput As LongLong        ' GtkInputs when the last open one was closed
 Private mBack As Boolean          ' GTK gave the keys to the bar after that
@@ -90,12 +89,11 @@ End Property
 
 ' Something changed: it is shown in a moment, with all else that changes until then.
 Public Sub Ask()
-    If mBar <> 0 And mTimer = 0 Then mTimer = TimeStart(mForm, 0, mBlock, sgMenusStale)
+    If mBar <> 0 And mTimer = 0 Then mTimer = TimeStart(mForm, 0, sgMenusStale)
 End Sub
 
 Public Sub Flush()
     mTimer = 0
-    SysFree mBlock
     If mOpen = 0 Then LetGo
     If mBack And mOpen = 0 And mForm <> 0 Then GtkFormAt(mForm).KeysBack
     mBack = False
@@ -144,10 +142,10 @@ End Sub
 Private Sub Hook(ByVal Popover As LongLong, ByVal M As GtkMenu)
     Dim is1 As Boolean
     is1 = g_object_get_data(Popover, U("ube-menu")) <> 0
-    g_object_set_data Popover, U("ube-menu"), ObjPtr(M)
+    g_object_set_data Popover, U("ube-menu"), M.Id
     If is1 Then Exit Sub
-    Listen Popover, "show", mForm, sgMenuOpens
-    Listen Popover, "hide", mForm, sgMenuCloses
+    Listen Popover, "show", mForm, sgMenuOpens, 7
+    Listen Popover, "hide", mForm, sgMenuCloses, 2
 End Sub
 
 ' The menus under an open one: in the order of those of its items that have items.
@@ -168,21 +166,30 @@ Private Sub HookUnder(ByVal W As LongLong, ByVal Row As GtkMenuRow, ByRef N As L
     Loop
 End Sub
 
-Public Sub Opening(ByVal Popover As LongLong)
-    Dim m As GtkMenu, n As Long
+' (It is clear until the program has had its Click, which may set what is in it.)
+Public Sub Opening(ByVal Popover As LongLong, ByVal PressKept As Boolean)
     mOpen = mOpen + 1
-    Set m = GtkControlAt(g_object_get_data(Popover, U("ube-menu")))
+    Opens Popover, PressKept
+    gtk_widget_set_opacity Popover, 1
+End Sub
+
+Private Sub Opens(ByVal Popover As LongLong, ByVal PressKept As Boolean)
+    Dim m As GtkMenu, n As Long
+    n = g_object_get_data(Popover, U("ube-menu"))
+    If n < 1 Or n > mCount Then Exit Sub
+    Set m = GtkControlAt(mItems(n - 1))
     If m Is Nothing Then Exit Sub
+    If m.Row Is Nothing Then Exit Sub
     If m.Row.Count = 0 Then gtk_popover_popdown Popover: m.Chosen: Exit Sub           ' (a title without items)
-    ' (GTK opens one by itself a moment after the mouse came to it; the program may wait for another thread by then)
     ' (a click on the item of a menu that is open closes it at the press, and opens it at the release or with a move before that: it stays open, so it has no second Click)
-    If Popover = mShut And GtkPressKept Then
+    If Popover = mShut And PressKept Then
     ElseIf m.IsOn Then
-        If GtkHolds Then m.Chosen Else m.RaiseClick
+        m.RaiseClick
     End If
     mShut = 0
     If mForm = 0 Then Exit Sub
     FillStale
+    n = 0
     If Not m.Row Is Nothing Then HookUnder Popover, m.Row, n
 End Sub
 
@@ -236,14 +243,15 @@ Friend Sub OpenPopup(ByVal M As GtkMenu, ByVal Flags As Long, ByVal X As Long, B
     Hook p, M
     mPopup = p
     gtk_popover_popup p
-    GtkSys.Ask
     Do While mPopup <> 0 And mForm <> 0
-        GtkSys.GuestWait
+        NextMessage
     Loop
     If mForm = 0 Then Exit Sub
-    GtkSys.GuestTurn
+    ' (GTK says which item it was a moment after the menu has gone)
+    GtkSettle
+    GtkDoAll
     Do While Pending And mForm <> 0
-        GtkSys.GuestWait
+        NextMessage
     Loop
     If mForm = 0 Then Exit Sub
     gtk_widget_unparent p
@@ -310,7 +318,7 @@ Friend Sub KeepRows(ByRef Rows() As GtkMenuRow)
 End Sub
 
 Public Sub Finish()
-    If mTimer <> 0 Then TimeEnds mTimer, mBlock: mTimer = 0
+    If mTimer <> 0 Then TimeEnds mTimer: mTimer = 0
     mDeep = False
     LetGo
     If mActions <> 0 Then g_object_unref mActions

@@ -2,6 +2,48 @@ Attribute VB_Name = "GtkKinds"
 ' What the rest of std-lib asks in a program with GtkControls=1 (Load, Unload, Forms, DoEvents), and the controls that Controls.Add can make.
 Option Explicit
 
+' The form of GTK's that Object belongs to, its address; 0: none, or it is one itself.
+Public Function GtkFormAround(ByVal Object As Object) As LongLong
+    Dim c As GtkControl, a As GtkControlArray, l As GtkControlList
+    If TypeOf Object Is GtkControl Then
+        Set c = Object: GtkFormAround = c.FormAddress
+    ElseIf TypeOf Object Is GtkControlArray Then
+        Set a = Object: GtkFormAround = a.FormAddress
+    ElseIf TypeOf Object Is GtkControlList Then
+        Set l = Object: GtkFormAround = l.FormAddress
+    End If
+End Function
+
+' The object at Address is a form of GTK's.
+Public Function GtkIs(ByVal Address As LongLong) As Boolean
+    Dim o As Object
+    MemLongLong(VarPtr(o)) = Address
+    If Address <> 0 Then GtkIs = TypeOf o Is GtkForm
+    MemLongLong(VarPtr(o)) = 0
+End Function
+
+Public Function GtkFormCount() As Long
+    If Not GtkForms Is Nothing Then GtkFormCount = GtkForms.Count
+End Function
+
+' The session ends, or the program is to end: every form of this thread lets itself be unloaded. Then they all go.
+Public Function GtkMayEnd(ByVal Mode As Integer) As Boolean
+    Dim f As GtkForm
+    GtkMayEnd = True
+    If GtkForms Is Nothing Then Exit Function
+    For Each f In GtkForms
+        If Not f.AskUnload(Mode) Then GtkMayEnd = False: Exit Function
+    Next
+End Function
+
+Public Sub GtkUnloadAll()
+    Dim f As GtkForm
+    If GtkForms Is Nothing Then Exit Sub
+    For Each f In GtkForms
+        f.UnloadAsked
+    Next
+End Sub
+
 ' Load: True when Object is of GTK.
 Public Function GtkLoads(ByVal Object As Object) As Boolean
     Dim c As GtkControl, f As GtkForm
@@ -30,6 +72,8 @@ Public Function GtkUnloads(ByVal Object As Object) As Boolean
         GtkUnloads = True
     ElseIf TypeOf Object Is GtkForm Then
         Set f = Object
+        GtkUnloads = True
+        If ProjectCarried Then If MemLongLong(ObjPtr(f) + OBJ_HOME) <= 1 Then Exit Function      ' (nobody's: not loaded)
         f.UnloadNow vbFormCode
         GtkUnloads = True
     End If
@@ -59,20 +103,30 @@ End Sub
 
 ' Screen.ActiveForm: of both sets the form that is active or was so last.
 Public Function GtkOrOther(ByVal Other As Form) As Object
-    If GtkLast <> 0 Then Set GtkOrOther = GtkFormAt(GtkLast) Else Set GtkOrOther = Other
+    Dim f As GtkForm
+    Set f = LastOne()
+    If f Is Nothing Then Set GtkOrOther = Other Else Set GtkOrOther = f
 End Function
 
 Public Function GtkOrOtherControl(ByVal Other As Form) As Object
-    If GtkLast <> 0 Then
-        Set GtkOrOtherControl = GtkFormAt(GtkLast).ActiveControl
+    Dim f As GtkForm
+    Set f = LastOne()
+    If Not f Is Nothing Then
+        Set GtkOrOtherControl = f.ActiveControl
     ElseIf Not Other Is Nothing Then
         Set GtkOrOtherControl = Other.ActiveControl
     End If
 End Function
 
-Public Sub GtkTurn()
-    If GtkThread <> 0 Then If GtkThread = SysThreadId() Then GtkSys.GuestTurn
-End Sub
+Private Function LastOne() As GtkForm
+    If ProjectLanes Then
+        Set LastOne = GtkFormAt(GtkLast)
+    ElseIf ProjectCarried Then
+        Set LastOne = GtkFrontForm()
+    Else
+        Set LastOne = GtkFormAt(GtkLast)
+    End If
+End Function
 
 Public Function NewGtkControl(ByVal ProgID As String) As GtkControl
     Select Case LCase$(ProgID)

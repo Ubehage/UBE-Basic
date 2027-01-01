@@ -1,6 +1,7 @@
 Type=Exe
 Form=GInput.frm
 Module=Inputs; Inputs.bas
+Module=OnGtk; OnGtk.bas
 Startup="Sub Main"
 ExeName32="Inputs.exe"
 Name="Inputs"

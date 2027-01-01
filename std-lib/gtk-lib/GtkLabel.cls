@@ -61,7 +61,7 @@ Friend Sub Build()
     gtk_label_set_yalign w, 0
     gtk_label_set_wrap_mode w, 2
     PutWidget w, False
-    Listen w, "mnemonic-activate", ObjPtr(Me), sgMnemonic, 1
+    Listen w, "mnemonic-activate", ObjPtr(Me), sgMnemonic, 8
     PutText
 End Sub
 

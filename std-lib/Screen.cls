@@ -100,7 +100,14 @@ Public Property Get MouseIcon() As StdPicture
 End Property
 
 Public Property Set MouseIcon(ByVal NewIcon As StdPicture)
-    If ProjectCarried Then PutScreenIcon IconOrNone(NewIcon): ScreenPointed: Exit Property
+    If ProjectCarried Then
+        PutScreenIcon IconOrNone(NewIcon)
+        ScreenPointed
+#If GtkControls Then
+        GtkPointers
+#End If
+        Exit Property
+    End If
     Set ScreenIcon = IconOrNone(NewIcon)
     ShowPointer
 #If GtkControls Then

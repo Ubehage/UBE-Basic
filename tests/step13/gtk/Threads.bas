@@ -1,19 +1,11 @@
 Attribute VB_Name = "Threads"
 ' Forms that GTK draws, used by several threads (compiler/DESIGN.md "Forms and threads" and "Controls drawn by GTK"). Threads.exe writes threads.txt, which must end
-' with "wrong 0"; "own": the first form is a worker's, so GTK's thread is one of the library's; "show": a form of Main that a worker changes, for a picture.
+' with "wrong 0"; "own": the first form is a worker's; "show": a form of Main that a worker changes, for a picture.
 Option Explicit
 #If Win32 Then
-Private Declare Function gtk_window_get_toplevels Lib "gtk-4-1.dll" () As LongPtr
-Private Declare Function g_list_model_get_item Lib "gio-2.0-0.dll" (ByVal m As LongPtr, ByVal i As Long) As LongPtr
-Private Declare Function gtk_widget_get_frame_clock Lib "gtk-4-1.dll" (ByVal w As LongPtr) As LongPtr
-Private Declare Function gdk_frame_clock_get_frame_counter Lib "gtk-4-1.dll" (ByVal w As LongPtr) As LongLong
 Private Declare Function SetCursorPos Lib "user32" (ByVal x As Long, ByVal y As Long) As Long
 Private Declare Sub mouse_event Lib "user32" (ByVal f As Long, ByVal x As Long, ByVal y As Long, ByVal d As Long, ByVal e As LongPtr)
 #Else
-Private Declare Function gtk_window_get_toplevels Lib "libgtk-4.so.1" () As LongPtr
-Private Declare Function g_list_model_get_item Lib "libgio-2.0.so.0" (ByVal m As LongPtr, ByVal i As Long) As LongPtr
-Private Declare Function gtk_widget_get_frame_clock Lib "libgtk-4.so.1" (ByVal w As LongPtr) As LongPtr
-Private Declare Function gdk_frame_clock_get_frame_counter Lib "libgtk-4.so.1" (ByVal w As LongPtr) As LongLong
 Private Declare Function XOpenDisplay Lib "libX11.so.6" (ByVal n As LongPtr) As LongPtr
 Private Declare Function XFlush Lib "libX11.so.6" (ByVal d As LongPtr) As Long
 Private Declare Function XTestFakeMotionEvent Lib "libXtst.so.6" (ByVal d As LongPtr, ByVal s As Long, ByVal x As Long, ByVal y As Long, ByVal t As LongPtr) As Long
@@ -68,10 +60,6 @@ Private Sub Turn(ByVal Seconds As Double)
     t = Timer
     Do While Timer - t < Seconds: DoEvents: Loop
 End Sub
-
-Private Function Frames() As LongLong
-    Frames = gdk_frame_clock_get_frame_counter(gtk_widget_get_frame_clock(g_list_model_get_item(gtk_window_get_toplevels(), 0)))
-End Function
 
 ' ---- a form used by a thread that has not made it. Home: the thread that has the windows
 
@@ -402,9 +390,9 @@ End Sub
 Public Sub First()
     Ticks = 0
     GSmall.Show
-    Check "the first form's thread is a third one", LoadThread <> mMain And LoadThread <> App.ThreadID, True
-    Spend 1
-    Check "it lives while all compute", Ticks > 10, True
+    Check "the form is its thread's", LoadThread, App.ThreadID
+    Turn 1
+    Check "it lives while Main computes", Ticks > 10, True
     Unload GSmall
     Check "Forms.Count after Unload", Forms.Count, 0
 End Sub
@@ -413,8 +401,8 @@ Public Sub Last()
     Spend 0.5
     GSmall.CloseAt = 10
     GSmall.Show
-    Do While Forms.Count > 0: Loop
-    Check "ticks of a form after Main has ended", TickThread, LoadThread
+    Do While Forms.Count > 0: DoEvents: Loop
+    Check "ticks of a form after Main has ended", TickThread & " " & LoadThread, App.ThreadID & " " & App.ThreadID
     mAt(0) = -1
     Say "good " & mGood & ", wrong " & mBad
 End Sub
@@ -450,17 +438,15 @@ Sub Main()
     End If
     If Command$ = "own" Then
         Set t = CallNew First
-        Spend 0.5
+        Spend 1.5
         t.Wait
-        home = LoadThread
         GThreads.Show
-        Check "GTK stays on its thread", LoadThread, home
         Say "a worker's form was first"
     Else
         GThreads.Show
-        home = mMain
-        Check "Load's thread", LoadThread, home
     End If
+    home = mMain
+    Check "Load's thread", LoadThread, home
     Set t = CallNew Uses(home): t.Wait
     Set t = CallNew Uses(home)
     Do While t.Running: DoEvents: Loop

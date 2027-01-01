@@ -216,7 +216,7 @@ Private Function FromGtk() As Long
             again = SysMilliseconds() + 100
         End If
         If Win32.PeekMessageW(VarPtr(msg(0)), 0, 0, 0, 1) = 0 Then
-            GtkSys.GuestTurn
+            GtkDoAll
             WaitForX 10
         ElseIf MemLong(VarPtr(msg(1))) = 18 Then                                                 ' WM_QUIT
             quits = True: goes = 1
@@ -226,8 +226,9 @@ Private Function FromGtk() As Long
     Loop
     mGtkKeys = k
     If goes = 2 Then FromGtk = Drop() Else GoesOff
-    ' (GDK hears that the button went up while it still means nothing)
-    GtkSys.GuestTurn
+    ' (that the button went up is told while it still means nothing)
+    GtkSettle
+    GtkDoAll
     mOut = False
     Set mSel.Data = Nothing
     mSel.Disown

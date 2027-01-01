@@ -134,22 +134,16 @@ Friend Sub Restyle(ByVal Sized As Boolean)
 End Sub
 
 Friend Sub PlaceChanged()
-    Dim w As Long, h As Long
-    PlaceIsNew
+    Dim w As Long, h As Long, c As GtkControl
+    PutCell
     w = mSeenW: h = mSeenH
     ReadArea
     If w = mSeenW And h = mSeenH Then Exit Sub
     If HasPainter Then Painter.Sized
-    If Not FormOf().IsMaking Then RaiseEvent Resize
-End Sub
-
-Friend Sub PutPlaces(ByVal What As GtkSignals, ByVal Wide As Long, ByVal High As Long)
-    Dim c As GtkControl
-    If What = sgCell Then PutAt Widget, 0, 0, Wide, High: Exit Sub
-    If HasPainter Then Painter.PutFloor
     For Each c In FormOf().Items
-        If c.BoxAddress = ObjPtr(Me) Then c.PutCell
+        If c.BoxAddress = ObjPtr(Me) Then c.AreaChanged
     Next
+    If Not FormOf().IsMaking Then RaiseEvent Resize
 End Sub
 
 ' AutoSize: as large as the picture.

@@ -64,7 +64,16 @@ Friend Sub Build()
     gtk_box_append w, mLine
     PutWidget w, False
     FloorIs w, mLine
+    PlaceAt mLine, 0, 0, -1, -1
     PutText
+End Sub
+
+Friend Sub PlaceChanged()
+    Dim c As GtkControl
+    PutCell
+    For Each c In FormOf().Items
+        If c.BoxAddress = ObjPtr(Me) Then c.AreaChanged
+    Next
 End Sub
 
 Friend Sub Ended()
@@ -79,15 +88,6 @@ Private Sub PutText()
     End If
     If mLabel <> 0 Then gtk_widget_set_visible mLabel, IIf(mText = "", 0, 1)
     gtk_widget_set_visible mLine, mBorder
-End Sub
-
-Friend Sub PutPlaces(ByVal What As GtkSignals, ByVal Wide As Long, ByVal High As Long)
-    Dim c As GtkControl
-    If What = sgCell Then PutAt Widget, 0, 0, Wide, High: Exit Sub
-    PutAt mLine, 0, 0, Wide, High
-    For Each c In FormOf().Items
-        If c.BoxAddress = ObjPtr(Me) Then c.PutCell
-    Next
 End Sub
 
 Public Property Get Caption() As String

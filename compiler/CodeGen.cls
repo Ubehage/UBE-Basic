@@ -8308,7 +8308,11 @@ Private Function GenDeclCall(ByVal Pi As Long, ByVal pm As SourceModule, ByVal p
         If it <> "" Then it = it & ", "
         it = " (" & it & "...)"
     End If
-    r = EmitDeclCall(ResTy, isFn, it, CalleeRef, args)
+    If IsGtkDeclare(Pi) And Right$(pm.Text2(pn), 1) <> "*" Then
+        r = EmitGtkCall(Pi, pm, pn, ars, total, ResTy, isFn, Node)
+    Else
+        r = EmitDeclCall(ResTy, isFn, it, CalleeRef, args)
+    End If
     If IsLoadedDeclare(Pi) Then If Not IsGtkDeclare(Pi) Then RuntimeCallNoCheck "DeclDone", ""
     If isFn Then
         GenDeclCall = r
@@ -8440,6 +8444,63 @@ Private Function EmitDeclCall(ByVal ResTy As Long, ByVal IsFn As Boolean, ByVal 
     Else
         Emit "call void" & VarTypes & " " & Callee & "(" & Args & ")"
     End If
+End Function
+
+' A call of GTK from any thread: the arguments are put in a block, 8 bytes each, behind a place for the result; GTK's own thread makes the call from it
+' (GtkWord), which std-lib's GtkCross arranges. Lib "~gtk" waits for it, "~gtk>" does not. (Lib "~gtk*" is called where the program is.)
+Private Function EmitGtkCall(ByVal Pi As Long, ByVal pm As SourceModule, ByVal pn As Long, ByRef Ars() As DeclArg, ByVal Total As Long, ByVal ResTy As Long, _
+    ByVal IsFn As Boolean, ByVal Node As Long) As String
+    Dim i As Long, k As Long, b As String, v As String, it As String, sends As Boolean
+    sends = (Right$(pm.Text2(pn), 1) = ">")
+    If sends And IsFn Then Err1 Node, ProcName(pm, pn) & " gives a result: it has to be waited for": Exit Function
+    mTmp = mTmp + 1
+    b = "%gtk." & mTmp
+    mAlloca.AppendLine "  " & b & " = alloca [" & Total + 1 & " x i64], align 8"
+    For i = 1 To Total
+        If Ars(i).Kind <> DA_PLAIN Then Err1 Node, ProcName(pm, pn) & " takes numbers and addresses only": Exit Function
+        v = Ars(i).Value
+        k = InStr(v, " ")
+        If Left$(v, k - 1) = "i32" Or Left$(v, k - 1) = "i16" Or Left$(v, k - 1) = "i8" Then v = "i64 " & ArgBits(Ars(i), 64)
+        it = NewTmp(): Emit it & " = getelementptr inbounds i64, ptr " & b & ", i64 " & i
+        Emit "store " & v & ", ptr " & it & ", align 8"
+    Next
+    RuntimeCallNoCheck "GtkCross", "i64 " & PtrToInt(GtkWord(Pi, pm, pn)) & ", i64 " & PtrToInt(b) & ", i32 " & Total & ", i32 " & IIfL(sends, 1, 0)
+    If IsFn Then
+        EmitGtkCall = NewTmp()
+        Emit EmitGtkCall & " = load " & IrType(ResTy) & ", ptr " & b & ", align 8"
+    End If
+End Function
+
+' The procedure that calls the Declare Pi with the arguments of a block and puts the result in front of them. One is kept for the whole program.
+Private Function GtkWord(ByVal Pi As Long, ByVal pm As SourceModule, ByVal pn As Long) As String
+    Dim slot As String, p As Long, i As Long, it As String, args As String, t As TextBuilder
+    slot = DeclSlotName(Pi)
+    GtkWord = SymRef("gtk." & Replace(Mid$(slot, 2), """", ""))
+    If InStr(mDeclared, "|" & GtkWord & "|") > 0 Then Exit Function
+    mDeclared = mDeclared & GtkWord & "|"
+    Set t = New TextBuilder
+    t.AppendLine "$" & Mid$(GtkWord, 2) & " = comdat any"
+    t.AppendLine "define linkonce_odr hidden i32 " & GtkWord & "(ptr %b) #0 comdat {"
+    t.AppendLine "  %f = load ptr, ptr " & slot & ", align 8"
+    p = pm.A(pn)
+    Do While p <> 0
+        i = i + 1
+        it = DeclareParamType(pm, p)
+        t.AppendLine "  %p" & i & " = getelementptr inbounds i64, ptr %b, i64 " & i
+        t.AppendLine "  %a" & i & " = load " & it & ", ptr %p" & i & ", align 8"
+        args = args & IIfS(i = 1, "", ", ") & it & " %a" & i
+        p = pm.NextNode(p)
+    Loop
+    If (pm.Flags(pn) And PF_FUNCTION) <> 0 Then
+        it = IrType(pm.TypeId(pn))
+        t.AppendLine "  %r = call " & it & " %f(" & args & ")"
+        t.AppendLine "  store " & it & " %r, ptr %b, align 8"
+    Else
+        t.AppendLine "  call void %f(" & args & ")"
+    End If
+    t.AppendLine "  ret i32 0"
+    t.AppendLine "}"
+    mFuncs.Append t.ToText()
 End Function
 
 ' The arguments of a ParamArray (parameter N) each get a place of their own from N on, with parameter node 0, and ByVal before an
@@ -10559,6 +10620,7 @@ Private Function RuntimeCallRaw(ByVal Name As String, ByVal Args As String, ByVa
     If pi < 0 Then pi = c.FindRuntime("Components", Name)
     If pi < 0 Then pi = c.FindRuntime("DebugTalk", Name)
     If pi < 0 Then pi = c.FindRuntime("GtkCalls", Name)
+    If pi < 0 Then pi = c.FindRuntime("GtkThread", Name)
     If pi < 0 Then c.Lacks "Runtime." & Name
     If c.HasCopies Then pi = ToCopy(pi, "")
     NeedDeclare pi

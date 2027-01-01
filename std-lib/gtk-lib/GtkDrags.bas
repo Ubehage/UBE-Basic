@@ -6,7 +6,6 @@ Option Explicit
 Public GtkDragging As LongLong    ' the control that is dragged, 0: none
 Public GtkOleProc As LongLong     ' GtkOle.GtkOleWork, from the first use of OLE drag and drop on
 Public GtkCarrying As Boolean     ' OLE drag and drop has the mouse: one of GTK's controls is the source
-Public GtkCarried As Long         ' it is over, but the button's going up is still to come this often: that means nothing any more
 Public GtkCarries As Long         ' how often that was
 Public GtkEscaped As Boolean      ' Esc went down meanwhile
 Public GtkOffered As LongLong     ' on Linux: the window that another program says it is over with what it drags (something of its own may be on top there), or 0
@@ -52,8 +51,8 @@ Public Sub GtkShowMark(ByVal Cell As LongLong, ByVal X As Long, ByVal Y As Long,
     gtk_widget_set_can_target mMark, 0
     mMarkCell = Cell
     mMarkAt(0) = X: mMarkAt(1) = Y: mMarkAt(2) = W: mMarkAt(3) = H
+    PlaceAt mMark, X, Y, W, H, True
     gtk_widget_insert_before mMark, Cell, 0
-    gtk_widget_queue_allocate Cell
 End Sub
 
 Public Sub GtkHideMark()
@@ -62,11 +61,7 @@ Public Sub GtkHideMark()
     mMark = 0: mMarkCell = 0
 End Sub
 
-' The children of Cell get their places. / Cell goes.
-Public Sub GtkPutMark(ByVal Cell As LongLong)
-    If Cell = mMarkCell And Cell <> 0 Then PutAt mMark, mMarkAt(0), mMarkAt(1), mMarkAt(2), mMarkAt(3)
-End Sub
-
+' Cell goes.
 Public Sub GtkMarkGoes(ByVal Cell As LongLong)
     If Cell = mMarkCell And Cell <> 0 Then GtkHideMark
 End Sub
@@ -85,15 +80,33 @@ Public Sub GtkDragMouse(ByVal What As GtkSignals)
     If What = sgRelease Then GtkDropHere
 End Sub
 
-' Where the mouse is on the widget; False: not on it.
-Public Function OnWidget(ByVal Widget As LongLong, ByRef X As Double, ByRef Y As Double) As Boolean
-    Dim n As LongLong, a As Double, b As Double, k As Long
-    n = gtk_widget_get_native(Widget)
+' Where the mouse is on the widget; False: not on it. Under: the object there, of those that stand on the widget.
+Private Function OnWidget(ByVal Widget As LongLong, ByRef X As Double, ByRef Y As Double, Optional ByRef Under As LongLong) As Boolean
+    Dim b(0 To 4) As LongLong
+    b(0) = Widget
+    GtkRun AddressOf FindsMouse, VarPtr(b(0))
+    X = DoubleAt(VarPtr(b(1))): Y = DoubleAt(VarPtr(b(2))): OnWidget = b(3) <> 0
+    Under = b(4)
+End Function
+
+Private Function FindsMouse(ByVal B As LongPtr) As Long
+    Dim n As LongLong, a As Double, d As Double, k As Long, x As Double, y As Double, w As LongLong
+    w = MemLongLong(B)
+    n = gtk_widget_get_native(w)
     If n = 0 Then Exit Function
-    gdk_surface_get_device_position gtk_native_get_surface(n), gdk_seat_get_pointer(gdk_display_get_default_seat(gdk_display_get_default())), VarPtr(X), VarPtr(Y), 0
-    gtk_native_get_surface_transform n, VarPtr(a), VarPtr(b)
-    k = gtk_widget_translate_coordinates(n, Widget, X - a, Y - b, VarPtr(X), VarPtr(Y))
-    OnWidget = X >= 0 And Y >= 0 And X < gtk_widget_get_width(Widget) And Y < gtk_widget_get_height(Widget)
+    gdk_surface_get_device_position gtk_native_get_surface(n), gdk_seat_get_pointer(gdk_display_get_default_seat(gdk_display_get_default())), VarPtr(x), VarPtr(y), 0
+    gtk_native_get_surface_transform n, VarPtr(a), VarPtr(d)
+    k = gtk_widget_translate_coordinates(n, w, x - a, y - d, B + 8, B + 16)
+    WhatIsAt B
+End Function
+
+' B: a widget and a place on it. Then follows whether it is inside, and the object there.
+Public Function WhatIsAt(ByVal B As LongPtr) As Long
+    Dim w As LongLong, x As Double, y As Double
+    w = MemLongLong(B): x = DoubleAt(B + 8): y = DoubleAt(B + 16)
+    If x < 0 Or y < 0 Or x >= gtk_widget_get_width(w) Or y >= gtk_widget_get_height(w) Then Exit Function
+    MemLongLong(B + 24) = 1
+    MemLongLong(B + 32) = AreaAround(gtk_widget_pick(w, x, y, 0), w) And -8
 End Function
 
 Private Sub PlaceOf(ByVal Target As GtkVisual, ByRef X As Single, ByRef Y As Single)
@@ -107,15 +120,15 @@ End Sub
 
 ' The control or form below the mouse. The active form comes first, as it is the one in front.
 Private Function Beneath() As GtkVisual
-    Dim f As GtkForm, x As Double, y As Double
+    Dim f As GtkForm, x As Double, y As Double, at As LongLong
     Set f = GtkFormAt(GtkActive)
-    If Not f Is Nothing Then If OnWidget(f.Area, x, y) Then Set Beneath = OwnerOf(gtk_widget_pick(f.Area, x, y, 0))
+    If Not f Is Nothing Then If OnWidget(f.Area, x, y, at) Then Set Beneath = GtkAt(at)
     mPixX = x: mPixY = y
     If Not Beneath Is Nothing Then Exit Function
     For Each f In GtkForms
         If f.IsLoaded Then
             If gtk_widget_get_visible(f.Widget) <> 0 Then
-                If OnWidget(f.Area, x, y) Then Set Beneath = OwnerOf(gtk_widget_pick(f.Area, x, y, 0)): Exit Function
+                If OnWidget(f.Area, x, y, at) Then Set Beneath = GtkAt(at): Exit Function
             End If
         End If
     Next

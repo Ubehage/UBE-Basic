@@ -125,7 +125,11 @@ Public Property Get Forms() As Object
     If ProjectCarried Then
         ' (of all threads, as they are at this moment; where each thread has all variables for itself, its own)
         Set s = New ObjectList
+#If GtkControls Then
+        s.Start EveryForm()
+#Else
         s.Start AllForms()
+#End If
         Set Forms = s
         Exit Property
     End If

@@ -18,8 +18,7 @@ Hides Font FontName FontSize FontBold FontItalic FontUnderline FontStrikethru Fo
 Hides Click DblClick MouseDown MouseMove MouseUp MouseWheel MouseTilt MouseEnter MouseLeave KeyDown KeyPress KeyUp GotFocus LostFocus Validate CausesValidation SetFocus
 
 Private mInk As StrokeData
-Private mDue As Long              ' GLib's timer: it is to be drawn anew
-Private mBlock As LongLong
+Private mDue As Long              ' TimeStart's number: it is to be drawn anew
 Private mAt(0 To 3) As Long       ' the pixels that its picture covers
 Private mWide As Long             ' the area when it was drawn: what is outside of that is not drawn
 Private mHigh As Long
@@ -46,15 +45,19 @@ Friend Sub Build()
 End Sub
 
 Friend Sub Ended()
-    If mDue <> 0 Then TimeEnds mDue, mBlock
+    If mDue <> 0 Then TimeEnds mDue
     mDue = 0
 End Sub
 
 Friend Sub AskDraw()
-    If Widget <> 0 And mDue = 0 Then mDue = TimeStart(ObjPtr(Me), 0, mBlock, sgDraw)
+    If Widget <> 0 And mDue = 0 Then mDue = TimeStart(ObjPtr(Me), 0, sgDraw)
 End Sub
 
 Friend Sub PlaceChanged()
+    AskDraw
+End Sub
+
+Friend Sub AreaChanged()
     AskDraw
 End Sub
 
@@ -64,8 +67,7 @@ End Sub
 
 Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
     If What = sgDraw Then
-        mDue = 0                                                    ' (it ends with this answer)
-        SysFree mBlock
+        mDue = 0
         ShowIt
     Else
         Signal = ControlSignal(What, A, B, C, X, Y)
@@ -94,20 +96,17 @@ Private Sub ShowIt()
     If r(2) > r(0) And r(3) > r(1) And mInk.Mode <> 11 Then t = TextureOfDrawn(Me, r(0), r(1), r(2) - r(0), r(3) - r(1))
     gtk_picture_set_paintable Widget, t
     If t <> 0 Then g_object_unref t
-    PlaceIsNew
+    PutCell
 End Sub
 
 Friend Sub PutCell()
-    Dim a(0 To 3) As Long, n As Long, s As Double, w As Long, h As Long
-    If Place = 0 Or Not OwnShown Then Exit Sub
-    GtkAt(BoxAddress).AreaPixels w, h
-    If w <> mWide Or h <> mHigh Then AskDraw
+    Dim s As Double, w As Long, h As Long
+    If Place = 0 Then Exit Sub
     s = GtkScale()
-    a(0) = mAt(0) / s: a(1) = mAt(1) / s: a(2) = (mAt(2) - mAt(0)) / s: a(3) = (mAt(3) - mAt(1)) / s
-    If a(2) < 1 Then a(2) = 1
-    If a(3) < 1 Then a(3) = 1
-    gtk_widget_measure Place, 0, -1, VarPtr(n), 0, 0, 0
-    gtk_widget_size_allocate Place, VarPtr(a(0)), -1
+    w = (mAt(2) - mAt(0)) / s: h = (mAt(3) - mAt(1)) / s
+    If w < 1 Then w = 1
+    If h < 1 Then h = 1
+    PlaceAt Place, mAt(0) / s, mAt(1) / s, w, h
 End Sub
 
 ' The pen for its line, for the caller to delete. The color without a setting is that of the theme's texts.

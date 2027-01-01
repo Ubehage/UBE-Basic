@@ -1,8 +1,11 @@
 Name="gtk-lib"
 Module=GtkCalls; GtkCalls.bas
+Module=GtkThread; GtkThread.bas
+Module=GtkInput; GtkInput.bas
 Module=GtkData; GtkData.bas
 Module=GtkKinds; GtkKinds.bas
 Module=GtkPictures; GtkPictures.bas
+Module=GtkRows; GtkRows.bas
 Module=GtkDrags; GtkDrags.bas
 Module=GtkOle; GtkOle.bas
 Class=GtkPainter; GtkPainter.cls

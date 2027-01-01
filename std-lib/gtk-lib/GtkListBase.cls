@@ -32,16 +32,15 @@ Private mNow As Long              ' ListIndex where several can be chosen
 Private mTopAsked As Long         ' TopIndex before the rows had their height; -1 none
 Private mSeen As Long             ' the item that was to be seen before that; -1 none
 Private mThere As Long            ' how many items GTK has; the others are at the end and go there together, for speed
-Private mFlush As Long            ' GLib's timer for that, and what it is told with
-Private mBlock As LongLong
+Private mFlush As Long            ' the turn in which that is done
+Private mRows As LongLong         ' what GTK's thread knows of them (GtkRows)
 Private mTopSeen As Long
 Private mHushed As Long           ' above 0: what GTK tells now comes from the program's own doing
 Private mWasOn As Boolean         ' the mouse went down on the item that was chosen already
 Private mAtPress As Boolean       ' and that was chosen at once, as in VB6: Click comes when it goes up
 Private mOnItem As Boolean        ' it went down on an item, once
 Private mHigh As Long             ' the height of a row, in GTK's units; 0: to be asked for
-Private mUp As Long               ' GLib's timer for its MouseUp, and what that is told with
-Private mUpBlock As LongLong
+Private mUp As Long               ' the turn in which its MouseUp comes, and what that has
 Private mUpState As LongLong
 Private mUpX As Double
 Private mUpY As Double
@@ -88,11 +87,11 @@ Friend Sub Ended()
 End Sub
 
 Friend Sub EndList()
-    If mFlush <> 0 Then TimeEnds mFlush, mBlock
+    If mFlush <> 0 Then TimeEnds mFlush
     mFlush = 0
-    If mUp <> 0 Then TimeEnds mUp, mUpBlock
+    If mUp <> 0 Then TimeEnds mUp
     mUp = 0
-    mModel = 0: mChoice = 0: mView = 0: mBar = 0
+    mModel = 0: mChoice = 0: mView = 0: mBar = 0: mRows = 0
 End Sub
 
 ' ---------------------------------------------------------------- GTK's side
@@ -140,9 +139,7 @@ End Property
 
 ' What makes the widgets of the rows, and fills them.
 Friend Function MakeRows() As LongLong
-    MakeRows = gtk_signal_list_item_factory_new()
-    Listen MakeRows, "setup", ObjPtr(Me), sgSetup, 1
-    Listen MakeRows, "bind", ObjPtr(Me), sgBind, 1
+    MakeRows = RowsFor(mModel, ObjPtr(Me), HasChecks, HasIcons, IIf(mColumns > 0, ColumnWide(), -1), mRows)
 End Function
 
 ' Its rows have pictures: which one (GtkPictures.ListIcon), and how far from the edge.
@@ -150,35 +147,6 @@ Friend Property Get HasIcons() As Boolean
 End Property
 
 Friend Sub IconFor(ByVal At As Long, ByRef Icon As Long, ByRef Inset As Long)
-End Sub
-
-' A widget for a row: a label, with a box to be checked or a picture before it.
-Private Sub SetUp(ByVal Row As LongLong)
-    Dim c As LongLong, l As LongLong, b As LongLong
-    l = gtk_label_new(0)
-    gtk_label_set_xalign l, 0
-    c = l
-    If HasChecks Then
-        c = gtk_box_new(0, 4)
-        b = gtk_check_button_new()
-        gtk_widget_set_focusable b, 0
-        g_object_set_data b, U("ube-row"), Row
-        Listen b, "toggled", ObjPtr(Me), sgToggled
-        gtk_box_append c, b
-        gtk_box_append c, l
-    ElseIf HasIcons Then
-        c = gtk_box_new(0, 5)
-        b = gtk_image_new()
-        gtk_image_set_pixel_size b, 16
-        gtk_box_append c, b
-        gtk_box_append c, l
-    End If
-    g_object_set_data c, U("ube-row"), Row
-    If mColumns > 0 Then
-        gtk_label_set_ellipsize l, 3                                           ' PANGO_ELLIPSIZE_END
-        gtk_widget_set_size_request c, ColumnWide(), -1
-    End If
-    gtk_list_item_set_child Row, c
 End Sub
 
 ' The room for an item in a column: without the edges of the list (1) and of the item (4).
@@ -189,19 +157,16 @@ End Function
 
 ' Another width or number of the columns.
 Private Sub ColumnsAgain()
-    Dim w As LongLong, c As LongLong
-    If mView = 0 Or mColumns = 0 Then Exit Sub
-    w = gtk_widget_get_first_child(mView)
-    Do While w <> 0
-        c = gtk_widget_get_first_child(w)
-        If c <> 0 Then gtk_widget_set_size_request c, ColumnWide(), -1
-        w = gtk_widget_get_next_sibling(w)
-    Loop
+    If mView <> 0 And mColumns > 0 Then RowsWide mRows, mView, ColumnWide()
 End Sub
 
 Friend Sub PlaceChanged()
+    ListPlaced
+End Sub
+
+Friend Sub ListPlaced()
     FitRows
-    PlaceIsNew
+    PutCell
     ColumnsAgain
 End Sub
 
@@ -222,81 +187,15 @@ End Property
 Friend Sub FitRows()
     Dim n As Long, rest As Long
     If mView = 0 Or mColumns > 0 Or Not WholeRows Then Exit Sub
-    If mHigh = 0 Then mHigh = RowNeeds()
+    mHushed = mHushed + 1
+    If mHigh = 0 Then mHigh = RowNeeds(mView, mModel)
+    mHushed = mHushed - 1
     If mHigh < 1 Then Exit Sub
     n = UnitsOf(TwipsHeight) - 2 - AboveRows                                   ' (its edges)
     If n <= mHigh Then Exit Sub
     rest = n Mod mHigh
     If rest > 0 Then PutHigh TwipsOf(n - rest + 2 + AboveRows)
 End Sub
-
-' What a row asks for. A list without items gets one for that.
-Private Function RowNeeds() As Long
-    Dim w As LongLong, none As Boolean, p(0 To 1) As LongLong
-    w = gtk_widget_get_first_child(mView)
-    none = w = 0
-    mHushed = mHushed + 1
-    If none Then
-        p(0) = U("x")
-        gtk_string_list_splice mModel, 0, 0, VarPtr(p(0))
-        w = gtk_widget_get_first_child(mView)
-    End If
-    If w <> 0 Then gtk_widget_measure w, 1, -1, 0, VarPtr(RowNeeds), 0, 0
-    p(0) = 0
-    If none Then gtk_string_list_splice mModel, 0, 1, VarPtr(p(0))
-    mHushed = mHushed - 1
-End Function
-
-' How many items stand in a column; 0: that is not known yet. (GTK gives them all of the height.)
-Private Function PerColumn() As Long
-    Dim w As LongLong, h As Long
-    w = gtk_widget_get_first_child(mView)
-    If w <> 0 Then h = gtk_widget_get_height(w)
-    If h > 1 Then PerColumn = CLng(gtk_widget_get_height(mView) / h)
-End Function
-
-Private Sub Bind(ByVal Row As LongLong)
-    Dim c As LongLong, at As Long, icon As Long, inset As Long
-    at = gtk_list_item_get_position(Row)
-    If at < 0 Or at >= mCount Then Exit Sub
-    c = gtk_list_item_get_child(Row)
-    If HasChecks Then
-        c = gtk_widget_get_first_child(c)
-        mHushed = mHushed + 1
-        gtk_check_button_set_active c, mCheck(at)
-        mHushed = mHushed - 1
-        c = gtk_widget_get_next_sibling(c)
-    ElseIf HasIcons Then
-        c = gtk_widget_get_first_child(c)
-        IconFor at, icon, inset
-        gtk_image_set_from_paintable c, ListIcon(icon)
-        gtk_widget_set_margin_start c, inset
-        c = gtk_widget_get_next_sibling(c)
-    End If
-    gtk_label_set_text c, U(mText(at) & "")
-End Sub
-
-' The item whose row Target belongs to, -1 for none.
-Private Function RowOf(ByVal Target As LongLong) As Long
-    Dim p As LongLong, c As LongLong
-    RowOf = -1
-    Do While Target <> 0 And Target <> mView
-        p = g_object_get_data(Target, U("ube-row"))
-        If p = 0 Then c = gtk_widget_get_first_child(Target): If c <> 0 Then p = g_object_get_data(c, U("ube-row"))
-        If p <> 0 Then RowOf = gtk_list_item_get_position(p): Exit Function
-        Target = gtk_widget_get_parent(Target)
-    Loop
-End Function
-
-' The row of item At, when it has a widget now.
-Private Function RowWidget(ByVal At As Long) As LongLong
-    Dim w As LongLong
-    w = gtk_widget_get_first_child(mView)
-    Do While w <> 0
-        If RowOf(w) = At Then RowWidget = w: Exit Function
-        w = gtk_widget_get_next_sibling(w)
-    Loop
-End Function
 
 Friend Sub Reveal(ByVal At As Long)
     Dim k As Long, v As LongLong
@@ -315,14 +214,8 @@ End Sub
 
 ' The keys go on from item At.
 Private Sub FocusRow(ByVal At As Long)
-    Dim w As LongLong, k As Long
     Reveal At
-    If mView = 0 Then Exit Sub
-    w = gtk_window_get_focus(FormOf().Widget)
-    If w = 0 Then Exit Sub
-    If w <> mView Then If gtk_widget_is_ancestor(w, mView) = 0 Then Exit Sub
-    w = RowWidget(At)
-    If w <> 0 Then k = gtk_widget_grab_focus(w)
+    If mView <> 0 Then RowTakesKeys mView, FormOf().Widget, At
 End Sub
 
 Friend Function Current() As Long
@@ -391,11 +284,8 @@ Friend Property Get OleKind() As Long
 End Property
 
 Private Function ItemAt(ByVal X As Double, ByVal Y As Double) As Long
-    Dim k As Long
     ItemAt = -1
-    If mView = 0 Then Exit Function
-    k = gtk_widget_translate_coordinates(Place, PickedFrom, X, Y, VarPtr(X), VarPtr(Y))
-    ItemAt = RowOf(gtk_widget_pick(PickedFrom, X, Y, 0))
+    If mView <> 0 Then ItemAt = RowAt(mView, Place, X, Y)
 End Function
 
 Friend Sub OleHeld(ByVal X As Double, ByVal Y As Double, ByRef Held As Variant, ByRef Effects As Long)
@@ -475,30 +365,43 @@ End Sub
 
 ' All items are GTK's too.
 Private Sub Flush()
-    Dim p() As LongLong, i As Long, n As LongLong
-    If mFlush <> 0 Then TimeEnds mFlush, mBlock: mFlush = 0
+    Dim p() As LongLong, d() As LongLong, i As Long, k As Long, n As LongLong
+    If mFlush <> 0 Then TimeEnds mFlush: mFlush = 0
     If mModel = 0 Or mThere >= mCount Then Exit Sub
     ReDim p(0 To mCount - mThere)
-    For i = mThere To mCount - 1: p(i - mThere) = Utf8Of(mText(i), n): Next
+    ReDim d(0 To 2 * (mCount - mThere))
+    For i = mThere To mCount - 1
+        k = i - mThere
+        p(k) = Utf8Of(mText(i), n)
+        NumbersOf i, d(2 * k), d(2 * k + 1)
+    Next
     i = mThere
     mThere = mCount
     mHushed = mHushed + 1
-    gtk_string_list_splice mModel, i, 0, VarPtr(p(0))
+    RowsSplice mRows, mModel, i, 0, VarPtr(p(0)), UBound(p), VarPtr(d(0))
     mHushed = mHushed - 1
     For i = 0 To UBound(p) - 1: MemFree p(i): Next
 End Sub
 
+' What GtkRows is to know of item At.
+Private Sub NumbersOf(ByVal At As Long, ByRef Picture As LongLong, ByRef Others As LongLong)
+    Dim icon As Long, inset As Long
+    If HasIcons Then IconFor At, icon, inset: Picture = ListIcon(icon)
+    MemLong(VarPtr(Others)) = inset
+    MemLong(VarPtr(Others) + 4) = mCheck(At)
+End Sub
+
 ' GTK's texts at At: Gone of them go, Text comes when IsNew.
 Private Sub Splice(ByVal At As Long, ByVal Gone As Long, ByRef Text As String, ByVal IsNew As Boolean)
-    Dim p(0 To 1) As LongLong
+    Dim p(0 To 1) As LongLong, d(0 To 1) As LongLong
     If mModel = 0 Then Exit Sub
     If IsNew And Gone = 0 And At >= mThere Then
-        If mFlush = 0 Then mFlush = TimeStart(ObjPtr(Me), 0, mBlock)
+        If mFlush = 0 Then mFlush = TimeStart(ObjPtr(Me), 0)
         Exit Sub
     End If
-    If IsNew Then p(0) = U(Text & "")
+    If IsNew Then p(0) = U(Text & ""): NumbersOf At, d(0), d(1)
     mHushed = mHushed + 1
-    gtk_string_list_splice mModel, At, Gone, VarPtr(p(0))
+    RowsSplice mRows, mModel, At, Gone, VarPtr(p(0)), IIf(IsNew, 1, 0), VarPtr(d(0))
     mHushed = mHushed - 1
     mThere = mThere - Gone + IIf(IsNew, 1, 0)
 End Sub
@@ -633,22 +536,19 @@ End Function
 Friend Function ListSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
     Dim i As Long, k As Long
     Select Case What
-    Case sgSetup: SetUp B
-    Case sgBind: Bind B
     Case sgSelected
         If mHushed > 0 Then Exit Function
         If mKind > 0 Then
-            i = RowOf(gtk_window_get_focus(FormOf().Widget))
+            i = RowWithKeys(mView, FormOf().Widget)
             If i < 0 Then i = A
             mNow = i
         End If
         Picked
     Case sgToggled
-        If mHushed > 0 Then Exit Function
-        i = RowOf(A)
-        If i < 0 Then Exit Function
+        i = A
+        If i >= mCount Then Exit Function
         k = Current()
-        mCheck(i) = gtk_check_button_get_active(A)
+        mCheck(i) = B
         If k <> i Then MakeCurrent i
         RaiseCheck i
         If Widget <> 0 Then Picked
@@ -657,10 +557,9 @@ Friend Function ListSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal 
         If i <> mTopSeen Then mTopSeen = i: RaiseEvent Scroll
     Case sgBarSized
         ' (GTK is giving places now: what depends on them comes after that. With Columns the rows have none yet.)
-        If (RowHigh() > 1 Or mColumns > 0) And (mTopAsked >= 0 Or mSeen >= 0) And mFlush = 0 Then mFlush = TimeStart(ObjPtr(Me), 0, mBlock)
+        If (RowHigh() > 1 Or mColumns > 0) And (mTopAsked >= 0 Or mSeen >= 0) And mFlush = 0 Then mFlush = TimeStart(ObjPtr(Me), 0)
     Case sgTimer
-        mFlush = 0                                                  ' (it ends with this answer)
-        SysFree mBlock
+        mFlush = 0
         Flush
         If RowHigh() <= 1 Then Exit Function
         If mTopAsked >= 0 Then i = mTopAsked: mTopAsked = -1: mTopSeen = i: PutTop i
@@ -669,7 +568,7 @@ Friend Function ListSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal 
         mWasOn = False: mOnItem = False: mAtPress = False
         ListSignal = ControlSignal(What, A, B, C, X, Y)
         If ListSignal <> 0 Or A <> 1 Or mView = 0 Or Widget = 0 Then Exit Function
-        i = RowOf(gtk_widget_pick(PickedFrom, X, Y, 0))
+        i = RowAt(mView, Place, X, Y)
         If i < 0 Then Exit Function
         mOnItem = (B And 1) <> 0
         If mKind = 1 Then
@@ -692,7 +591,7 @@ Friend Function ListSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal 
             End If
         End If
     Case sgRelease
-        If GtkCarrying Or GtkCarried > 0 Then
+        If GtkCarrying Then
             mWasOn = False: mOnItem = False
             ListSignal = ControlSignal(What, A, B, C, X, Y)
             Exit Function
@@ -701,7 +600,7 @@ Friend Function ListSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal 
         If mOnItem And A = 1 And GtkDragging = 0 And Widget <> 0 And mUp = 0 Then
             ' (as in VB6 Click comes before MouseUp; GTK chooses the item only after this signal)
             mUpState = C: mUpX = X: mUpY = Y
-            mUp = TimeStart(ObjPtr(Me), 0, mUpBlock, sgReleased)
+            mUp = TimeStart(ObjPtr(Me), 0, sgReleased)
         Else
             ListSignal = ControlSignal(What, A, B, C, X, Y)
         End If
@@ -709,11 +608,10 @@ Friend Function ListSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal 
         If Not mWasOn Or Widget = 0 Then Exit Function
         mWasOn = False
         If HasChecks Then Exit Function
-        i = RowOf(gtk_widget_pick(PickedFrom, X, Y, 0))
+        i = RowAt(mView, Place, X, Y)
         If mAtPress Or mKind = 1 Or (i = Current() And i >= 0) Then Picked      ' (GTK is silent about an item that is chosen again)
     Case sgReleased
-        mUp = 0                                                     ' (it ends with this answer)
-        SysFree mUpBlock
+        mUp = 0
         ControlSignal sgRelease, 1, 1, mUpState, mUpX, mUpY
     Case sgKeyDown
         ListSignal = ControlSignal(What, A, B, C, X, Y)
@@ -732,11 +630,6 @@ Private Function IsOnlyOne(ByVal At As Long) As Boolean
     Next
     IsOnlyOne = True
 End Function
-
-' The widget that the mouse's place counts from.
-Friend Property Get PickedFrom() As LongLong
-    PickedFrom = Widget
-End Property
 
 Friend Sub RaiseCheck(ByVal At As Long)
 End Sub
@@ -765,8 +658,8 @@ Friend Function ListKey(ByVal Key As Integer, ByVal Shift As Integer, ByVal Lett
         Case 35: n = mCount - 1
         Case 36: n = 0
         Case 38: n = was - 1
-        Case 37: If mColumns > 0 Then n = was - PerColumn()
-        Case 39: If mColumns > 0 Then n = was + PerColumn()
+        Case 37: If mColumns > 0 Then n = was - RowsInColumn(mView)
+        Case 39: If mColumns > 0 Then n = was + RowsInColumn(mView)
         Case 40: n = was + 1
         End Select
         If Key >= 33 And Key <= 40 And ((Key <> 37 And Key <> 39) Or mColumns > 0) Then
@@ -794,14 +687,8 @@ Friend Property Get IsChecked(ByVal At As Long) As Boolean
 End Property
 
 Friend Sub TurnCheck(ByVal At As Long)
-    Dim w As LongLong
     mCheck(At) = 1 - mCheck(At)
-    w = RowWidget(At)
-    If w <> 0 Then
-        mHushed = mHushed + 1
-        gtk_check_button_set_active gtk_widget_get_first_child(gtk_widget_get_first_child(w)), mCheck(At)
-        mHushed = mHushed - 1
-    End If
+    If mRows <> 0 And At < mThere Then RowChecks mRows, mView, At, mCheck(At)
     RaiseCheck At
 End Sub
 
@@ -812,7 +699,7 @@ Private Function RowHigh() As Double
     If mBar = 0 Or mThere = 0 Then Exit Function
     n = mThere
     If mColumns > 0 Then
-        n = PerColumn()
+        n = RowsInColumn(mView)
         If n = 0 Then Exit Function
         n = (mThere + n - 1) \ n
     End If
@@ -822,13 +709,13 @@ End Function
 Friend Function TopNow() As Long
     If mTopAsked >= 0 Then TopNow = mTopAsked: Exit Function
     If RowHigh() > 1 Then TopNow = Int(gtk_adjustment_get_value(mBar) / RowHigh() + 0.5)
-    If mColumns > 0 And mView <> 0 Then TopNow = TopNow * PerColumn()
+    If mColumns > 0 And mView <> 0 Then TopNow = TopNow * RowsInColumn(mView)
 End Function
 
 Friend Sub PutTop(ByVal At As Long)
     Flush
     If RowHigh() <= 1 Then mTopAsked = At: Exit Sub
-    If mColumns > 0 Then At = At \ PerColumn()
+    If mColumns > 0 Then At = At \ RowsInColumn(mView)
     gtk_adjustment_set_value mBar, At * RowHigh()
 End Sub
 

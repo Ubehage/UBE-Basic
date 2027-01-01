@@ -294,6 +294,9 @@ Public CollInfo As LongLong      ' the class info of Collection,
 Public CollFarAt As LongLong     ' and where in one the address of the other is
 Public GuiAtEnd As LongLong      ' as FilesAtEnd: gives 0 once nothing of the forms is left (FormData.GuiStop)
 Public ClipAtEnd As LongLong     ' as FilesAtEnd: what the program put on the clipboard stays there
+#If GtkControls Then
+Public GtkAtEnd As LongLong      ' as FilesAtEnd: GTK's thread is to end
+#End If
 Public OthersAtModal As LongLong ' as FilesAtEnd: a window that all wait for is about to be shown (1) or has gone (2): the windows of the other
                                  ' programs and components on this thread cannot be used meanwhile. The second argument is a place to remember them
 Public MetaPlayer As LongLong    ' once the program has a metafile: what draws it (Pictures.PlayMeta), so that others need no code for it
@@ -309,6 +312,9 @@ Private Sub EndProgram(ByVal Code As Long)
     If ClipAtEnd <> 0 Then ObjDefault ClipAtEnd, 0, 0
     If ConsoleAtExit <> 0 Then ObjDefault ConsoleAtExit, 0, 0
     If ComAtEnd <> 0 Then ObjDefault ComAtEnd, 0, 0
+#If GtkControls Then
+    If GtkAtEnd <> 0 Then ObjDefault GtkAtEnd, 0, 0
+#End If
     SysExit Code
 End Sub
 

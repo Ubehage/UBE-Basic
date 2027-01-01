@@ -43,10 +43,8 @@ Private mPend As Boolean          ' the left button went down on what can be dra
 Private mPendHeld As Variant
 Private mPendMay As Long
 Private mPendState As LongLong
-Private mPendX As Double          ' the place that the press told, and the mouse then
+Private mPendX As Double          ' the place of the press
 Private mPendY As Double
-Private mPendAtX As Double
-Private mPendAtY As Double
 
 ' ---------------------------------------------------------------- for std-lib
 
@@ -91,6 +89,7 @@ Friend Sub PutWidget(ByVal NewWidget As LongLong, ByVal Keys As Boolean)
     gtk_box_append mCell, NewWidget
     Widget = NewWidget
     ToLayer True, True
+    PutCell
     If Not mShown Then gtk_widget_set_visible mCell, 0
     If mTip <> "" Then gtk_widget_set_tooltip_text mCell, U(mTip)
     ListenTo NewWidget, Keys
@@ -125,7 +124,7 @@ Friend Sub FormGone()
     Widget = 0
     mCell = 0
     GtkDragLeaves ObjPtr(Me)
-    If GtkPressed = ObjPtr(Me) Then GtkPressed = 0
+    PressGone ObjPtr(Me)
     Unbind
     Ended
     If mByCode Then mGone = True
@@ -138,6 +137,7 @@ Friend Sub Vanish()
     FormGone
     mGone = True
     If c <> 0 Then gtk_box_remove GtkAt(mBox).Area, c
+    PurgeFor ObjPtr(Me)
 End Sub
 
 ' It has no widget any more: what else it had is freed.
@@ -233,18 +233,13 @@ End Property
 
 ' The cell gets its place in the area that it stands on.
 Friend Sub PutCell()
-    Dim a(0 To 3) As Long, n As Long
-    If mCell = 0 Or Not mShown Then Exit Sub
+    Dim a(0 To 3) As Long
+    If mCell = 0 Then Exit Sub
     ' (both edges are rounded: controls that touch each other do so on the screen too)
     a(0) = UnitsOf(mX): a(1) = UnitsOf(mY): a(2) = UnitsOf(CDbl(mX) + mW) - a(0): a(3) = UnitsOf(CDbl(mY) + mH) - a(1)
     If a(2) < 1 Then a(2) = 1
     If a(3) < 1 Then a(3) = 1
-    gtk_widget_measure mCell, 0, -1, VarPtr(n), 0, 0, 0          ' (GTK wants to be asked before each time)
-    gtk_widget_size_allocate mCell, VarPtr(a(0)), -1
-End Sub
-
-Friend Sub PutPlaces(ByVal What As GtkSignals, ByVal Wide As Long, ByVal High As Long)
-    If What = sgCell Then PutAt Widget, 0, 0, Wide, High
+    PlaceAt mCell, a(0), a(1), a(2), a(3)
 End Sub
 
 Friend Sub PutSize(ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Long)
@@ -264,7 +259,7 @@ Friend Property Get Place() As LongLong
 End Property
 
 Friend Sub PlaceChanged()
-    PlaceIsNew
+    PutCell
 End Sub
 
 ' The edge of its form that it keeps to, and its rank among those.
@@ -278,15 +273,17 @@ Friend Sub Dock(ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Lo
     PutSize X, Y, IIf(W < 0, 0, W), IIf(H < 0, 0, H)
 End Sub
 
-Friend Sub PlaceIsNew()
-    If mCell = 0 Then Exit Sub
-    GtkAt(mBox).PlacesChanged
-    gtk_widget_queue_allocate mCell
+' What it stands on has another size.
+Friend Sub AreaChanged()
 End Sub
 
+Friend Function Around() As GtkVisual
+    Set Around = GtkAt(mBox)
+End Function
+
 ' The units of its place: those of what it stands on.
-Private Function Around() As Scales
-    Set Around = GtkAt(mBox).Units
+Private Function UnitsAround() As Scales
+    Set UnitsAround = GtkAt(mBox).Units
 End Function
 
 ' ---- the focus and the keys
@@ -477,18 +474,17 @@ Friend Function OleAutomatic(ByVal D As DataObject, ByVal X As Double, ByVal Y A
 End Function
 
 Private Function Pends(ByVal State As LongLong, ByVal X As Double, ByVal Y As Double) As Boolean
-    Dim px As Double, py As Double, on1 As Boolean
-    px = X: py = Y
-    FromPlace px, py
     mPendHeld = Empty
-    OleHeld px, py, mPendHeld, mPendMay
+    OleHeld X, Y, mPendHeld, mPendMay
     If IsEmpty(mPendHeld) Then Exit Function
     mPend = True
     mPendX = X: mPendY = Y: mPendState = State
-    on1 = OnWidget(Widget, mPendAtX, mPendAtY)
-    GtkPressed = ObjPtr(Me)
     Pends = True
 End Function
+
+Friend Property Get HasPend() As Boolean
+    HasPend = mPend
+End Property
 
 Friend Property Get IsPending() As Boolean
     IsPending = mPend
@@ -496,14 +492,11 @@ End Property
 
 ' The button went up, and the mouse has not moved.
 Friend Sub EndPend()
-    Dim x As Double, y As Double
     mPend = False
     mPendHeld = Empty
     PressNow mPendState, mPendX, mPendY
     If Widget = 0 Or GtkCarrying Or GtkDragging <> 0 Then Exit Sub
-    x = mPendX: y = mPendY
-    FromPlace x, y
-    OleClicked x, y
+    OleClicked mPendX, mPendY
 End Sub
 
 Friend Sub TakePend(ByRef Held As Variant, ByRef May As Long)
@@ -512,10 +505,9 @@ Friend Sub TakePend(ByRef Held As Variant, ByRef May As Long)
     mPendHeld = Empty
 End Sub
 
-Private Sub PendMoves()
-    Dim x As Double, y As Double, on1 As Boolean, r As Long
-    on1 = OnWidget(Widget, x, y)
-    If Abs(x - mPendAtX) < 4 And Abs(y - mPendAtY) < 4 Then Exit Sub
+Private Sub PendMoves(ByVal X As Double, ByVal Y As Double)
+    Dim r As Long
+    If Abs(X - mPendX) < 4 And Abs(Y - mPendY) < 4 Then Exit Sub
     mPend = False
     r = ComCall(GtkOleProc, -1, 2, ObjPtr(Me))
 End Sub
@@ -560,11 +552,11 @@ Friend Function ControlSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByV
         If mPend Then
             Select Case What
             Case sgRelease: If A = 1 Then EndPend
-            Case sgMove, sgDragMove: PendMoves: ControlSignal = 1: Exit Function
+            Case sgMove: PendMoves X, Y: ControlSignal = 1: Exit Function
             Case sgPress: mPend = False
             End Select
         ElseIf What = sgPress And A = 1 And mOleDrags Then
-            If (B And 1) = 1 And mDrag = 0 And GtkDragging = 0 Then If Pends(C, X, Y) Then GtkCarried = 0: ControlSignal = 1: Exit Function
+            If (B And 1) = 1 And mDrag = 0 And GtkDragging = 0 Then If Pends(C, X, Y) Then ControlSignal = 1: Exit Function
         End If
         ControlSignal = SharedSignal(What, A, B, C, X, Y)
     End Select
@@ -625,48 +617,48 @@ End Property
 
 Public Property Get Left() As Single
     Ready
-    Left = Around.PlaceX(mX)
+    Left = UnitsAround.PlaceX(mX)
 End Property
 
 Public Property Let Left(ByVal NewLeft As Single)
     Ready
-    If mRaw Then PutSize NewLeft, mY, mW, mH Else PutSize Around.TwipsX(NewLeft), mY, mW, mH
+    If mRaw Then PutSize NewLeft, mY, mW, mH Else PutSize UnitsAround.TwipsX(NewLeft), mY, mW, mH
 End Property
 
 Public Property Get Top() As Single
     Ready
-    Top = Around.PlaceY(mY)
+    Top = UnitsAround.PlaceY(mY)
 End Property
 
 Public Property Let Top(ByVal NewTop As Single)
     Ready
-    If mRaw Then PutSize mX, NewTop, mW, mH Else PutSize mX, Around.TwipsY(NewTop), mW, mH
+    If mRaw Then PutSize mX, NewTop, mW, mH Else PutSize mX, UnitsAround.TwipsY(NewTop), mW, mH
 End Property
 
 Public Property Get Width() As Single
     Ready
-    Width = Around.LengthX(mW)
+    Width = UnitsAround.LengthX(mW)
 End Property
 
 Public Property Let Width(ByVal NewWidth As Single)
     Ready
-    If mRaw Then PutSize mX, mY, NewWidth, mH Else PutSize mX, mY, Around.TwipsWide(NewWidth), mH
+    If mRaw Then PutSize mX, mY, NewWidth, mH Else PutSize mX, mY, UnitsAround.TwipsWide(NewWidth), mH
 End Property
 
 Public Property Get Height() As Single
     Ready
-    Height = Around.LengthY(mH)
+    Height = UnitsAround.LengthY(mH)
 End Property
 
 Public Property Let Height(ByVal NewHeight As Single)
     Ready
-    If mRaw Then PutSize mX, mY, mW, NewHeight Else PutSize mX, mY, mW, Around.TwipsHigh(NewHeight)
+    If mRaw Then PutSize mX, mY, mW, NewHeight Else PutSize mX, mY, mW, UnitsAround.TwipsHigh(NewHeight)
 End Property
 
 Public Sub Move(ByVal Left As Single, Optional Top As Variant, Optional Width As Variant, Optional Height As Variant)
     Dim s As Scales, x As Long, y As Long, w As Long, h As Long
     Ready
-    Set s = Around
+    Set s = UnitsAround
     x = s.TwipsX(Left): y = mY: w = mW: h = mH
     If Not IsMissing(Top) Then y = s.TwipsY(CSng(Top))
     If Not IsMissing(Width) Then w = s.TwipsWide(CSng(Width))
@@ -698,7 +690,6 @@ Public Property Let Visible(ByVal NewVisible As Boolean)
     If mCell = 0 Then Exit Property
     If Not mShown Then LeaveFocus
     gtk_widget_set_visible mCell, -CLng(mShown)
-    PlaceChanged
 End Property
 
 Public Property Get TabIndex() As Long

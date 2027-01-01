@@ -20,8 +20,7 @@ Hides MouseEnter MouseLeave Validate
 Public Event Timer()
 
 Private mWait As Long             ' Interval
-Private mId As Long               ' of GLib's timer that runs, 0 when none does,
-Private mBlock As LongLong        ' and what it is told with
+Private mId As Long               ' of the time that runs (GtkThread.TimeStart), 0 when none does
 Private mBusy As Boolean
 
 Private Sub Class_Terminate()
@@ -58,18 +57,16 @@ End Sub
 
 Private Sub Begin()
     If mId <> 0 Or mBusy Or mWait = 0 Or Not IsOn Or Widget = 0 Then Exit Sub
-    mId = TimeStart(ObjPtr(Me), mWait, mBlock)
+    mId = TimeStart(ObjPtr(Me), mWait)
 End Sub
 
 Private Sub Halt()
-    If mId <> 0 Then TimeEnds mId, mBlock
+    If mId <> 0 Then TimeEnds mId
     mId = 0
 End Sub
 
 Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
-    ' (GLib's timer ends by itself with this answer; what it was told with is in use until then)
     mId = 0
-    SysFree mBlock
     mBusy = True
     RaiseEvent Timer
     mBusy = False

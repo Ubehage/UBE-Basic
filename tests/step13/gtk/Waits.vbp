@@ -1,6 +1,7 @@
 Type=Exe
 Form=GWaits.frm
 Module=Waits; Waits.bas
+Module=OnGtk; OnGtk.bas
 Startup="Sub Main"
 Name="Waits"
 GtkControls=1
