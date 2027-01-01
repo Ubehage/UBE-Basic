@@ -5,6 +5,8 @@ Option Explicit
 Private mMadePath() As String         ' files beside a project that are noted (NoteMade), from 1
 Private mMadeCount As Long
 
+Private Const NEW_ENDING As String = ".ube-new"
+
 Public Const ENC_ANSI As Long = 0
 Public Const ENC_UTF8 As Long = 1
 Public Const ENC_MARKED As Long = 2           ' UTF-8 with its mark at the start
@@ -17,6 +19,9 @@ Private Declare Function CStat Lib "libc.so.6" Alias "stat" (ByVal Path As LongP
 Private Declare Function CChmod Lib "libc.so.6" Alias "chmod" (ByVal Path As LongPtr, ByVal Mode As Long) As Long
 Private Declare Function CRealpath Lib "libc.so.6" Alias "realpath" (ByVal Path As LongPtr, ByVal Buffer As LongPtr) As LongPtr
 Private Declare Function CKill Lib "libc.so.6" Alias "kill" (ByVal Pid As Long, ByVal Signal As Long) As Long
+Private Declare Function XOpenDisplay Lib "libX11.so.6" (ByVal Name As LongPtr) As LongPtr
+Private Declare Function XGetInputFocus Lib "libX11.so.6" (ByVal Display As LongPtr, Window As LongPtr, Revert As Long) As Long
+Private mDisplay As LongPtr
 #Else
 Private Declare Function ReplaceFileW Lib "kernel32" (ByVal Replaced As LongPtr, ByVal Replacement As LongPtr, ByVal Backup As LongPtr, _
     ByVal Flags As Long, ByVal Exclude As LongPtr, ByVal Reserved As LongPtr) As Long
@@ -151,25 +156,85 @@ Failed:
 End Function
 
 Public Function SaveBytes(ByVal Path As String, ByRef B() As Byte, ByVal N As Long) As String
-    Dim was() As Byte, k As Long, beside As String, target As String
+    Dim target As String
     On Error GoTo Failed
     target = RealPath(Path)
-    beside = target & ".ube-new"
-    WriteBytesFile beside, b, n
-    If ReadBytesFile(beside, was) <> n Then Err.Raise 57
-    For k = 0 To n - 1
-        If was(k) <> b(k) Then Err.Raise 57
-    Next
-    If Not PutInPlace(beside, target) Then Err.Raise 75
+    PutBeside target, B, N
+    If Not PutInPlace(target & NEW_ENDING, target) Then Err.Raise 75
+    FileStep
     Exit Function
 Failed:
     SaveBytes = Path & " could not be saved: " & Err.Description
-    On Error Resume Next
-    If beside <> "" Then If FileExists(beside) Then Kill beside
+    DropBeside target
 End Function
 
+' Two files that belong together: both are written beside first, and when the second cannot take its place the first is put back. "" or why it could not be.
+Public Function SavePair(ByVal Path1 As String, ByRef B1() As Byte, ByVal N1 As Long, ByVal Path2 As String, ByRef B2() As Byte, ByVal N2 As Long) As String
+    Dim t1 As String, t2 As String, was() As Byte, wasSize As Long, hadOne As Boolean, isPut As Boolean, which As String, s As String
+    On Error GoTo Failed
+    which = Path1
+    t1 = RealPath(Path1)
+    hadOne = FileExists(t1)
+    If hadOne Then wasSize = ReadBytesFile(t1, was)
+    PutBeside t1, B1, N1
+    which = Path2
+    t2 = RealPath(Path2)
+    PutBeside t2, B2, N2
+    which = Path1
+    If Not PutInPlace(t1 & NEW_ENDING, t1) Then Err.Raise 75
+    isPut = True
+    FileStep
+    which = Path2
+    If Not PutInPlace(t2 & NEW_ENDING, t2) Then Err.Raise 75
+    FileStep
+    Exit Function
+Failed:
+    SavePair = which & " could not be saved: " & Err.Description
+    DropBeside t1: DropBeside t2
+    If Not isPut Then Exit Function
+    If hadOne Then
+        s = SaveBytes(Path1, was, wasSize)
+        If s <> "" Then SavePair = SavePair & vbCrLf & s
+    Else
+        On Error Resume Next
+        Kill t1
+    End If
+End Function
+
+' Writes the bytes as a new file beside Path and reads them back.
+Private Sub PutBeside(ByVal Path As String, ByRef B() As Byte, ByVal N As Long)
+    Dim was() As Byte, k As Long
+    WriteBytesFile Path & NEW_ENDING, B, N
+    If ReadBytesFile(Path & NEW_ENDING, was) <> N Then Err.Raise 57
+    For k = 0 To N - 1
+        If was(k) <> B(k) Then Err.Raise 57
+    Next
+    FileStep
+End Sub
+
+Private Sub DropBeside(ByVal Path As String)
+    On Error Resume Next
+    If Path <> "" Then If FileExists(Path & NEW_ENDING) Then Kill Path & NEW_ENDING
+End Sub
+
+' A text for the compiler or a recovery, as UTF-8: a file that nobody else has. An error when it cannot be written.
+Public Sub WriteText(ByVal Path As String, ByVal Text As String)
+    Dim b() As Byte, n As Long, enc As Long
+    enc = ENC_UTF8
+    n = EncodeText(Text, enc, b)
+    WriteBytesFile Path, b, n
+    FileStep
+End Sub
+
+' One file was written, renamed or deleted: tests/step11/ide/Safety.ube ends the process at each of them.
+Public Sub FileStep()
+#If FILE_STEPS Then
+    StepDone
+#End If
+End Sub
+
 #If Linux Then
-Private Function CText(ByVal Text As String) As Byte()
+Public Function CText(ByVal Text As String) As Byte()
     Dim b() As Byte, enc As Long, n As Long
     enc = ENC_UTF8
     n = EncodeText(Text, enc, b)
@@ -263,10 +328,17 @@ Public Function OwnerFor(ByVal Window As LongPtr) As LongLong
 #End If
 End Function
 
-' Whether the user's keys go to a window of the IDE. (Windows can keep another program's window in front while this one has a focus of its own.)
+' Whether the user's keys go to a form of the IDE. (Screen.ActiveForm stays the same one when another program gets them, as in VB6; and Windows can keep
+' another program's window in front while this one has a focus of its own.)
 Public Function IsInFront() As Boolean
 #If Linux Then
-    IsInFront = Not Screen.ActiveForm Is Nothing
+    Dim f As Form, w As LongPtr, how As Long, rc As Long
+    If mDisplay = 0 Then mDisplay = XOpenDisplay(0)
+    If mDisplay = 0 Then IsInFront = True: Exit Function
+    rc = XGetInputFocus(mDisplay, w, how)
+    For Each f In Forms
+        If f.hWnd = w Then IsInFront = True: Exit Function
+    Next
 #Else
     Dim id As Long, rc As Long
     rc = GetWindowThreadProcessId(GetForegroundWindow(), id)
@@ -275,6 +347,11 @@ Public Function IsInFront() As Boolean
 End Function
 
 ' ---------------------------------------------------------------- paths
+
+' What two names of the same file have in common: on Windows capitals make no difference, on Linux they do.
+Public Function FileKey(ByVal Path As String) As String
+    If PathSeparator() = "\" Then FileKey = LCase$(Path) Else FileKey = Path
+End Function
 
 Public Function FolderPart(ByVal Path As String) As String
     Dim p As Long
@@ -344,6 +421,10 @@ Public Function WrittenPath(ByVal Folder As String, ByVal Path As String) As Str
     Next
 End Function
 
+Public Function ProcessOfIde() As Long
+    ProcessOfIde = ProcessId()
+End Function
+
 ' The IDE's own folder for the user: recovery and settings files.
 Public Function StateFolder() As String
     Dim base As String
@@ -384,6 +465,22 @@ Public Sub NoteMade(ByVal Path As String, ByVal IsMade As Boolean)
     enc = ENC_UTF8
     SaveText RecordOf(k), s, enc
 End Sub
+
+' Another IDE that is there has noted Path: two of them have the same project open.
+Public Function IsMadeByOther(ByVal Path As String) As Boolean
+    Dim f As String, w() As String, enc As Long, list As Collection, v As Variant
+    On Error Resume Next
+    Set list = New Collection
+    f = Dir$(JoinPath(StateFolder(), "made-*.txt"))
+    Do While f <> ""
+        w = Split(f, "-")
+        If UBound(w) = 2 Then If Val(w(1)) <> ProcessId() And IsProcessThere(Val(w(1))) Then list.Add f
+        f = Dir$()
+    Loop
+    For Each v In list
+        If FileKey(Split(LoadText(JoinPath(StateFolder(), CStr(v)), enc) & vbLf, vbLf)(0)) = FileKey(Path) Then IsMadeByOther = True
+    Next
+End Function
 
 ' It is deleted.
 Public Sub ForgetMade(ByVal Path As String)
@@ -446,6 +543,10 @@ Public Sub SweepLeftovers()
         Case "make", "live", "check", "picture", "edit"          ' ("made": SweepMade)
             id = Val(w(1))
             If id > 0 Then If Not IsProcessThere(id) Then list.Add f
+        Case "recover"
+            ' (without a list: it ended while it wrote the first one or deleted the last one)
+            id = Val(w(1))
+            If id > 0 Then If Not IsProcessThere(id) Then If Not FileExists(JoinPath(JoinPath(base, f), "list.txt")) Then list.Add f
         End Select
         f = Dir$()
     Loop

@@ -90,6 +90,7 @@ Class=RunDesk; RunDesk.cls
 Class=RunPart; RunPart.cls
 Class=Session; Session.cls
 Class=TextBuffer; TextBuffer.cls
+Class=DiskFile; DiskFile.cls
 UserControl=CodeBox.ctl
 UserControl=FormBox.ctl
 UserControl=FormatCase.ctl

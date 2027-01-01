@@ -33,12 +33,15 @@ The `Attribute` lines of members (`Attribute Value.VB_Description = ...`) are no
 follow (`TextBuffer.Notes`) and go with it: when lines are moved, cut, copied, pasted inside the IDE, undone and saved. When a member gets another name, its lines get it
 too. Such lines in a text that comes from elsewhere are hidden the moment they are pasted. `HidesNotes` switches all this on; it is off for a text that is no module.
 
-All changes go through `TextBuffer.Change` (a range of text replaced by another), which is also what undo and redo repeat. Marks (bookmarks,
-breakpoints) belong to the line and move with it.
+All changes go through `TextBuffer.Change` (a range of text replaced by another), which is also what undo and redo repeat.
 
-**Never lose work.** Saving writes a new file beside the old one, reads it back, and only then puts it in its place. Every few seconds the texts that are not saved go to
-the recovery folder (`IdeFiles.StateFolder`), with a list of what they belong to; a proper end removes them. If a start finds
-the list of an IDE that is gone, it offers the texts.
+**Every line has a number** (`LineId`), which it keeps for as long as the text is open: when it is edited, when lines come or go above it, when it is cut and pasted elsewhere, and
+when Undo takes it away or brings it back (each step remembers the numbers of its lines). A line that a change cuts in two goes on where its text is; a block that is replaced by one
+of as many lines (a comment, an indent) keeps its lines one by one; what is pasted a second time is new. `LineOf` says where a number is now. Marks (bookmarks, breakpoints) belong to
+the number, also while the line is away.
+
+**Three texts** of a module are told apart: the one in the editor; the one on the disk, as the IDE read or wrote it last (`DiskFile`, "Files that other programs change"); and the one
+that the running program has (`Hold` when the compiler begins, `KeepHeld` when its work is used: what was typed meanwhile is a change that the program does not have).
 
 ## The editor
 
@@ -304,9 +307,15 @@ The IDE is built with the manifest that UBE gives every program: Windows, and on
 
 ## Nothing is lost
 
-- A file is saved to a new file beside it first, which then takes its place.
-- Every four seconds the texts that are not saved are written to a folder of the user's settings. When the IDE starts and finds some there, it asks
-  whether to open them. Saving or a normal end removes them.
+- A file is saved to a new file beside it first, which is read back and then takes its place. A form and the file with its pictures are both written beside first (`SavePair`); when one
+  cannot take its place, the other is put back. When a save fails, also a Save As, the text, its path and its project are as before (`ModuleDoc.Save`, `ProjectDoc.SaveAs`).
+  Save As does not take the file of another open module or project.
+- **Recovery.** Every four seconds the texts that are not saved go into a folder of this IDE among the user's settings (`Session.KeepTexts`). Each round writes files with new names
+  (`<round>-<n>.txt`), then the list takes the place of the one before in one step, then the files of the round before go. So at every moment there is a list with all its files;
+  a round that cannot be written removes what it wrote, is told in the status line, and is tried again. When the IDE starts and finds the list of one that is gone, it asks whether to
+  open the texts; what can be read is opened also when a project's file is gone or does not have the module any more, and the texts are kept by this IDE before the old folder goes.
+  The last folder that was restored or refused stays as `discarded`. Saving everything or a normal end removes the folder, the list first.
+- `tests/step11/ide/Safety.ube` ends a process at every one of these steps and looks at what is found afterwards.
 - When the IDE is ended by force, the program that runs, the live controls and a compile (with LLVM's tools) end with it. What they left on the disk is
   removed when the IDE starts the next time (`IdeFiles.SweepLeftovers`, `DebugPort.PortSweep`): only folders and files whose name has the number of
   a process that no longer runs, never the texts that were not saved.
@@ -316,10 +325,43 @@ The IDE is built with the manifest that UBE gives every program: Windows, and on
 - Lines with a yes or no (Unattended, ThreadPerObject, RequireLicenseKey) are read as the compiler reads them (`ManifestPlan.IsYes`) and are written only when the user changes them.
 - Every event of the windows has a guard: an error in the IDE itself goes to `Oops`, which keeps the texts, says once what happened, and goes on.
 
+### Files that other programs change
+
+The IDE knows what it has read or written last of each file (`DiskFile`): a form's file, the one with its pictures, the project's file, the group's. It looks for other ones when its
+window comes to the front (`IsInFront`; time and length first, the bytes only when those are others), and, by the bytes, before F5, a step, Make and every save.
+
+- A module or project that is not changed here is read again, without a question. Only the lines that differ change, so breakpoints, bookmarks and the cursor stay with their lines;
+  Undo brings the text from before back. A project file read again keeps the open texts; a module that it does not have any more, but that is not saved, stays in the project.
+- One that is changed here too asks: load it from the disk and give up the changes, or keep them. Kept ones are not saved, and the next save writes them.
+- A file that is gone: its text stays and counts as not saved.
+- `Save` itself refuses to write over a change that nobody was asked about.
+- While a program is stopped, a text that was read again is a change of code like any other.
+
+The compiler gets the text of every open module (`Session.TextsFor`, `Checker.PutTextsOf`), so that it works on what the editor shows; when they cannot be written, it does not start.
+Names of files are compared with `FileKey`: capitals make a difference on Linux, on Windows not.
+
+**Two IDEs with the same project** see each other's saves in this way. Their programs for debugging have different names (`<Name>.debug`, `<Name>.debug2`), and the programs that show
+live controls are named after the process that made them; any complete one that fits is used by both, and each deletes its own.
+
 ## The stopped program and the focus
 
 A program that is stopped takes no messages. The IDE must therefore never wait for one of its windows. When it stops, the program allows the debugger to
 come to the front (`SysDebugYield`), and `AppActivate` joins the input of another program only when that one answers.
+
+### Questions to the stopped program
+
+Every value that a window shows comes from one place, `Debugger.Ask`, with a limit (`compiler/DESIGN.md` "The conversation").
+
+| What | What it may do | How long |
+|---|---|---|
+| The tip at the mouse | nothing of the program runs: no Sub, Function or Property with code, no default member, no object of `As New`. Such an expression has no tip. It goes when the mouse leaves the word | |
+| Locals | the same: an object is shown closed | |
+| Watches | run code, as in VB6. While a value is worked out its row shows `...`, and the IDE goes on | 3 seconds |
+| Quick Watch, an object that is opened | run code; the IDE waits | 1 second |
+| The Immediate window | everything | no limit: after 0.3 seconds the program counts as running |
+
+What takes longer is broken off and its row says so; the program stands where it stood. When it cannot be broken off (it waits in the system, for example for a message box), the
+program counts as running until the value comes, and the status line says that; End ends it.
 
 ## Changing code in break mode (stages 1 to 5 are built)
 
@@ -334,9 +376,10 @@ What cannot be taken over safely asks, as VB6: "This action will reset your proj
 
 F5 compiles with `-edit` into the folder `edit-<process>-<n>` beside the other work folders; it goes when the program has ended, and `SweepLeftovers` removes one that was left.
 
-- **What the program has.** `TextBuffer.Keep` remembers the text that was compiled, and each line knows which of its lines it was. `IsOther`: the text is another now. `Moves`: how the
-  lines moved, for `-moved`. `LineShown` and `LineThere` turn a line of the program into one of the editor and back: the running line, the call stack and new breakpoints use them.
-  Lines that were cut and put elsewhere, or came back with Undo, are found by their text.
+- **What the program has.** `TextBuffer.Hold` takes a picture of the text when the compiler begins, and `KeepHeld` says that the program has it. `IsOther`: the text is another now. `Moves`:
+  how the lines moved, for `-moved`. `LineShown` and `LineThere` turn a line of the program into one of the editor and back, by the numbers of the lines: the running line, the call
+  stack and new breakpoints use them. All modules of a project that is started are opened for that.
+- **Make** works on the texts as they were when it was chosen; typing meanwhile does not disturb it. Typing while F5 or a patch is compiled cancels that.
 - **Typing** needs no question, also while the program runs: the change waits until it is stopped and goes on.
 - **Going on** (F5, F8, Shift+F8, step out, Run To Cursor, Set Next Statement): when a text is another, `RunDesk.Waits` starts the compiler with `-patch` as F5 does, in the background,
   and carries out the command when the patch is in. Ctrl+Break cancels, the program stays stopped. Mistakes are listed and the program stays stopped.

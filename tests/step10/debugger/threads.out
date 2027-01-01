@@ -13,8 +13,8 @@
   [step] Threads.Worker, line 33
 > stack
   Threads | Worker | 33
-> runto Threads 19
-  [cursor] Threads.Main, line 19
+> runto Threads 20
+  [cursor] Threads.Main, line 20
 > ? Ready > 0
   = True
 > threads

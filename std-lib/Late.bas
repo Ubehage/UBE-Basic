@@ -1015,7 +1015,6 @@ Public Sub LateOrCopy(ByVal Obj As LongLong, ByVal Low As String, ByVal Written 
     LateByName Obj, StrPtr(Low), StrPtr(Written), Kind, Args, N, Out
 End Sub
 
-#If DebugBuild Then
 ' The member Low (lower case) of the object at Obj is a property of a class of the library's that needs no argument: to read it runs none of the program's code.
 Public Function LateIsPlain(ByVal Obj As LongLong, ByVal Low As String) As Boolean
     Dim p As LongLong, r As LongLong, g As LongLong
@@ -1032,7 +1031,6 @@ Public Function LateIsPlain(ByVal Obj As LongLong, ByVal Low As String) As Boole
     End If
     If ProjectCarried Then InsideDone
 End Function
-#End If
 
 Public Sub LateByName(ByVal Obj As LongLong, ByVal Name As LongLong, ByVal Written As LongLong, ByVal Kind As Long, ByVal Args As LongLong, ByVal N As Long, _
     ByVal Out As LongLong)

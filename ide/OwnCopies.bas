@@ -17,7 +17,7 @@ Public Function NameInLibrary(ByVal Project As ProjectDoc, ByVal Path As String)
     Path = FullPath("", Path)
     If root = "" Then Exit Function
     If Right$(root, 1) <> PathSeparator() Then root = root & PathSeparator()
-    If LCase$(Left$(Path, Len(root))) = LCase$(root) Then NameInLibrary = Replace(Mid$(Path, Len(root) + 1), "\", "/")
+    If FileKey(Left$(Path, Len(root))) = FileKey(root) Then NameInLibrary = Replace(Mid$(Path, Len(root) + 1), "\", "/")
 End Function
 
 ' The library's file that the copy file Doc has procedures of.
@@ -97,7 +97,7 @@ Private Function IsTaken(ByVal Project As ProjectDoc, ByVal Path As String) As B
     Dim d As ModuleDoc
     If FileExists(Path) Then IsTaken = True: Exit Function
     For Each d In Project.Docs
-        If LCase$(d.Path) = LCase$(Path) Then IsTaken = True: Exit Function
+        If FileKey(d.Path) = FileKey(Path) Then IsTaken = True: Exit Function
     Next
 End Function
 

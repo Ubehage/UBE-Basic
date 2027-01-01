@@ -76,7 +76,7 @@ Private Function Uses(ByVal Project As ProjectDoc, ByVal Other As ProjectDoc) As
 End Function
 
 Public Function SamePlace(ByVal A As String, ByVal B As String) As Boolean
-    If PathSeparator() = "\" Then SamePlace = (LCase$(A) = LCase$(B)) Else SamePlace = (A = B)
+    SamePlace = (FileKey(A) = FileKey(B))
 End Function
 
 ' A project's lines and texts as they are now, with the ages of the other files that it is made from.

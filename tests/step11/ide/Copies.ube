@@ -42,6 +42,7 @@ Class=FormTree; ..\..\..\ide\FormTree.cls
 Class=NameBook; ..\..\..\ide\NameBook.cls
 Class=ProjectDoc; ..\..\..\ide\ProjectDoc.cls
 Class=TextBuffer; ..\..\..\ide\TextBuffer.cls
+Class=DiskFile; ..\..\..\ide\DiskFile.cls
 Module=OwnCopies; ..\..\..\ide\OwnCopies.bas
 Module=Copies; Copies.bas
 Startup="Sub Main"

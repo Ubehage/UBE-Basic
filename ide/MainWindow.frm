@@ -1216,6 +1216,9 @@ Private mCheckNo As Long
 Private mHeadsLate As Boolean, mTabsLate As Boolean, mListLate As Boolean
 Private mKeepAt As Double
 Private mTicking As Boolean
+Private mWasFront As Boolean              ' the keys went to this window: when they come back, LookOutside
+Private mLooking As Boolean
+Private mKeepSaid As String               ' what was wrong with the recovery the last time
 Private mUps As Long                     ' how many times Upper still looks
 Private mClosedRows As String            ' the closed rows of the Project window
 Private mRowDoc As Collection            ' its rows with a module
@@ -1381,8 +1384,10 @@ Public Sub Begin1(ByVal Line As String)
         If MsgBox("The IDE ended the last time without saving everything. Open the texts that were not saved?" & vbCrLf & vbCrLf & "(Nothing is written over your files until you save.)", vbQuestion + vbYesNo, IDE_NAME) = vbYes Then
             s = Work.Restore(f)
             If s <> "" Then MsgBox s, vbExclamation, IDE_NAME
-            Work.PutAside f
             Edited1
+            ' (they are in a folder of this IDE before the old one goes)
+            KeepNow
+            If mKeepSaid = "" Then Work.PutAside f
             ProjectOpened
         Else
             Work.PutAside f
@@ -2044,7 +2049,7 @@ End Sub
 Private Function LibraryOpen(ByVal Path As String) As ModuleDoc
     Dim d As ModuleDoc
     For Each d In mLibrary
-        If LCase$(d.Path) = LCase$(Path) Then Set LibraryOpen = d: Exit Function
+        If FileKey(d.Path) = FileKey(Path) Then Set LibraryOpen = d: Exit Function
     Next
 End Function
 
@@ -2111,7 +2116,7 @@ Private Function MayChangeLibrary(ByVal Doc As ModuleDoc) As Boolean
         Next
         If n > 12 Then needs = needs & " and " & n - 12 & " more"
     End If
-    If LCase$(FullPath("", LibraryOf(p))) <> LCase$(FullPath("", LibraryFolder())) Then own = LibraryOf(p)
+    If FileKey(FullPath("", LibraryOf(p))) <> FileKey(FullPath("", LibraryFolder())) Then own = LibraryOf(p)
     folder = JoinPath(FolderForNew(p), "std-lib")
     mAsked = True
     answer = CopyBox.Ask(name, why, needs, own, folder)
@@ -2409,7 +2414,7 @@ Public Sub SpreadNames(ByVal D As ModuleDoc, ByRef Said() As SaidName, ByRef InL
     If isWide Then Set all = docs
     were = BeginTogether(all, D, IsTyped)
     changed = SpreadCapitals(docs, D, Said, InLine, Count, mHelp.Model.LibraryNames, doubts, n)
-    own = LCase$(FullPath("", D.PlaceForCompiler))
+    own = FileKey(FullPath("", D.PlaceForCompiler))
     last = -1
     For k = 0 To n - 1
         If Not doubts(k).Doc Is lastDoc Or doubts(k).Line <> last Then
@@ -2418,7 +2423,7 @@ Public Sub SpreadNames(ByVal D As ModuleDoc, ByRef Said() As SaidName, ByRef InL
         End If
         c = doubts(k).At
         If mHelp.Model.DefinitionOf(ChainAt(lastDoc.Buffer, last, c), last, c, path, line, note) Then
-            If LCase$(FullPath("", path)) = own Then lastDoc.Buffer.Change last, c, last, c + Len(doubts(k).Name), doubts(k).Name: changed = changed + 1
+            If FileKey(FullPath("", path)) = own Then lastDoc.Buffer.Change last, c, last, c + Len(doubts(k).Name), doubts(k).Name: changed = changed + 1
         End If
     Next
     EndTogether all, D, were
@@ -2468,6 +2473,7 @@ End Sub
 ' Before the stopped program goes on: the lines that were changed are done. False: it does not.
 Private Function BeforeGoingOn() As Boolean
     mHeldBack = False
+    LookOutside True, Nothing
     LeaveEditors
     BeforeGoingOn = Not mHeldBack
 End Function
@@ -2493,6 +2499,7 @@ Private Function MayChange(ByVal Doc As ModuleDoc, Optional ByVal Why As String 
     If Not Doc Is Nothing Then If Doc.IsLibrary Then MayChange = MayChangeLibrary(Doc): Exit Function
     If mDesk.State = dskDesign Then MayChange = True: Exit Function
     If mAsked Then Exit Function
+    If mDesk.IsMaking Then MayChange = True: Exit Function
     If mDesk.State = dskCompiling Then
         ' (when that was for the stopped program, it is still there)
         mDesk.CancelMake
@@ -2546,7 +2553,7 @@ Private Sub Code_Hovered(Index As Integer, ByVal L As Long, ByVal C As Long)
         End If
         If chain <> "" Then s = mDesk.ValueTip(chain)
     End If
-    If s <> "" Then Code(Index).ShowTip s, L, a, True
+    If s <> "" Then Code(Index).ShowTip s, L, a, True, ByMouse:=True
     Exit Sub
 Fault:
     Oops "Code_Hovered"
@@ -2901,7 +2908,10 @@ End Sub
 
 ' The texts that are not saved go into the folder for recovery now.
 Public Sub KeepNow()
-    Work.KeepTexts mEditNo
+    Dim s As String
+    s = Work.KeepTexts(mEditNo)
+    If s <> "" And s <> mKeepSaid Then Say "The texts that are not saved cannot be kept for a recovery: " & s
+    mKeepSaid = s
 End Sub
 
 ' The messages count the lines as the texts are now; the next ones come for these texts.
@@ -2972,13 +2982,100 @@ Private Sub Ticker_Timer()
     ' the texts that are not saved
     If Abs(Timer - mKeepAt) > 4 Then
         mKeepAt = Timer
-        Work.KeepTexts mEditNo
+        KeepNow
+    End If
+    ' files that were changed while the user was elsewhere
+    If Not IsInFront() Then
+        mWasFront = False
+    ElseIf Not mWasFront And Screen.ActiveForm Is Me And mDesk.State <> dskCompiling Then
+        mWasFront = True
+        LookOutside False, Nothing
     End If
     mTicking = False
     Exit Sub
 Fault:
     mTicking = False
     Oops "Ticker_Timer"
+End Sub
+
+' ---------------------------------------------------------------- files that other programs change (ide/DESIGN.md)
+
+' Takes what other programs have changed on the disk, and asks about what is changed here too. Fully: the bytes are compared (before something is read or
+' written); Only: this module alone. True: something here is another one now.
+Private Function LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc) As Boolean
+    Dim again As Collection, both As Collection, gone As Collection, said As String, v As Object, d As ModuleDoc, h As Long, s As String
+    If mLooking Then Exit Function
+    mLooking = True
+    Set again = New Collection: Set both = New Collection: Set gone = New Collection
+    For h = 0 To 1
+        If Not mShown(h) Is Nothing And Not mForm(h) Then mShown(h).CaretL = Code(h).CaretL: mShown(h).CaretC = Code(h).CaretC: mShown(h).TopLine = Code(h).TopLine
+    Next
+    Work.LookOutside Fully, Only, again, both, gone, said
+    For Each v In both
+        If MsgBox(v.Path & " was changed by another program, and it has changes here that are not saved." & vbCrLf & vbCrLf & "Load it from the disk and give up the changes made here?", _
+            vbExclamation + vbYesNo + vbDefaultButton2, IDE_NAME) = vbYes Then
+            If TypeOf v Is ProjectDoc Then s = v.ReadAgain(said) Else s = v.ReadAgain()
+            If s = "" Then again.Add v Else said = said & s & vbCrLf
+        Else
+            v.KeepMine
+            Edited1
+        End If
+    Next
+    For Each v In gone
+        Say v.Path & " is not on the disk any more. Its text is still here; Save writes it again."
+        Edited1
+    Next
+    For Each v In again
+        If TypeOf v Is ModuleDoc Then ShowAgain v Else DropStrays v
+    Next
+    If again.Count > 0 Then
+        LookOutside = True
+        If again.Count = 1 Then Say again(1).Path & " was changed by another program and has been loaded again." Else Say again.Count & " files were changed by another program and have been loaded again."
+        If Not mRunDoc Is Nothing Then PlaceRunning
+        Edited1
+        mListLate = True: mTabsLate = True: mPropsLate = True
+        ShowCaption
+    End If
+    mLooking = False
+    If said <> "" Then MsgBox "These files could not be read:" & vbCrLf & vbCrLf & said, vbExclamation, IDE_NAME
+End Function
+
+' The views of a module that was read again.
+Private Sub ShowAgain(ByVal Doc As ModuleDoc)
+    Dim h As Long
+    If mPlanDoc Is Doc Then Set mPlanDoc = Nothing: Set mPlan = Nothing
+    For h = 0 To 1
+        If mShown(h) Is Doc Then
+            If Not mForm(h) Then
+                Code(h).TextTaken Doc.CaretL, Doc.CaretC, Doc.TopLine
+            ElseIf Doc.OpenDesign() = "" Then
+                GiveFrames Doc.Design
+                PutDesign h
+            Else
+                ' (it cannot be drawn any more: its code)
+                PutInto h, Doc
+            End If
+        End If
+    Next
+End Sub
+
+' Modules that the project does not have any more have no views.
+Private Sub DropStrays(ByVal Project As ProjectDoc)
+    Dim h As Long, k As Long, d As ModuleDoc, e As ModuleDoc, isThere As Boolean
+    For h = 0 To 1
+        For k = mDocs(h).Count To 1 Step -1
+            If k <= mDocs(h).Count Then
+                Set d = mDocs(h)(k).Doc
+                If d.Project Is Project Then
+                    isThere = False
+                    For Each e In Project.Docs
+                        If e Is d Then isThere = True
+                    Next
+                    If Not isThere Then ForgetDoc d: If mPropDoc Is d Then Set mPropDoc = Nothing
+                End If
+            End If
+        Next
+    Next
 End Sub
 
 ' ---------------------------------------------------------------- mistakes
@@ -3416,6 +3513,7 @@ Private Sub ClearMarks(ByVal Bit As Long)
                 For k = 0 To d.Buffer.Count - 1
                     If (d.Buffer.Mark(k) And Bit) <> 0 Then d.Buffer.Mark(k) = d.Buffer.Mark(k) And Not Bit
                 Next
+                d.Buffer.ForgetLost Bit
             End If
         Next
     Next
@@ -3935,13 +4033,18 @@ Private Function EndingOf(ByVal Kind As String) As String
 End Function
 
 Private Function SaveDoc(ByVal Doc As ModuleDoc, ByVal AsAnother As Boolean) As Boolean
-    Dim s As String, enc As Long, was As String
+    Dim s As String, enc As Long, was As String, other As ModuleDoc
     LeaveEditors
     If Doc.OpenText() <> "" Then Exit Function
     If Doc.IsLibrary Then Say Doc.Name & " belongs to the standard library: it is not saved from here.": Exit Function
     If Doc.IsNew And Doc.CopyOf = "" Or AsAnother Then
         s = AskFile("Save " & Doc.Name & " As", True, FilterOf(Doc), IIf(Doc.IsNew, FolderForNew(Doc.Project), FolderPart(Doc.Path)), Doc.Name & "." & EndingOf(Doc.Kind))
         If s = "" Then Exit Function
+        Set other = Work.DocAt(s)
+        If Not other Is Nothing And Not other Is Doc Then MsgBox s & " is the file of the module " & other.Name & ", which is open: choose another name.", vbExclamation, IDE_NAME: Exit Function
+    ElseIf LookOutside(True, Doc) And Not Doc.Dirty Then
+        SaveDoc = True
+        Exit Function
     End If
     enc = Doc.Buffer.Encoding
     was = s
@@ -3972,9 +4075,10 @@ Private Function UserFolder() As String
 End Function
 
 Private Function SaveProject(ByVal Project As ProjectDoc, ByVal AsAnother As Boolean) As Boolean
-    Dim d As ModuleDoc, s As String
+    Dim d As ModuleDoc, s As String, q As ProjectDoc, place As String
     If Project Is Nothing Then Exit Function
     LeaveEditors
+    LookOutside True, Nothing
     For Each d In Project.Docs
         If d.IsNew And Project.Path = "" Then
             If Not SaveDoc(d, False) Then Exit Function
@@ -3986,10 +4090,15 @@ Private Function SaveProject(ByVal Project As ProjectDoc, ByVal AsAnother As Boo
     If Project.Path = "" Or AsAnother Then
         s = AskFile("Save " & Project.Name & " As", True, "UBE Projects|*.ube|VB6 Projects|*.vbp|All Files|*.*", FolderForNew(Project), IIf(Project.Path = "", Project.Name & ".ube", FilePart(Project.Path)))
         If s = "" Then Exit Function
-        Project.Move s
-        KeepRecent s
-    End If
-    If Project.Dirty Then
+        For Each q In Work.Projects
+            If Not q Is Project And FileKey(q.Path) = FileKey(s) Then MsgBox s & " is the file of the project " & q.Name & ", which is open: choose another name.", vbExclamation, IDE_NAME: Exit Function
+        Next
+        place = s
+        s = Project.SaveAs(place)
+        If s <> "" Then MsgBox "Not saved: " & s, vbExclamation, IDE_NAME: Exit Function
+        KeepRecent place
+        Say Project.Path & " was saved."
+    ElseIf Project.Dirty Then
         s = Project.Save()
         If s <> "" Then MsgBox "Not saved: " & s, vbExclamation, IDE_NAME: Exit Function
         Say Project.Path & " was saved."
@@ -4008,6 +4117,7 @@ Private Function SaveAll() As Boolean
     If Work.Projects.Count > 1 And Work.GroupDirty Then
         If Work.GroupPath = "" Then Work.GroupPath = AskFile("Save Group As", True, "Project Groups|*.vbg|All Files|*.*", FolderPart(Work.Startup.Path), "Group1.vbg")
         If Work.GroupPath = "" Then Exit Function
+        If Work.GroupIsOutside Then If MsgBox(Work.GroupPath & " was changed by another program. Replace it with the group as it is here?", vbExclamation + vbYesNo + vbDefaultButton2, IDE_NAME) <> vbYes Then Exit Function
         s = Work.SaveGroup()
         If s <> "" Then MsgBox "Not saved: " & s, vbExclamation, IDE_NAME: Exit Function
         KeepRecent Work.GroupPath
@@ -4168,7 +4278,7 @@ Private Sub KeepRecent(ByVal Path As String)
     n = 1
     For k = 0 To 3
         s = GetSetting("UBE", "Recent", "File" & k, "")
-        If s <> "" And LCase$(s) <> LCase$(Path) And n < 4 Then list = list & s & "|": n = n + 1
+        If s <> "" And FileKey(s) <> FileKey(Path) And n < 4 Then list = list & s & "|": n = n + 1
     Next
     For k = 0 To 3
         SaveSetting "UBE", "Recent", "File" & k, Split(list & "||||", "|")(k)
@@ -4196,6 +4306,7 @@ Private Sub MakeProgram(ByVal Other As Boolean)
     Set p = ProjectNow()
     If p Is Nothing Or mDesk.State <> dskDesign Then Exit Sub
     LeaveEditors
+    LookOutside True, Nothing
     If p.IsBare Then MakeBare p: Exit Sub
     linux = (PathSeparator() = "/") Xor Other
     Select Case LCase$(p.Setting("Type"))
@@ -4316,13 +4427,17 @@ Public Sub ReplaceNow(ByVal Text As String, ByVal Back As Boolean, ByVal Scope A
 End Sub
 
 Public Sub ReplaceEverywhere(ByVal Text As String, ByVal Scope As Long)
-    Dim n As Long, first As Long, last As Long, d As ModuleDoc
+    Dim n As Long, first As Long, last As Long, d As ModuleDoc, docs As Collection, home As ModuleDoc, were() As Long
     If CodeNow() Is Nothing Or FindWhat = "" Then Exit Sub
     If Not MayEdit() Then Exit Sub
     If Scope = 2 Then
-        For Each d In ProjectNow().Docs
+        ' (one step for Undo in all modules)
+        Set docs = ProjectNow().Docs: Set home = CodeNow()
+        were = BeginTogether(docs, home, False)
+        For Each d In docs
             If d.OpenText() = "" And Not d.IsLibrary Then n = n + ReplaceAll(d.Buffer, 0, d.Buffer.Count - 1, Text)
         Next
+        EndTogether docs, home, were
     Else
         ScopeLines Scope, first, last
         n = ReplaceAll(mShown(mNow).Buffer, first, last, Text)
@@ -4644,6 +4759,7 @@ End Sub
 ' Leaves the editors, and saves first if the user wants that. False: do not start.
 Private Function BeforeRun() As Boolean
     LeaveEditors
+    LookOutside True, Nothing
     BeforeRun = True
     If OptSaveFirst = 0 Or Work.Unsaved() = "" Then Exit Function
     If OptSaveFirst = 2 Then BeforeRun = SaveAll() Else BeforeRun = MayLoseTexts("")

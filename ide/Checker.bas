@@ -42,12 +42,12 @@ Public Function CheckBegin(ByVal Project As ProjectDoc, ByVal Mark As Long) As B
     CheckBegin = True
 End Function
 
-' What is not saved of Project. N: how many texts there were before.
+' The texts of Project that are open. N: how many there were before.
 Private Sub PutTextsOf(ByVal Project As ProjectDoc, ByRef N As Long)
     Dim d As ModuleDoc
-    If Project.Dirty Or Project.Path = "" Then PutText Project.PlaceForCompiler, Project.FileText()
+    PutText Project.PlaceForCompiler, Project.FileText()
     For Each d In Project.Docs
-        If d.Dirty Then
+        If Not d.Buffer Is Nothing Then
             PutText d.PlaceForCompiler, d.FileText()
             N = N + 1
             PutPieces d, N

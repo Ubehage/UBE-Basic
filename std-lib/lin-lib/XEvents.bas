@@ -72,6 +72,7 @@ Private PerThread mMouseIn As Boolean       ' the mouse is over a window of the 
 Public PerThread MouseCheck As Boolean     ' a window was shown, hidden, moved ..., or the capture ended: another one may be below the mouse,
 Private PerThread mCheckAt As LongLong      ' which RestingMouse tells at this time (0: since the last message)
 Private PerThread mFocusMoved As Boolean    ' X told of the focus
+Private PerThread mBackSince As LongLong    ' a minimized window has it since then
 Private PerThread mAwaySince As LongLong    ' since when another program has had it, as far as is known; 0: it has not
 Private PerThread mHover As LongLong        ' the window that wants to know when the mouse rests, and the place since when
 Private PerThread mHoverTime As Long
@@ -803,11 +804,19 @@ Private Function FocusCheck(ByVal Now As LongLong) As LongLong
         ' (for a moment it is nowhere when it moves from one window to another)
         If mAwaySince = 0 Then mAwaySince = Now
         If Now < mAwaySince + 60 Then FocusCheck = mAwaySince + 60 - Now: Exit Function
-        mFocusMoved = False: mAwaySince = 0
+        mFocusMoved = False: mAwaySince = 0: mBackSince = 0
         If ActiveTop <> 0 Then FocusGone
     Else
-        mFocusMoved = False: mAwaySince = 0
-        TopFocused TopOf(w)
+        Set w = TopOf(w)
+        If (w.Style And &H20000000) <> 0 Then
+            ' it was minimized: it has the keys before the program has heard that it is back, and a minimized window takes no focus
+            w.ToCheck = False
+            CheckPlace w
+            If mBackSince = 0 Then mBackSince = Now
+            If w.Handle <> 0 And (w.Style And &H20000000) <> 0 And Now < mBackSince + 500 Then FocusCheck = 30: Exit Function
+        End If
+        mFocusMoved = False: mAwaySince = 0: mBackSince = 0
+        If w.Handle <> 0 Then TopFocused w
     End If
 End Function
 

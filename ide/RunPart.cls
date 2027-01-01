@@ -31,9 +31,9 @@ End Property
 Public Function StampNow(ByVal Others As String) As String
     Dim d As ModuleDoc, p As ProjectDoc, root As String
     If KnownAs = "" Or Project.Setting("Library") <> "" Then Exit Function
-    root = LCase$(LibraryFolder()) & PathSeparator()
+    root = FileKey(LibraryFolder()) & PathSeparator()
     For Each p In Work.Projects
-        If LCase$(Left$(p.Folder & PathSeparator(), Len(root))) = root Then Exit Function
+        If FileKey(Left$(p.Folder & PathSeparator(), Len(root))) = root Then Exit Function
     Next
     For Each d In Project.Docs
         If d.OpenText() <> "" Then Exit Function
@@ -54,11 +54,19 @@ Public Property Get IsChanged() As Boolean
     Next
 End Property
 
-' The program has the texts as they are now.
-Public Sub Keep()
+' The compiler begins to work on the texts as they are now: all of them are open from here on, so that it is known what the program has of each.
+Public Sub Hold()
     Dim d As ModuleDoc
     For Each d In Project.Docs
-        If Not d.Buffer Is Nothing Then d.Buffer.Keep
+        If d.OpenText() = "" Then d.Buffer.Hold
+    Next
+End Sub
+
+' It is done: the program has those texts, whatever was changed meanwhile.
+Public Sub KeepHeld()
+    Dim d As ModuleDoc
+    For Each d In Project.Docs
+        If Not d.Buffer Is Nothing Then d.Buffer.KeepHeld
     Next
 End Sub
 

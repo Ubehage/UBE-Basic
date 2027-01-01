@@ -94,6 +94,7 @@ Private mListC As Long                     ' where the word begins that the list
 Private mListX As Long, mListY As Long, mListW As Long, mListRows As Long, mListSure As Boolean
 Private mListBar As BarPart
 Private mTip As String, mTipX As Long, mTipY As Long, mTipBoldAt As Long, mTipBoldSize As Long, mTipUnder As Boolean
+Private mTipMouse As Boolean, mTipL As Long, mTipA As Long, mTipB As Long          ' it came because the mouse rests on this word
 Private mHeads(0 To 1) As String
 Private mHalf As String                              ' the first half of a letter that has two
 Private mMaking As String, mMakingAt As Long         ' the text of an input method, not yet in the buffer
@@ -766,15 +767,27 @@ Private Sub TakeChosen()
 End Sub
 
 ' A tip at line L from column C on (Under: below the line, else above). BoldSize letters of its first line, from BoldAt on, are bold.
-Public Sub ShowTip(ByVal Text As String, ByVal L As Long, ByVal C As Long, Optional ByVal Under As Boolean, Optional ByVal BoldAt As Long, Optional ByVal BoldSize As Long)
+Public Sub ShowTip(ByVal Text As String, ByVal L As Long, ByVal C As Long, Optional ByVal Under As Boolean, Optional ByVal BoldAt As Long, Optional ByVal BoldSize As Long, Optional ByVal ByMouse As Boolean)
     Dim x As Long, y As Long
     If Text = "" Then HideTip: Exit Sub
     x = mGutter - mLeft + XOf(mBuffer.Item(L), C)
     y = RowY(L) + mRowHigh + Dp(2)
-    If Text = mTip And mTipX = x And mTipY = y And mTipBoldAt = BoldAt And mTipBoldSize = BoldSize Then Exit Sub
+    If Text = mTip And mTipX = x And mTipY = y And mTipBoldAt = BoldAt And mTipBoldSize = BoldSize Then mTipMouse = ByMouse: Exit Sub
     mTip = Text: mTipX = x: mTipY = y
-    mTipBoldAt = BoldAt: mTipBoldSize = BoldSize: mTipUnder = Under
+    mTipBoldAt = BoldAt: mTipBoldSize = BoldSize: mTipUnder = Under: mTipMouse = ByMouse
+    If ByMouse Then mTipL = L: mTipA = C: mTipB = C + 1
     Draw
+End Sub
+
+' Takes the tip that came because the mouse rested on a word away again when the mouse is not on that word any more.
+Private Sub LeaveTip(ByVal X As Single, ByVal Y As Single)
+    Dim t As String
+    If mTip = "" Or Not mTipMouse Then Exit Sub
+    If Y >= mHeadHigh And mTop + (Y - mHeadHigh) \ mRowHigh = mTipL And mTipL < mBuffer.Count Then
+        t = mBuffer.Item(mTipL)
+        If X - mGutter + mLeft >= XOf(t, mTipA) And X - mGutter + mLeft <= XOf(t, mTipB) Then Exit Sub
+    End If
+    HideTip
 End Sub
 
 Public Sub HideTip()
@@ -886,6 +899,16 @@ Public Sub TakeBack()
     mBuffer.UndoTo mEditSteps, l, c
     mL = l: mC = c: mAL = l: mAC = c
     Inside mL, mC: Inside mAL, mAC
+End Sub
+
+' The text was taken from the disk again: nothing in it was typed here.
+Public Sub TextTaken(ByVal L As Long, ByVal C As Long, ByVal Top As Long)
+    mFirstEdit = -1
+    Inside mL, mC: Inside mAL, mAC
+    GoToLine L, C
+    TopLine = Top
+    Measure
+    Draw
 End Sub
 
 ' The line with the cursor is as good as left (before saving, starting and the like).
@@ -1502,6 +1525,7 @@ Private Sub UserControl_MouseMove(Button As Integer, Shift As Integer, X As Sing
         If Y < mHeadHigh Or X >= mWide - BarWide Or Y >= mHigh - BarWide Or X < mGutter - Dp(6) Then want = vbArrow
         If OverList(X, Y) Then want = vbArrow
         If MousePointer <> want Then MousePointer = want
+        LeaveTip X, Y
         Exit Sub
     End If
     Pulled
@@ -1579,6 +1603,14 @@ Private Sub UserControl_MouseUp(Button As Integer, Shift As Integer, X As Single
     Exit Sub
 Fault:
     Oops "UserControl_MouseUp"
+End Sub
+
+Private Sub UserControl_MouseLeave()
+    On Error GoTo Fault
+    If mTipMouse Then HideTip
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseLeave"
 End Sub
 
 Private Sub UserControl_MouseCancel()
@@ -1662,7 +1694,7 @@ Fault:
 End Sub
 
 Private Sub UserControl_MouseHover(Button As Integer, Shift As Integer, X As Single, Y As Single)
-    Dim l1 As Long, x1 As Long, t As String
+    Dim l1 As Long, x1 As Long, t As String, k As Long
     On Error GoTo Fault
     If Button <> 0 Or mPurpose <> 0 Or X < mGutter Or X >= mWide - BarWide Or Y < mHeadHigh Or Y >= mHigh - BarWide Then Exit Sub
     l1 = mTop + (Y - mHeadHigh) \ mRowHigh
@@ -1671,6 +1703,18 @@ Private Sub UserControl_MouseHover(Button As Integer, Shift As Integer, X As Sin
     x1 = X - mGutter + mLeft
     If x1 > XOf(t, Len(t)) Then Exit Sub
     RaiseEvent Hovered(l1, ColumnAt(t, Most(x1 - mCw \ 2, 0)))
+    If mTip <> "" And mTipMouse Then
+        mTipL = l1: mTipA = ColumnAt(t, Most(x1 - mCw \ 2, 0)): mTipB = mTipA + 1
+        k = KindOf(Mid$(t, mTipB, 1))
+        Do While mTipA > 0
+            If KindOf(Mid$(t, mTipA, 1)) <> k Then Exit Do
+            mTipA = mTipA - 1
+        Loop
+        Do While mTipB < Len(t)
+            If KindOf(Mid$(t, mTipB + 1, 1)) <> k Then Exit Do
+            mTipB = mTipB + 1
+        Loop
+    End If
     Exit Sub
 Fault:
     Oops "UserControl_MouseHover"

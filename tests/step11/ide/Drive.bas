@@ -7,6 +7,7 @@ Attribute VB_Name = "Drive"
 '   pointer Name What        prints which mouse pointer is shown (arrow, ibeam, we, ns, wait, cross, all ...), and WRONG when it is not Name; What: a note
 '   pointerfile File         (Linux) where a library made for this test writes what SetCursor said (README.md)
 '   not Text                 (Windows) from here on the script ends before a key if the window in front has this in its title
+'   only Text                from here on the script ends before a key unless the window in front has this in its title (or one of several, with | between)
 '   until Text               waits until the title of the window in front has this in it
 '   look X Y W H             remembers that part of the screen, and
 '   changes                  waits until it looks different from then
@@ -52,7 +53,7 @@ Private Declare Function GetBitmapBits Lib "gdi32" (ByVal Bitmap As LongPtr, ByV
 Private Declare Function DeleteObject Lib "gdi32" (ByVal Thing As LongPtr) As Long
 Private Declare Function DeleteDC Lib "gdi32" (ByVal hDC As LongPtr) As Long
 #End If
-Private mNot As String
+Private mNot As String, mOnly As String
 Private mFile As String
 Private mWrong As Long, mGood As Long
 Private mPart(0 To 3) As Long, mSeen As String
@@ -77,9 +78,10 @@ Public Sub Main()
         Line Input #f, s
         If Trim$(s) <> "" And Left$(s, 1) <> "#" Then
             w = Split(s & "     ", " ")
-            If w(0) = "type" Or w(0) = "key" Then If InFront() Then Console.WriteLine "STOPPED: " & mNot & " is in front": Exit Sub
+            If w(0) = "type" Or w(0) = "key" Then If InFront() Then Console.WriteLine "STOPPED: " & FrontTitle() & " is in front": Exit Sub
             Select Case w(0)
             Case "not": mNot = Trim$(Mid$(s, 5))
+            Case "only": mOnly = Trim$(Mid$(s, 6))
             Case "click"
                 At Val(w(1)), Val(w(2))
                 For k = 1 To IIf(w(3) = "2", 2, 1)
@@ -252,8 +254,13 @@ Private Sub Rest(ByVal Milliseconds As Long)
 #End If
 End Sub
 
-' Whether the window that must not get the keys is the one in front.
+' Whether a window that must not get the keys is the one in front.
 Private Function InFront() As Boolean
+    Dim one As Variant, isIt As Boolean
+    For Each one In Split(mOnly, "|")
+        If InStr(1, FrontTitle(), one, vbTextCompare) > 0 Then isIt = True
+    Next
+    If mOnly <> "" And Not isIt Then InFront = True: Exit Function
 #If Not Linux Then
     If mNot <> "" Then InFront = InStr(1, FrontTitle(), mNot, vbTextCompare) > 0
 #End If

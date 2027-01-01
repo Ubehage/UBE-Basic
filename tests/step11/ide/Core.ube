@@ -17,6 +17,7 @@ Class=FormFile; ..\..\..\compiler\FormFile.cls
 Module=CodeText; ..\..\..\ide\CodeText.bas
 Class=NameBook; ..\..\..\ide\NameBook.cls
 Class=TextBuffer; ..\..\..\ide\TextBuffer.cls
+Class=DiskFile; ..\..\..\ide\DiskFile.cls
 Module=IdeFiles; ..\..\..\ide\IdeFiles.bas
 Class=ProjectDoc; ..\..\..\ide\ProjectDoc.cls
 Class=LineTrail; ..\..\..\ide\LineTrail.cls

@@ -1,0 +1,561 @@
+Attribute VB_Name = "Safety"
+' That the IDE loses nothing, without a window: Safety <empty folder>. The numbers of the lines, files that somebody else changes, saving, recovery.
+Option Explicit
+
+Private mGood As Long
+Private mWrong As Long
+Private mAt As String                 ' the folder for the files
+Private mSteps As Long                ' -die: after how many steps with files this process ends itself; 0: never
+
+#If Linux Then
+Private Declare Function CSetEnv Lib "libc.so.6" Alias "setenv" (ByVal Name As LongPtr, ByVal Value As LongPtr, ByVal Over As Long) As Long
+Private Declare Function CKill1 Lib "libc.so.6" Alias "kill" (ByVal Pid As Long, ByVal Signal As Long) As Long
+#Else
+Private Declare Function SetEnvironmentVariableW Lib "kernel32" (ByVal Name As LongPtr, ByVal Value As LongPtr) As Long
+Private Declare Function TerminateProcess Lib "kernel32" (ByVal Process As LongPtr, ByVal Code As Long) As Long
+#End If
+
+' (the compiler's Driver has it: where a form's pictures are read from)
+Public Function PieceAt(ByVal Path As String) As String
+    PieceAt = Path
+End Function
+
+' (the IDE's check has it: the file beside a form, as the compiler names it)
+Public Function PlaceBeside(ByVal Doc As ModuleDoc) As String
+    PlaceBeside = Doc.BinaryPath
+End Function
+
+' (IdeFiles says it after each file that was written, renamed or deleted)
+Public Sub StepDone()
+    Dim rc As Long
+    If mSteps = 0 Then Exit Sub
+    mSteps = mSteps - 1
+    If mSteps > 0 Then Exit Sub
+#If Linux Then
+    rc = CKill1(ProcessId(), 9)
+#Else
+    rc = TerminateProcess(-1, 77)
+#End If
+End Sub
+
+Public Sub Main()
+    Dim w() As String
+    mAt = Replace(Command$, """", "")
+    If Left$(mAt, 5) = "-die " Then
+        w = Split(mAt, " ", 3)
+        mAt = w(2)
+        StateAt
+        TwoRounds Val(w(1))
+        Exit Sub
+    End If
+    Console.Show
+    mAt = FullPath(CurDir$, mAt)
+    If Not FolderExists(mAt) Then MakeFolder mAt
+    StateAt
+    OutsideChanges
+    OutsideProject
+    OutsidePieces
+    FailedSaves
+    Recovery
+    OnlyCapitals
+    Rnd -1: Randomize 7
+    LinesKeepTheirNumbers
+    TestChanges
+    TestSpeed
+    Console.WriteLine mGood & " good, " & mWrong & " wrong"
+End Sub
+
+Private Sub Check(ByVal What As String, ByVal Is1 As Variant, ByVal Ought As Variant)
+    If Is1 = Ought Then mGood = mGood + 1: Exit Sub
+    mWrong = mWrong + 1
+    If mWrong < 40 Then Console.WriteLine "WRONG " & What & ": " & Left$(Is1, 300) & " | " & Left$(Ought, 300)
+End Sub
+
+' The IDE's own folder is one of the test's.
+Private Sub StateAt()
+    Dim rc As Long, s As String
+    s = JoinPath(mAt, "state")
+    If Not FolderExists(s) Then MakeFolder s
+#If Linux Then
+    Dim a() As Byte, b() As Byte
+    a = CText("XDG_STATE_HOME"): b = CText(s)
+    rc = CSetEnv(VarPtr(a(0)), VarPtr(b(0)), 1)
+#Else
+    rc = SetEnvironmentVariableW(StrPtr("LOCALAPPDATA"), StrPtr(s))
+#End If
+End Sub
+
+Private Sub PutFile(ByVal File As String, ByVal Text As String)
+    WriteText JoinPath(mAt, File), Replace(Text, "/", vbCrLf)
+End Sub
+
+Private Function Got(ByVal File As String) As String
+    Dim enc As Long
+    Got = Replace(LoadText(JoinPath(mAt, File), enc), vbCrLf, "/")
+End Function
+
+Private Sub CopyPieces()
+    Dim f As Variant, b() As Byte, n As Long
+    For Each f In Array("FLetters.frm", "FLetters.frx")
+        n = ReadBytesFile(JoinPath(JoinPath(JoinPath(JoinPath(CurDir$, "tests"), "step11"), "texts"), CStr(f)), b)
+        WriteBytesFile JoinPath(mAt, CStr(f)), b, n
+    Next
+End Sub
+
+' A project with two modules, a form with pictures, and its texts open.
+Private Function Opened() As Session
+    Dim missing As String, d As ModuleDoc
+    PutFile "P.ube", "Type=Exe/Module=A; A.bas/Module=B; B.bas/Form=FLetters.frm/Startup=""Sub Main""/Name=""P""/"
+    PutFile "A.bas", "Attribute VB_Name = ""A""/Option Explicit/Public Sub Main()/    x = 1/    x = 2/    x = 3/End Sub/"
+    PutFile "B.bas", "Attribute VB_Name = ""B""/Public Sub Other()/End Sub/"
+    CopyPieces
+    Set Opened = New Session
+    Check "opened", Opened.OpenFile(JoinPath(mAt, "P.ube"), missing) & missing, ""
+    For Each d In Opened.Projects(1).Docs: Check "open " & d.Name, d.OpenText(), "": Next
+End Function
+
+' What LookOutside finds: how many were read again, are changed on both sides, are gone.
+Private Function Look(ByVal s As Session, Optional ByVal Fully As Boolean = True) As String
+    Dim a As Collection, b As Collection, g As Collection, said As String
+    Set a = New Collection: Set b = New Collection: Set g = New Collection
+    s.LookOutside Fully, Nothing, a, b, g, said
+    Look = a.Count & " " & b.Count & " " & g.Count & said
+End Function
+
+' ---------------------------------------------------------------- files that another program changes
+
+Private Sub OutsideChanges()
+    Dim s As Session, a As ModuleDoc, b As ModuleDoc, t As String, l As Long, c As Long, list As String, enc As Long, f As String
+    Set s = Opened()
+    Set a = s.DocAt(JoinPath(mAt, "A.bas")): Set b = s.DocAt(JoinPath(mAt, "B.bas"))
+    Check "nothing has changed", Look(s), "0 0 0"
+    t = Got("A.bas")
+    PutFile "A.bas", t
+    Check "the same text was written", Look(s, False), "0 0 0"
+    a.Buffer.Mark(3) = 2: a.CaretL = 4: a.CaretC = 2
+    PutFile "A.bas", Replace(t, "Option Explicit/", "Option Explicit/' one/' two/")
+    Check "another text", Look(s, False), "1 0 0"
+    Check "it is here", Replace(a.FileText(), vbCrLf, "/"), Got("A.bas")
+    Check "the breakpoint is at its line", a.Buffer.Mark(5) & a.Buffer.Mark(3) & " " & a.Buffer.Item(5), "20     x = 2"
+    Check "the cursor too", a.CaretL & " " & a.Dirty, "6 False"
+    Check "once", Look(s), "0 0 0"
+    a.Buffer.Undo l, c
+    Check "Undo has the old text, not saved", Replace(a.FileText(), vbCrLf, "/") & a.Dirty, t & "True"
+    a.Buffer.Redo l, c
+    Check "and Redo the file's", a.Dirty, False
+    ' changed on both sides
+    a.Buffer.Change 5, 4, 5, 5, "mine"
+    PutFile "A.bas", t
+    Check "both", Look(s), "0 1 0"
+    Check "Save refuses", InStr(a.Save(), "another program") > 0, True
+    Check "and has written nothing", Got("A.bas"), t
+    a.KeepMine
+    Check "known now", Look(s), "0 0 0"
+    Check "mine is saved", a.Save(), ""
+    Check "as it was here", InStr(Got("A.bas"), "mine = 2") > 0, True
+    Check "its own writing is not one from outside", Look(s), "0 0 0"
+    a.Buffer.Change 0, 0, 0, 0, "'"
+    PutFile "A.bas", t
+    Check "both again", Look(s), "0 1 0"
+    Check "the one of the disk", a.ReadAgain() & a.Dirty & Replace(a.FileText(), vbCrLf, "/"), "False" & t
+    ' gone
+    Kill JoinPath(mAt, "B.bas")
+    Check "gone", Look(s), "0 0 1"
+    Check "once", Look(s), "0 0 0"
+    Check "the text is here and not saved", b.Dirty & InStr(s.Unsaved(), "B.bas"), "True" & InStr(s.Unsaved(), "B.bas")
+    PutFile "B.bas", "Attribute VB_Name = ""B""/'another/"
+    Check "there again, another one", Look(s), "0 1 0"
+    b.KeepMine
+    Check "saved", b.Save() & InStr(Got("B.bas"), "Other") , InStr(Got("B.bas"), "Other") & ""
+    ' the compiler gets all that is open
+    f = JoinPath(mAt, "job"): If Not FolderExists(f) Then MakeFolder f
+    list = LoadText(s.TextsFor(s.Projects(1), f), enc)
+    Check "the compiler's texts", UBound(Split(list, vbLf)), 4
+    PutFile "A.bas", "nothing/"
+    Check "as the editor shows them", InStr(Replace(Got("job" & PathSeparator() & "1.txt"), vbCrLf, "/"), "x = 2") > 0, True
+    On Error Resume Next
+    s.TextsFor s.Projects(1), JoinPath(mAt, "nowhere")
+    Check "a folder that cannot be written is an error", Err.Number <> 0, True
+End Sub
+
+Private Sub OutsideProject()
+    Dim s As Session, p As ProjectDoc, a As ModuleDoc, b As ModuleDoc, t As String
+    Set s = Opened(): Set p = s.Projects(1)
+    Set a = s.DocAt(JoinPath(mAt, "A.bas")): Set b = s.DocAt(JoinPath(mAt, "B.bas"))
+    t = Got("P.ube")
+    PutFile "C.bas", "Attribute VB_Name = ""C""/"
+    a.Buffer.Change 0, 0, 0, 0, "' mine "
+    PutFile "P.ube", Replace(t, "Module=B; B.bas", "Module=C; C.bas")
+    Check "the project's file", Look(s), "1 0 0"
+    Check "another module, and the text that was open", p.Docs.Count & (p.Docs(1) Is a) & p.Docs(2).Name & a.Dirty & p.Dirty, "3TrueCTrueFalse"
+    PutFile "P.ube", Replace(Replace(t, "Module=B; B.bas/", ""), "Module=A; A.bas/", "")
+    Check "again", Look(s), "1 0 0"
+    Check "the module that is not saved stays", p.Docs.Count & (p.Docs(2) Is a) & p.Dirty & InStr(p.FileText(), "Module=A; A.bas"), "2TrueTrue" & InStr(p.FileText(), "Module=A; A.bas")
+    PutFile "P.ube", t
+    Check "both", Look(s), "0 1 0"
+    Check "Save refuses", InStr(p.Save(), "another program") > 0 And Got("P.ube") = t, True
+    p.KeepMine
+    Check "then not", p.Save(), ""
+End Sub
+
+Private Sub OutsidePieces()
+    Dim s As Session, d As ModuleDoc, b() As Byte, n As Long
+    Set s = Opened()
+    Set d = s.DocAt(JoinPath(mAt, "FLetters.frm"))
+    Check "drawn", d.OpenDesign(), ""
+    n = ReadBytesFile(d.BinaryPath, b)
+    b(n - 1) = b(n - 1) Xor 1
+    WriteBytesFile d.BinaryPath, b, n
+    Check "the file beside a form", Look(s), "1 0 0"
+    Check "it is read again when it is drawn", d.Design Is Nothing, True
+    Check "drawn again", d.OpenDesign(), ""
+    d.Design.RenameRoot "FOther"
+    b(n - 1) = b(n - 1) Xor 1
+    WriteBytesFile d.BinaryPath, b, n
+    Check "both", Look(s), "0 1 0"
+    Check "Save refuses", InStr(d.Save(), "another program") > 0, True
+End Sub
+
+' ---------------------------------------------------------------- saving that fails
+
+Private Sub FailedSaves()
+    Dim s As Session, p As ProjectDoc, d As ModuleDoc, t As String, text As String, f As String, k As Long
+    Set s = Opened(): Set p = s.Projects(1)
+    t = p.FileText()
+    Check "a project into a folder that is not there", InStr(p.SaveAs(JoinPath(JoinPath(mAt, "nowhere"), "Q.vbp")), "could not be saved") > 0, True
+    Check "it is where it was", p.Path & p.Folder & p.Dirty & p.FileText() & p.Docs(1).Written, JoinPath(mAt, "P.ube") & mAt & "False" & t & "A.bas"
+    p.PutSetting "Title", "other", True
+    Check "and is saved there", p.Save() & InStr(Got("P.ube"), "Title=""other"""), InStr(Got("P.ube"), "Title=""other""") & ""
+    f = JoinPath(mAt, "sub"): If Not FolderExists(f) Then MakeFolder f
+    Check "into another folder", p.SaveAs(JoinPath(f, "Q.ube")) & p.Docs(1).Written, "..\A.bas"
+    ' a form with pictures: both files or none
+    For k = 1 To 2
+        Set d = s.DocAt(JoinPath(mAt, "FLetters.frm"))
+        Check "drawn", d.OpenDesign(), ""
+        If k = 2 Then d.Design.RenameRoot "FNext"
+        text = d.FileText()
+        f = JoinPath(mAt, "Wall.frm"): If Not FolderExists(f) Then MakeFolder f
+        Check "a form as a file that cannot be written", InStr(d.Save(f), "could not be saved") > 0, True
+        Check "no file beside it is left", FileExists(JoinPath(mAt, "Wall.frx")) & FileExists(f & ".ube-new") & FileExists(JoinPath(mAt, "Wall.frx.ube-new")), "FalseFalseFalse"
+        Check "the form is the one it was", d.Path & d.Dirty & (d.FileText() = text), JoinPath(mAt, "FLetters.frm") & (k = 2) & "True"
+    Next
+    Check "and is saved", d.Save() & InStr(Got("FLetters.frm"), "FNext") & (d.FileText() = text), InStr(Got("FLetters.frm"), "FNext") & "True"
+    Check "as another one", d.Save(JoinPath(mAt, "FNew.frm")) & FileExists(JoinPath(mAt, "FNew.frx")) & InStr(Got("FNew.frm"), "FNew.frx"), "True" & InStr(Got("FNew.frm"), "FNew.frx")
+End Sub
+
+' ---------------------------------------------------------------- the texts for a recovery
+
+Private Sub Edit1(ByVal s As Session, ByVal Round As Long)
+    Dim d As ModuleDoc, l As Long, c As Long
+    For Each d In s.Projects(1).Docs
+        If d.Kind = "module" Then d.Buffer.Change 0, 0, 0, Len(d.Buffer.Item(0)), "' round " & Round
+    Next
+    Set d = s.Projects(1).Docs(3)
+    If d.OpenDesign() = "" Then d.Design.RenameRoot "FRound" & Round
+    s.Projects(1).PutSetting "Title", "round " & Round, True
+    If Round = 3 Then s.Projects(1).Docs(2).Buffer.Undo l, c
+End Sub
+
+' What a process does that is ended at one of its steps: it keeps its texts three times, and then all is saved.
+Private Sub TwoRounds(ByVal Steps As Long)
+    Dim s As Session, k As Long, d As ModuleDoc
+    Set s = Opened()
+    Edit1 s, 1
+    If s.KeepTexts(1) <> "" Then Err.Raise 5
+    WriteText JoinPath(mAt, "said.txt"), "1"
+    mSteps = Steps
+    For k = 2 To 3
+        Edit1 s, k
+        If s.KeepTexts(k) <> "" Then Err.Raise 5
+    Next
+    mSteps = mSteps + 1                  ' (this one is not the IDE's)
+    WriteText JoinPath(mAt, "said.txt"), "3"
+    s.ForgetTextsKept
+End Sub
+
+Private Function RoundsOf(ByVal s As Session) As String
+    Dim d As ModuleDoc, p As ProjectDoc, w As String, k As Long
+    If s.Projects.Count <> 1 Then RoundsOf = s.Projects.Count & " projects": Exit Function
+    Set p = s.Projects(1)
+    w = Right$(p.Setting("Title"), 1)
+    For Each d In p.Docs
+        If d.OpenText() <> "" Then RoundsOf = "not open: " & d.Name: Exit Function
+        If d.Kind = "form" Then
+            w = w & Right$(AttributeOf(d.Buffer.Head, "VB_Name"), 1)
+            If d.OpenDesign() <> "" Or d.DesignFault <> "" Then w = w & "?"
+        Else
+            w = w & Right$(d.Buffer.Item(0), 1)
+        End If
+    Next
+    RoundsOf = w
+End Function
+
+Private Sub Recovery()
+    Dim n As Long, h As LongPtr, id As Long, code As Long, s As Session, f As String, r As String, said As String, exe As String, t As Double, seen As String, lost As Long
+    exe = JoinPath(App.Path, App.EXEName)
+    If PathSeparator() = "\" And InStr(App.EXEName, ".") = 0 Then exe = exe & ".com"
+    For n = 1 To 200
+        h = PortStart(exe, "-die " & n & " " & mAt, CurDir$, "", id, True)
+        If h = 0 Then Check exe & " is started", False, True: Exit Sub
+        t = Timer
+        Do Until PortEnded(h, code)
+            PortSleep 2
+            If Timer - t > 20 Then PortKill h: Check "step " & n & " ends", False, True: Exit Do
+        Loop
+        PortClose h
+        said = Got("said.txt")
+        Set s = New Session
+        f = s.LeftBehind()
+        If f = "" Then
+            ' (only when all was saved)
+            If said <> "3" Then lost = lost + 1: Check "step " & n & ": texts are there", said, "3"
+        Else
+            r = s.Restore(f)
+            Check "step " & n & ": restored", r, ""
+            r = RoundsOf(s)
+            If InStr(seen, r) = 0 Then seen = seen & r & " "
+            If r <> "1111" And r <> "2222" And r <> "3323" Then lost = lost + 1: Check "step " & n & ": one round, whole", r, "1111, 2222 or 3323"
+            If r = "1111" And said = "3" Then Check "step " & n & ": the newest one", r, "3323"
+            Check "it is not saved", s.Projects(1).Dirty & s.Projects(1).Docs(1).Dirty, "TrueTrue"
+            s.PutAside f
+            Check "it is not offered again", s.LeftBehind(), ""
+        End If
+        If code = 0 Then Exit For
+    Next
+    Check "steps until the end (" & n & "), rounds seen: " & seen, n > 20 And n < 200 And Len(seen) = 15, True
+    Console.WriteLine "recovery: ended at each of " & n - 1 & " steps, rounds found: " & seen & "; lost " & lost
+    FailedRound
+End Sub
+
+' A round that cannot be written says so, and leaves the one before.
+Private Sub FailedRound()
+    Dim s As Session, f As String, g As String, r As String, t As Session
+    Set s = Opened()
+    Edit1 s, 1
+    Check "kept", s.KeepTexts(1), ""
+    f = JoinPath(StateFolder(), "recover-" & ProcessId())
+    ' (a folder is where the next round wants a file)
+    MakeFolder JoinPath(f, "2-3.txt")
+    Edit1 s, 2
+    Check "the second round says why not", s.KeepTexts(2) <> "", True
+    RemoveFolder JoinPath(f, "2-3.txt")
+    Set t = New Session
+    Check "the first is still there", t.Restore(f) & RoundsOf(t), "1111"
+    Check "the next call tries again", s.KeepTexts(2), ""
+    Set t = New Session
+    Check "and there it is", t.Restore(f) & RoundsOf(t), "2222"
+    ' the project's file has gone, and a module that it did not have
+    Kill JoinPath(mAt, "P.ube")
+    Set t = New Session
+    Check "without the project's file", t.Restore(f) & RoundsOf(t), "2222"
+    Check "what the disk had is remembered", Look(t), "0 0 1"
+    Set s = Opened()
+    Check "one project that was saved", s.KeepTexts(5), ""
+    s.Projects(1).Docs(1).Buffer.Change 0, 0, 0, 0, "'"
+    Check "a module alone", s.KeepTexts(6), ""
+    PutFile "P.ube", "Type=Exe/Name=""P""/"
+    f = JoinPath(StateFolder(), "recover-" & ProcessId())
+    Set t = New Session
+    Check "the project does not have it any more", t.Restore(JoinPath(StateFolder(), "recover-" & ProcessId() & "-2")) & t.Projects(1).Docs.Count, "1"
+    s.ForgetTextsKept
+    ForgetFolder f
+End Sub
+
+Private Sub ForgetFolder(ByVal Path As String)
+    If FolderExists(Path) Then RemoveFolder Path
+End Sub
+
+' ---------------------------------------------------------------- two names that differ in capitals only
+
+Private Sub OnlyCapitals()
+    Dim s As Session, missing As String, d As ModuleDoc
+    If PathSeparator() = "\" Then Exit Sub
+    PutFile "Two.ube", "Type=Exe/Module=One; One.bas/Module=Uno; one.bas/Startup=""Sub Main""/Name=""Two""/"
+    PutFile "One.bas", "Attribute VB_Name = ""One""/' big/"
+    PutFile "one.bas", "Attribute VB_Name = ""Uno""/' small/"
+    Set s = New Session
+    Check "opened", s.OpenFile(JoinPath(mAt, "Two.ube"), missing) & missing, ""
+    Check "each has its module", s.DocAt(JoinPath(mAt, "One.bas")).Name & s.DocAt(JoinPath(mAt, "one.bas")).Name, "OneUno"
+    For Each d In s.Projects(1).Docs: Check "open", d.OpenText(), "": d.Buffer.Change 0, 0, 0, 0, "'" & d.Name: Next
+    Check "kept", s.KeepTexts(1), ""
+    Set s = New Session
+    Check "restored", s.Restore(JoinPath(StateFolder(), "recover-" & ProcessId())), ""
+    Check "each its own", s.Projects(1).Docs(1).Buffer.Item(0) & s.Projects(1).Docs(2).Buffer.Item(0), "'One' big'Uno' small"
+End Sub
+
+Private Function Any1(ByVal N As Long) As Long
+    Any1 = Int(Rnd * N)
+End Function
+
+' ---------------------------------------------------------------- the numbers of the lines
+
+Private Function Numbers(ByVal b As TextBuffer) As String
+    Dim k As Long
+    For k = 0 To b.Count - 1
+        Numbers = Numbers & b.LineId(k) & "." & b.Mark(k) & " "
+    Next
+End Function
+
+Private Function Sample(ByVal N As Long) As String
+    Dim k As Long
+    For k = 1 To N
+        Sample = Sample & "    row" & k & " = " & k & vbCrLf
+        If k Mod 7 = 0 Then Sample = Sample & vbCrLf
+    Next
+End Function
+
+Private Sub LinesKeepTheirNumbers()
+    Dim b As TextBuffer, s As String, id As Long, id2 As Long, l As Long, c As Long
+    Set b = New TextBuffer
+    b.Take Sample(10)
+    b.Mark(4) = 2
+    id = b.LineId(4)
+    b.Change 2, 0, 2, 0, "one" & vbCrLf & "two" & vbCrLf, , , True
+    Check "pushed down", b.LineOf(id) & "," & b.Mark(6), "6,2"
+    b.Change 6, 4, 6, 8, "other"
+    Check "edited", b.LineOf(id) & "," & b.Mark(6), "6,2"
+    b.Change 6, 0, 6, 0, vbCrLf
+    Check "Enter before it", b.LineOf(id) & "," & b.Mark(7) & b.Mark(6), "7,20"
+    b.Change 7, Len(b.Item(7)), 7, Len(b.Item(7)), vbCrLf
+    Check "Enter after it", b.LineOf(id) & "," & b.Mark(7) & b.Mark(8), "7,20"
+    s = b.Part(7, 0, 9, 0)
+    b.Change 7, 0, 9, 0, ""
+    Check "cut", b.LineOf(id), -1
+    b.Change 1, 0, 1, 0, s
+    Check "pasted elsewhere", b.LineOf(id) & "," & b.Mark(1), "1,2"
+    b.Change 5, 0, 5, 0, s
+    Check "pasted again", b.LineOf(id) & "," & b.Mark(5), "1,0"
+    b.Undo l, c: b.Undo l, c
+    Check "undone", b.LineOf(id), -1
+    b.Undo l, c
+    Check "back where it was", b.LineOf(id) & "," & b.Mark(7), "7,2"
+    b.Redo l, c: b.Redo l, c
+    Check "and again", b.LineOf(id) & "," & b.Mark(1), "1,2"
+    ' a comment for a block, its indent, a line with Backspace
+    Set b = New TextBuffer
+    b.Take Sample(10)
+    b.Mark(3) = 2: id = b.LineId(3): id2 = b.LineId(4)
+    b.Change 2, 0, 5, Len(b.Item(5)), "'" & b.Item(2) & vbCrLf & "'" & b.Item(3) & vbCrLf & "'" & b.Item(4) & vbCrLf & "'" & b.Item(5)
+    Check "a block as remarks", b.LineOf(id) & "," & b.LineOf(id2) & "," & b.Mark(3), "3,4,2"
+    b.Change 2, Len(b.Item(2)), 3, 0, ""
+    Check "joined to the one before", b.LineOf(id) & "," & b.LineOf(id2), "-1,3"
+    b.Undo l, c
+    Check "and back", b.LineOf(id) & "," & b.Mark(3), "3,2"
+    b.ForgetLost 2
+    b.Change 3, 0, 4, 0, ""
+    b.ForgetLost 2
+    b.Undo l, c
+    Check "all breakpoints were cleared meanwhile", b.LineOf(id) & "," & b.Mark(3), "3,0"
+End Sub
+
+Private Sub OneEdit(ByVal b As TextBuffer, ByRef Clip As String)
+    Dim a As Long, n As Long, k As Long, l As Long, c As Long, s As String
+    Static no As Long
+    no = no + 1
+    a = Any1(b.Count)
+    n = Any1(4): If a + n > b.Count - 1 Then n = b.Count - 1 - a
+    Select Case Any1(11)
+    Case 0: b.Change a, Any1(Len(b.Item(a)) + 1), a, Len(b.Item(a)), "x" & no
+    Case 1: b.Change a, 0, a + n, 0, ""
+    Case 2: b.Change a, 0, a, 0, "new" & no & vbCrLf & vbCrLf
+    Case 3: k = Any1(Len(b.Item(a)) + 1): b.Change a, k, a, k, vbCrLf
+    Case 4: Clip = b.Part(a, 0, a + n, 0): b.Change a, 0, a + n, 0, ""
+    Case 5: If Clip <> "" Then b.Change a, 0, a, 0, Clip
+    Case 6: For k = 1 To Any1(4) + 1: b.Undo l, c: Next
+    Case 7: For k = 1 To Any1(4) + 1: b.Redo l, c: Next
+    Case 8: If a > 0 Then b.Change a - 1, Len(b.Item(a - 1)), a, 0, ""
+    Case 9
+        For k = a To a + n: s = s & "  " & b.Item(k) & IIf(k < a + n, vbCrLf, ""): Next
+        b.Change a, 0, a + n, Len(b.Item(a + n)), s
+    Case 10: b.Change a, Len(b.Item(a)), a, Len(b.Item(a)), "q", , , True
+    End Select
+End Sub
+
+Private Function AllDifferent(ByVal b As TextBuffer) As String
+    Dim k As Long
+    For k = 0 To b.Count - 1
+        If b.LineId(k) = 0 Or b.LineOf(b.LineId(k)) <> k Then AllDifferent = "line " & k & " has " & b.LineId(k) & ", which is at " & b.LineOf(b.LineId(k)): Exit Function
+    Next
+End Function
+
+Private Sub TestChanges()
+    Dim round As Long, b As TextBuffer, other As TextBuffer, clip As String, k As Long, l As Long, c As Long, kept As String, keptNo As String, was As String, wasNo As String, s As String, bad As String, n As Long
+    Dim seen As Long, lost As Long
+    For round = 1 To 300
+        Set b = New TextBuffer: b.HidesNotes = True
+        b.Take Sample(5 + Any1(30)) & IIf(Any1(2) = 0, "Public Property Get Item() As Long" & vbCrLf & "Attribute Item.VB_UserMemId = 0" & vbCrLf & "End Property" & vbCrLf, "")
+        For k = 0 To 5: b.Mark(Any1(b.Count)) = 2: Next
+        clip = ""
+        For k = 1 To Any1(12): OneEdit b, clip: Next
+        kept = b.Whole(): keptNo = PlainNumbers(b)
+        b.Keep
+        Check "nothing has moved", b.Moves() & b.IsOther, "False"
+        For k = 1 To Any1(25) + 1
+            OneEdit b, clip
+            If bad = "" Then bad = AllDifferent(b): If bad <> "" Then bad = "round " & round & " edit " & k & ": " & bad
+        Next
+        Check "each line has a number of its own", bad, "": bad = ""
+        ' lines that were not touched are found by what they say
+        For k = 0 To b.Count - 1
+            If Left$(b.Item(k), 7) = "    row" Then
+                s = b.Item(k): n = 0
+                For l = 0 To b.KeptCount - 1
+                    If b.KeptItem(l) = s Then n = n + 1: c = l
+                Next
+                For l = 0 To b.Count - 1
+                    If b.Item(l) = s Then n = n + 1
+                Next
+                ' (a line that was joined to another one and parted again is a new one: in a few cases out of a hundred it may be)
+                If n = 2 Then seen = seen + 1: If b.LineThere(k) <> c + 1 Or b.LineShown(c + 1) <> k Then lost = lost + 1
+            End If
+        Next
+        was = b.Whole(): wasNo = PlainNumbers(b)
+        b.PutKeptBack
+        Check "the program's text is back", b.Whole(), kept
+        Check "with its numbers", PlainNumbers(b), keptNo
+        Check "it is the program's", b.IsOther, False
+        If kept <> was Then b.Undo l, c
+        Check "one Undo brings the changes back", b.Whole(), was
+        Check "with theirs", PlainNumbers(b), wasNo
+        ' the file is another one now
+        Set other = New TextBuffer: other.HidesNotes = True
+        other.Take was
+        clip = ""
+        For k = 1 To Any1(6): OneEdit other, clip: Next
+        b.TakeAgain other.Whole()
+        Check "the text of the file", b.Whole(), other.Whole()
+        Check "is saved", b.Dirty, False
+        Check "its numbers", AllDifferent(b), ""
+        If other.Whole() <> was Then b.Undo l, c: Check "Undo brings the old text back", b.Whole(), was: Check "which is not saved", b.Dirty, True
+    Next
+    Check "lines found by their text (" & lost & " of " & seen & " not)", seen > 1000 And lost * 100 < seen, True
+End Sub
+
+Private Function PlainNumbers(ByVal b As TextBuffer) As String
+    Dim k As Long
+    For k = 0 To b.Count - 1: PlainNumbers = PlainNumbers & b.LineId(k) & " ": Next
+End Function
+
+Private Sub TestSpeed()
+    Dim b As TextBuffer, k As Long, t As Double, s As String, l As Long, c As Long, w() As String
+    Set b = New TextBuffer
+    For k = 1 To 20000: s = s & "    Value" & k & " = " & k & vbCrLf: Next
+    b.Take s
+    t = Timer: b.Keep: Took "Keep, 20,000 lines", t
+    t = Timer
+    For k = 1 To 200: b.Change 10 + k, 0, 10 + k, 0, "a", , , True: l = b.LineShown(19000): Next
+    Took "200 letters and LineShown after each", t
+    b.Change 50, 0, 60, 0, ""
+    Check "LineShown", b.LineShown(19000), 18989
+    t = Timer: s = b.Moves(): Took "Moves", t
+    t = Timer: l = b.IsOther: Took "IsOther", t
+    t = Timer: b.PutKeptBack: Took "PutKeptBack", t
+    w = Split(b.Whole(), vbCrLf)
+    For k = 5 To 19000 Step 100: w(k) = "changed" & k: w(k + 20) = w(k + 20) & vbCrLf & "more": Next
+    t = Timer: b.TakeAgain Join(w, vbCrLf): Took "TakeAgain with 380 differences", t
+    Check "TakeAgain", b.Whole(), Join(w, vbCrLf)
+End Sub
+
+Private Sub Took(ByVal What As String, ByVal Since As Double)
+    Console.WriteLine What & ": " & Format$((Timer - Since) * 1000, "0") & " ms"
+End Sub
