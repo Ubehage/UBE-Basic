@@ -1,0 +1,10 @@
+Type=Exe
+Module=SMain; SMain.bas
+Form=FMain.frm
+Form=FMdi.frm
+Form=FKid.frm
+UserControl=UC.ctl
+Startup="Sub Main"
+ExeName32="Sizes.exe"
+Name="Sizes"
+CompilationType=1

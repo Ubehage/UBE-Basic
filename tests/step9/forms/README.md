@@ -32,3 +32,8 @@ members that only refuse, VB.Global, names of arguments, the numbers and texts o
 `gaps/Paper.vbp` has the Palette lines of a .dob and a .pag (VB6 cannot compile a program with a document). They write `Gaps.txt` and `Paper.txt` and end by themselves; all
 lines are `ok`, in VB6 too, and the last one counts none wrong. `gaps/GapsThread.ube` is `Gaps` with a second thread that does all of it with
 Main's form, while Main handles its events; with the word `wait` on the command line Main only waits. Both write `Gaps.txt` as `Gaps` does.
+
+`order/Order.vbp` writes the order of `Controls` (loaded, after ZOrder, Load, Controls.Add, a new Container and Unload), and what `Move` and `Width` do to a ComboBox and a
+DriveListBox, whose height is their font's: `Move` with a height is error 383 and moves nothing, and the height stays the same at every width. It writes `order.txt`:
+`order/expected.txt` on both systems, `order/vb6.txt` is VB6's output. With `show` on the command line the window stays for four seconds. VB6 differs only late bound: with omitted or named arguments it gives error 448, and another text with `CallByName`.
+A ComboBox of style 1 is left out: VB6 refuses a height in `Move` there too, although it takes one by `Height`; UBE-Basic takes both. Nor are widths compared below VB6's smallest (390 and 270 twips).

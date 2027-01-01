@@ -19,6 +19,7 @@ Public ByMouse As Boolean         ' the mouse chose it
 Public Room As Long               ' how high the part is that shows items
 Public Edge As Long               ' from the window's edge to that part
 Public Skip As Long               ' how much of the items is above it
+Public Stale As Boolean           ' the menu has changed since the items got their places (MenuBars.Settle)
 
 Private Sub Class_Initialize()
     Chosen = -1: OpenAt = -1
@@ -28,12 +29,24 @@ Public Property Get IsBar() As Boolean
     IsBar = (Window = 0)
 End Property
 
+' An item came at the place At (By 1) or went from there (By -1), or is another one now (By 0): the same ones stay chosen and open.
+Public Sub Changed(ByVal At As Long, ByVal By As Long)
+    Stale = True
+    If By > 0 Then
+        If Chosen >= At Then Chosen = Chosen + 1
+        If OpenAt >= At Then OpenAt = OpenAt + 1
+    ElseIf By < 0 Then
+        If Chosen = At Then Chosen = -1 Else If Chosen > At Then Chosen = Chosen - 1
+        If OpenAt = At Then OpenAt = -1 Else If OpenAt > At Then OpenAt = OpenAt - 1
+    End If
+End Sub
+
 ' The items get at most High pixels; if that is not enough, arrows take a part of it.
 Public Sub Fit(ByVal High As Long)
     Dim i As Long, it As MenuItem
     Edge = MenuEdge()
     Room = Menu.High
-    If Room <= High Then Exit Sub
+    If Room <= High Then Skip = 0: Exit Sub
     Edge = Edge + MenuLineHigh() - 2
     High = High - 2 * (MenuLineHigh() - 2)
     Room = 0
@@ -42,6 +55,7 @@ Public Sub Fit(ByVal High As Long)
         If it.Y + it.High > High Then Exit For
         Room = it.Y + it.High
     Next
+    If Skip > Menu.High - Room Then Skip = Menu.High - Room
 End Sub
 
 ' The items move by one, down with 1, up with -1.

@@ -15,6 +15,10 @@ Hides TabStop CausesValidation SetFocus hWnd HelpContextID GotFocus LostFocus Ke
 Friend Function CanFocus() As Boolean
 End Function
 
+Friend Property Get ListRank() As Long
+    ListRank = 1
+End Property
+
 ' Its place in what it stands on, in pixels.
 Friend Sub PixelPlace(R() As Long)
     R(0) = ToPixels(TwipsLeft): R(1) = ToPixels(TwipsTop)

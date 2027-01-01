@@ -27,6 +27,7 @@ Public ServeControl As LongLong            ' Carriers.CarryAsk, from the first A
 Public ServeKept As LongLong               ' Kept.KeptAsk, in a component with a class that has Persistable = 1
 Public ServePages As LongLong              ' Ports.AskPages, in a component with property pages
 Public ServeKeys As LongLong               ' Licensing.KeyAsk, in a component whose controls need a license key
+Public ServeHolds As LongLong              ' SysOffer.OfferHolds, in an ActiveX EXE: others hold a class factory of it
 Private ClassMisc() As String              ' per class: of a control the OLEMISC_ flags as a number, else "",
 Private ClassImage() As String             ' and the number of its bitmap for a toolbox or ""
 Private ClassEvents() As String            ' on Linux the names of its events (ComServer.EventNames)
@@ -121,7 +122,7 @@ Public Function ServeClass(ByVal Clsid As LongLong, ByVal Iid As LongLong, ByVal
     For k = 0 To ClassCount - 1
         If ClassMade(k) Then
             If ClassId(2 * k) = MemLongLong(Clsid) And ClassId(2 * k + 1) = MemLongLong(Clsid + 8) Then
-                ServeClass = FactoryFor(k, Iid, Out, IIf(ServeApart <> 0, 1, 0))
+                ServeClass = FactoryFor(k, Iid, Out, IIf(ServeApart <> 0, 1, 0) + IIf(ServeHolds <> 0, 2, 0))
                 Exit Function
             End If
         End If
@@ -241,7 +242,8 @@ Public Function ServeRegister(ByVal Wanted As Long, ByVal OneUser As Long) As Lo
 End Function
 
 ' ---------------------------------------------------------------- class factories
-' +0 the table, +8 its count, +16 the number of the class; behind those the numbers of the property pages, +24 1: ServeApart makes the objects.
+' +0 the table, +8 its count, +16 the number of the class; behind those the numbers of the property pages, +24 1: ServeApart makes the objects,
+' + 2: it is one that Windows gives to other programs, and who has it keeps the program running (ServeHolds).
 
 Private FactoryTable(0 To 7) As LongLong
 
@@ -256,7 +258,12 @@ Public Function FactoryQuery(ByVal This As LongLong, ByVal Iid As LongLong, ByVa
     FactoryQuery = E_NOINTERFACE
     If MemLongLong(Iid + 8) = CP_TAIL And MemLongLong(Iid) = &H101ABAB4B196B28F^ Then     ' IClassFactory2
         If Not NeedsKey(This) Then Exit Function
-    ElseIf MemLongLong(Iid + 8) <> IID_TAIL Or (MemLongLong(Iid) <> 0 And MemLongLong(Iid) <> 1) Then
+    ElseIf MemLongLong(Iid + 8) <> IID_TAIL Then
+        Exit Function
+    ElseIf MemLongLong(Iid) = 25 And MemLongLong(This + 24) >= 2 Then
+        FactoryQuery = ComCall(ServeHolds, -1, This, Out)                                      ' IExternalConnection
+        Exit Function
+    ElseIf MemLongLong(Iid) <> 0 And MemLongLong(Iid) <> 1 Then
         Exit Function
     End If
     MemLongLong(Out) = This
@@ -301,7 +308,7 @@ End Function
 Private Function MakeOne(ByVal This As LongLong, ByVal Outer As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
     Dim p As LongLong
     If Outer <> 0 Then MakeOne = CLASS_E_NOAGGREGATION: Exit Function
-    If MemLongLong(This + 24) <> 0 Then MakeOne = ComCall(ServeApart, -1, MemLongLong(This + 16), Iid, Out): Exit Function
+    If (MemLongLong(This + 24) And 1) <> 0 Then MakeOne = ComCall(ServeApart, -1, MemLongLong(This + 16), Iid, Out): Exit Function
     MakeOne = RunMain()
     If MakeOne < 0 Then Exit Function
     If MemLongLong(This + 16) >= ClassCount Then MakeOne = ComCall(ServePages, -1, MemLongLong(This + 16) - ClassCount, Iid, Out): Exit Function

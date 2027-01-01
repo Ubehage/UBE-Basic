@@ -1,0 +1,171 @@
+Form-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+MDI child-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+MDI form-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Text1-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Command1-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Check1-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Option1-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Label1-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Frame1-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Picture1-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+List1-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Combo1-.3: Width 0 changed, Move w 5
+HScroll1-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+VScroll1-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Drive1-.3: Width 0 changed, Move w 5
+Dir1-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+File1-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Image1-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Shape1-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+U1-.3: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+early-.3: Form Width 0 changed, Form Height 0 changed, Form Move 5, As Form Width 0 changed, As Form Move 5, child Width 0 changed, child Move 5, MDI Height 0 changed, MDI Move 5, TextBox Width 0 changed, TextBox Move 5, As Control Width 0 changed, As Control Move 5, UserControl Width 0 changed, UserControl Move 5, its own Width 0 0 changed, its own Size 5 5
+Form-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+MDI child-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+MDI form-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Text1-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Command1-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Check1-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Option1-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Label1-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Frame1-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Picture1-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+List1-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Combo1-.5: Width 0 changed, Move w 5
+HScroll1-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+VScroll1-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Drive1-.5: Width 0 changed, Move w 5
+Dir1-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+File1-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Image1-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+Shape1-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+U1-.5: Width 0 changed, Height 0 changed, Move w 5, Move h 5
+early-.5: Form Width 0 changed, Form Height 0 changed, Form Move 5, As Form Width 0 changed, As Form Move 5, child Width 0 changed, child Move 5, MDI Height 0 changed, MDI Move 5, TextBox Width 0 changed, TextBox Move 5, As Control Width 0 changed, As Control Move 5, UserControl Width 0 changed, UserControl Move 5, its own Width 0 0 changed, its own Size 5 5
+Form-.6: Width 380, Height 380, Move w 5, Move h 5
+MDI child-.6: Width 380, Height 380, Move w 5, Move h 5
+MDI form-.6: Width 380, Height 380, Move w 5, Move h 5
+Text1-.6: Width 380, Height 380, Move w 5, Move h 5
+Command1-.6: Width 380, Height 380, Move w 5, Move h 5
+Check1-.6: Width 380, Height 380, Move w 5, Move h 5
+Option1-.6: Width 380, Height 380, Move w 5, Move h 5
+Label1-.6: Width 380, Height 380, Move w 5, Move h 5
+Frame1-.6: Width 380, Height 380, Move w 5, Move h 5
+Picture1-.6: Width 380, Height 380, Move w 5, Move h 5
+List1-.6: Width 380, Height 380, Move w 5, Move h 5
+Combo1-.6: Width 380, Move w 5
+HScroll1-.6: Width 380, Height 380, Move w 5, Move h 5
+VScroll1-.6: Width 380, Height 380, Move w 5, Move h 5
+Drive1-.6: Width 380, Move w 5
+Dir1-.6: Width 380, Height 380, Move w 5, Move h 5
+File1-.6: Width 380, Height 380, Move w 5, Move h 5
+Image1-.6: Width 380, Height 380, Move w 5, Move h 5
+Shape1-.6: Width 380, Height 380, Move w 5, Move h 5
+U1-.6: Width 380, Height 380, Move w 5, Move h 5
+early-.6: Form Width 380, Form Height 380, Form Move 5, As Form Width 380, As Form Move 5, child Width 380, child Move 5, MDI Height 380, MDI Move 5, TextBox Width 380, TextBox Move 5, As Control Width 380, As Control Move 5, UserControl Width 380, UserControl Move 5, its own Width 380 380, its own Size 5 5
+Form-1: Width 380, Height 380, Move w 5, Move h 5
+MDI child-1: Width 380, Height 380, Move w 5, Move h 5
+MDI form-1: Width 380, Height 380, Move w 5, Move h 5
+Text1-1: Width 380, Height 380, Move w 5, Move h 5
+Command1-1: Width 380, Height 380, Move w 5, Move h 5
+Check1-1: Width 380, Height 380, Move w 5, Move h 5
+Option1-1: Width 380, Height 380, Move w 5, Move h 5
+Label1-1: Width 380, Height 380, Move w 5, Move h 5
+Frame1-1: Width 380, Height 380, Move w 5, Move h 5
+Picture1-1: Width 380, Height 380, Move w 5, Move h 5
+List1-1: Width 380, Height 380, Move w 5, Move h 5
+Combo1-1: Width 380, Move w 5
+HScroll1-1: Width 380, Height 380, Move w 5, Move h 5
+VScroll1-1: Width 380, Height 380, Move w 5, Move h 5
+Drive1-1: Width 380, Move w 5
+Dir1-1: Width 380, Height 380, Move w 5, Move h 5
+File1-1: Width 380, Height 380, Move w 5, Move h 5
+Image1-1: Width 380, Height 380, Move w 5, Move h 5
+Shape1-1: Width 380, Height 380, Move w 5, Move h 5
+U1-1: Width 380, Height 380, Move w 5, Move h 5
+early-1: Form Width 380, Form Height 380, Form Move 5, As Form Width 380, As Form Move 5, child Width 380, child Move 5, MDI Height 380, MDI Move 5, TextBox Width 380, TextBox Move 5, As Control Width 380, As Control Move 5, UserControl Width 380, UserControl Move 5, its own Width 380 380, its own Size 5 5
+Form-5: Width 380, Height 380, Move w 5, Move h 5
+MDI child-5: Width 380, Height 380, Move w 5, Move h 5
+MDI form-5: Width 380, Height 380, Move w 5, Move h 5
+Text1-5: Width 380, Height 380, Move w 5, Move h 5
+Command1-5: Width 380, Height 380, Move w 5, Move h 5
+Check1-5: Width 380, Height 380, Move w 5, Move h 5
+Option1-5: Width 380, Height 380, Move w 5, Move h 5
+Label1-5: Width 380, Height 380, Move w 5, Move h 5
+Frame1-5: Width 380, Height 380, Move w 5, Move h 5
+Picture1-5: Width 380, Height 380, Move w 5, Move h 5
+List1-5: Width 380, Height 380, Move w 5, Move h 5
+Combo1-5: Width 380, Move w 5
+HScroll1-5: Width 380, Height 380, Move w 5, Move h 5
+VScroll1-5: Width 380, Height 380, Move w 5, Move h 5
+Drive1-5: Width 380, Move w 5
+Dir1-5: Width 380, Height 380, Move w 5, Move h 5
+File1-5: Width 380, Height 380, Move w 5, Move h 5
+Image1-5: Width 380, Height 380, Move w 5, Move h 5
+Shape1-5: Width 380, Height 380, Move w 5, Move h 5
+U1-5: Width 380, Height 380, Move w 5, Move h 5
+early-5: Form Width 380, Form Height 380, Form Move 5, As Form Width 380, As Form Move 5, child Width 380, child Move 5, MDI Height 380, MDI Move 5, TextBox Width 380, TextBox Move 5, As Control Width 380, As Control Move 5, UserControl Width 380, UserControl Move 5, its own Width 380 380, its own Size 5 5
+Form-8: Width 380, Height 380, Move w 5, Move h 5
+MDI child-8: Width 380, Height 380, Move w 5, Move h 5
+MDI form-8: Width 380, Height 380, Move w 5, Move h 5
+Text1-8: Width 380, Height 380, Move w 5, Move h 5
+Command1-8: Width 380, Height 380, Move w 5, Move h 5
+Check1-8: Width 380, Height 380, Move w 5, Move h 5
+Option1-8: Width 380, Height 380, Move w 5, Move h 5
+Label1-8: Width 380, Height 380, Move w 5, Move h 5
+Frame1-8: Width 380, Height 380, Move w 5, Move h 5
+Picture1-8: Width 380, Height 380, Move w 5, Move h 5
+List1-8: Width 380, Height 380, Move w 5, Move h 5
+Combo1-8: Width 380, Move w 5
+HScroll1-8: Width 380, Height 380, Move w 5, Move h 5
+VScroll1-8: Width 380, Height 380, Move w 5, Move h 5
+Drive1-8: Width 380, Move w 5
+Dir1-8: Width 380, Height 380, Move w 5, Move h 5
+File1-8: Width 380, Height 380, Move w 5, Move h 5
+Image1-8: Width 380, Height 380, Move w 5, Move h 5
+Shape1-8: Width 380, Height 380, Move w 5, Move h 5
+U1-8: Width 380, Height 380, Move w 5, Move h 5
+early-8: Form Width 380, Form Height 380, Form Move 5, As Form Width 380, As Form Move 5, child Width 380, child Move 5, MDI Height 380, MDI Move 5, TextBox Width 380, TextBox Move 5, As Control Width 380, As Control Move 5, UserControl Width 380, UserControl Move 5, its own Width 380 380, its own Size 5 5
+Form-100: Width 380, Height 380, Move w 5, Move h 5
+MDI child-100: Width 380, Height 380, Move w 5, Move h 5
+MDI form-100: Width 380, Height 380, Move w 5, Move h 5
+Text1-100: Width 380, Height 380, Move w 5, Move h 5
+Command1-100: Width 380, Height 380, Move w 5, Move h 5
+Check1-100: Width 380, Height 380, Move w 5, Move h 5
+Option1-100: Width 380, Height 380, Move w 5, Move h 5
+Label1-100: Width 380, Height 380, Move w 5, Move h 5
+Frame1-100: Width 380, Height 380, Move w 5, Move h 5
+Picture1-100: Width 380, Height 380, Move w 5, Move h 5
+List1-100: Width 380, Height 380, Move w 5, Move h 5
+Combo1-100: Width 380, Move w 5
+HScroll1-100: Width 380, Height 380, Move w 5, Move h 5
+VScroll1-100: Width 380, Height 380, Move w 5, Move h 5
+Drive1-100: Width 380, Move w 5
+Dir1-100: Width 380, Height 380, Move w 5, Move h 5
+File1-100: Width 380, Height 380, Move w 5, Move h 5
+Image1-100: Width 380, Height 380, Move w 5, Move h 5
+Shape1-100: Width 380, Height 380, Move w 5, Move h 5
+U1-100: Width 380, Height 380, Move w 5, Move h 5
+early-100: Form Width 380, Form Height 380, Form Move 5, As Form Width 380, As Form Move 5, child Width 380, child Move 5, MDI Height 380, MDI Move 5, TextBox Width 380, TextBox Move 5, As Control Width 380, As Control Move 5, UserControl Width 380, UserControl Move 5, its own Width 380 380, its own Size 5 5
+Form-40000: Width 380, Height 380, Move w 5, Move h 5
+MDI child-40000: Width 380, Height 380, Move w 5, Move h 5
+MDI form-40000: Width 380, Height 380, Move w 5, Move h 5
+Text1-40000: Width 380, Height 380, Move w 5, Move h 5
+Command1-40000: Width 380, Height 380, Move w 5, Move h 5
+Check1-40000: Width 380, Height 380, Move w 5, Move h 5
+Option1-40000: Width 380, Height 380, Move w 5, Move h 5
+Label1-40000: Width 380, Height 380, Move w 5, Move h 5
+Frame1-40000: Width 380, Height 380, Move w 5, Move h 5
+Picture1-40000: Width 380, Height 380, Move w 5, Move h 5
+List1-40000: Width 380, Height 380, Move w 5, Move h 5
+Combo1-40000: Width 380, Move w 5
+HScroll1-40000: Width 380, Height 380, Move w 5, Move h 5
+VScroll1-40000: Width 380, Height 380, Move w 5, Move h 5
+Drive1-40000: Width 380, Move w 5
+Dir1-40000: Width 380, Height 380, Move w 5, Move h 5
+File1-40000: Width 380, Height 380, Move w 5, Move h 5
+Image1-40000: Width 380, Height 380, Move w 5, Move h 5
+Shape1-40000: Width 380, Height 380, Move w 5, Move h 5
+U1-40000: Width 380, Height 380, Move w 5, Move h 5
+early-40000: Form Width 380, Form Height 380, Form Move 5, As Form Width 380, As Form Move 5, child Width 380, child Move 5, MDI Height 380, MDI Move 5, TextBox Width 380, TextBox Move 5, As Control Width 380, As Control Move 5, UserControl Width 380, UserControl Move 5, its own Width 380 380, its own Size 5 5
+minimised: Width 384, Move 384, Width 3000 384
+maximised: Width 384, Move 384, Move 3000 384
+end

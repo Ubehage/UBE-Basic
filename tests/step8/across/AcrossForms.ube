@@ -1,0 +1,10 @@
+Type=Exe
+Reference=*\G{9C827CA5-3B45-3BCA-9698-2DA1CB116ED1}#1.0#0#UbeShare.exe#An object for several threads of a client, for tests of UBE itself
+Module=Shown; Shown.bas
+Form=World.frm
+Module=AcrossMain; AcrossMain.bas
+Class=Ear; Ear.cls
+Startup="Sub Main"
+Name="AcrossForms"
+ExeName32="AcrossForms.exe"
+Console=Yes

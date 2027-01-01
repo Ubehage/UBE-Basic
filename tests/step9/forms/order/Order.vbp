@@ -1,0 +1,7 @@
+Type=Exe
+Module=CMain; CMain.bas
+Form=FOrder.frm
+Startup="Sub Main"
+ExeName32="Order.exe"
+Name="Order"
+CompilationType=1

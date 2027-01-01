@@ -64,6 +64,7 @@ Private Type Mapped
     Rich As Boolean                                ' of a record: it has texts, objects or arrays, which each side holds in a form of its own
     Dims As String                                 ' of a member of a record: its bounds
     Own As String                                  ' of an object in the component's own library: "_Class", or "*" for a class that it does not have
+    Iid As String                                  ' of an object: its interface as IidText writes it
 End Type
 Private Type TwoLongs
     A As Long
@@ -727,8 +728,8 @@ End Sub
 
 ' What the description Desc of library L is for UBE.
 Private Sub MapDesc(ByVal L As Long, ByVal Desc As Long, ByRef M As Mapped)
-    Dim t As Long, inner As Mapped, steps As Long
-    M.Kind = MK_NONE: M.Level = 0: M.Text = "": M.Size = 0: M.Own = "": M.Rich = False: M.Dims = ""
+    Dim t As Long, k As Long, inner As Mapped, steps As Long
+    M.Kind = MK_NONE: M.Level = 0: M.Text = "": M.Size = 0: M.Own = "": M.Rich = False: M.Dims = "": M.Iid = ""
     Do
         steps = steps + 1
         If steps > 50 Then M.Kind = MK_NONE: Exit Sub
@@ -762,6 +763,9 @@ Private Sub MapDesc(ByVal L As Long, ByVal Desc As Long, ByRef M As Mapped)
                 Else
                     Want t
                     SetObject M, Marked(t)
+                    k = t
+                    If mType(t).Kind = TKIND_COCLASS Then k = DefaultOf(t, False)
+                    If k >= 0 Then M.Iid = IidText(mType(k).Guid)
                 End If
                 Exit Do
             Case TKIND_RECORD
@@ -1966,6 +1970,7 @@ Private Sub WriteBody(ByVal Tb As TextBuilder, ByVal T As Long, ByRef F As TlbFu
     ByRef Pn() As Long, ByVal N As Long, ByVal Ret As Long, ByRef Res As Mapped, ByVal Gives As Boolean, ByVal Status As Boolean, ByVal Vtable As Boolean, _
     ByVal IdText As String, ByVal Invoke As Long)
     Dim k As Long, args As String, made As Long, pre As String, a As String, some() As Mapped, nm() As String, own As String, after As String, done As String, onlyOut As Boolean, slot As Long, who As String
+    Dim near As String, again As String, nears As Long, was As Long
     If Not mFace Is Nothing Then WriteThunk T, F, P, Ms, Pn, N, Ret, Res, Gives, Status, IdText, Invoke: Exit Sub
     If Not Vtable Then
         ReDim some(0 To N): ReDim nm(0 To N)
@@ -1977,6 +1982,7 @@ Private Sub WriteBody(ByVal Tb As TextBuilder, ByVal T As Long, ByRef F As TlbFu
     End If
     own = "[" & F.Name & "]"
     For k = 0 To F.ParamCount - 1
+        was = nears
         If k = Ret Then
             Select Case Res.Kind
             Case MK_TEXT: a = Cell(pre, made, "ComArg", 18, "VarPtr(" & own & ")")
@@ -2044,6 +2050,7 @@ Private Sub WriteBody(ByVal Tb As TextBuilder, ByVal T As Long, ByRef F As TlbFu
                     a = Cell(pre, made, "ComArg", 5, "ObjPtr(" & Names(k) & ")")
                 ElseIf Ms(k).Level = 0 Then
                     a = "ObjPtr(" & Names(k) & ")"
+                    If Ms(k).Iid <> "" Then nears = nears + 1: near = near & "[@q](" & nears + 1 & ") = ComNear(" & a & ", " & Ms(k).Iid & ", VarPtr([@q](0)))" & vbLf
                 Else
                     If onlyOut Then pre = pre & "Set " & Names(k) & " = Nothing" & vbLf
                     a = "VarPtr(" & Names(k) & ")"
@@ -2073,12 +2080,19 @@ Private Sub WriteBody(ByVal Tb As TextBuilder, ByVal T As Long, ByRef F As TlbFu
             End Select
         End If
         args = args & ", " & a
+        again = again & ", " & IIf(nears > was, "[@q](" & nears + 1 & ")", a)
     Next
     who = ", StrPtr(""" & F.Name & "' of object '" & mType(T).Name & """)"
     slot = SlotNumber(T, F)
     If made > 0 Then Tb.Append "Dim [@f](0 To " & (made * CELLS - 1) & ") As LongLong" & vbLf
     Tb.Append "Dim [@h] As Long" & vbLf & pre
     Tb.Append "[@h] = ComCall(ObjPtr(Me), " & slot & args & ")" & vbLf
+    If Status Then
+        ' The object, or one of the arguments, is what another thread got from COM: with one that this thread may use (SysCom.ComNear). Nothing has been called yet.
+        Tb.Append "If ProjectCarried Then" & vbLf & "If [@h] = &H8001010E Then" & vbLf & "Dim [@q](0 To " & nears + 2 & ") As LongLong" & vbLf & _
+            "[@q](1) = ComNear(ObjPtr(Me), " & IdText & ", VarPtr([@q](0)))" & vbLf & near & _
+            "If [@q](0) <> 0 Then [@h] = ComCall([@q](1), " & slot & again & ")" & vbLf & "ComFar VarPtr([@q](1)), " & nears + 1 & vbLf & "End If" & vbLf & "End If" & vbLf
+    End If
     Tb.Append done
     If made > 0 Then
         Tb.Append "ComDone VarPtr([@f](0)), " & made & ", " & IIf(Status, "[@h]", "0") & ", ObjPtr(Me), " & IdText & who & vbLf

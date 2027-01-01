@@ -1137,9 +1137,17 @@ win-lib's `SysCom.bas`; lin-lib has a module with the same procedures that gives
 - **CreateObject and GetObject:** first the program's own classes (`Project.Class`, on both systems: `@ube.classes`), then COM.
 - **Threads:** the first thread is a single-threaded apartment, as VB6's and as windows need; all others share the free one.
   COM is made ready at the first CreateObject or GetObject, or before Main when the program declares something of a library that may need
-  it (`ComAtStart`). An object of another program should be used on the thread that made it: UBE marshals it only
-  in the calls that it carries to the windows' thread (see "Forms and threads"). At the end of
+  it (`ComAtStart`). COM lets an object of another program be used only in the apartment that got it; the programmer need not know
+  (see "Objects of other programs on every thread"). At the end of
   the program the first thread leaves COM, so that a server that was started for it ends too.
+- **Objects of other programs on every thread** (Windows, `win-lib/SysCross.bas`). Only a call that COM refuses costs something: programs with one thread have nothing of this, and a call on the right thread does not look.
+  - COM answers RPC_E_WRONG_THREAD before anything is sent. Then `NearOf` asks each apartment of the program, through its `IContextCallback`, to marshal the object, and the call is made again with what arrives (`SysCom.Near`, for members of a type library `ComNear`,
+    which `ComTypes.WriteBody` writes behind the call). That goes for the object and for objects among the arguments, also for `Is`, `TypeOf`, `TypeName`, `Set` to a typed variable and `WithEvents`. What was made is let go after the call: making it costs little beside a call to
+    another program (measured: about the same time with and without), and a list of them would keep objects alive.
+  - The free apartment is asked first and answers at once. A thread with windows, and the first thread, answer only while they wait or take messages. So that the first thread does so without a form, it is a home too once it waits (`Carry.ComDoor`, `CallDoor`).
+  - Arguments of `CallNew` are marshalled by the thread that starts the new one (`GiveArgs`, `TakeArgs`), so it may compute or end at once.
+  - What makes proxies for an ActiveX EXE without the registry (`SysProxy`) must be registered once in each apartment, and COM finds it only for threads that called CoInitializeEx: those of the free apartment do so in such a program (`TB_COM` + 4), and undo it before they get windows.
+  - Tested in `tests/step8/across`.
 - **Differs from VB6 on purpose:** a script's `catch` gets the error of the program's object (in VB6 it goes past the script); the texts of
   errors given to others are English.
 - **TypeName** of an object of another UBE program: `ComQuery` answers a question of UBE's own (IID_UBENAME) with the class's name. Others get a
@@ -1229,10 +1237,12 @@ from one program to another: there it is an ordinary program, with a warning.
 - **After Main** (`Runtime.ProgramWait`, `ServeLoop`) `OfferRun` tells Windows of the classes and runs the messages. So an object is made only when Main is
   done, as in VB6. A class with `MultiUse = 0` in its header (SingleUse): each object that others make gets a process.
 - **The end**, by VB6's four rules: no form is loaded, no other process holds an object, no code runs, nobody is being served. Who holds what comes from
-  COM itself, which asks an object for IExternalConnection and then tells of every connection. Before it ends it withdraws the classes and answers what came
-  until then. The program's own references to its objects do not count. A program that was started for an object nobody fetches ends after two minutes.
+  COM itself, which asks an object for IExternalConnection and then tells of every connection. A connection to a class factory counts too, else a client that
+  has the factory and asks for its first object is cut off. Before it ends it withdraws the classes and answers what came until then; if that was a new client, it offers them again.
+  The program's own references to its objects do not count. A program that was started for an object nobody fetches ends after two minutes.
 - **Without the registry:** `OleAut.OleServer` finds `Project.exe` beside the program, takes the CLSID from its type library, starts it with `-Embedding`
-  and waits for its class. IDispatch goes between processes by itself; for the other interfaces `SysProxy` makes proxies and stubs from the type library
+  and waits for its class. Threads and programs that want it at the same time take turns with a named mutex: else each starts one, and those that get no object stay for two minutes. A server that
+  was ending when the call came (`ComIsGone`) has done nothing of it, so the next one is asked, three times at most. IDispatch goes between processes by itself; for the other interfaces `SysProxy` makes proxies and stubs from the type library
   (`CreateProxyFromTypeInfo`, `CoRegisterPSClsid`), which each program holds as a resource: number 1 is its own, from 2 on those of the EXEs that it uses.
 - **TypeName** of an object in another process: the question of `SysComTypeName` for an interface is no use there, so it is asked as member `ID_NAME`.
 - **Objects on several threads** (`ThreadPerObject=`, `MaxNumberOfThreads=`; `ProjectFile.ServerThreads`, `win-lib/SysApart.bas`):
@@ -1729,7 +1739,9 @@ What a form does is fixed in vb6-lang `20` to `22`; what names mean inside a for
   anything scrolls; Delta 0 stops it.
 - **Menus:** `Menu.cls` is a control without a window; `MenuRow.cls` is one of Windows' menus with the items that stand in it, `MenuBar.cls` the
   row of the form's titles with its shortcuts. A hidden item is not in Windows' menu at all; it comes back at its place, which follows from
-  the order in the form.
+  the order in the form. `MenuRow.Fit` puts in and takes out only what has changed, so a menu that is open keeps the chosen item. On Linux
+  `MenuBars.bas` does the menus itself: a change marks the open panes of that menu (`Touched`) and moves the chosen place with its item; `Settle`
+  measures, places and draws them again, once for all changes before the next turn of the menu's loop, on the thread that has the menu open.
 - **MDI:** `MDIForm.cls` is a Form around Windows' MDICLIENT window. A `.frm` with `MDIChild = -1` extends the internal `ChildForm.cls`, whose
   `[@mdi]` (the project's MDI form) the compiler writes. Both differ from a Form by hooks (Friend members they fill anew: `ShowWindowAs`,
   `HideWindow`, `PutBar`, `Rest`, `RestArea` ...), so a program without MDI carries none of it. The menu bar belongs to the MDI form
@@ -2478,10 +2490,14 @@ std-lib's project is called UBECore (owner, 2026-12-28), and `UBECore.` before a
   decides the same way (`DebugEval.Beside`). Tested in `tests/step7/paramnames` and `tests/step10/debugger/params.txt`.
 - **Variables with the name of a procedure:** `KEPT_NAMES` lists the functions whose names VB6 refuses as well (words of its language); every other name,
   the library's or the program's own, is free. `Compilation.NamesBeside` marks each use where only the procedure can be meant, by the same test as for
-  parameters, and each use in a module whose own procedure hides another module's public variable. The mark before the name is `PROC_MARK` (the lookups
+  parameters. The mark before the name is `PROC_MARK` (the lookups
   of variables find nothing with it, those of procedures take it off), or `STD_MARK` when only the library has such a function. A public variable of one
   module and a public procedure of another are ambiguous where the variable is used without its module (`FindIn`), as in VB6. `Mid(s, 2, 1) =` is the statement beside a variable Mid too
   (`CodeGen.IsMidStatement`). Tested in `tests/step7/addednames` and `tests/step7/ownnames`.
+- **The module's own names first:** the order is in the lookups themselves (`FindIn`, `FindPropertyKind`, `HidesEnum`), for std-lib's modules as for the
+  program's: what a module has itself, a procedure or property of any kind too (`HasProc`), ends the search, also where it cannot be used as the line
+  wants (a property without Get that is read: an error, as VB6). Nothing outside the lookups may be needed for it: a pass over the program's code, as
+  `NamesBeside` was, leaves the library out. Tested in `tests/step7/nearnames`, every kind of name against every other.
 - **Type characters:** `CodeGen.CheckSuffix` compares the character of a name that is read, called or assigned to with the
   type of what it names.
 - **Tested:** `NameErr` and `SuffixErr` (step 7) hold one error per procedure; their `.txt` files are the messages.

@@ -133,13 +133,14 @@ Public Function InsertMenuItemW(ByVal hMenu As LongPtr, ByVal item As Long, ByVa
     Set it = New MenuItem
     If Not TakeInfo(it, lpmi) Then Exit Function
     m.Insert at, it
+    Touched m, m.PlaceOf(it), 1
     InsertMenuItemW = 1
 End Function
 
 Public Function SetMenuItemInfoW(ByVal hMenu As LongPtr, ByVal item As Long, ByVal fByPosition As Long, ByVal lpmi As LongPtr) As Long
     Dim it As MenuItem
     If FindItem(hMenu, item, fByPosition <> 0, it) < 0 Then Exit Function
-    If TakeInfo(it, lpmi) Then SetMenuItemInfoW = 1
+    If TakeInfo(it, lpmi) Then SetMenuItemInfoW = 1: Touched MenuAt(hMenu), 0, 0
 End Function
 
 ' What a MENUITEMINFOW says of an item. False: there is no such menu for it.
@@ -205,6 +206,7 @@ Public Function RemoveMenu(ByVal hMenu As LongPtr, ByVal uPosition As Long, ByVa
     at = FindItem(hMenu, uPosition, (uFlags And 1024) <> 0, it)       ' MF_BYPOSITION
     If at < 0 Then Exit Function
     MenuAt(hMenu).Remove at
+    Touched MenuAt(hMenu), at, -1
     RemoveMenu = 1
 End Function
 
@@ -233,6 +235,7 @@ Private Function PutState(ByVal Menu As LongPtr, ByVal Item As Long, ByVal Flags
     If FindItem(Menu, Item, (Flags And 1024) <> 0, it) < 0 Then Exit Function
     PutState = it.State And Which
     it.State = (it.State And Not Which) Or (Flags And Which)
+    Touched MenuAt(Menu), 0, 0
 End Function
 
 ' The one item with bold letters, -1 for none. (Not one of a menu under it, though a number may mean that.)
@@ -249,6 +252,7 @@ Public Function SetMenuDefaultItem(ByVal hMenu As LongPtr, ByVal uItem As Long, 
     For i = 0 To m.Count - 1
         m.Item(i).State = (m.Item(i).State And Not &H1000) Or IIf(i = at, &H1000, 0)
     Next
+    Touched m, 0, 0
     SetMenuDefaultItem = 1
 End Function
 
@@ -350,6 +354,7 @@ Private Function PopupProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As 
     If Not p Is Nothing Then
         Select Case Msg
         Case 15                                                       ' WM_PAINT
+            Settle
             dc = Win32.BeginPaint(hWnd, VarPtr(ps(0)))
             PaintPopup p, dc
             Win32.EndPaint hWnd, VarPtr(ps(0))
@@ -701,12 +706,11 @@ End Sub
 ' NOWHERE: it is moved
 ' just as far as it must. MidX: it is on that screen.
 Private Sub OpenPane(ByVal Menu As MenuData, ByVal MidX As Long, ByVal X As Long, ByVal Y As Long, ByVal X1 As Long, ByVal Y1 As Long)
-    Dim p As MenuPane, w As Long, h As Long, s(0 To 9) As Long, k As Long      ' MONITORINFO: the screen at 4 to 16, without the task bar at 20 to 32
+    Dim p As MenuPane, w As Long, h As Long, s(0 To 9) As Long, k As Long
     Set p = New MenuPane
     Set p.Menu = Menu
     Set p.Above = mLast
-    s(0) = 40
-    Win32.GetMonitorInfoW Win32.MonitorFromPoint((MidX And &HFFFFFFFF^) Or Y * 4294967296^, 2), VarPtr(s(0))      ' MONITOR_DEFAULTTONEAREST
+    ScreenAt MidX, Y, s
     p.Fit s(4) - s(2) - 2 * MenuEdge()
     w = Menu.Wide + 2 * MenuEdge(): h = p.Room + 2 * p.Edge
     k = 1
@@ -729,6 +733,54 @@ Private Sub OpenPane(ByVal Menu As MenuData, ByVal MidX As Long, ByVal X As Long
     Set mLast = p
     If mTop Is Nothing Then Set mTop = p
     Win32.SetWindowPos p.Window, -1, 0, 0, 0, 0, 83                   ' HWND_TOPMOST; SWP_SHOWWINDOW, NOACTIVATE, NOMOVE, NOSIZE
+End Sub
+
+' The menu M has changed (MenuPane.Changed): if it is open, its window follows before the next message, or when it is painted.
+Private Sub Touched(ByVal M As MenuData, ByVal At As Long, ByVal By As Long)
+    Dim p As MenuPane, was As Long
+    Set p = mLast
+    Do Until p Is Nothing
+        If p.Menu Is M Then Exit Do
+        Set p = p.Above
+    Loop
+    If p Is Nothing Then Exit Sub
+    was = p.OpenAt
+    p.Changed At, By
+    If was >= 0 And p.OpenAt < 0 Then CloseTo p
+    If p.IsBar Then M.Selected = p.Chosen Else Win32.InvalidateRect p.Window, 0, 0
+End Sub
+
+' The open menus that have changed: the items get their places and the window its size. It stays where it is if the screen has room for that.
+' One with a submenu open that needs another size: all menus close, as on Windows.
+Private Sub Settle()
+    Dim p As MenuPane, r(0 To 3) As Long, s(0 To 9) As Long, w As Long, h As Long
+    Set p = mLast
+    Do Until p Is Nothing
+        If p.Stale Then
+            p.Stale = False
+            If Not p.IsBar Then
+                p.Menu.LayOut
+                Win32.GetWindowRect p.Window, VarPtr(r(0))
+                ScreenAt r(0), r(1), s
+                p.Fit s(4) - s(2) - 2 * MenuEdge()
+                w = p.Menu.Wide + 2 * MenuEdge(): h = p.Room + 2 * p.Edge
+                If Not p Is mLast And (w > r(2) - r(0) Or h <> r(3) - r(1)) Then mDone = True
+                If r(0) + w > s(3) Then r(0) = s(3) - w
+                If r(0) < s(1) Then r(0) = s(1)
+                If r(1) + h > s(4) Then r(1) = s(4) - h
+                If r(1) < s(2) Then r(1) = s(2)
+                Win32.SetWindowPos p.Window, 0, r(0), r(1), w, h, 20     ' SWP_NOZORDER, NOACTIVATE
+                Win32.InvalidateRect p.Window, 0, 0
+            End If
+        End If
+        Set p = p.Above
+    Loop
+End Sub
+
+' MONITORINFO of the screen at a place: the screen at 1 to 4, without the task bar at 5 to 8.
+Private Sub ScreenAt(ByVal X As Long, ByVal Y As Long, S() As Long)
+    S(0) = 40
+    Win32.GetMonitorInfoW Win32.MonitorFromPoint((X And &HFFFFFFFF^) Or Y * 4294967296^, 2), VarPtr(S(0))      ' MONITOR_DEFAULTTONEAREST
 End Sub
 
 ' The innermost popup goes.
@@ -761,6 +813,9 @@ Private Sub OpenUnder(ByVal P As MenuPane, ByVal At As Long, ByVal ByKey As Bool
     Tell &H117, it.Under, At
     Set m = MenuAt(it.Under)
     If mDone Or m Is Nothing Then Exit Sub
+    Settle
+    At = P.Menu.PlaceOf(it)                                           ' (the program may have changed this menu too)
+    If At < 0 Then Tell &H125, it.Under, 0: Exit Sub
     If it.IsGray Or m.Count = 0 Then Tell &H125, it.Under, 0: Exit Sub
     If P.IsBar Then mOpens = True
     m.LayOut
@@ -789,6 +844,7 @@ Public Function GetMenuItemRect(ByVal hWnd As LongPtr, ByVal hMenu As LongPtr, B
         If p.Menu Is m Then Exit Do
         Set p = p.Above
     Loop
+    Settle
     If p Is Nothing Then
         If GetMenu(hWnd) <> hMenu Then Exit Function
         BarPlace hWnd, r
@@ -871,6 +927,7 @@ Private Sub RunLoop()
     Dim msg(0 To 5) As LongLong, idle As Boolean, n As Long, r As Long    ' MSG: window at 0, message at 8, wParam at 16, lParam at 24
     Dim found As Boolean
     Do Until mDone
+        Settle
         found = Win32.PeekMessageW(VarPtr(msg(0)), 0, 0, 0, 0) <> 0
         If mDone Or Win32.GetCapture() <> mOwner Then
             mDone = True                                              ' (looking may do that: a signal unloads the forms, another program is used)

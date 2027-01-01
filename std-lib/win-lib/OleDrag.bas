@@ -30,7 +30,9 @@ Private Sub Start()
     If mReady Then Exit Sub
     mReady = True
     SysComStart
+    If ProjectCarried Then OleApart
     OleInitialize 0
+    If ProjectCarried Then PartHere
     mDataTable(0) = AddressOf DataQuery: mDataTable(1) = AddressOf DataAddRef: mDataTable(2) = AddressOf DataRelease
     mDataTable(3) = AddressOf DataGet: mDataTable(4) = AddressOf DataGetHere: mDataTable(5) = AddressOf DataAsk
     mDataTable(6) = AddressOf DataSame: mDataTable(7) = AddressOf DataSet: mDataTable(8) = AddressOf DataList

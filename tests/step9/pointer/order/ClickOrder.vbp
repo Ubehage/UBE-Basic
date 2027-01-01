@@ -1,0 +1,9 @@
+Type=Exe
+Form=FTry.frm
+Form=FModal.frm
+Form=FHelp.frm
+Module=COrder; COrder.bas
+Startup="Sub Main"
+ExeName32="ClickOrder.exe"
+Name="ClickOrder"
+CompilationType=0

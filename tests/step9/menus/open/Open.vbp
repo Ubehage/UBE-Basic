@@ -1,0 +1,8 @@
+Type=Exe
+Form=FOpen.frm
+Module=MOpen; MOpen.bas
+Module=Api; Api.bas
+Startup="Sub Main"
+ExeName32="Open.exe"
+Name="OpenMenus"
+CompilationType=1

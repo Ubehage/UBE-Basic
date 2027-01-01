@@ -21,7 +21,7 @@ Set control = [form.]Controls.Add(progID, name [, container])
 [form.]Controls.Remove control | name</code></pre>
 <dl>
 <dt><code>form</code></dt><dd>The form. It can be omitted in the code of the form itself.</dd>
-<dt><code>index</code></dt><dd>The index of the control, from 0 to <code>Count - 1</code>, in the order of the form file.</dd>
+<dt><code>index</code></dt><dd>The index of the control, from 0 to <code>Count - 1</code>, in the order described under <a href="#details">Details</a>.</dd>
 <dt><code>name</code></dt><dd>The name of the control as a string: <code>Controls("txtName")</code>. It is case-insensitive.</dd>
 <dt><code>control</code></dt><dd>A variable of type <code>Control</code>, <code>Object</code> or <code>Variant</code>, or of the type of the control.</dd>
 <dt><code>progID</code></dt><dd>The type of the new control as a string: <code>"VB."</code> and the name of the type, for example <code>"VB.TextBox"</code>.</dd>
@@ -31,7 +31,7 @@ Set control = [form.]Controls.Add(progID, name [, container])
 <section id="details"><h2>Details</h2>
 <ul>
 <li><code>Controls</code> is the <a href="../about/glossary.html#default-member">default member</a> of a form, so <code>FMain("txtName")</code> and <code>FMain!txtName</code> also return a control.</li>
-<li>The controls are in the order of the form file, not in the order of <code>TabIndex</code>.</li>
+<li>The controls are in the order of the form file, not in the order of <code>TabIndex</code>, with one exception: on the form and on each container, the controls without a window of their own (Label, Image, Shape and Line) come after the others, and menus come last. The controls on a container follow it directly. Controls that are added at run time come at the end.</li>
 <li>The elements of a <a href="../forms/control-arrays.html">control array</a> are separate controls in the loop and for a numeric index. With the common name, <code>Controls</code> returns the array: <code>Controls("cmdDigit")(3)</code>.</li>
 <li>Menu items, timers, lines and shapes also belong to the collection.</li>
 <li>If no control has the specified name, error 730 (Control 'x' not found) is raised. If the index is out of range, error 9 (Subscript out of range) is raised.</li>

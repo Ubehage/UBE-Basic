@@ -13,8 +13,15 @@ Private Declare Function GetClassNameW Lib "user32" (ByVal hWnd As LongPtr, ByVa
 Private Declare Function PeekMessageW Lib "user32" (ByVal lpMsg As LongPtr, ByVal hWnd As LongPtr, ByVal wMsgFilterMin As Long, ByVal wMsgFilterMax As Long, _
     ByVal wRemoveMsg As Long) As Long
 Private Declare Function DispatchMessageW Lib "user32" (ByVal lpMsg As LongPtr) As LongPtr
+Private Declare Function MsgWaitForMultipleObjects Lib "user32" (ByVal nCount As Long, ByVal pHandles As LongPtr, ByVal bWaitAll As Long, _
+    ByVal dwMilliseconds As Long, ByVal dwWakeMask As Long) As Long
+Private Declare Function CreateEventW Lib "kernel32" (ByVal lpEventAttributes As LongPtr, ByVal bManualReset As Long, ByVal bInitialState As Long, ByVal lpName As LongPtr) As LongPtr
+Private Declare Function SetEvent Lib "kernel32" (ByVal hEvent As LongPtr) As Long
+Private Declare Function CoGetApartmentType Lib "ole32" (ByVal pAptType As LongPtr, ByVal pAptQualifier As LongPtr) As Long
+Private Declare Function CoGetObjectContext Lib "ole32" (ByVal riid As LongPtr, ByVal ppv As LongPtr) As Long
 
 Private Const IID_TAIL As LongLong = &H46000000000000C0^
+Private Const RPC_E_WRONG_THREAD As Long = &H8001010E
 
 ' What is on its way, a block of its own (a call without such objects has none): how many, room for how many, where the next one that comes back is expected; then
 ' for each: where its address is, what the caller had there (0: it has it again), the stream it travels in, what the other side got (held by the block too), what
@@ -41,6 +48,13 @@ Private Const AD_DATA As Long = 48
 Private PerFormThread mCalls As LongLong               ' the hidden window where COM's calls for the windows' thread arrive
 Private PerFormThread mCallsOf As Long                 ' that thread
 Private PerFormThread mBase(0 To 1) As LongLong            ' this thread's own chain of COM's calls
+
+' The parts of the program that COM tells apart ("apartments"): per one the thread that it is, 0: the one that all threads without windows share, and the
+' IContextCallback through which code can be run there.
+Private mParts() As LongLong
+Private mPartCount As Long
+Private mPartLock As LongLong
+Private PerFormThread mBell As LongLong                ' CallDoor: the event that rings for this thread
 
 ' (Carry.CrossProc) What: CROSS_ a step of a call, for the frame At. Shape: how many arguments may be or hold such objects, then for each its place in the frame,
 ' its kind (CROSS_ too) and the info of its class or Type or 0, 8 bytes each (CodeGen.CrossShape). Records: where the block's address is. The result: 0, or the
@@ -113,6 +127,178 @@ Public Function CrossObjects(ByVal What As Long, ByVal Shape As LongLong, ByVal 
         Next
         MemFree b
         MemLongLong(Records) = 0
+    Case CROSS_NEAR
+        OleStart
+        CrossObjects = NearOf(Shape, At, Records)
+    Case CROSS_GIVE
+        GiveArgs At
+    Case CROSS_ARRIVE
+        TakeArgs At
+    Case CROSS_GONE
+        PartGone
+        OleApart
+    End Select
+End Function
+
+' ---------------------------------------------------------------- an object that this thread got from another one as it is (through a variable of both)
+
+' COM knows of this thread, or knows now that it is a part of its own.
+Public Sub PartHere()
+    Dim kind As Long, more As Long, who As LongLong, i As Long, id As Guid, c As LongLong, have As Boolean
+    If CoGetApartmentType(VarPtr(kind), VarPtr(more)) < 0 Then Exit Sub
+    If kind <> 1 Then who = SysThreadId()                                   ' (APTTYPE_MTA)
+    SysLockEnter mPartLock
+    For i = 0 To mPartCount - 1
+        If mParts(2 * i) = who Then have = True
+    Next
+    SysLockLeave mPartLock
+    If have Then Exit Sub
+    id.Lo = &H1DA^: id.Hi = IID_TAIL                                        ' IContextCallback
+    If CoGetObjectContext(VarPtr(id), VarPtr(c)) < 0 Then Exit Sub
+    SysLockEnter mPartLock
+    For i = 0 To mPartCount - 1
+        If mParts(2 * i) = who Then have = True
+    Next
+    If Not have Then
+        If mPartCount = 0 Then
+            ReDim mParts(0 To 7)
+        ElseIf 2 * mPartCount > UBound(mParts) Then
+            ReDim Preserve mParts(0 To 4 * mPartCount - 1)
+        End If
+        ' (the shared one is the first to be asked: it never makes wait)
+        i = mPartCount
+        If who = 0 And i > 0 Then mParts(2 * i) = mParts(0): mParts(2 * i + 1) = mParts(1): i = 0
+        mParts(2 * i) = who
+        mParts(2 * i + 1) = c
+        mPartCount = mPartCount + 1
+    End If
+    SysLockLeave mPartLock
+    If have Then ObjRelease c Else ProxiesHere                              ' (COM wants what makes the proxies from each part)
+End Sub
+
+Private Sub PartGone()
+    Dim i As Long, c As LongLong
+    SysLockEnter mPartLock
+    For i = 0 To mPartCount - 1
+        If mParts(2 * i) = SysThreadId() Then
+            c = mParts(2 * i + 1)
+            mPartCount = mPartCount - 1
+            mParts(2 * i) = mParts(2 * mPartCount)
+            mParts(2 * i + 1) = mParts(2 * mPartCount + 1)
+            Exit For
+        End If
+    Next
+    SysLockLeave mPartLock
+    If c <> 0 Then ObjRelease c
+End Sub
+
+' The interface Iid of the object P, which COM refused to this thread, as one that it may use, counted, to Out. Each part is asked whether the object is its; that one
+' sends it here. A thread with windows, and the first one, can answer only while it waits or takes messages.
+Private Function NearOf(ByVal P As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+    Dim kind As Long, more As Long, mine As LongLong, asked() As LongLong, n As Long, i As Long, id As Guid, job(0 To 3) As LongLong, data(0 To 1) As LongLong, hr As Long
+    MemLongLong(Out) = 0
+    NearOf = RPC_E_WRONG_THREAD
+    If CoGetApartmentType(VarPtr(kind), VarPtr(more)) < 0 Then Exit Function
+    If kind <> 1 Then mine = SysThreadId()
+    SysLockEnter mPartLock
+    n = mPartCount
+    If n > 0 Then asked = mParts
+    For i = 0 To n - 1
+        ObjAddRef asked(2 * i + 1)
+    Next
+    SysLockLeave mPartLock
+    id.Lo = &HFC423E4E0A299774^: id.Hi = &H57CA05E1CE729D1D^                ' ICallbackWithNoReentrancyToApplicationSTA
+    job(0) = P: job(1) = Iid
+    data(1) = VarPtr(job(0))
+    For i = 0 To n - 1
+        If asked(2 * i) <> mine And NearOf = RPC_E_WRONG_THREAD Then
+            job(2) = 0
+            MemLong(VarPtr(job(3))) = RPC_E_WRONG_THREAD
+            hr = ComCall(asked(2 * i + 1), 3, AddressOf SendFrom, VarPtr(data(0)), VarPtr(id), 5, 0)
+            If hr >= 0 Then NearOf = MemLong(VarPtr(job(3)))
+            If job(2) <> 0 Then NearOf = CoGetInterfaceAndReleaseStream(job(2), Iid, Out)
+        End If
+        ObjRelease asked(2 * i + 1)
+    Next
+    If NearOf < 0 Then MemLongLong(Out) = 0
+End Function
+
+' Runs in the part that is asked. Data: a ComCallData with the address of NearOf's job: the object, its interface, the stream that it goes in, the HRESULT.
+Public Function SendFrom(ByVal Data As LongLong) As Long
+    Dim job As LongLong, q As LongLong, hr As Long
+    job = MemLongLong(Data + 8)
+    hr = ComCall(MemLongLong(job), 0, MemLongLong(job + 8), VarPtr(q))
+    If hr >= 0 Then
+        ObjRelease q
+        hr = CoMarshalInterThreadInterfaceInStream(MemLongLong(job + 8), MemLongLong(job), job + 16)
+        If hr < 0 Then MemLongLong(job + 16) = 0
+    End If
+    MemLong(job + 24) = hr
+End Function
+
+' The Variants at the end of the block for a new thread (Runtime.ThreadArgs: how many at +8, the first at +32). An object of another program goes as COM sends it, so that the thread need not
+' ask for it; the Variant has the stream then, and 1 or 2 at +4. One of a class of a type library has 1 at +2 and the class's info at +16 (CodeGen.NoteInterface).
+Private Sub GiveArgs(ByVal Block As LongLong)
+    Dim k As LongLong, v As LongLong, p As LongLong, q As LongLong, g As Guid, kind As LongLong, stream As LongLong, iid As LongLong
+    For k = 0 To MemLongLong(Block + 8) - 1
+        v = Block + 32 + 24 * k
+        p = 0
+        If MemInteger(v) = 9 Then p = MemLongLong(v + 8)
+        If p <> 0 Then
+            If ObjForeign(p) Then
+                g.Lo = &H13D^: g.Hi = IID_TAIL                              ' IClientSecurity: only what stands for an object of elsewhere has it
+                If ComCall(p, 0, VarPtr(g), VarPtr(q)) >= 0 Then
+                    ObjRelease q
+                    iid = 0
+                    If MemInteger(v + 2) = 1 Then iid = IidOf(MemLongLong(v + 16))
+                    stream = Sent(p, iid, kind)
+                    If stream <> 0 Then
+                        ObjRelease p
+                        MemLongLong(v + 8) = stream
+                        MemInteger(v + 4) = IIf(kind = 1, 2, 1)
+                    End If
+                End If
+            End If
+        End If
+    Next
+End Sub
+
+Private Sub TakeArgs(ByVal Block As LongLong)
+    Dim k As LongLong, v As LongLong, e(0 To 6) As LongLong
+    For k = 0 To MemLongLong(Block + 8) - 1
+        v = Block + 32 + 24 * k
+        If MemInteger(v) = 9 And MemInteger(v + 4) <> 0 Then
+            e(RE_STREAM \ 8) = MemLongLong(v + 8)
+            e(RE_KIND \ 8) = 0
+            If MemInteger(v + 2) = 1 Then e(RE_KIND \ 8) = IidOf(MemLongLong(v + 16))
+            If MemInteger(v + 4) = 2 Then e(RE_KIND \ 8) = 1
+            MemInteger(v + 4) = 0
+            MemLongLong(v + 8) = Taken(VarPtr(e(0)))
+        End If
+    Next
+End Sub
+
+' The door (Carry.ComDoor) of the program's first thread while no thread has windows: it waits for what rings, and does COM's calls meanwhile.
+Public Function CallDoor(ByVal What As Long, ByVal Milliseconds As Long) As Long
+    Dim msg(0 To 5) As LongLong, k As Long, r As LongLong
+    Select Case What
+    Case DOOR_OPEN
+        If mBell = 0 Then mBell = CreateEventW(0, 0, 0, 0)
+    Case DOOR_ROOT
+        CallDoor = 1
+        DoorObject = 0
+    Case DOOR_RING
+        k = SetEvent(MemLongLong(VarPtr(mBell) + RingBlock - ThreadBlock))
+    Case DOOR_WAIT
+        If OneCall() <> 0 Then Exit Function
+        If Milliseconds < 0 Or Milliseconds > 1000 Then Milliseconds = 1000
+        k = MsgWaitForMultipleObjects(1, VarPtr(mBell), 0, Milliseconds, &H48)                  ' QS_POSTMESSAGE, QS_SENDMESSAGE
+    Case DOOR_NEXT
+        If PeekMessageW(VarPtr(msg(0)), 0, 0, 0, 1) <> 0 Then
+            r = DispatchMessageW(VarPtr(msg(0)))
+        Else
+            k = MsgWaitForMultipleObjects(1, VarPtr(mBell), 0, Milliseconds, &H4FF)             ' QS_ALLINPUT
+        End If
     End Select
 End Function
 

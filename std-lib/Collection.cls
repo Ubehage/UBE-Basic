@@ -59,9 +59,9 @@ Friend Sub LeaveEach(ByVal E As LongLong)
 End Sub
 
 ' For the library's own lists, which have no keys (so that a program without keyed Collections has nothing that sorts texts): Item goes
-' at the end; the item with the number I; it goes out.
-Friend Sub Put(Item As Variant)
-    CollPut mRec, VarPtr(Item)
+' at the end, or before the item with the number Before; the item with the number I; it goes out.
+Friend Sub Put(Item As Variant, Optional ByVal Before As LongLong)
+    CollPut mRec, VarPtr(Item), Before
 End Sub
 
 Friend Function At(ByVal I As LongLong) As Variant

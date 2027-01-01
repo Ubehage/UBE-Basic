@@ -216,14 +216,19 @@ Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As Long
 End Function
 
 Friend Function ListMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As LongPtr, ByRef Result As LongPtr) As Boolean
-    Dim gone As Boolean
+    Dim was As Boolean
     Select Case Msg
     Case 256, 258, 260, 275 To 277, 512 To 515, 522, 526     ' keys, WM_TIMER, WM_HSCROLL, WM_VSCROLL, the mouse
         If Msg = 515 Then If ItemAt(L) < 0 Then Msg = 513    ' twice on nothing is no double click
-        If Msg <> 514 Then If NativeMessage(Msg, W, L, Result) Then ListMessage = True: Exit Function
+        If Msg = 514 Then
+            was = LeftUp()
+        ElseIf NativeMessage(Msg, W, L, Result) Then
+            ListMessage = True
+            Exit Function
+        End If
         Result = Native(Handle, NativeProc, Msg, W, L)
         ' (Click comes before MouseUp)
-        If Msg = 514 And Handle <> 0 Then gone = NativeMessage(Msg, W, L, Result)
+        If was And Handle <> 0 Then UpAfter W, L, Result
         ListMessage = True
     Case Else
         ListMessage = NativeMessage(Msg, W, L, Result)

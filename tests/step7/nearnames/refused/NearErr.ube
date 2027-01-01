@@ -1,0 +1,6 @@
+Type=Exe
+Name="NearErr"
+Startup="Sub Main"
+Console=Yes
+Module=NearErr; NearErr.bas
+Module=Other; Other.bas

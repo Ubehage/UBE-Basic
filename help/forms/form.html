@@ -98,9 +98,9 @@ Unload form</code></pre>
 </ul>
 <table>
 <thead><tr><th>Error</th><th>Cause</th></tr></thead>
-<tbody><tr><td>5</td><td><code>SetFocus</code> on a form that is hidden, disabled or behind a modal form; <code>ZOrder</code> with a value other than 0 or 1</td></tr>
+<tbody><tr><td>5</td><td>A negative width or height as an argument of <a href="../forms/position.html">Move</a>; <code>SetFocus</code> on a form that is hidden, disabled or behind a modal form; <code>ZOrder</code> with a value other than 0 or 1</td></tr>
 <tr><td>364 (Object was unloaded)</td><td><code>Show</code> for a form that unloads itself in <code>Form_Load</code>; using a form that <a href="../threads/forms.html#closing">another thread</a> closes at the same moment</td></tr>
-<tr><td>380 (Invalid property value)</td><td>A value that is not listed above, or a negative width or height</td></tr>
+<tr><td>380 (Invalid property value)</td><td>A value that is not listed above, or a negative number assigned to <code>Width</code> or <code>Height</code></td></tr>
 <tr><td>380</td><td><code>ValidateControls</code>, if the <code>Validate</code> event was canceled</td></tr>
 <tr><td>384</td><td>Moving or resizing a form that is minimized or maximized</td></tr>
 <tr><td>400</td><td><code>Show vbModal</code> for a form that is already visible</td></tr>

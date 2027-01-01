@@ -387,11 +387,12 @@ Friend Sub Unhook()
     If NativeProc <> 0 Then Win32.SetWindowLongPtrW Handle, -4, NativeProc
 End Sub
 
-' Windows chose another size (whole items of a list).
-Friend Sub ReadSize()
+' Windows chose another size (whole items of a list). Closed: the height of a list that drops, in pixels; a narrow one tells that of its open list.
+Friend Sub ReadSize(Optional ByVal Closed As Long)
     Dim r(0 To 3) As Long
     If Handle = 0 Then Exit Sub
     Win32.GetWindowRect Handle, VarPtr(r(0))
+    If r(2) <= r(0) And Closed > 0 Then r(3) = r(1) + Closed
     If r(2) - r(0) <> ToPixels(mW) Then mW = ToTwips(r(2) - r(0))
     If r(3) - r(1) <> ToPixels(mH) Then mH = ToTwips(r(3) - r(1))
 End Sub
@@ -617,6 +618,20 @@ Friend Function Around() As Scales
     Set Around = VisualAt(mBox).Units
 End Function
 
+' Where it stands in Controls among those on the same container (Form.AddControl): 0 it has a window or is never seen, 1 it has none, 2 a menu.
+Friend Property Get ListRank() As Long
+End Property
+
+' It is on Box, or on something that is.
+Friend Function StandsIn(ByVal Box As LongLong) As Boolean
+    Dim at As LongLong
+    at = mBox
+    Do Until at = mForm Or at = Box
+        at = ControlAt(at).BoxAddress
+    Loop
+    StandsIn = (at = Box)
+End Function
+
 ' Its height is what its font makes it.
 Friend Property Get FixedHeight() As Boolean
 End Property
@@ -647,6 +662,21 @@ Friend Sub PutShown()
     If mShown Then Win32.ShowWindow Handle, 8 Else Win32.ShowWindow Handle, 0
     If [@Handled]("@CARRY", "") Then If Shapeds > 0 Then ShapeStale VisualAt(mBox)
     If DockedAt <> 0 Then FormObject(mForm).DockAll
+End Sub
+
+' The left button went up on a control whose Click comes before MouseUp. LeftUp before Click: the button counts as up; True: it was down here. UpAfter then raises
+' MouseUp, whatever Click let happen meanwhile: messages that ran, also a whole other click.
+Friend Function LeftUp() As Boolean
+    LeftUp = (mHeld And 1) <> 0
+    mHeld = mHeld And Not 1&
+End Function
+
+Friend Sub UpAfter(ByRef W As LongPtr, ByVal L As LongPtr, ByRef Result As LongPtr)
+    Dim again As Long, k As Boolean
+    again = mHeld And 1
+    mHeld = mHeld Or 1
+    k = NativeMessage(514, W, L, Result)
+    mHeld = mHeld Or again
 End Sub
 
 ' The messages of a window of Windows' own kinds: the mouse, the focus, and what all share. A program's Validate may stop a click
@@ -823,13 +853,22 @@ Public Property Let Height(ByVal NewHeight As Single)
 End Property
 
 Public Sub Move(ByVal Left As Single, Optional Top As Variant, Optional Width As Variant, Optional Height As Variant)
-    Dim s As Scales, x As Long, y As Long, w As Long, h As Long
+    Dim s As Scales, x As Long, y As Long, w As Long, h As Long, n As Single
     Ready
     Set s = Around
+    If FixedHeight Then
+        If Not IsMissing(Height) Then
+            ' (error 13 comes before this one)
+            If Not IsMissing(Top) Then n = CSng(Top)
+            If Not IsMissing(Width) Then n = CSng(Width)
+            n = CSng(Height)
+            FormError 383, "Height"
+        End If
+    End If
     x = s.TwipsX(Left): y = mY: w = mW: h = mH
     If Not IsMissing(Top) Then y = s.TwipsY(CSng(Top))
-    If Not IsMissing(Width) Then w = s.TwipsWide(CSng(Width))
-    If Not IsMissing(Height) Then h = s.TwipsHigh(CSng(Height))
+    If Not IsMissing(Width) Then w = s.TwipsWide(MoveSize(Width))
+    If Not IsMissing(Height) Then h = s.TwipsHigh(MoveSize(Height))
     PutSize x, y, w, h
 End Sub
 

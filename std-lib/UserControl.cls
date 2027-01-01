@@ -761,7 +761,8 @@ Public Property Get Width() As Single
 End Property
 
 Public Property Let Width(ByVal NewWidth As Single)
-    Size NewWidth, Height
+    Ready
+    PutArea SizeToPixels(NewWidth), ToPixels(Height)
 End Property
 
 Public Property Get Height() As Single
@@ -772,20 +773,24 @@ Public Property Get Height() As Single
 End Property
 
 Public Property Let Height(ByVal NewHeight As Single)
-    Size Width, NewHeight
+    Ready
+    PutArea ToPixels(Width), SizeToPixels(NewHeight)
 End Property
 
 ' Both, in twips.
 Public Sub Size(ByVal Width As Single, ByVal Height As Single)
-    Dim c As Control
     Ready
-    If Width < 0 Or Height < 0 Then RaiseNumber 380
+    PutArea ToPixels(MoveSize(Width)), ToPixels(MoveSize(Height))
+End Sub
+
+Private Sub PutArea(ByVal Wide As Long, ByVal High As Long)
+    Dim c As Control
     If mOuter = 0 Then
-        Win32.SetWindowPos Handle, 0, 0, 0, ToPixels(Width), ToPixels(Height), 22        ' SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE
+        Win32.SetWindowPos Handle, 0, 0, 0, Wide, High, 22        ' SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE
         ReadArea
     Else
         Set c = ControlAt(mSite)
-        c.PutSize c.TwipsLeft, c.TwipsTop, ToTwips(ToPixels(Width)), ToTwips(ToPixels(Height))
+        c.PutSize c.TwipsLeft, c.TwipsTop, ToTwips(Wide), ToTwips(High)
         If Outside().IsCarrier Then Outside().InsideSized c.TwipsWidth, c.TwipsHeight
     End If
 End Sub

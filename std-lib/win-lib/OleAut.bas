@@ -86,6 +86,9 @@ Private Declare Function CreateProcessW Lib "kernel32" (ByVal lpApplicationName 
     ByVal lpEnvironment As LongPtr, ByVal lpCurrentDirectory As LongPtr, ByVal lpStartupInfo As LongPtr, ByVal lpProcessInformation As LongPtr) As Long
 Private Declare Function WaitForSingleObject Lib "kernel32" (ByVal hHandle As LongPtr, ByVal dwMilliseconds As Long) As Long
 Private Declare Function CloseHandle Lib "kernel32" (ByVal hObject As LongPtr) As Long
+Private Declare Function GetExitCodeProcess Lib "kernel32" (ByVal hProcess As LongPtr, ByVal lpExitCode As LongPtr) As Long
+Private Declare Function CreateMutexW Lib "kernel32" (ByVal lpMutexAttributes As LongPtr, ByVal bInitialOwner As Long, ByVal lpName As LongPtr) As LongPtr
+Private Declare Function ReleaseMutex Lib "kernel32" (ByVal hMutex As LongPtr) As Long
 
 Private Const HKEY_LOCAL_MACHINE As LongLong = -2147483646^
 Private Const HKEY_CURRENT_USER As LongLong = -2147483647^
@@ -107,7 +110,9 @@ End Function
 Public Sub OleWindows()
     Dim k As Long
     OleStart
+    If ProjectCarried Then OleApart
     k = OleInitialize(0)
+    If ProjectCarried Then PartHere
 End Sub
 
 ' A stream with the N bytes at P, and at its start; 0: there is none.
@@ -190,8 +195,21 @@ Public Sub OleStart()
     ProxiesReady False
     If ProjectCarried Then
         CrossProc = AddressOf CrossObjects
+        ComDoor = AddressOf CallDoor
+        ' (the free apartment has every thread without being told, but COM finds what ProxiesHere gives it only for one that did tell)
+        If (w And 2) = 0 Then If ProxiesKnown() Then If CoInitializeEx(0, 0) >= 0 Then MemLong(ThreadBlock + TB_COM) = w Or 5
         hr = CrossObjects(CROSS_BASE, 0, 0, 0)
+        PartHere
     End If
+End Sub
+
+' This thread ends, or is to have windows: it is counted no more among those of the free apartment.
+Public Sub OleApart()
+    Dim w As Long
+    w = MemLong(ThreadBlock + TB_COM)
+    If (w And 4) = 0 Then Exit Sub
+    MemLong(ThreadBlock + TB_COM) = w - 4
+    CoUninitialize
 End Sub
 
 ' At the end of the program (Runtime.ComAtEnd holds its address): the first thread leaves COM, which lets go what the program still
@@ -269,10 +287,11 @@ Private ServersStarted As String             ' in a debug build: "|file|" of tho
 #End If
 
 ' The ActiveX EXE File beside the program, whose class Clsid, or the one called Class, is wanted: started when it does not run yet, gives its
-' class factory. &H80040154: there is no such program or class.
+' class factory. &H80040154: there is no such program or class. One that is just ending is waited for, and started anew. Of several threads and programs that want
+' it at once one starts it, the others wait for that: a second one would run for nobody.
 Public Function OleServer(ByVal File As String, ByVal Class As String, ByVal Clsid As LongLong, ByRef Factory As LongLong) As Long
     If [@Others](0) Then Exit Function
-    Dim path As String, id As Guid, g As Guid, h(0 To 2) As LongLong, si(0 To 12) As LongLong, line As String, since As LongLong, code As Long, hr As Long, follow As Boolean
+    Dim path As String, id As Guid, g As Guid, h(0 To 2) As LongLong, si(0 To 12) As LongLong, line As String, since As LongLong, code As Long, hr As Long, follow As Boolean, turn As LongLong, mine As Boolean, starts As Long
     OleServer = &H80040154
     path = SysExePath()
     If ProjectLive <> 0 Then path = LiveFolder
@@ -293,27 +312,47 @@ Public Function OleServer(ByVal File As String, ByVal Class As String, ByVal Cls
         hr = CoGetClassObject(Clsid, 4, 0, VarPtr(g), VarPtr(Factory))        ' (it runs already, or is registered)
         If hr >= 0 Then OleServer = hr: Exit Function
     End If
+    line = "Local\UBE starts " & Right$(Replace(LCase$(path), "\", "/"), 200)
+    turn = CreateMutexW(0, 0, StrPtr(line))
     line = """" & path & """ -Embedding"
     si(0) = 104
-    If CreateProcessW(StrPtr(path), StrPtr(line), 0, 0, 0, 0, 0, 0, VarPtr(si(0)), VarPtr(h(0))) = 0 Then Exit Function
-    code = CloseHandle(h(1))
-#If DebugBuild Then
-    If follow Then
-        ' (it may stand in a break for as long as the user likes)
-        ServersStarted = ServersStarted & "|" & LCase$(File) & "|"
-        Do While WaitForInputIdle(h(0), 100) = 258
-        Loop
-    End If
-#End If
     since = SysMilliseconds()
+    hr = &H80040154
     Do
+        If Not mine Then
+            code = WaitForSingleObject(turn, 10)
+            mine = (code <> 258)                                              ' WAIT_TIMEOUT
+        ElseIf h(0) = 0 Then
+            If CreateProcessW(StrPtr(path), StrPtr(line), 0, 0, 0, 0, 0, 0, VarPtr(si(0)), VarPtr(h(0))) = 0 Then h(0) = 0: Exit Do
+            code = CloseHandle(h(1))
+            starts = starts + 1
+#If DebugBuild Then
+            If follow Then
+                ' (it may stand in a break for as long as the user likes)
+                ServersStarted = ServersStarted & "|" & LCase$(File) & "|"
+                Do While WaitForInputIdle(h(0), 100) = 258
+                Loop
+                follow = False
+            End If
+#End If
+        ElseIf WaitForSingleObject(h(0), 10) = 0 Then                         ' (its Main must be done first)
+            ' (it may have worked for somebody else and be done with that; but not when it failed)
+            If GetExitCodeProcess(h(0), VarPtr(code)) = 0 Then code = 1
+            If code <> 0 Or starts = 3 Then hr = &H80080005: Exit Do          ' CO_E_SERVER_EXEC_FAILURE
+            code = CloseHandle(h(0))
+            h(0) = 0
+        End If
+#If DebugBuild Then
+        If Not follow Then hr = CoGetClassObject(Clsid, 4, 0, VarPtr(g), VarPtr(Factory))
+#Else
         hr = CoGetClassObject(Clsid, 4, 0, VarPtr(g), VarPtr(Factory))
-        If hr <> &H80040154 Then Exit Do
-        ' (its Main must be done first)
-        If WaitForSingleObject(h(0), 10) = 0 Then hr = &H80080005: Exit Do                           ' CO_E_SERVER_EXEC_FAILURE
+#End If
+        If hr <> &H80040154 Then If Not ComIsGone(hr) Then Exit Do
     Loop Until SysMilliseconds() - since > 120000
-    code = CloseHandle(h(0))
-    If hr = &H80040154 Then hr = &H80080005
+    If mine Then code = ReleaseMutex(turn)
+    code = CloseHandle(turn)
+    If h(0) <> 0 Then code = CloseHandle(h(0))
+    If hr = &H80040154 And starts > 0 Then hr = &H80080005
     OleServer = hr
 End Function
 

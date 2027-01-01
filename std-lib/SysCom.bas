@@ -37,6 +37,7 @@ Private Const DISP_E_UNKNOWNNAME As Long = &H80020006
 Private Const DISP_E_EXCEPTION As Long = &H80020009
 Private Const DISP_E_BADPARAMCOUNT As Long = &H8002000E
 Private Const DISPID_PROPERTYPUT As Long = -3
+Private Const RPC_E_WRONG_THREAD As Long = &H8001010E
 
 Private Const IID_TAIL As LongLong = &H46000000000000C0^    ' the second half of every IID that ends in C000-000000000046
 Private Const ID_NAME As Long = &H8E554245                           ' the same as a member's number: questions of one's own don't go to other processes
@@ -231,6 +232,10 @@ Private Function HandOut(ByVal P As LongLong) As LongLong
             StrayObjects = 1
         End If
     End If
+    If ProjectCarried Then
+        ci = Near(HandOut)
+        If ci <> 0 Then HandOut = ci: Exit Function
+    End If
     ObjAddRef HandOut
 End Function
 
@@ -395,7 +400,7 @@ End Function
 
 ' V becomes the VARIANT for the argument A (0: left out); Side is a place beside it. ByValue: of a variable the value, not the variable.
 Private Sub ArgOut(ByVal A As LongLong, ByVal V As LongLong, ByVal Side As LongLong, ByVal ByValue As Boolean)
-    Dim t As Long, at As LongLong, b As Box
+    Dim t As Long, at As LongLong, b As Box, p As LongLong
     If A = 0 Then
         MemLongLong(V) = VT_ERROR
         MemLongLong(V + 8) = &H80020004^ And &HFFFFFFFF^
@@ -414,7 +419,10 @@ Private Sub ArgOut(ByVal A As LongLong, ByVal V As LongLong, ByVal Side As LongL
     Case VT_STRING
         MemLongLong(Side) = NewText(MemLongLong(at))
     Case VT_OBJECT
-        If MemLongLong(MemLongLong(A + 16) + 8) = -1 And ServeObjects = 0 Then
+        If ProjectCarried Then p = Near(MemLongLong(at))
+        If p <> 0 Then
+            MemLongLong(Side) = p             ' (the other thread's goes as this one's)
+        ElseIf MemLongLong(MemLongLong(A + 16) + 8) = -1 And ServeObjects = 0 Then
             Side = at                    ' As Object: the variable itself
         Else
             MemLongLong(Side) = HandOut(MemLongLong(at))
@@ -459,6 +467,7 @@ Private Sub ArgBack(ByVal A As LongLong, ByVal V As LongLong, ByVal Side As Long
     Case VT_OBJECT
         If MemLongLong(V + 8) = at Then Exit Sub
         If MemLongLong(Side) = StartOf(MemLongLong(at)) Then Exit Sub
+        If ProjectCarried Then If MemLongLong(Side) <> 0 And MemLongLong(at) <> 0 Then If ObjForeign(MemLongLong(at)) Then If SysComSame(MemLongLong(Side), MemLongLong(at)) Then Exit Sub
         old = TakeIn(MemLongLong(Side))
         If old = StartOf(MemLongLong(at)) Then ObjReleaseSome old: Exit Sub
         ObjReleaseSome MemLongLong(Side)
@@ -559,10 +568,56 @@ End Sub
 
 ' ---------------------------------------------------------------- calls
 
+' The object P, which another thread got from COM, as one that this thread may use, counted. 0: P is one already.
+Private Function Near(ByVal P As LongLong) As LongLong
+    Dim g As Guid, hr As Long
+    If P = 0 Or CrossProc = 0 Then Exit Function
+    If Not ObjForeign(P) Then Exit Function
+    g.Hi = IID_TAIL
+    hr = ComCall(P, 0, VarPtr(g), VarPtr(Near))
+    If hr >= 0 Then ObjRelease Near: Near = 0: Exit Function
+    Near = 0
+    If hr <> RPC_E_WRONG_THREAD Then Exit Function
+    g.Lo = IID_DISPATCH
+    If ComCall(CrossProc, -1, CROSS_NEAR, P, VarPtr(g), VarPtr(Near)) >= 0 Then Exit Function
+    g.Lo = 0
+    If ComCall(CrossProc, -1, CROSS_NEAR, P, VarPtr(g), VarPtr(Near)) < 0 Then Near = 0
+End Function
+
+' For a member that COM refused to call from this thread (ComTypes.WriteBody): the object P as its interface Iid, counted, one that this thread may use; 0 for
+' Nothing. Adds one at Crossed when it had to come from another thread.
+Public Function ComNear(ByVal P As LongLong, ByVal IidLo As LongLong, ByVal IidHi As LongLong, ByVal Crossed As LongLong) As LongLong
+    Dim g As Guid, hr As Long
+    If P = 0 Then Exit Function
+    g.Lo = IidLo: g.Hi = IidHi
+    hr = ComCall(P, 0, VarPtr(g), VarPtr(ComNear))
+    If hr >= 0 Then Exit Function
+    If hr = RPC_E_WRONG_THREAD And CrossProc <> 0 Then
+        If ComCall(CrossProc, -1, CROSS_NEAR, P, VarPtr(g), VarPtr(ComNear)) >= 0 Then MemLongLong(Crossed) = MemLongLong(Crossed) + 1: Exit Function
+    End If
+    ObjAddRef P
+    ComNear = P
+End Function
+
+' Releases the N objects at At (0: none).
+Public Sub ComFar(ByVal At As LongLong, ByVal N As Long)
+    Dim k As Long
+    For k = 0 To N - 1
+        If MemLongLong(At + 8 * k) <> 0 Then ObjRelease MemLongLong(At + 8 * k)
+    Next
+End Sub
+
 ' The object's IDispatch, counted; error 438 when it has none (an object that cannot be called by name).
 Private Function DispatchOf(ByVal Obj As LongLong) As LongLong
-    Dim g As Guid
+    Dim g As Guid, hr As Long
     g.Lo = IID_DISPATCH: g.Hi = IID_TAIL
+    If ProjectCarried Then
+        hr = ComCall(Obj, 0, VarPtr(g), VarPtr(DispatchOf))
+        If hr = RPC_E_WRONG_THREAD And CrossProc <> 0 Then hr = ComCall(CrossProc, -1, CROSS_NEAR, Obj, VarPtr(g), VarPtr(DispatchOf))
+        If hr = RPC_E_WRONG_THREAD Then Fail hr, 0
+        If hr < 0 Then RaiseNumber 438
+        Exit Function
+    End If
     If ComCall(Obj, 0, VarPtr(g), VarPtr(DispatchOf)) < 0 Then RaiseNumber 438
 End Function
 
@@ -625,7 +680,7 @@ End Sub
 Private Sub Invoke(ByVal Disp As LongLong, ByVal Id As Long, ByVal Kind As Long, ByVal Args As LongLong, ByVal Count As Long, _
     ByVal Ids As LongLong, ByVal NameCount As Long, ByVal Out As LongLong)
     Dim small As Few, room As LongLong, side As LongLong, big As LongLong, n As Long, k As Long, p As Call1, g As Guid, e As Trouble
-    Dim res As Box, hr As Long, put As Long, idRoom As Few, argAt As LongLong, resAt As LongLong, flags As Long, t As Box
+    Dim res As Box, hr As Long, put As Long, idRoom As Few, argAt As LongLong, resAt As LongLong, flags As Long, t As Box, own As LongLong
     flags = Kind And 15
     n = Count
     If (flags And (LK_LET Or LK_SET)) <> 0 Then put = 1: n = n + 1
@@ -659,6 +714,13 @@ Private Sub Invoke(ByVal Disp As LongLong, ByVal Id As Long, ByVal Kind As Long,
     If put = 0 And flags <> LK_METHOD Then resAt = VarPtr(res)
     If (Kind And LK_BYNAME) <> 0 And put = 0 Then resAt = VarPtr(res)
     hr = ComCall(Disp, 6, Id, VarPtr(g), SysTextLcid(), flags, VarPtr(p), resAt, VarPtr(e), VarPtr(argAt))
+    If ProjectCarried Then
+        ' (ComById has the object as it is in the variable)
+        If hr = RPC_E_WRONG_THREAD Then
+            own = Near(Disp)
+            If own <> 0 Then hr = ComCall(own, 6, Id, VarPtr(g), SysTextLcid(), flags, VarPtr(p), resAt, VarPtr(e), VarPtr(argAt)): ObjRelease own
+        End If
+    End If
     If hr = DISP_E_MEMBERNOTFOUND And (Kind And LK_BYNAME) <> 0 And resAt <> 0 Then
         ' some objects refuse a place for the result of what gives none
         hr = ComCall(Disp, 6, Id, VarPtr(g), SysTextLcid(), flags, VarPtr(p), 0, VarPtr(e), VarPtr(argAt))
@@ -778,6 +840,13 @@ End Function
 ' The object P as interface Iid, counted; 0 when it has none.
 Public Function SysComQuery(ByVal P As LongLong, ByVal Iid As LongLong) As LongLong
     If [@Others](0) Then Exit Function
+    If ProjectCarried Then
+        Dim hr As Long
+        hr = ComCall(P, 0, Iid, VarPtr(SysComQuery))
+        If hr = RPC_E_WRONG_THREAD And CrossProc <> 0 Then hr = ComCall(CrossProc, -1, CROSS_NEAR, P, Iid, VarPtr(SysComQuery))
+        If hr < 0 Then SysComQuery = 0
+        Exit Function
+    End If
     If ComCall(P, 0, Iid, VarPtr(SysComQuery)) < 0 Then SysComQuery = 0
 End Function
 
@@ -896,12 +965,23 @@ End Function
 
 ' The same of an ActiveX EXE whose file is beside the program.
 Private Function BesideProgram(ByVal File As String, ByVal Class As String, ByVal Clsid As LongLong, ByRef Obj As LongLong) As Long
-    Dim g As Guid, fac As LongLong
-    BesideProgram = OleServer(File, Class, Clsid, fac)
-    If BesideProgram < 0 Then Exit Function
-    g.Hi = IID_TAIL
-    BesideProgram = ComCall(fac, 3, 0, VarPtr(g), VarPtr(Obj))
-    ObjRelease fac
+    Dim g As Guid, fac As LongLong, k As Long
+    For k = 1 To 3
+        BesideProgram = OleServer(File, Class, Clsid, fac)
+        If BesideProgram < 0 Then Exit Function
+        g.Hi = IID_TAIL
+        BesideProgram = ComCall(fac, 3, 0, VarPtr(g), VarPtr(Obj))
+        ObjRelease fac
+        If Not ComIsGone(BesideProgram) Then Exit Function
+    Next
+End Function
+
+' A call gave Hr because the program that it was for was ending or is gone: it has done nothing of it.
+Public Function ComIsGone(ByVal Hr As Long) As Boolean
+    Select Case Hr
+    ' CO_E_SERVER_STOPPING, RPC_E_DISCONNECTED, RPC_E_SERVER_DIED_DNE, CO_E_OBJNOTCONNECTED, RPC_S_SERVER_UNAVAILABLE, RPC_S_CALL_FAILED_DNE
+    Case &H80080008, &H80010108, &H80010012, &H800401FD, &H800706BA, &H800706BF: ComIsGone = True
+    End Select
 End Function
 
 ' A new object of a component whose file File is beside the program: of the class Clsid, or (OnlyOwn) of that called Class. The HRESULT; that of
@@ -1067,8 +1147,15 @@ End Sub
 
 ' The error Hr that a member of the interface Iid of Obj gave, with what the object says about it. Who: the String "member' of object 'interface".
 Public Sub ComFail(ByVal Hr As Long, ByVal Obj As LongLong, ByVal IidLo As LongLong, ByVal IidHi As LongLong, ByVal Who As LongLong)
-    Dim e As Trouble, n As Long
-    If OleErrorOf(Obj, IidLo, IidHi, VarPtr(e)) Then
+    Dim e As Trouble, n As Long, told As Boolean, p As LongLong, q As LongLong
+    If ProjectCarried Then
+        p = ComNear(Obj, IidLo, IidHi, VarPtr(q))
+        told = OleErrorOf(p, IidLo, IidHi, VarPtr(e))
+        If p <> 0 Then ObjRelease p
+    Else
+        told = OleErrorOf(Obj, IidLo, IidHi, VarPtr(e))
+    End If
+    If told Then
         MemLong(VarPtr(e) + 56) = Hr
         Fail DISP_E_EXCEPTION, VarPtr(e)
     End If
@@ -1136,6 +1223,10 @@ End Sub
 ' The name of the object's class: from the object itself (IProvideClassInfo), or from the description of its members.
 Public Function SysComTypeName(ByVal Obj As LongLong) As String
     Dim g As Guid, p As LongLong, info As LongLong, b As LongLong
+    If ProjectCarried Then
+        p = Near(Obj)
+        If p <> 0 Then SysComTypeName = SysComTypeName(p): ObjRelease p: Exit Function
+    End If
     g.Lo = &H101ABAB4B196B283^: g.Hi = &H71D3400AA009CB6^
     If ComCall(Obj, 0, VarPtr(g), VarPtr(p)) >= 0 Then
         If ComCall(p, 3, VarPtr(info)) < 0 Then info = 0
@@ -1185,6 +1276,15 @@ End Function
 ' A and B (not 0, at least one of another program) are the same object: COM tells by their IUnknown.
 Public Function SysComSame(ByVal A As LongLong, ByVal B As LongLong) As Boolean
     Dim g As Guid, p As LongLong, q As LongLong
+    If ProjectCarried Then
+        p = Near(A): q = Near(B)
+        If p <> 0 Or q <> 0 Then
+            SysComSame = SysComSame(IIf(p <> 0, p, A), IIf(q <> 0, q, B))
+            If p <> 0 Then ObjRelease p
+            If q <> 0 Then ObjRelease q
+            Exit Function
+        End If
+    End If
     g.Hi = IID_TAIL
     If ComCall(A, 0, VarPtr(g), VarPtr(p)) < 0 Then Exit Function
     If ComCall(B, 0, VarPtr(g), VarPtr(q)) >= 0 Then ObjRelease q Else q = 0
@@ -1977,6 +2077,7 @@ Public Sub ComSinkSet(ByVal Source As LongLong, ByVal Owner As LongLong, ByVal T
         MemLongLong(s + 24) = Table
         g.Lo = &H101ABAB4B196B284^: g.Hi = &H071D3400AA009CB6^          ' IConnectionPointContainer
         hr = ComCall(Source, 0, VarPtr(g), VarPtr(places))
+        If ProjectCarried Then If hr = RPC_E_WRONG_THREAD Then places = SysComQuery(Source, VarPtr(g)): If places <> 0 Then hr = 0
         If hr >= 0 Then
             hr = ComCall(places, 4, Table + 8, s + 32)
             ObjRelease places

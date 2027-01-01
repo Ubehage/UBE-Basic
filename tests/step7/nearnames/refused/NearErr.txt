@@ -1,0 +1,13 @@
+tests/step7/nearnames/refused\NearErr.bas(43): error: the property L1 of this module has no Property Get
+tests/step7/nearnames/refused\NearErr.bas(46): error: the property L2 of this module has no Property Get
+tests/step7/nearnames/refused\NearErr.bas(49): error: the property L3 of this module has no Property Get
+tests/step7/nearnames/refused\NearErr.bas(52): error: the property L4 of this module has no Property Get
+tests/step7/nearnames/refused\NearErr.bas(55): error: G1 is a procedure and cannot be assigned to
+tests/step7/nearnames/refused\NearErr.bas(58): error: G2 is a procedure and cannot be assigned to
+tests/step7/nearnames/refused\NearErr.bas(61): error: the property S1 of this module has no procedure for this (Property Let, with Set: Property Set)
+tests/step7/nearnames/refused\NearErr.bas(64): error: P1 is a procedure and cannot be assigned to
+tests/step7/nearnames/refused\NearErr.bas(67): error: P2 is a Sub and gives no value
+tests/step7/nearnames/refused\NearErr.bas(70): error: F1 is a procedure and cannot be assigned to
+tests/step7/nearnames/refused\NearErr.bas(73): error: too many arguments for F2
+tests/step7/nearnames/refused\NearErr.bas(76): error: a Long is not an object
+tests/step7/nearnames/refused\NearErr.bas(79): error: a Long is not an object
