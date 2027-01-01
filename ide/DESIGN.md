@@ -145,7 +145,7 @@ The compiler, the checker, the recovery and the debugger go on working with the 
 - `FormBin` holds the pieces of the `.frx` (`.ctx`, `.pgx`, `.dox`). A new piece gets a place behind the last one and nothing is taken away while the form is open, so a head that Undo brings back
   finds its pictures. Saving puts the pieces together anew in the order of the head, as VB6 does. F5 and the recovery get the same from the unsaved text.
   - **A piece that is lost** (the file is missing, or was cut: `EndOf` says where a piece ends) has no bytes. `ModuleDoc.DesignFault` names each one for the user when the form is shown, and says
-    that saving makes the loss final. What is saved does not name it any more (`Designer.DropLost`): the form and the file beside it always fit (the owner's rule). A form that was never drawn, or
+    that saving makes the loss final. It is told with the name that the form has then, and a file that is there by then is not called missing. What is saved does not name it any more (`Designer.DropLost`): the form and the file beside it always fit (the owner's rule). A form that was never drawn, or
     has no change, keeps its names and its file.
   - As long as it is not saved, the compiler and the recovery get the lost names as they are, and the other pieces in a file of another name (`KeptName`), so that no new piece stands where a lost
     one is looked for. After a save the file of the old name has other pieces: then a lost name is written as one that no file has (`FormBin.Replaced`).
@@ -153,7 +153,7 @@ The compiler, the checker, the recovery and the debugger go on working with the 
     right file from an older one or another form's (tried twice, given up). A recovered form keeps as lost what was lost (`PiecesFor` with `IsKept`, `LoadFrom`).
   - Each file that lacks something is watched under the name in the form's lines, also a foreign one (`"Old.frx":0000` after the form was renamed or copied; `FormBin.Watch`, `IsBack`).
     When it is there again or is another one, that is a change by another program: a form without changes is opened again; for one with changes the user loads it from the disk and gives them
-    up, or keeps them, and the question says what the next save then writes over or drops (`OutsideSays`). Before a save there is Cancel too, which writes nothing; `Save` itself refuses
+    up, or keeps them, and the question says what the next save then writes over or drops (`OutsideSays`: it names that file and says what each button does). Before a save there is Cancel too, which writes nothing; `Save` itself refuses
     what was not asked. A foreign file is never written. What this IDE has written itself is never such a file, for no form (`IdeFiles.NoteOwn`).
 - `Designer` is a form that is being changed: the tree, the selection, the changes for Undo (the heads before them), and all commands (align, size, copy, rename ...). It has no window, so
   the tests use it as the windows do.

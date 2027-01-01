@@ -22,7 +22,9 @@ Public IsNew As Boolean             ' it has no file yet
 Public WithEvents Buffer As TextBuffer
 Public HeadMoved As Long                   ' lines that the head has grown since the check that the messages are from
 Public WithEvents Design As Designer        ' of a form, once it was drawn or its file gets another name
-Public DesignFault As String         ' why it cannot be drawn
+Private mFault As String             ' DesignFault, with NAME_NOW for the form's name and FILE_NOW in front when the file's state is looked at as it is told
+Private Const NAME_NOW As Long = 1
+Private Const FILE_NOW As Long = 2
 Private mSavedHead As String         ' the head as it was read or saved
 Private mDiskHead As String          ' and how the file has it: there the pieces of the .frx have other places
 Private mPackedFor As String         ' the head that the next three belong to
@@ -130,7 +132,7 @@ Public Function OpenDesign() As String
     If mBinSize = 0 And mBinPrint = "" Then ReadBeside
     ' (also that there was none: what the disk has by now is another file)
     If mBinSize > 0 Or mBinPrint = "-" Then d.Bin.Give mBinName, mBin, mBinSize
-    DesignFault = LossOf(d.Bin, d.Bin.Load(Buffer.Head, FolderPart(Path)))
+    mFault = LossOf(d.Bin, d.Bin.Load(Buffer.Head, FolderPart(Path)))
     s = d.Take(Buffer.Head)
     If s <> "" Then OpenDesign = Name & " cannot be drawn: " & s: Exit Function
     Set Design = d
@@ -146,26 +148,46 @@ Private Sub ReadBeside()
 None:
 End Sub
 
-' What was lost when Bin was read, for the user. Missing: the file, when it is not there at all.
+' What was lost when Bin was read, for mFault. Missing: the file, when it is not there at all (or, of a recovery, was not read).
 Private Function LossOf(ByVal Bin As FormBin, ByVal Missing As String) As String
     Dim w() As String, k As Long
     If Bin.LostSays = "" Then Exit Function
     w = Split(Bin.LostSays, vbLf)
     If Bin.IsGone() Then
-        LossOf = "These parts of " & Name & " are lost:"
+        LossOf = "These parts of " & Chr$(NAME_NOW) & " are lost:"
     ElseIf Missing <> "" Then
-        LossOf = "The file " & Missing & " is missing. It has these parts of " & Name & ":"
+        LossOf = Chr$(FILE_NOW) & Missing & Chr$(FILE_NOW)
     Else
-        LossOf = "The file " & IIf(LCase$(FilePart(Bin.LostIn)) = LCase$(FilePart(BinaryPath)), BinaryPath, Bin.LostIn) & " is not whole. These parts of " & Name & " are missing:"
+        LossOf = "The file " & IIf(LCase$(FilePart(Bin.LostIn)) = LCase$(FilePart(BinaryPath)), BinaryPath, Bin.LostIn) & " is not whole. These parts of " & Chr$(NAME_NOW) & " are missing:"
     End If
     LossOf = LossOf & vbCrLf
     For k = 0 To UBound(w) - 1
-        If k < 20 Then LossOf = LossOf & vbCrLf & w(k)
+        If k < 20 Then LossOf = LossOf & vbCrLf & RTrim$(Replace(w(k) & " ", " of " & Name & " ", " of " & Chr$(NAME_NOW) & " "))
     Next
     If UBound(w) > 20 Then LossOf = LossOf & vbCrLf & "and " & UBound(w) - 20 & " more"
     LossOf = LossOf & vbCrLf & vbCrLf
-    If Bin.IsGone() Then LossOf = LossOf & Name & " is saved without them." Else LossOf = LossOf & "When you save " & Name & ", they are lost for good. If you have the right file, put it back first."
+    If Bin.IsGone() Then LossOf = LossOf & Chr$(NAME_NOW) & " is saved without them." Else LossOf = LossOf & "When you save " & Chr$(NAME_NOW) & ", they are lost for good. If you have the right file, put it back first."
 End Function
+
+' What is lost of the form and was not told yet, for the user: with the name that it has now, and with its file as it is on the disk now.
+Public Property Get DesignFault() As String
+    Dim p As Long, f As String
+    DesignFault = mFault
+    If Left$(mFault, 1) = Chr$(FILE_NOW) Then
+        p = InStr(2, mFault, Chr$(FILE_NOW))
+        f = Mid$(mFault, 2, p - 2)
+        If FileExists(f) Then
+            DesignFault = "The file " & f & " may hold these parts of " & Chr$(NAME_NOW) & ", which are missing here:" & Replace(Mid$(mFault, p + 1), " If you have the right file, put it back first.", "")
+        Else
+            DesignFault = "The file " & f & " is missing. It has these parts of " & Chr$(NAME_NOW) & ":" & Mid$(mFault, p + 1)
+        End If
+    End If
+    DesignFault = Replace(DesignFault, Chr$(NAME_NOW), Name)
+End Property
+
+Public Property Let DesignFault(ByVal Text As String)
+    mFault = Text
+End Property
 
 ' Save, or Save As (AsAnother), would leave out lost parts that the user has not been told of: what to say first. (ShowDoc says it when the form is shown.)
 Public Function LossToTell(ByVal AsAnother As Boolean) As String
@@ -185,16 +207,28 @@ Private Function LostBack(ByVal Fully As Boolean) As String
     If LacksParts And Not IsNew Then LostBack = Design.Bin.IsBack(Buffer.Head, BinaryPath, Fully)
 End Function
 
-' IsOutside, and there are changes here: what to ask.
-Public Function OutsideSays() As String
-    Dim f As String
-    OutsideSays = " has changes here that are not saved." & vbCrLf & vbCrLf & "Load it from the disk and give up the changes made here?" & vbCrLf & vbCrLf & "If you keep them, "
-    If Not mDisk.IsOther(Path, True) Then If Not mDiskBin.IsOther(BinaryPath, True) Then f = LostBack(True)
-    If f <> "" Then
-        OutsideSays = f & " is there again or was changed by another program. It has parts of " & Name & " that are missing here, and " & Name & OutsideSays & "the missing parts are lost for good when you save."
-    Else
-        OutsideSays = Path & " was changed by another program, and it" & OutsideSays & "the next save writes over the file on the disk" & IIf(LacksParts, ", and the missing parts of " & Name & " are lost for good.", ".")
+' IsOutside, and there are changes here: what to ask, with what each button does when it is about lost parts. ForSave: there is Cancel too.
+Public Function OutsideSays(ByVal ForSave As Boolean) As String
+    Dim f As String, isOwn As Boolean
+    If LacksParts Then
+        If Not mDisk.IsOther(Path, True) Then
+            If mDiskBin.IsOther(BinaryPath, True) Then
+                isOwn = Design.Bin.LacksFrom(Buffer.Head, FilePart(BinaryPath)) And FileExists(BinaryPath)
+                If isOwn Then f = BinaryPath
+            Else
+                f = LostBack(True)
+            End If
+        End If
     End If
+    If f = "" Then
+        OutsideSays = Path & " was changed by another program, and it has changes here that are not saved." & vbCrLf & vbCrLf & "Load it from the disk and give up the changes made here?" & vbCrLf & vbCrLf & _
+            "If you keep them, the next save writes over the file on the disk" & IIf(LacksParts, ", and the missing parts of " & Name & " are lost for good.", ".")
+        Exit Function
+    End If
+    OutsideSays = f & " is there again or was changed by another program. It may hold the parts of " & Name & " that are missing here." & vbCrLf & vbCrLf & _
+        "Yes: open " & Name & " again from the disk. Your unsaved changes are lost." & vbCrLf & _
+        "No: keep your changes. Saving then " & IIf(isOwn, "writes over the file, and the missing parts are lost for good.", "drops the missing parts for good.")
+    If ForSave Then OutsideSays = OutsideSays & vbCrLf & "Cancel: do not save now."
 End Function
 
 ' The file of the pieces that PiecesFor writes, as the head of FileText names it.
@@ -259,7 +293,8 @@ Public Sub TakePieces(ByVal File As String)
     Set d = New Designer
     d.BinName = FilePart(BinaryPath)
     If d.Take(Buffer.Head) <> "" Then Exit Sub
-    DesignFault = LossOf(d.Bin, d.Bin.LoadFrom(Buffer.Head, FolderPart(Path), File))
+    d.Bin.LoadFrom Buffer.Head, FolderPart(Path), File
+    mFault = LossOf(d.Bin, d.Bin.LostIn)
     Set Design = d
     mSavedHead = ""
 End Sub
@@ -389,7 +424,7 @@ Private Function StateNow() As FileState
         If mBinSize > 0 Then .Bin = mBin
         .BinSize = mBinSize: .BinPrint = mBinPrint: .BinName = mBinName
         Set .Plan = Design
-        .Fault = DesignFault
+        .Fault = mFault
         .Encoding = Buffer.Encoding
         .Name = Name
     End With
@@ -406,7 +441,7 @@ Private Sub Buffer_WholeAsked(ByVal Number As Long)
         If .BinSize > 0 Then mBin = .Bin
         mBinSize = .BinSize: mBinPrint = .BinPrint: mBinName = .BinName
         Set Design = .Plan
-        DesignFault = .Fault
+        mFault = .Fault
         Buffer.Encoding = .Encoding
         Name = .Name
     End With

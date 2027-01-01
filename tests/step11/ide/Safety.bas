@@ -78,6 +78,7 @@ Public Sub Main()
     LostParts
     LostBack
     LostTwice
+    LostNames
     LostForGood
     LostPicture
     UndoOverOutside
@@ -557,7 +558,7 @@ Private Sub LostParts()
                     s.PutAside f
                     Set d = s.DocAt(JoinPath(mAt, "P." & e))
                     ' (the form has changes: what was lost stays lost until the user loads it)
-                    Check what & "still told", d.OpenDesign() & (d.DesignFault <> "") & ShownAll(d), "Truenew/text|" & left1
+                    Check what & "still told", d.OpenDesign() & (d.DesignFault = ToldBack(told, x)) & ShownAll(d), "Truenew/text|" & left1
                     Check what & "asked", (d.Save() <> "") & Look(s), "True0 1 0"
                     d.KeepMine
                     Check what & "saved", d.Save() & PairFault(e, x) & ShownAll(d), "new/text|" & left1
@@ -567,7 +568,7 @@ Private Sub LostParts()
                     Check what & "restored", s.Restore(LastKept(f)), ""
                     s.PutAside f
                     Set d = s.DocAt(JoinPath(mAt, "P." & e))
-                    Check what & "told before it is saved", d.LossToTell(False) = told And told <> "", True
+                    Check what & "told before it is saved", d.LossToTell(False) = IIf(cut < 0, told, ToldBack(told, x)) And told <> "", True
                     Check what & "what is left", ShownOf(d, "T2", "Text") & "|" & ShownOf(d, "T1", "Text") & "|" & ShownOf(d, "L1", "List") & "|" & ShownOf(d, "L1", "ItemData"), "new/text|" & left1
                     Check what & "kept once more", s.KeepTexts(900 + cut), ""
                     s.ForgetTextsKept
@@ -617,6 +618,41 @@ Private Sub LostParts()
     Check "a new list with numbers", d.Save() & PairFault("frm", "frx") & ShownOf(d, "L1", "List") & ShownOf(d, "L1", "ItemData") & ShownOf(d, "T1", "Text"), "a/b5/6"
 End Sub
 
+' What was told of a lost file, as a recovered form tells it when a file of that name is there.
+Private Function ToldBack(ByVal Told As String, ByVal Ext As String) As String
+    ToldBack = "The file " & JoinPath(mAt, "P." & Ext) & " may hold these parts of P, which are missing here:" & Replace(Mid$(Told, InStr(Told, ":" & vbCrLf) + 1), " If you have the right file, put it back first.", "")
+End Function
+
+' The messages have the name that the form has when they are shown, and do not call a file missing that is there by then.
+Private Sub LostNames()
+    Dim whole As String, s As Session, d As ModuleDoc, k As Long, f As String
+    For k = 0 To 1              ' 1: after a recovery
+        Set s = LossOpened("frm", "frx", -1, whole)
+        f = BytesOf("P.frm")
+        PutBytes "P.frm", Replace(f, "   Begin VB.TextBox T2", "   Icon            =   ""P.frx"":0100" & vbCrLf & "   Begin VB.TextBox T2")
+        f = ""
+        Set s = New Session
+        Check "names: opened", s.OpenFile(JoinPath(mAt, "L.ube"), f) & f, ""
+        Set d = s.DocAt(JoinPath(mAt, "P.frm"))
+        Check "names: drawn", d.OpenDesign() & (InStr(d.DesignFault, "Icon of P" & vbCrLf) > 0) & (InStr(d.DesignFault, "is missing") > 0), "TrueTrue"
+        If k = 1 Then
+            TypeText d, "T2", "Text", "new"
+            Check "names: kept", s.KeepTexts(950), ""
+            Set s = New Session
+            Check "names: restored", s.Restore(LastKept(f)), ""
+            s.PutAside f
+            Set d = s.DocAt(JoinPath(mAt, "P.frm"))
+            Check "names: missing", (InStr(d.DesignFault, "is missing") > 0) & (InStr(d.DesignFault, "put it back") > 0), "TrueTrue"
+        End If
+        d.Rename "Other"
+        d.Project.DocMoved d, "Other", d.Path
+        Check "names: " & k & " renamed", (InStr(d.DesignFault, "Icon of Other" & vbCrLf) > 0) & (InStr(d.DesignFault, "parts of Other:") > 0) & (InStr(d.DesignFault, "save Other,") > 0) & (InStr(d.DesignFault, " P") > 0), "TrueTrueTrueFalse"
+        PutBytes "P.frx", whole
+        Check "names: " & k & " back", (InStr(d.DesignFault, "is missing") > 0) & (InStr(d.DesignFault, "P.frx may hold these parts of Other") > 0) & (InStr(d.DesignFault, "put it back") > 0), "FalseTrueFalse"
+        Check "names: " & k & " asked", (InStr(d.OutsideSays(False), "P.frx is there again") > 0) & (InStr(d.OutsideSays(False), "open Other again") > 0), "TrueTrue"
+    Next
+End Sub
+
 ' A file with the lost parts is there again. A form without changes is opened again from the disk. One with changes is asked about: it is loaded, or what is here stays as it
 ' is, nothing of the file comes into it, and the next save writes over the file beside the form.
 Private Sub LostBack()
@@ -662,7 +698,7 @@ Private Sub LostBack()
                 Case Else           ' the changes are kept
                     Check what & "not written over", (d.Save() <> "") & (BytesOf(file) = was) & d.Dirty, "TrueTrueTrue"
                     Check what & "asked", Look(s, way = 0), IIf(i = 0 And way = 7 And cut >= 10, "0 0 0!", "0 1 0")
-                    If way = 0 Then Check what & "the question", (InStr(d.OutsideSays(), "writes over") > 0) & (InStr(d.OutsideSays(), file) > 0) & (InStr(d.OutsideSays(), "lost for good") > 0), (i = 0) & (i = 1) & "True"
+                    If way = 0 Then Check what & "the question", (InStr(d.OutsideSays(True), "writes over") > 0) & (InStr(d.OutsideSays(True), file) > 0) & (InStr(d.OutsideSays(True), "for good") > 0) & (InStr(d.OutsideSays(True), "P.frm") > 0) & (InStr(d.OutsideSays(True), "Cancel: ") > 0) & (InStr(d.OutsideSays(False), "Cancel") > 0), (i = 0) & "TrueTrueFalseTrueFalse"
                     d.KeepMine
                     Check what & "nothing is taken", ShownAll(d), after
                     Check what & "asked once", Look(s), "0 0 0"
@@ -713,7 +749,7 @@ Private Sub LostTwice()
         Check what & "nothing is taken", ShownAll(q), IIf(way > 0, "mine", "") & "|||"
         If way = 2 Then
             PutBytes "P.frx", whole
-            Check what & "somebody else's", Look(s) & (InStr(q.OutsideSays(), "P.frx") > 0), IIf(p.Design Is Nothing, "1 1 0", "0 1 0!") & "True"
+            Check what & "somebody else's", Look(s) & (InStr(q.OutsideSays(False), "P.frx") > 0), IIf(p.Design Is Nothing, "1 1 0", "0 1 0!") & "True"
         ElseIf way = 1 Then
             Check what & "the second is saved", q.Save() & ShownAll(q), "mine|||"
         End If

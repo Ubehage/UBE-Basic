@@ -186,7 +186,8 @@ Public Sub SeeThem()
     Next
 End Sub
 
-Private Function LacksFrom(ByVal Head As String, ByVal Name As String) As Boolean
+' Parts that Head names in the file Name are lost.
+Public Function LacksFrom(ByVal Head As String, ByVal Name As String) As Boolean
     Dim rows() As PieceRow, n As Long, k As Long, i As Long
     ReadRows Head, Name, rows, n
     For k = 0 To n - 1

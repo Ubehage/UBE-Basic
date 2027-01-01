@@ -3116,7 +3116,7 @@ Private Function LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc, Op
     End If
     For Each v In both
         If TypeOf v Is ModuleDoc Then
-            s = v.OutsideSays()
+            s = v.OutsideSays(ForSave)
         Else
             s = v.Path & " was changed by another program, and it has changes here that are not saved." & vbCrLf & vbCrLf & "Load it from the disk and give up the changes made here?"
         End If
