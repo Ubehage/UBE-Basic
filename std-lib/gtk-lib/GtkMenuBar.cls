@@ -27,8 +27,7 @@ Private mBack As Boolean          ' GTK gave the keys to the bar after that
 Private mPopup As LongLong        ' the one of PopupMenu, 0 when there is none
 Private mClosed() As LongLong     ' on Windows: those that were closed since the first one opened
 Private mLast As Long             ' how many these are
-Private mShut As LongLong         ' the one in another one that a press closed, and GtkReleases then
-Private mShutAt As LongLong
+Private mShut As LongLong         ' the one in an open one that was closed last
 Private mDeep As Boolean          ' one of them was in another one
 
 Public Sub Start(ByVal Form As LongLong)
@@ -172,18 +171,16 @@ End Sub
 Public Sub Opening(ByVal Popover As LongLong)
     Dim m As GtkMenu, n As Long
     mOpen = mOpen + 1
-    g_object_set_data Popover, U("ube-kept"), GtkPressesCame - GtkPressesTold
     Set m = GtkControlAt(g_object_get_data(Popover, U("ube-menu")))
     If m Is Nothing Then Exit Sub
     If m.Row.Count = 0 Then gtk_popover_popdown Popover: m.Chosen: Exit Sub           ' (a title without items)
     ' (GTK opens one by itself a moment after the mouse came to it; the program may wait for another thread by then)
     ' (a click on the item of a menu that is open closes it at the press, and opens it at the release or with a move before that: it stays open, so it has no second Click)
-    n = GtkReleases - mShutAt
-    If Popover = mShut And (n = 0 Or (n = 1 And GtkEventNow = 3)) Then                                         ' GDK_BUTTON_RELEASE
+    If Popover = mShut And GtkPressKept Then
     ElseIf m.IsOn Then
         If GtkHolds Then m.Chosen Else m.RaiseClick
     End If
-    mShut = 0: n = 0
+    mShut = 0
     If mForm = 0 Then Exit Sub
     FillStale
     If Not m.Row Is Nothing Then HookUnder Popover, m.Row, n
@@ -191,9 +188,7 @@ End Sub
 
 Public Sub Closing(ByVal Popover As LongLong)
     If mOpen > 0 Then mOpen = mOpen - 1
-    mShut = 0
-    ' (GDK has kept a press to itself since it opened)
-    If mOpen > 0 Then If GtkPressesCame - GtkPressesTold > g_object_get_data(Popover, U("ube-kept")) Then mShut = Popover: mShutAt = GtkReleases
+    mShut = IIf(mOpen > 0, Popover, 0)
 #If Win32 Then
     If mOpen > 0 Then mDeep = True
     If mLast = 0 Then ReDim mClosed(0 To 7)

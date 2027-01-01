@@ -27,6 +27,8 @@ Private Declare Function GetKeyboardState Lib "user32" (ByVal keys As LongPtr) A
 Private Declare Function SetKeyboardState Lib "user32" (ByVal keys As LongPtr) As Long
 Private Declare Function IsDialogMessageW Lib "user32" (ByVal h As LongPtr, ByVal Msg As LongPtr) As Long
 Private Declare Function GetGUIThreadInfo Lib "user32" (ByVal thread As Long, ByVal info As LongPtr) As Long
+Private Declare Function GetUpdateRgn Lib "user32" (ByVal h As LongPtr, ByVal rgn As LongPtr, ByVal erase_ As Long) As Long
+Private Declare Function ValidateRect Lib "user32" (ByVal h As LongPtr, ByVal place As LongPtr) As Long
 Private Declare Function GetCurrentThreadId Lib "kernel32" () As Long
 Private Declare Function CreateEventW Lib "kernel32" (ByVal security As LongPtr, ByVal manual As Long, ByVal isOn As Long, ByVal name As LongPtr) As LongPtr
 Private Declare Function RegisterWaitForSingleObject Lib "kernel32" (ByVal wait As LongPtr, ByVal handle As LongPtr, ByVal proc As LongPtr, ByVal data As LongPtr, _
@@ -329,6 +331,11 @@ Private Function IsInput(ByVal Msg As Long) As Boolean
     IsInput = (Msg >= 256 And Msg <= 265) Or (Msg >= 512 And Msg <= 526) Or (Msg >= 160 And Msg <= 173)
 End Function
 
+' Another thread calls (FormData.FormDoor).
+Private Function IsRing(ByVal Msg As LongLong) As Boolean
+    IsRing = MemLong(Msg + 8) = FormData.RING And MemLongLong(Msg) = MainWindow
+End Function
+
 ' A message of another window, which GDK took: what the loop would do with it. This is inside GetMessage's hook: the keys' state is the message's.
 Private Sub Deliver(ByVal Msg As LongLong)
     Dim was As Long, h As LongLong, c(0 To 7) As Integer
@@ -343,10 +350,11 @@ Private Sub Deliver(ByVal Msg As LongLong)
     mInside = was
 End Sub
 
-' It cannot be given now: the program waits for another thread, or a loop of Windows (a menu, a scroll bar that is held) looks for it in the queue.
+' It is not given now: the program waits for another thread, a loop of Windows (a menu, a scroll bar that is held) looks for it in the queue, or messages
+' of its kind may come faster than they are done: GDK would never see the queue empty.
 Private Sub Keep(ByVal Msg As LongLong)
     Dim at As Long, i As Long
-    If MemLong(Msg + 8) = 275 Or MemLong(Msg + 8) = FormData.RING Then                        ' (one of each is enough)
+    If MemLong(Msg + 8) = 275 Or IsRing(Msg) Then                        ' (one of each is enough)
         For i = 0 To mKeptCount - 1
             at = i * KEEPS
             If mKept(at) = MemLongLong(Msg) And mKept(at + 1) = MemLong(Msg + 8) And mKept(at + 2) = MemLongLong(Msg + 16) Then Exit Sub
@@ -356,6 +364,11 @@ Private Sub Keep(ByVal Msg As LongLong)
     If at > UBound(mKept) Then ReDim Preserve mKept(0 To 2 * at - 1)
     mKept(at) = MemLongLong(Msg): mKept(at + 1) = MemLong(Msg + 8)
     mKept(at + 2) = MemLongLong(Msg + 16): mKept(at + 3) = MemLongLong(Msg + 24)
+    If mKept(at + 1) = 15 Then                                ' WM_PAINT comes until the window has nothing to be drawn: what that is, is kept too
+        mKept(at + 2) = Win32.CreateRectRgn(0, 0, 0, 0)
+        i = GetUpdateRgn(mKept(at), mKept(at + 2), 0)
+        i = ValidateRect(mKept(at), 0)
+    End If
     GetKeyboardState VarPtr(mKept(at + 4))
     mKeptCount = mKeptCount + 1
 End Sub
@@ -363,7 +376,12 @@ End Sub
 Private Sub GiveKept(ByVal From As LongLong)
     Dim m(0 To 5) As LongLong, keys(0 To 31) As LongLong, k As Long
     k = MemLong(From + 8)
-    If k = 275 Or k = FormData.RING Or LoopHolds() Then
+    If k = 15 Then
+        Win32.RedrawWindow MemLongLong(From), 0, MemLongLong(From + 16), 5                    ' RDW_INVALIDATE, RDW_ERASE
+        Win32.DeleteObject MemLongLong(From + 16)
+        Exit Sub
+    End If
+    If k = 275 Or IsRing(From) Or LoopHolds() Then
         PostMessageW MemLongLong(From), k, MemLongLong(From + 16), MemLongLong(From + 24)
         Exit Sub
     End If
@@ -398,10 +416,6 @@ Private Function OnGet(ByVal Code As Long, ByVal W As LongPtr, ByVal L As LongPt
     Dim h As LongLong, m As Long, c(0 To 5) As LongLong
     If Code >= 0 And W = 1 Then
         h = MemLongLong(L): m = MemLong(L + 8)
-        Select Case m
-        Case 513, 515, 516, 518, 519, 521, 523, 525                         ' a button goes down
-            If IsGdk(h) Then GtkPressesCame = GtkPressesCame + 1
-        End Select
         If mInside = 0 Then
             If h <> mWin Then Ask
         ElseIf m = 18 Then
@@ -410,7 +424,9 @@ Private Function OnGet(ByVal Code As Long, ByVal W As LongPtr, ByVal L As LongPt
             If Not IsGdk(h) Then
                 c(0) = h: c(1) = MemLongLong(L + 8): c(2) = MemLongLong(L + 16): c(3) = MemLongLong(L + 24): c(4) = MemLongLong(L + 32): c(5) = MemLongLong(L + 40)
                 MemLong(L + 8) = 0                                          ' WM_NULL for GDK
-                If m = 15 Then                                              ' WM_PAINT: it may always come
+                If m = 275 Or IsRing(VarPtr(c(0))) Or SysMilliseconds() - mWorked > 20 Then
+                    Keep VarPtr(c(0))
+                ElseIf m = 15 Then                                          ' WM_PAINT: drawing goes on while the program waits
                     Deliver VarPtr(c(0))
                 ElseIf GtkHolds Then
                     Keep VarPtr(c(0))

@@ -2088,8 +2088,9 @@ program can catch. When GTK is there but does not load, the text names the file 
 - *GDK empties the thread's queue while it works*, also of messages for other windows. So GTK gets no turn while the next message is a key or the mouse of another window (`MayStep` looks at the
   queue without taking it), and for 10 ms not while it is any other message of theirs; the loop that it is for takes it, and that asks again. What comes between this look and GDK's own is
   given to its window at once inside the hook (`Deliver`), by the procedure that the program's loop calls for it, or by IsDialogMessage in a box of Windows: the state of Shift is the one that belongs to
-  the key, and nothing is posted again. Only two kinds wait in a list with the keys' state (`Keep`): what comes while the program waits for another thread, and keys and the mouse while a loop
-  of Windows itself (a menu, a scroll bar that is held) looks for them in the queue; that loop gets them posted. `Loops.vbp` tests it: fast keys with Shift in one set while the other works.
+  the key, and nothing is posted again. What waits in a list, with the keys' state (`Keep`), until GTK's turn is over: what comes while the program waits for another thread; keys and the mouse
+  while a loop of Windows itself (a menu, a scroll bar that is held) looks for them in the queue, that loop gets them posted; and timers, the calls of other threads and all that comes after
+  20 ms, because GDK goes on until the queue is empty, which it may never be. `Loops.vbp` tests it: fast keys with Shift in one set while the other works.
 - *Linux* (`GtkSysLin.bas`): GTK is one more partner in the list of `Partners.bas`, which all loops of lin-lib serve. An epoll descriptor stands for all that GLib waits for.
 - A modal form of either set, and MsgBox, hold the forms of both.
 - *Events wait for the end of a frame* (`GtkData.GtkCatch`). GDK collects the moves of the mouse and gives them to a window while it makes the next frame, before it draws, and there is no other
@@ -2104,7 +2105,7 @@ program can catch. When GTK is there but does not load, the text names the file 
 | Where is the window after a move? | the ConfigureNotify whose serial is not before that of the move; until then the place that was asked for |
 | How wide is the frame of a window that is not shown yet? | PropertyNotify of `_NET_FRAME_EXTENTS` on a window of the library's; not asked when `_NET_SUPPORTED` does not have the request |
 | Has another program taken PRIMARY? | the SelectionClear, and XFixes' event: late when X still names that same window as the owner, and then GDK does not get it |
-| Did a click on the open item of a submenu close it? | GDK keeps such a press to itself: fewer presses were told by it than X or Windows gave it (`GtkPressesCame`, `GtkPressesTold`) |
+| Did a click on the open item of a submenu close it? | GDK keeps such a press to itself: a button is held or goes up, and GTK has heard no press since the last time that one went up (`GtkPressKept`) |
 | Did the keys go to the menu bar after a menu closed? | `notify::focus-widget` of the window, when there was no input since |
 | Is the picture for the designer ready? | `after-paint` of the frame clock, when nothing is put off (`GtkPutOff`); `invalidate-contents` of the control's GtkWidgetPaintable says which one changed |
 

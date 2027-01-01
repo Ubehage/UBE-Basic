@@ -156,17 +156,12 @@ End Function
 
 ' Every event of X before GDK's own handlers have it (the signal xevent of GDK's display).
 Private Function OnX(ByVal Hint As LongPtr, ByVal Count As Long, ByVal Values As LongPtr, ByVal Data As LongPtr) As Long
-    Dim e As LongLong, r(0 To 3) As Long, k As Long
+    Dim e As LongLong, r(0 To 3) As Long
     OnX = 1
     e = MemLongLong(Values + 32)                                     ' (two values of 24 bytes, each with its type first)
     Select Case MemLong(e)
     Case mFixes                                                      ' (the same as SelectionClear below, in another way)
         If mFixes <> 0 And MemLongLong(e + 56) = 1 And MemLongLong(e + 48) <> MemLongLong(e + 32) Then If XGetSelectionOwner(GdkDpy, 1) = MemLongLong(e + 32) Then MemLongLong(e + 56) = 0
-    Case 35                                                          ' GenericEvent, of XInput: XI_ButtonPress, but not of the wheel (4 to 7)
-        If MemLong(e + 36) = 4 And MemLongLong(e + 48) <> 0 Then
-            k = MemLong(MemLongLong(e + 48) + 56)
-            If k < 4 Or k > 7 Then GtkPressesCame = GtkPressesCame + 1
-        End If
     Case 22                                                          ' ConfigureNotify: it is where it was to go, and what comes from now on is true
         If mMoved = 0 Or MemLongLong(e + 40) <> mMoved Then Exit Function
         If PlaceNow(mMoved, r) Then If r(0) = mMovedX And r(1) = mMovedY Then mMoved = 0

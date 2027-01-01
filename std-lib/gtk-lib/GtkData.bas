@@ -90,9 +90,8 @@ Private mFraming As Boolean              ' GDK makes a frame and has not drawn i
 Private mHooked As Boolean
 Public GtkEventNow As Long               ' what the event is that GTK gets, or had last (GDK_...)
 Public GtkInputs As LongLong             ' how many presses and keys came so far
-Public GtkReleases As LongLong           ' and how often GTK heard that a button went up
-Public GtkPressesCame As LongLong        ' how many presses the system gave to GDK (GtkSys counts them), and how many of these a surface told of: GDK keeps one that
-Public GtkPressesTold As LongLong        ' closes a menu to itself
+Public GtkPressKept As Boolean           ' the button of that event went down without a word to GTK: GDK keeps the press that closes a menu to itself
+Private mPressHeard As Boolean           ' a press came since a button went up last
 Private mNoHandler As Boolean            ' GTK's handler was not found: said once
 Public GtkPutOff As Long                 ' how many timers there are for what the library puts off to the next turn
 Public GtkHolds As Boolean               ' the thread waits for another one and only draws (FormData.FormDoor): keys, the mouse and timers come after it
@@ -324,13 +323,14 @@ Private Function OnAnyEvent(ByVal Hint As LongPtr, ByVal Count As Long, ByVal Va
     k = gdk_event_get_event_type(e)
     If e <> mGiven Then
         If k = 2 Or k = 4 Then GtkInputs = GtkInputs + 1                     ' GDK_BUTTON_PRESS, GDK_KEY_PRESS
-        If k = 2 Then GtkPressesTold = GtkPressesTold + 1
     End If
     waits = e <> mGiven And (GtkHolds Or mFraming Or mEventCount > 0)
     id = g_object_get_data(s, U("ube-shut"))
     If Not waits Then
         GtkEventNow = k
-        If k = 3 Then GtkReleases = GtkReleases + 1                          ' GDK_BUTTON_RELEASE
+        If k = 2 Then mPressHeard = True
+        GtkPressKept = Not mPressHeard And (k = 3 Or (gdk_event_get_modifier_state(e) And &H1F00) <> 0)      ' GDK_BUTTON_RELEASE; one is held
+        If k = 3 Then mPressHeard = False
         If id <> 0 Then g_object_set_data s, U("ube-shut"), 0: If g_signal_handler_is_connected(s, id) <> 0 Then g_signal_handler_unblock s, id
         Exit Function
     End If

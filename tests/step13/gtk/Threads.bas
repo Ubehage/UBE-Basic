@@ -368,7 +368,7 @@ Private Sub Fair()
     For i = 1 To 4: Set t(i) = CallNew Hammer: Next
     began = Timer
     Do: DoEvents: n = n + 1: Loop Until Timer - began >= 2
-    Check "rounds of DoEvents", n >= 50 And Timer - began < 4, True
+    Check "rounds of DoEvents", IIf(n >= 50 And Timer - began < 4, "many", n & " in " & Format$(Timer - began, "0.0") & " s"), "many"
     f = Frames(): Ticks = 0: n = 0
     GThreads.Clock.Enabled = True
     began = Timer
