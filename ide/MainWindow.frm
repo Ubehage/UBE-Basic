@@ -1677,7 +1677,7 @@ Private Sub ShowDoc(ByVal Doc As ModuleDoc, Optional ByVal Half As Long = -1, Op
         s = Doc.OpenDesign()
         If s <> "" Then MsgBox s, vbExclamation, IDE_NAME: AsForm = False
         If AsForm Then GiveFrames Doc.Design
-        If AsForm And Doc.DesignFault <> "" Then Say "The file " & Doc.DesignFault & " is missing: the pictures and lists in it are not shown."
+        If AsForm And Doc.DesignFault <> "" Then s = Doc.DesignFault: Doc.DesignFault = "": MsgBox s, vbExclamation, IDE_NAME
     End If
     For Each v In mDocs(Half)
         If v.Doc Is Doc And v.AsForm = AsForm Then found = True

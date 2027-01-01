@@ -335,8 +335,10 @@ window comes to the front (`IsInFront`; time and length first, the bytes only wh
 - **A module is one state**: text with its line ends and encoding, head, designer with its own steps, and the bytes of the file beside it, which are held as they were read or saved (`mBin`).
   Undo and Redo over a file read again exchange all of it at once (`TextBuffer.TakeAgain` and `WholeAsked`, `ModuleDoc.FileState`), in the code and, when the form has no step of its own left,
   in the form. Save writes a file beside the form that is not the one that belongs to the head.
-- **A file that is not whole** (`IsBroken`) is never taken: empty, or its text ends in the head, or the head or its name is gone that the one here has, or a form names pieces that the file
-  beside it does not have any more. Somebody is writing it just now, so it is looked at for half a second; then the user is told. What is here stays and counts as not saved; when
+- **A file that is not whole** (`IsBroken`) is never taken: empty, or its text ends in the head, or the head or its name is gone that the one here has, or a form names a piece that the file
+  beside it does not have with all its bytes. Each kind of piece tells its length in its own way (`FormBin.EndOf`); one of an unknown kind is compared with the pieces from before: what is
+  there is the beginning of a longer one (`IsStump`). A piece that was not whole before either does not count, or the form could never be read again. Opening a form whose file is missing or
+  not whole says so in a box, with the properties that lack something. Somebody is writing it just now, so it is looked at for half a second; then the user is told. What is here stays and counts as not saved; when
   the file is whole again and nothing was changed here, it is read without a question. The same for a project file without its `Type=`, or one that ends within a line of the one here.
   (A file cut in its code cannot be told from one that was shortened: it is read, and Undo brings the whole one back.)
 - One that is changed here too asks: load it from the disk and give up the changes, or keep them. Kept ones are not saved, and the next save writes them.

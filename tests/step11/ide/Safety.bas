@@ -4,6 +4,7 @@ Option Explicit
 
 Private mGood As Long
 Private mWrong As Long
+Private mFiles As Long               ' forms with a file beside them that were looked at
 Private mAt As String                 ' the folder for the files
 Private mSteps As Long                ' -die: after how many steps with files this process ends itself; 0: never
 
@@ -51,6 +52,7 @@ Public Sub Main()
     End If
     If mAt = "-wait" Then PortSleep 20000: Exit Sub
     Console.Show
+    If Left$(mAt, 8) = "-pieces " Then AllWhole Mid$(mAt, 9): Console.WriteLine mFiles & " files with pieces, " & mWrong & " not whole": Exit Sub
     mAt = FullPath(CurDir$, mAt)
     If Not FolderExists(mAt) Then MakeFolder mAt
     StateAt
@@ -58,6 +60,8 @@ Public Sub Main()
     OutsideProject
     OutsidePieces
     BrokenFiles
+    PiecesCut
+    FormsCut
     UndoOverOutside
     GuardedFiles
     FailedSaves
@@ -226,6 +230,193 @@ Private Sub BrokenFiles()
             Check "the project is what it was", BytesOf("W.ube") = was(5), True
         End If
     Next
+End Sub
+
+' ---------------------------------------------------------------- a file beside the form that is cut
+
+' A bitmap of Side pixels each way.
+Private Function Bitmap(ByVal Side As Long) As String
+    Dim s As String, n As Long, k As Long, v As Variant
+    n = Side * ((Side * 3 + 3) And Not 3)
+    s = "BM"
+    For Each v In Array(54 + n, 0, 54, 40, Side, Side, &H180001, 0, n, 0, 0, 0, 0)
+        For k = 0 To 3: s = s & ChrW$((v \ 256 ^ k) And 255): Next
+    Next
+    Bitmap = s & String$(n, ChrW$(200))
+End Function
+
+' The piece of each kind, what has it, and its line.
+Private Function KindOf(ByVal K As Long, ByRef Kind As String, ByRef Key As String) As String
+    Dim b As New FormBin, s As String
+    Kind = "VB.Form"
+    Select Case K
+    Case 0: Key = "Picture": KindOf = b.PackPicture(Bitmap(8))
+    Case 1: Key = "Icon": KindOf = b.PackPicture("")
+    Case 2: Kind = "VB.ListBox": Key = "List": KindOf = b.PackList("one" & vbLf & "" & vbLf & "three")
+    Case 3: Kind = "VB.ComboBox": Key = "ItemData": KindOf = b.PackList("")
+    Case 4: Kind = "VB.TextBox": Key = "Text": KindOf = b.PackText("short")
+    Case 5: Kind = "VB.TextBox": Key = "Text": KindOf = b.PackText(String$(300, "x"))
+    Case 6: Kind = "VB.Label": Key = "Caption": KindOf = b.PackLong("two" & vbCrLf & "lines")
+    Case 7: Kind = "VB.UserControl": Key = "PropertyPages": KindOf = b.PackPages("One|Two")
+    Case 8: Kind = "VB.OLE": Key = "OleObjectBlob": KindOf = ChrW$(24) & vbNullChar & Left$(b.PackBytes(String$(40, "y")), 4) & String$(18, vbNullChar) & String$(40, "y")
+    Case 9: Kind = "Far.Thing": Key = "OleObjectBlob": KindOf = b.PackBytes(String$(50, "z"))
+    Case 10: Kind = "Far.Thing": Key = "Picture": KindOf = b.PackPicture(Bitmap(4))
+    Case 11: Kind = "Far.Thing": Key = "Data": KindOf = b.PackBytes(String$(20, "q"))          ' (nobody knows how this one tells its length)
+    End Select
+End Function
+
+Private Function LinesFor(ByVal K As Long, ByVal Place As Long) As String
+    Dim kind As String, key As String, s As String
+    s = KindOf(K, kind, key)
+    LinesFor = "Begin " & kind & " It" & K & " " & vbCrLf & "   " & key & "  =   " & IIf(K = 6, "$", "") & """F.frx"":" & Right$("000" & Hex$(Place), 4) & "  " & vbCrLf & "End" & vbCrLf
+End Function
+
+Private Sub ToBytes(ByVal Text As String, ByRef Bytes() As Byte)
+    Dim k As Long
+    ReDim Bytes(0 To Len(Text))
+    For k = 1 To Len(Text): Bytes(k - 1) = AscW(Mid$(Text, k, 1)): Next
+End Sub
+
+' The reader of the pieces alone: cut at every byte.
+Private Sub PiecesCut()
+    Dim k As Long, kind As String, key As String, s As String, head As String, all As String, heads As String, b() As Byte, n As Long, r As New FormBin, first(0 To 12) As Long, lost As Long, moved As String, j As Long, bad As Long
+    For k = 0 To 11
+        s = KindOf(k, kind, key): head = LinesFor(k, 0)
+        ToBytes s, b
+        bad = 0
+        For n = 0 To Len(s) - 1
+            If r.Lacking(head, "F.frx", b, n, head, "F.frx", b, Len(s)) <> Mid$("$", 1, -(k = 6)) & """F.frx"":0000" & vbTab & key & " of It" & k & vbLf Then bad = bad + 1
+            ' without the file as it was
+            If k < 10 Or n = 0 Then If r.Lacking(head, "F.frx", b, n, "", "", b, 0) = "" Then bad = bad + 1
+        Next
+        Check "kind " & k & " cut", bad, 0
+        Check "kind " & k & " whole", r.Lacking(head, "F.frx", b, Len(s), head, "F.frx", b, Len(s)) & r.Lacking(head, "F.frx", b, Len(s), "", "", b, 0), ""
+        first(k) = Len(all)
+        heads = heads & LinesFor(k, Len(all)): all = all & s
+    Next
+    first(12) = Len(all)
+    ToBytes all, b
+    bad = 0
+    For n = 0 To Len(all)
+        lost = 0
+        For k = 0 To 11
+            If first(k + 1) > n Then lost = lost + 1
+        Next
+        If UBound(Split(r.Lacking(heads, "f.FRX", b, n, heads, "F.frx", b, Len(all)) & " ", vbLf)) <> lost Then bad = bad + 1
+    Next
+    Check "all in one, cut at each byte", bad, 0
+    Check "the pieces of another file", r.Lacking(heads, "G.frx", b, 0, "", "", b, 0), ""
+    AllWhole JoinPath(CurDir$, "tests"): AllWhole JoinPath(CurDir$, "ide")
+End Sub
+
+' Every form below Folder has its pieces, and lacks one when the file is cut (without the file as it was, as far as the kind is known).
+Private Sub AllWhole(ByVal Folder As String)
+    Dim f As String, folders As New Collection, v As Variant, other As String, b() As Byte, n As Long, enc As Long, t As String, lines As Long, r As New FormBin, s As String, k As Long, bad As Long, head As String
+    On Error Resume Next
+    f = Dir$(JoinPath(Folder, "*"), vbDirectory Or vbHidden Or vbSystem)
+    Do While f <> ""
+        If f <> "." And f <> ".." Then
+            If (GetAttr(JoinPath(Folder, f)) And vbDirectory) <> 0 Then folders.Add f
+            other = ""
+            Select Case LCase$(Extension(f))
+            Case "frm": other = "frx"
+            Case "ctl": other = "ctx"
+            Case "pag": other = "pgx"
+            Case "dob": other = "dox"
+            End Select
+            If other <> "" Then
+                other = Left$(f, Len(f) - 3) & other
+                If FileExists(JoinPath(Folder, other)) Then
+                    n = ReadBytesFile(JoinPath(Folder, other), b)
+                    t = LoadText(JoinPath(Folder, f), enc)
+                    head = Left$(t, HeadSize(t, lines))
+                    If InStr(1, head, """" & other & """:", vbTextCompare) > 0 Then
+                        mFiles = mFiles + 1
+                        s = r.Lacking(head, other, b, n, "", "", b, 0)
+                        Check JoinPath(Folder, f) & " has all", s, ""
+                        bad = 0
+                        If n > 0 And s = "" And f <> "KnobDoc.dob" Then         ' (that one has bytes at its end that nothing names)
+                            For k = 0 To 40
+                                If r.Lacking(head, other, b, IIf(k < 20, IIf(k < n, n - 1 - k, 0), (n - 1) * (k - 20) \ 20), head, other, b, n) = "" Then bad = bad + 1
+                            Next
+                            Check JoinPath(Folder, f) & " cut", bad, 0
+                        End If
+                    End If
+                End If
+            End If
+        End If
+        f = Dir$()
+    Loop
+    For Each v In folders: AllWhole JoinPath(Folder, v): Next
+End Sub
+
+' A form with Count pictures, open in the IDE.
+Private Function RigOpened(ByVal Count As Long) As Session
+    Dim b As New FormBin, k As Long, s As String, all As String, missing As String
+    PutFile "R.ube", "Type=Exe/Form=Rig.frm/Startup=""Rig""/Name=""R""/"
+    s = "VERSION 5.00" & vbCrLf & "Begin VB.Form Rig " & vbCrLf & "   Caption         =   ""Rig""" & vbCrLf & "   ClientHeight    =   3000" & vbCrLf & "   ClientWidth     =   4000" & vbCrLf
+    For k = 1 To Count
+        s = s & "   Begin VB.PictureBox P" & k & " " & vbCrLf & "      Height          =   900" & vbCrLf & "      Left            =   " & k * 1000 - 900 & vbCrLf & "      Picture         =   ""Rig.frx"":" & Right$("000" & Hex$(Len(all)), 4) & vbCrLf & _
+            "      Top             =   120" & vbCrLf & "      Width           =   900" & vbCrLf & "   End" & vbCrLf
+        all = all & b.PackPicture(Bitmap(10 + 20 * k))
+    Next
+    PutBytes "Rig.frm", s & "End" & vbCrLf & Replace("Attribute VB_Name = ""Rig""/Attribute VB_GlobalNameSpace = False/Attribute VB_Creatable = False/Attribute VB_PredeclaredId = True/Attribute VB_Exposed = False/Option Explicit/' the code/", "/", vbCrLf)
+    PutBytes "Rig.frx", all
+    Set RigOpened = New Session
+    Check "opened", RigOpened.OpenFile(JoinPath(mAt, "R.ube"), missing) & missing, ""
+    Check "read", RigOpened.Projects(1).Docs(1).OpenText(), ""
+End Function
+
+' The same in the IDE: beside a form of one and of three pictures; with another head; and a form that is opened when it is cut already.
+Private Sub FormsCut()
+    Dim s As Session, d As ModuleDoc, n As Long, cut As Variant, was As String, frx As String, l As Long, c As Long, what As String, way As Long, size As Long, last As Long, rig As String
+    For n = 1 To 3 Step 2
+        For way = 0 To 3                   ' 0: the code; 1: drawn; 2: a control moved after it; 3: another text in the form's file as well
+            Set s = RigOpened(n)
+            was = BytesOf("Rig.frm"): frx = BytesOf("Rig.frx"): size = Len(frx)
+            last = InStrRev(frx, "lt" & vbNullChar & vbNullChar) - 5
+            For Each cut In Array(last - 1, last, last + 1, last + 3, last + 4, last + 8, last + 11, last + 12, last + 13, (last + size) \ 2, size - 2, size - 1)
+                If cut >= 0 Then
+                    Set s = RigOpened(n)
+                    Set d = s.DocAt(JoinPath(mAt, "Rig.frm"))
+                    what = n & " pictures, way " & way & ", cut at " & cut & ": "
+                    If way = 1 Or way = 2 Then Check what & "drawn", d.OpenDesign() & d.DesignFault, ""
+                    PutBytes "Rig.frx", Left$(frx, cut)
+                    If way = 3 Then PutBytes "Rig.frm", was & "' theirs" & vbCrLf
+                    Check what & "is not taken", Look(s), "0 0 0!"
+                    If way = 2 Then
+                        d.Design.RenameRoot "Rig2"
+                    ElseIf cut Mod 2 = 1 Then
+                        d.Buffer.Undo l, c
+                    End If
+                    Check what & "saved", d.Save(), ""
+                    Check what & "the pictures are there", BytesOf("Rig.frx") = frx, True
+                    If way <> 2 Then Check what & "and the form", BytesOf("Rig.frm") = was, True
+                End If
+            Next
+        Next
+    Next
+    ' another picture, whole
+    Set s = RigOpened(3)
+    Set d = s.DocAt(JoinPath(mAt, "Rig.frm"))
+    frx = BytesOf("Rig.frx")
+    PutBytes "Rig.frx", frx & "more"
+    Check "a longer one is taken", Look(s), "1 0 0"
+    PutBytes "Rig.frx", frx
+    Check "and the shorter one", Look(s), "1 0 0"
+    ' it was cut before the IDE saw it
+    Set s = RigOpened(3)
+    frx = BytesOf("Rig.frx")
+    PutBytes "Rig.frx", Left$(frx, Len(frx) - 7)
+    Set s = New Session
+    Check "opened", s.OpenFile(JoinPath(mAt, "R.ube"), what), ""
+    Set d = s.DocAt(JoinPath(mAt, "Rig.frm"))
+    Check "it is drawn", d.OpenDesign(), ""
+    Check "and told", InStr(d.DesignFault, "not whole") > 0 And InStr(d.DesignFault, "Picture of P3") > 0 And InStr(d.DesignFault, "P2") = 0, True
+    PutBytes "Rig.frm", BytesOf("Rig.frm") & "' theirs" & vbCrLf
+    Check "the form of another program is taken: nothing is lost by it", Look(s), "1 0 0"
+    PutBytes "Rig.frx", frx
+    Check "and the whole file", Look(s) & d.OpenDesign() & d.DesignFault, "1 0 0"
 End Sub
 
 Private Sub UndoOverOutside()

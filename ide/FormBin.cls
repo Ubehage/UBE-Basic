@@ -107,6 +107,117 @@ Public Function Load(ByVal Head As String, ByVal Folder As String) As String
     Next
 End Function
 
+' The values in Head that name a piece of the file Name which is not there with all its bytes, a line each: the value, a tab, the property with what has it.
+' Bytes, Size: that file. A piece tells its length, each kind in its own way (PackText to PackPicture); of a kind that is not known, or when even its first bytes
+' are cut, the file as it was before tells (WasSize 0: there is none).
+Public Function Lacking(ByVal Head As String, ByVal Name As String, ByRef Bytes() As Byte, ByVal Size As Long, ByVal WasHead As String, ByVal WasName As String, ByRef Was() As Byte, ByVal WasSize As Long) As String
+    Dim lines() As String, k As Long, p As Long, f As String, at As Long, v As String, w() As String, item(0 To 63) As String, kind(0 To 63) As String, n As Long, key As String, e As Long
+    lines = Split(Replace(Head, vbCr, ""), vbLf)
+    For k = 0 To UBound(lines)
+        v = Trim$(lines(k))
+        p = InStr(v, "=")
+        If Left$(v, 6) = "Begin " Then
+            If n < 63 Then n = n + 1
+            w = Split(v & "  ", " ")
+            kind(n) = LCase$(w(1)): item(n) = w(2)
+        ElseIf Left$(v, 14) = "BeginProperty " Then
+            If n < 63 Then n = n + 1
+            w = Split(v & " ", " ")
+            kind(n) = "": item(n) = w(1)
+        ElseIf v = "End" Or v = "EndProperty" Then
+            If n > 0 Then n = n - 1
+        ElseIf p > 0 And InStr(v, """:") > 0 Then
+            key = Trim$(Left$(v, p - 1))
+            v = Trim$(Mid$(v, p + 1))
+            If IsRef(v, f, at) Then
+                If f = LCase$(Name) Then
+                    e = EndOf(kind(n), LCase$(key), Left$(v, 1) = "$", Bytes, Size, at)
+                    If e < 0 Then If IsStump(Bytes, Size, at, WasHead, WasName, Was, WasSize) Then e = Size + 1
+                    If e > Size Then Lacking = Lacking & v & vbTab & key & IIf(item(n) = "", "", " of " & item(n)) & vbLf
+                End If
+            End If
+        End If
+    Next
+End Function
+
+' Where the piece at At ends, behind its last byte, also when the file is shorter; -1: it cannot be told. Kind: what has the property, in small letters.
+Private Function EndOf(ByVal Kind As String, ByVal Key As String, ByVal IsLong As Boolean, ByRef Bytes() As Byte, ByVal Size As Long, ByVal At As Long) As Long
+    Dim n As Long, k As Long, p As Long
+    If At >= Size Then EndOf = At + 1: Exit Function
+    EndOf = -1
+    If IsLong Then
+        EndOf = Counted(Bytes, Size, At, 4, At + 4)
+    ElseIf Key = "oleobjectblob" Then
+        If Kind = "vb.ole" Then EndOf = Counted(Bytes, Size, At + 2, 4, At + 24) Else EndOf = Counted(Bytes, Size, At, 4, At + 4)
+    ElseIf Left$(Kind, 3) = "vb." And (Key = "list" Or Key = "itemdata" Or Key = "propertypages") Then
+        k = IIf(Key = "propertypages", 4, 2)
+        n = NumberAt(Bytes, Size, At, k)
+        If n <= 0 Then EndOf = IIf(n = -2, -1, At + k): Exit Function
+        p = At + 4
+        For k = 1 To n
+            p = Counted(Bytes, Size, p, 2, p + 2)
+            If p > Size Or p < 0 Then Exit For
+        Next
+        EndOf = p
+    ElseIf Left$(Kind, 3) = "vb." And Key = "text" Then
+        If Bytes(At) = 255 Then EndOf = Counted(Bytes, Size, At + 1, 2, At + 3) Else EndOf = At + 1 + Bytes(At)
+    ElseIf NumberAt(Bytes, Size, At + 4, 4) = &H746C& Then
+        n = NumberAt(Bytes, Size, At + 8, 4)
+        If n = -1 Then
+            EndOf = At + 12
+        ElseIf n >= 0 And NumberAt(Bytes, Size, At, 4) = n + 8 Then
+            EndOf = Counted(Bytes, Size, At + 8, 4, At + 12)
+        End If
+    ElseIf Size - At < 12 And Left$(Kind, 3) = "vb." And InStr("|picture|icon|mouseicon|dragicon|maskpicture|downpicture|disabledpicture|toolboxbitmap|palette|", "|" & Key & "|") > 0 Then
+        EndOf = At + 12
+    End If
+End Function
+
+' Start and as many bytes as the number at At, of Count bytes, says; past the end when that number is cut; -1: it is none.
+Private Function Counted(ByRef Bytes() As Byte, ByVal Size As Long, ByVal At As Long, ByVal Count As Long, ByVal Start As Long) As Long
+    Dim n As Long
+    n = NumberAt(Bytes, Size, At, Count)
+    If n = -1 Then
+        Counted = Size + 1
+    ElseIf n < 0 Or n > &H7FFFFFF0 - Start Then
+        Counted = -1
+    Else
+        Counted = Start + n
+    End If
+End Function
+
+' -1: it is not all there; -2: it is too big.
+Private Function NumberAt(ByRef Bytes() As Byte, ByVal Size As Long, ByVal At As Long, ByVal Count As Long) As Long
+    Dim k As Long
+    If At + Count > Size Then NumberAt = -1: Exit Function
+    If Count = 4 Then If Bytes(At + 3) > 127 Then NumberAt = -2: Exit Function
+    For k = Count - 1 To 0 Step -1
+        NumberAt = NumberAt * 256 + Bytes(At + k)
+    Next
+End Function
+
+' What is at At up to the end of the file is the beginning of a piece that was longer.
+Private Function IsStump(ByRef Bytes() As Byte, ByVal Size As Long, ByVal At As Long, ByVal WasHead As String, ByVal WasName As String, ByRef Was() As Byte, ByVal WasSize As Long) As Boolean
+    Dim old As FormBin, k As Long, s As String
+    If WasSize = 0 Then Exit Function
+    s = Space$(Size - At)
+    For k = At To Size - 1
+        Mid$(s, k - At + 1, 1) = ChrW$(Bytes(k))
+    Next
+    Set old = New FormBin
+    old.Give WasName, Was, WasSize
+    k = Len(old.Load(WasHead, ""))
+    IsStump = old.HasBeginning(s)
+End Function
+
+' One of the pieces begins with Bytes, and is longer.
+Public Function HasBeginning(ByVal Bytes As String) As Boolean
+    Dim k As Long
+    For k = 0 To mCount - 1
+        If Len(mBytes(k)) > Len(Bytes) Then If Left$(mBytes(k), Len(Bytes)) = Bytes Then HasBeginning = True: Exit Function
+    Next
+End Function
+
 ' The name as the head writes it (Linux tells the letters apart).
 Private Function Exact(ByVal Head As String, ByVal Name As String) As String
     Dim p As Long

@@ -129,9 +129,21 @@ Public Function OpenDesign() As String
     ' (a .frx that is missing does not matter for the rest)
     If mBinSize > 0 Then d.Bin.Give mBinName, mBin, mBinSize
     DesignFault = d.Bin.Load(Buffer.Head, FolderPart(Path))
+    If DesignFault <> "" Then DesignFault = "The file " & DesignFault & " is missing: the pictures and lists in it are not shown." Else DesignFault = PiecesFault()
     s = d.Take(Buffer.Head)
     If s <> "" Then OpenDesign = Name & " cannot be drawn: " & s: Exit Function
     Set Design = d
+End Function
+
+' What the file beside it does not have whole, as it was read: for the user.
+Private Function PiecesFault() As String
+    Dim w() As String, k As Long, reader As New FormBin
+    w = Split(reader.Lacking(mDiskHead, mBinName, mBin, mBinSize, "", "", mBin, 0), vbLf)
+    For k = 0 To UBound(w) - 1
+        If k < 5 Then PiecesFault = PiecesFault & vbCrLf & Split(w(k), vbTab)(1)
+    Next
+    If UBound(w) > 5 Then PiecesFault = PiecesFault & vbCrLf & "and " & UBound(w) - 5 & " more"
+    If PiecesFault <> "" Then PiecesFault = "The file " & BinaryPath & " is not whole. This is missing, or only a part of it is there:" & vbCrLf & PiecesFault
 End Function
 
 Private Sub Design_Changed()
@@ -226,9 +238,9 @@ Public Function IsOutside(ByVal Fully As Boolean) As Boolean
     If Not IsOutside And HasForm Then IsOutside = mDiskBin.IsOther(BinaryPath, Fully)
 End Function
 
-' Text, with a file of BinSize bytes beside it, is only a part of what the IDE has of this file: it is empty or ends in the head, or has lost it, or the pieces
-' of the form are gone. (Somebody is just writing it, or was interrupted.)
-Private Function IsPart(ByVal Text As String, ByVal BinSize As Long) As Boolean
+' Text, with the file Bin of BinSize bytes beside it, is only a part of what the IDE has of this file: it is empty or ends in the head, or has lost it, or a piece
+' that it names is not there with all its bytes. (Somebody is just writing it, or was interrupted.)
+Private Function IsPart(ByVal Text As String, ByRef Bin() As Byte, ByVal BinSize As Long) As Boolean
     Dim head As String, n As Long, lines As Long
     If Trim$(Replace(Replace(Text, vbCr, ""), vbLf, "")) = "" Then IsPart = (Trim$(Replace(Buffer.Head & Buffer.Whole(), vbCrLf, "")) <> ""): Exit Function
     n = HeadSize(Text, lines)
@@ -238,19 +250,17 @@ Private Function IsPart(ByVal Text As String, ByVal BinSize As Long) As Boolean
         If AttributeOf(Buffer.Head, "VB_Exposed") <> "" And AttributeOf(head, "VB_Exposed") = "" Then IsPart = True
     End If
     If n = Len(Text) And Right$(Text, 1) <> vbLf And Right$(Text, 1) <> vbCr Then If Len(Buffer.Whole()) > 2 Then IsPart = True
-    If HasForm And mBinSize > 0 And BinSize < mBinSize Then If LastPiece(head) >= BinSize Then IsPart = True
+    If HasForm And Not IsPart Then IsPart = HasLost(head, Bin, BinSize)
 End Function
 
-' Where the last piece begins that Head has in the file beside it; -1: it has none.
-Private Function LastPiece(ByVal Head As String) As Long
-    Dim reader As New FormBin, rows() As String, k As Long, p As Long, file As String, at As Long
-    LastPiece = -1
-    rows = Split(Head, vbLf)
-    For k = 0 To UBound(rows)
-        If InStr(rows(k), """:") > 0 Then
-            p = InStr(rows(k), "=")
-            If p > 0 Then If reader.IsRef(Trim$(Replace(Mid$(rows(k), p + 1), vbCr, "")), file, at) Then If at > LastPiece And LCase$(file) = LCase$(FilePart(BinaryPath)) Then LastPiece = at
-        End If
+' Head names a piece that the file beside it does not have whole. (One that was not whole before either does not count: the form is as it was.)
+Private Function HasLost(ByVal Head As String, ByRef Bin() As Byte, ByVal BinSize As Long) As Boolean
+    Dim reader As New FormBin, rows() As String, was As String, k As Long
+    rows = Split(reader.Lacking(Head, FilePart(BinaryPath), Bin, BinSize, mDiskHead, mBinName, mBin, mBinSize), vbLf)
+    If UBound(rows) < 1 Then Exit Function
+    was = vbLf & reader.Lacking(mDiskHead, mBinName, mBin, mBinSize, "", "", mBin, 0)
+    For k = 0 To UBound(rows) - 1
+        If InStr(1, was, vbLf & rows(k) & vbLf, vbTextCompare) = 0 Then HasLost = True
     Next
 End Function
 
@@ -264,7 +274,7 @@ Public Function IsBroken() As Boolean
         text = DecodeText(t, n, enc)
         n = 0
         If HasForm Then If FileExists(BinaryPath) Then n = bin.Load(BinaryPath, b)
-        If Not IsPart(text, n) Then Exit Function
+        If Not IsPart(text, b, n) Then Exit Function
     Next
     IsBroken = True
 Busy:
@@ -289,7 +299,7 @@ Public Function ReadAgain() As String
     known = DiskState
     On Error GoTo Failed
     text = ReadFile(enc, b, size)
-    If IsPart(text, size) Then KeepMine: ReadAgain = Path & ": it is not whole.": Exit Function
+    If IsPart(text, b, size) Then KeepMine: ReadAgain = Path & ": it is not whole.": Exit Function
     n = HeadSize(text, lines)
     head = Left$(text, n)
     caret = Buffer.LineId(CaretL): top = Buffer.LineId(TopLine)
