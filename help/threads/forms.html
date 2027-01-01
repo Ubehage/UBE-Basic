@@ -45,7 +45,7 @@ End Sub</code></pre>
 <tr><td>Procedures, properties and variables that you declare in a form or a <code>UserControl</code></td><td>The thread that calls them, as in every class. Only their access to controls is transferred.</td></tr>
 <tr><td><a href="../reference/raiseevent.html"><code>RaiseEvent</code></a> in a form or a <code>UserControl</code></td><td>The handlers run on the thread of the form. <code>RaiseEvent</code> waits until they have ended; changes of <code>ByRef</code> arguments are returned.</td></tr>
 <tr><td>Members of an ActiveX control from an OCX</td><td>The thread of the form, including the procedures that are written in the control.</td></tr>
-<tr><td><code>App</code>, <code>Screen</code>, <code>Clipboard</code></td><td>The calling thread. There is one object of each for the whole program. <code>App.ThreadID</code> returns the ID of the calling thread; <code>Screen.ActiveForm</code> and <code>Forms</code> include the forms of all threads.</td></tr>
+<tr><td><code>App</code>, <code>Screen</code>, <code>Clipboard</code></td><td>The calling thread. There is one object of each for the whole program. <code>App.ThreadID</code> returns the ID of the calling thread; <code>Screen.ActiveForm</code> and <code>Forms</code> include the forms of all threads. Each method of <code>Clipboard</code> is executed as a whole, also if several threads use it at the same time.</td></tr>
 </table>
 <p>Event procedures and other threads run at the same time. Variables that both use need the same protection as in every program with threads; see <a href="../threads/sharing.html">Sharing data between threads</a>.</p>
 </section>
@@ -56,12 +56,18 @@ End Sub</code></pre>
     DoEvents
 Loop</code></pre>
 <h3 id="locks">Locks and event procedures</h3>
-<p>If a thread holds a lock and causes an event on another thread, the event procedure can enter the same lock, because the holder is waiting for this procedure. No other code can enter it.</p>
-<p>A deadlock is possible only if two threads enter two locks in a different order; see <a href="../threads/sharing.html">Sharing data between threads</a>.</p>
+<p>If a thread holds a lock, from <code>SyncLock</code> or <code>Mutex.Enter</code>, and uses a form of another thread, an event procedure that this causes can enter the same lock, because the holder is waiting for this procedure. The same applies to the event procedures of a form that the holder shows with <code>Show vbModal</code>. No other code can enter the lock while the holder waits.</p>
+<p>For this reason, a thread that waits while it holds a lock executes only the calls that belong to what it is waiting for. Calls of other threads to its forms, also those that only read a property, are executed when the lock has been released or the wait has ended, in the order in which each thread has made them. The library redraws the windows meanwhile, but <code>Form_Paint</code> is executed after the lock has been released.</p>
+<ul>
+<li><code>DoEvents</code> inside a <code>SyncLock</code> block executes the waiting calls of all threads, and their event procedures can enter the lock, just as the clicks and timer events of the calling thread can.</li>
+<li><code>MsgBox</code>, <code>InputBox</code> and an open menu inside a <code>SyncLock</code> block do not let calls of other threads into the lock. They are executed after the lock has been released.</li>
+</ul>
+<p>If two threads that hold different locks use each other's forms at the same time, both calls are executed. A deadlock is possible only if an event procedure that is executed in this situation needs a lock that is held by the thread it runs on, if two threads enter two locks in a different order, or if a thread waits for another thread while it holds a lock that the other one needs; see <a href="../threads/sharing.html#deadlock">Deadlocks</a>.</p>
 <h3 id="doevents">DoEvents</h3>
 <p><code>DoEvents</code> processes the events of the forms that belong to the calling thread. It returns the number of visible forms of all threads. On a thread without forms, it yields the processor.</p>
 <h3 id="modal">Modal forms</h3>
 <p><code>Show vbModal</code> suspends the thread that calls it. The user cannot operate the other forms of the thread to which the modal form belongs; the forms of other threads remain available. If an owner form is specified, as in <code>FDialog.Show vbModal, FMain</code>, this form is also blocked if it belongs to another thread.</p>
+<p>On Windows, an owner form of another thread connects the two windows, also with <code>Show , FMain</code>: Windows then delivers the keystrokes and mouse clicks of both threads in one sequence. While one of the threads performs a long operation, the form of the other one can stop responding. If both forms must remain usable at all times, show the form without an owner form.</p>
 <p>A thread can also show the loaded form of another thread as modal. The dialog then blocks the forms of its own thread, and the caller waits until it is closed or hidden. Error 401 is raised only if a modal form of the same thread is open.</p>
 <h3 id="drag">Drag and drop</h3>
 <p>The manual and automatic dragging of controls (<code>Drag</code>, <code>DragDrop</code>) works between the forms of one thread. OLE drag and drop (<code>OLEDrag</code>, <code>OLEDragDrop</code>) works between all forms and other programs.</p>
@@ -127,7 +133,8 @@ End Sub</code></pre>
 <li>If another thread closes a form between two steps of a statement such as <code>FMain.Gauge1.Value = 5</code>, error 364 (Object was unloaded) can be raised.</li>
 <li>When <code>Main</code> has ended and its last form is unloaded, the program waits until all threads have ended, and with them their forms.</li>
 <li><a href="../reference/end.html"><code>End</code></a> on any thread terminates the program immediately.</li>
-<li>When the user ends the Windows session or the program receives <code>SIGTERM</code> on Linux, <code>Form_QueryUnload</code> is executed for the forms of all threads, each on its own thread. If one of them cancels, the program continues.</li>
+<li>When the user ends the Windows session or the program receives <code>SIGTERM</code> on Linux, <code>Form_QueryUnload</code> is executed for the forms of all threads, each on its own thread. If one of them cancels, the program continues. Otherwise <code>Form_Unload</code> is executed for all of them before the program terminates, on all threads at the same time. An open <code>MsgBox</code> or <code>InputBox</code> is closed, the code after it is not executed, and the locks of that thread are released. The system does not wait for a thread that performs a long operation: on Linux the program ends after a few seconds, on Windows the system decides.</li>
+<li>When another process asks the program to end with <code>taskkill</code> without <code>/F</code> on Windows, the forms of all threads are asked in the same way, and then unloaded, each on its own thread. The procedures that are running at this time continue, as when the user closes the forms.</li>
 </ul>
 </section>
 <section id="errors"><h2>Errors</h2>
