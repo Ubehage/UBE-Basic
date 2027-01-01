@@ -1991,24 +1991,80 @@ which loads the library at the first call. `GtkSys.GtkFiles` knows the names of 
 the program starts without GTK. The first use of a GtkForm raises error 53, "This program needs GTK 4, which was not found on this computer (gtk-4-1.dll)", which a
 program can catch. When GTK is there but does not load, the text names the file that it needs in vain: `GtkSys.MissingFile` reads what the DLLs import; a GTK that lacks a function gives 453 with its name. Texts go as UTF-8 through `U` and `GtkText`, whatever the program's code page.
 
-**One loop.** GTK has no loop of its own any more: GLib's main context says what it waits for, and does its work when it is asked to.
-- *Windows* (`GtkSysWin.bas`): a hidden window does that work when a message comes to it. So GTK's forms live in every loop there is: DoEvents, MsgBox, the menus and the dragging of windows, a
-  modal form of the other set. That message is posted when the thread has taken any message (the hook WH_GETMESSAGE) or a window of GDK got one directly (WH_CALLWNDPROCRET), when one of GLib's
-  handles is signalled or its next time has come (one wait of the system's thread pool for each handle, `WaitFor`). Nobody else asks, so a thread without work sleeps; `GtkSys.Ask` is called once
-  before a loop that begins with no message.
-- *GDK empties the thread's queue while it works*, also of messages for other windows. So GTK gets no turn while the next message is a key or the mouse of another window (`MayStep` looks at the
-  queue without taking it), and for 10 ms not while it is any other message of theirs; the loop that it is for takes it, and that asks again. What comes between this look and GDK's own is
-  given to its window at once inside the hook (`Deliver`), by the procedure that the program's loop calls for it, or by IsDialogMessage in a box of Windows: the state of Shift is the one that belongs to
-  the key, and nothing is posted again. What waits in a list, with the keys' state (`Keep`), until GTK's turn is over: what comes while the program waits for another thread; keys and the mouse
-  while a loop of Windows itself (a menu, a scroll bar that is held) looks for them in the queue, that loop gets them posted; and timers, the calls of other threads and all that comes after
-  20 ms, because GDK goes on until the queue is empty, which it may never be. `Loops.vbp` tests it: fast keys with Shift in one set while the other works.
-- *Linux* (`GtkSysLin.bas`): GTK is one more partner in the list of `Partners.bas`, which all loops of lin-lib serve. An epoll descriptor stands for all that GLib waits for.
-- A modal form of either set, and MsgBox, hold the forms of both.
-- *Events wait for the end of a frame* (`GtkData.GtkCatch`). GDK collects the moves of the mouse and gives them to a window while it makes the next frame, before it draws, and there is no other
-  frame until that one is done. A program that waited in MouseMove or Scroll (DoEvents, MsgBox, a drag) saw its form stand still. So GTK's own handler of a form's surface is
-  blocked, and what comes between `flush-events` and `resume-events` of the frame clock, and what comes behind it, is given a moment later, from the loop, in the same order; only what a menu that
-  opens or closes takes from the form (keyboard focus, crossings by a grab) does not wait, as the menu's surface gets the other half at once. `Waits.vbp` measures it.
-- *Nothing waits for a time that was guessed.* What the library has to know about GTK, GDK or the window manager it hears from a signal or an event:
+**GTK has a thread of its own.** GTK works only on one thread, and it wants that thread's message queue for itself. So the library gives it one: hidden, started by the first use of GTK
+(`GtkThread.GtkStart`), and no code of the program ever runs on it. It runs GLib's own loop and nothing else. The program's loops are those of every other program; nothing of GDK is in them, and
+nothing looks at, sorts or keeps messages for it.
+
+*Who does what.* A GtkForm belongs to the thread that loads it, its home (section "Forms and threads"), as every form. All of the library's code for it runs there: the properties, which events there are and in
+which order, the focus, Validate, KeyPress, menus. GTK's thread is a server that this code calls. So every event runs on the thread that loaded the form, and there is no place where GTK could wait for it.
+What GTK's thread does by itself it does with what it has: it draws, moves windows, lays out, gives the rows of a list their texts. What it needs for that stands in plain memory at the widget
+(`g_object_set_data`: the place of a cell, the limit of a text, the width of a column, the boxes that are checked), written only there, by a call; never in an object of VB's.
+
+*Calls* (`GtkThread.bas`). A Declare with `~` is called on GTK's thread. The compiler makes a small procedure for each that is used: it takes the arguments from a block, calls, and puts the result
+there (`CodeGen.GtkThunk`); the call itself becomes `GtkCross(procedure, block, size, kind)`. On GTK's thread that is the plain call. Elsewhere the block goes to the end of the one queue, and GTK's thread is told.
+There are three kinds, by the library's name in the Declare:
+
+| | | |
+|---|---|---|
+| `"~gtk"` | waits for the result | what gives one, what writes into the program's memory (VarPtr), and what makes GTK tell something at once (text, focus, choice) |
+| `"~gtk>"` | sent, not waited for | the rest: title, place, colors, what is seen, `unref`. The block is copied; a text of `U()` goes along and is freed after the call |
+| `"~gtk*"` | called where one is | what GLib and GDK let every thread do: memory, GBytes, textures, names of keys |
+
+One queue for all, so each thread's calls are done in its order, and a call that waits comes after all that was sent before it. Several calls in a row cost one change of threads, when they are sent.
+`GtkRun(AddressOf P, block)` runs a whole procedure of the library there and waits: for what has to be done in one go (taking an event, giving it to GTK, starting).
+Most properties never get there: Caption, Left, Enabled, Value, ListIndex, List, Font and so on are fields of the object, and the text of a text box is asked for only when GTK said that it changed.
+
+*What GTK tells* (`Listen`). A signal becomes a record (whom, what, numbers), never a call. When GTK gives it inside a call of the form's own thread, it goes into that call's list, and the
+thread does it right after the call, before the next statement: as if GTK had called it (SetFocus gives GotFocus before the next line; what the program sets itself can be told from what the user does).
+Else it goes into the queue of the form's home, and the home is rung by a message to its hidden window, as by another thread's call, but one of its own (`GTKRING`): every loop of the program serves it, also
+MsgBox, menus and the dragging of a window; while the home waits for another thread (`DOOR_WAIT`) it stays. Each turn does one record. Moves, sizes and scrolling take the place of an older one that still waits. A
+widget in a record is held (`g_object_ref`). When a control or form goes, its records are taken out after the call that destroys its widget: then GTK cannot make new ones.
+
+*Input* is not told but fetched. GDK's events for a surface of a form (keys, buttons, the wheel, the mouse; also those of its menus and lists) never go to GTK directly: a hook holds GTK's handler, and the event is kept
+in the list of its form, in order. The home is rung. In its turn it takes the next one (`TakeEvent`: what it is, and which control is there), raises what comes before GTK's own doing (FormKey, KeyDown, KeyPress,
+Validate, MouseDown, shortcuts of menus, drags), and then says "give it to GTK" or "drop it" (`GiveEvent`), and waits until GTK has handled it. What GTK tells during that is done next, then the next event is taken. So:
+- GTK's thread waits for nobody: an event that is not answered is an entry in a list;
+- a form whose thread is busy keeps its own input back, in order, and only its own: all others go on, and all are drawn;
+- what the user does reaches the widgets of a form only inside a turn of the form's thread. Between two statements of the program no text, choice or focus changes, as in VB6;
+- a MouseMove that waits is replaced by the next one; an event that came before the program disabled, hid or unloaded something is looked up when it is taken, not when it came.
+
+*Timers.* GtkTimer and what the library puts off to the next turn (drawing, menus, sizes) are the home's: they are in its queue, a timer is one of its hidden window.
+
+*Waiting for GTK.* The thread that waits looks at its answer for some microseconds and then sleeps. It runs no events meanwhile, no calls of other threads and no COM, so nothing of the program can
+happen inside a property. Only what Windows *sends* to one of its windows is answered, see case 4.
+
+*DoEvents* asks GTK's thread to say when it has nothing more to do (an idle source behind its drawing, at most 50 ms), then does the home's records and input, and so on until there are none, with a limit on time.
+
+*The start and the end.* The first GtkForm of any thread starts GTK's thread under a lock and waits until GTK is there; error 53 or 453 is raised on the thread that asked. The thread is not one of the program's: it
+does not keep the program running. It ends after the last form, before the system's `exit`: GTK's loop is told to end, and the program waits for the thread. With `End`, SIGTERM, the end of the session and a fatal error
+it is the same call, from whatever thread. If a thread of the program is waiting for GTK at that moment, it stays waiting: the process ends.
+
+*Where a deadlock could be, and why there is none.* The rule: **GTK's thread never waits** for a thread of the program, for a lock that somebody holds while he waits, or for an answer. Then every wait for it ends.
+1. *The form's thread calls GTK while GTK has an event of this form.* The event lies in a list, GTK's thread is in its loop: it does the call. The same in KeyDown, in Validate, in a drag.
+2. *Two forms call each other's members (carried calls) and both use GTK.* Waiting for the other home serves its calls (`WaitWhile`), as without GTK; waiting for GTK serves none, but it ends by itself.
+   So a call to a home that waits for GTK is late by that, not stuck. GTK is never part of a circle.
+3. *A signal comes while its home waits for another home.* It is a record in the queue, the sender does not wait. It is done after the wait, as a click is.
+4. *Windows sends messages between threads.* To GTK's windows (SetWindowPos, WM_SETICON): its thread takes them in its loop, and it is always there soon. From GTK's thread to a window of the program: only when the
+   queues of the two are attached, which Windows does by itself when a window has an owner on another thread (MsgBox over a GtkForm) and the library during an OLE drag. Then changing the focus sends to both. So a thread that
+   waits for GTK wakes for sent messages and answers them (`MsgWaitForMultipleObjects` with QS_SENDMESSAGE).
+5. *A window of GTK's owned by one of the program's, or the other way round*: never made, except by the boxes of Windows (4). A modal form between the two sets holds the others by its own flag.
+6. *Modal forms.* Show of a modal form is a loop of the form's thread, and GTK knows nothing of it. Forms held by it (`CanBeUsed`) drop their input when it is taken; on Windows their windows are
+   disabled too, by a sent call. Forms of other threads are held only when they are the owner, as in the other set.
+7. *PopupMenu, MsgBox, InputBox, the common dialogs*: loops of the home; GTK's menus run on GTK's thread without a loop. PopupMenu waits for the record that says that the menu is closed. If the form goes meanwhile, its
+   queue goes, and the loop looks at that.
+8. *Locks.* GTK's queue and each home's queue have a lock, held for some instructions only: nobody allocates, waits, or takes another lock inside. GTK's thread takes no other lock of the library.
+9. *The form is unloaded, or its thread ends, with events in the list.* `TearDown` destroys the window by a call that waits, and GTK's thread then empties the form's lists itself; what the home had taken is let go. A thread that ends
+   unloads its forms first, as for the other set. Events for a surface without a home are dropped.
+10. *An object of the set is released on another thread* (`Class_Terminate`): what it still does is to send calls without waiting. GTK's thread releases no object of VB's.
+11. *A call inside a call.* GTK's loop may run inside GTK's own work on Windows (a window is dragged, its menu is open): GDK keeps the loop going by a timer, and the message that brings calls is one to a window of GTK's thread,
+    which Windows gives out in every loop. A call is not begun while another is being done, except by GTK's own nesting: then the later one is inside the earlier, and it ends first.
+12. *OLE drag and drop.* The loop of the drag is the home's (DoDragDrop, or `OleDrag.FromGtk`); the target of a form is registered by the home, so its methods come there. GTK's thread has the mouse and only tells.
+13. *The program ends while a thread is inside a call of GTK's.* The end takes its turn in the same queue; after it no call is done, and who waits then waits until the process is gone. A thread may not be needed for the end: the end waits
+    for GTK's thread only, not for that one, and at most 2 s.
+14. *The debugger stops a thread* at a breakpoint: all threads of the program stand still, GTK's too; when they go on, nothing was lost, as nobody waits with a limit that means anything.
+15. *X's error handler and the locks of Xlib.* GTK has its own connection (Xlib's), lin-lib talks to the server without Xlib. Only GTK's thread calls `~x11`.
+
+**Questions to GTK, GDK and the window manager.** *Nothing waits for a time that was guessed.* What the library has to know it hears from a signal or an event:
 
 | Question | Answered by |
 |---|---|
@@ -2020,9 +2076,8 @@ program can catch. When GTK is there but does not load, the text names the file 
 | Did the keys go to the menu bar after a menu closed? | `notify::focus-widget` of the window, when there was no input since |
 | Is the picture for the designer ready? | `after-paint` of the frame clock, when nothing is put off (`GtkPutOff`); `invalidate-contents` of the control's GtkWidgetPaintable says which one changed |
 
-**Show, Resize.** Show returns when the window is mapped; until then GTK is held as while the program waits for another thread (`GtkHolds`), so no timer and no event of the program runs inside it.
-Activate and GotFocus come from the loop after that. Resize comes from the loop too, after the frame in which GTK laid the window out, and the controls are laid out again after it; so
-DoEvents in Resize shows the form. A Resize that the program's own Move, Width or Height causes comes at once, as in VB6.
+**Show, Resize.** Show returns when the window is mapped. Activate and GotFocus come from the loop after that. Resize comes from the loop too, after the frame in which GTK laid the window out, and the controls are laid out again
+after it. A Resize that the program's own Move, Width or Height causes comes at once, as in VB6.
 
 **How many pixels a unit has** is GDK's scale of the surface, before there is one that of the monitor (Windows: the whole part of dpi / 96). The user's text scale is only in GTK's own font and in
 what the library draws with text (`gtk-xft-dpi`); ScaleWidth, Width and places stay the same.
@@ -2085,18 +2140,9 @@ list that is empty gets a row for a moment, to be asked. With Columns GTK gives 
 is for both.
 A GtkForm gets Deactivate, and its control LostFocus, when a form of the other set becomes the active one.
 
-**Threads** (stage 8). Every thread may use forms and controls of GTK. It is the mechanism of the other set (section "Forms and threads"): `GtkVisual`, `GtkControlArray` and `GtkControlList`
-have the same door, `FormData.FormDoor`, and one thread, the home, has the windows of both sets.
-- *Rings* are messages to the other set's hidden window, so in a program with a second thread `GtkStart` makes that window (`GuiStart`). All loops serve them already.
-- *GTK's thread never changes*, for GTK works only on the thread that started it. So once GTK has started, the home does not let go (`Carry`, under `GtkControls`): when Main used the
-  first GtkForm, a thread that uses a form while Main computes waits until Main calls DoEvents, waits or ends, also when Main has no form left; when another thread was first, all forms
-  stay on the library's thread, and their events run there while Main runs.
-- *While the home waits* for another thread it only draws (`DOOR_WAIT`, `GtkHolds`): the events of the forms' surfaces stay in the list of `GtkCatch`, and a GtkTimer that is due is noted; both come
-  right after the wait (`LetThrough`). The windows of menus and open lists are not caught otherwise; a hook on the signal `event` (`OnAnySurface`) catches them from the first event that comes during a wait, so an item
-  chosen there runs its Click after it too. What the library itself puts off to the loop (`TimeStart` with 0) still runs, as drawing depends on it.
-- On Windows GDK also takes the messages of the hidden window while it works; during a wait for another thread they are kept until after it, with the keys, the mouse and the timers of the other set.
-- Tested by `Threads.vbp`: Main's form used by a thread, six threads with forms of their own, locks, modal forms, a wait that draws, menus and lists used during a wait, four threads without a pause, a form after Main's end. `Rests.vbp`: Main has only read Screen or Forms, or shown a box, and
-  computes: a worker's first form does not wait for it; and MsgBox, InputBox and PopupMenu whose form a timer or a thread closes.
+**Several threads.** See "GTK has a thread of its own" above and "Forms and threads". `GtkVisual`, `GtkControlArray` and `GtkControlList` have the door of the other set, `FormData.FormDoor`; a GtkForm is counted among all forms
+(`Forms`, Screen.ActiveForm), by its name there is one for the program, and a member used by another thread is carried to its home. A program with `GtkControls=1` always has a second thread, so it counts references as
+programs with threads do; programs without the line are not touched.
 
 **What is given back.** `Many.vbp` opens and closes a form with every control 200 times and lets controls and menus come and go 1000 times. Handles do not grow, controls and menus keep
 nothing. A window that was shown keeps 2 KB (Linux) or 7 KB (Windows) for ever; a window of GTK alone does the same. Where GTK or GDK forgets something, the library goes around it: GTK keeps
@@ -2196,7 +2242,6 @@ rebuilding is done and somebody else has tested it. The places of these in the c
 Known gaps:
 - WindowList of a menu does nothing: it lists the child forms of an MDI form, and a GtkForm can be neither (GTK 4 has no windows inside windows). VB6 too accepts it on a form outside
   MDI and shows nothing, so it is no error here either.
-- A program in which Main was the first to use GTK and which has no form left: a thread that opens one waits until Main calls DoEvents, waits or ends (see Threads above; the other set moves to another thread then).
 
 At each stage: programs without the set the same to the byte (`cmp`, both systems), the seed, the fixed point, the test programs.
 
