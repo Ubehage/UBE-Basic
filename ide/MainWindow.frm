@@ -3018,7 +3018,7 @@ End Sub
 ' Takes what other programs have changed on the disk, and asks about what is changed here too. Fully: the bytes are compared (before something is read or
 ' written); Only: this module alone. True: something here is another one now.
 Private Function LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc) As Boolean
-    Dim again As Collection, both As Collection, gone As Collection, broken As Collection, said As String, v As Object, d As ModuleDoc, h As Long, s As String
+    Dim again As Collection, both As Collection, gone As Collection, broken As Collection, said As String, v As Object, d As ModuleDoc, h As Long, s As String, isBack As Boolean
     If mLooking Then Exit Function
     mLooking = True
     Set again = New Collection: Set both = New Collection: Set gone = New Collection: Set broken = New Collection
@@ -3043,7 +3043,10 @@ Private Function LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc) As
             If TypeOf v Is ProjectDoc Then s = v.ReadAgain(said) Else s = v.ReadAgain()
             If s = "" Then again.Add v Else said = said & s & vbCrLf
         Else
+            isBack = False
+            If TypeOf v Is ModuleDoc Then isBack = v.TakeLost()
             v.KeepMine
+            If isBack Then ShowAgain v: mPropsLate = True: Say "The missing parts of " & v.Name & " were loaded; the changes made here are kept."
             Edited1
         End If
     Next
@@ -3083,6 +3086,8 @@ Private Sub ShowAgain(ByVal Doc As ModuleDoc)
                 Code(h).TextTaken Doc.CaretL, Doc.CaretC, Doc.TopLine
             ElseIf Doc.OpenDesign() = "" Then
                 GiveFrames Doc.Design
+                ' (drawn anew, also when only the file beside it is another one)
+                Set Stage(h).Design = Nothing
                 PutDesign h
             Else
                 ' (it cannot be drawn any more: its code)
@@ -4079,8 +4084,13 @@ Private Function SaveDoc(ByVal Doc As ModuleDoc, ByVal AsAnother As Boolean) As 
         SaveDoc = True
         Exit Function
     End If
-    enc = Doc.Buffer.Encoding
     was = s
+    s = Doc.LossToTell(was <> "")
+    If s <> "" Then
+        If MsgBox(s, vbExclamation + vbOKCancel + vbDefaultButton2, IDE_NAME) <> vbOK Then Exit Function
+        Doc.DesignFault = ""
+    End If
+    enc = Doc.Buffer.Encoding
     s = Doc.Save(was)
     If s <> "" Then MsgBox "Not saved: " & s, vbExclamation, IDE_NAME: Exit Function
     If was <> "" Then Doc.Project.DocMoved Doc, Doc.Name, was, True

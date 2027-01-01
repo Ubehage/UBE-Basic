@@ -109,7 +109,7 @@ End Function
 
 ' The file with the pieces, as the compiler names it.
 Public Function PlaceBeside(ByVal Doc As ModuleDoc) As String
-    PlaceBeside = Left$(Doc.PlaceForCompiler, Len(Doc.PlaceForCompiler) - Len(FilePart(Doc.PlaceForCompiler))) & FilePart(Doc.BinaryPath)
+    PlaceBeside = Left$(Doc.PlaceForCompiler, Len(Doc.PlaceForCompiler) - Len(FilePart(Doc.PlaceForCompiler))) & Doc.PiecesName
 End Function
 
 Public Sub CheckNow()

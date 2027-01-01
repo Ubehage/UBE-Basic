@@ -24,7 +24,7 @@ End Function
 
 ' (the IDE's check has it: the file beside a form, as the compiler names it)
 Public Function PlaceBeside(ByVal Doc As ModuleDoc) As String
-    PlaceBeside = Doc.BinaryPath
+    PlaceBeside = JoinPath(FolderPart(Doc.Path), Doc.PiecesName)
 End Function
 
 ' (IdeFiles says it after each file that was written, renamed or deleted)
@@ -62,6 +62,10 @@ Public Sub Main()
     BrokenFiles
     PiecesCut
     FormsCut
+    LostParts
+    LostBack
+    LostForGood
+    LostPicture
     UndoOverOutside
     GuardedFiles
     FailedSaves
@@ -417,6 +421,272 @@ Private Sub FormsCut()
     Check "the form of another program is taken: nothing is lost by it", Look(s), "1 0 0"
     PutBytes "Rig.frx", frx
     Check "and the whole file", Look(s) & d.OpenDesign() & d.DesignFault, "1 0 0"
+End Sub
+
+' The places that Head names in the file F.Ext, a line each: the value.
+Private Function NamedIn(ByVal Head As String) As String()
+    Dim w() As String, k As Long, s As String
+    w = Split(Head, vbCrLf)
+    For k = 0 To UBound(w)
+        If InStr(w(k), """:") > 0 Then s = s & "|" & Trim$(Mid$(w(k), InStr(w(k), "=") + 1))
+    Next
+    NamedIn = Split(Mid$(s, 2), "|")
+End Function
+
+' A form, a UserControl, a PropertyPage or a UserDocument with a list, its numbers and a text with two lines, open and drawn.
+Private Function LossOpened(ByVal Ext As String, ByVal Beside As String, ByVal Cut As Long, ByRef Whole As String) As Session
+    Dim b As New FormBin, s As String, missing As String, l1 As Long, l2 As Long, kind As String, row As String
+    Select Case Ext
+    Case "frm": kind = "VB.Form": row = "Form=P.frm"
+    Case "ctl": kind = "VB.UserControl": row = "UserControl=P.ctl"
+    Case "pag": kind = "VB.PropertyPage": row = "PropertyPage=P.pag"
+    Case "dob": kind = "VB.UserDocument": row = "UserDocument=P.dob"
+    End Select
+    Whole = b.PackList("1" & vbLf & "2"): l1 = Len(Whole)
+    Whole = Whole & b.PackList("red" & vbLf & "green"): l2 = Len(Whole)
+    Whole = Whole & b.PackText("old" & vbCrLf & "text")
+    PutFile "L.ube", "Type=Exe/" & row & "/Startup=""Sub Main""/Name=""L""/"
+    s = "VERSION 5.00/Begin " & kind & " P /   ClientHeight    =   3000/   ClientWidth     =   4000/   Begin VB.TextBox T2 /      Height          =   495/      Left            =   2000/      MultiLine       =   -1  'True/      Top             =   1000/      Width           =   1200/   End/" & _
+        "   Begin VB.ListBox L1 /      Height          =   900/      ItemData        =   ""P." & Beside & """:0000/      Left            =   120/      List            =   ""P." & Beside & """:" & Right$("000" & Hex$(l1), 4) & _
+        "/      Top             =   120/      Width           =   1200/   End/   Begin VB.TextBox T1 /      Height          =   495/      Left            =   2000/      MultiLine       =   -1  'True/      Text            =   ""P." & Beside & """:" & Right$("000" & Hex$(l2), 4) & _
+        "/      Top             =   120/      Width           =   1200/   End/End/Attribute VB_Name = ""P""/Attribute VB_GlobalNameSpace = False/Attribute VB_Creatable = False/Attribute VB_PredeclaredId = True/Attribute VB_Exposed = False/Option Explicit/"
+    PutBytes "P." & Ext, Replace(s, "/", vbCrLf)
+    If Cut < 0 Then
+        If FileExists(JoinPath(mAt, "P." & Beside)) Then Kill JoinPath(mAt, "P." & Beside)
+    Else
+        PutBytes "P." & Beside, Left$(Whole, Cut)
+    End If
+    Set LossOpened = New Session
+    Check "opened", LossOpened.OpenFile(JoinPath(mAt, "L.ube"), missing) & missing, ""
+End Function
+
+Private Sub TypeText(ByVal D As ModuleDoc, ByVal Name As String, ByVal Prop As String, ByVal Text As String)
+    Dim it As FormItem
+    For Each it In D.Design.Tree.All()
+        If it.Name = Name Then D.Design.Pick it
+    Next
+    Check "a text is typed", D.Design.SetProp(Prop, Text), ""
+End Sub
+
+Private Function ShownOf(ByVal D As ModuleDoc, ByVal Name As String, ByVal Prop As String) As String
+    Dim it As FormItem
+    For Each it In D.Design.Tree.All()
+        If it.Name = Name Then ShownOf = Replace(D.Design.LinesOf(it, Prop), vbCrLf, "/")
+    Next
+End Function
+
+Private Function LastKept(ByRef Folder As String) As String
+    Dim s As New Session
+    Folder = s.LeftBehind(): LastKept = Folder
+End Function
+
+Private Function RefsIn(ByVal File As String) As String
+    Dim v As Variant
+    For Each v In NamedIn(BytesOf(File)): RefsIn = RefsIn & Mid$(v, InStr(v, ":")): Next
+End Function
+
+' What the files of P have: "" when each name has its whole piece and nothing is between or behind them.
+Private Function PairFault(ByVal Ext As String, ByVal Beside As String) As String
+    Dim r As New FormBin, b() As Byte, head As String, v As Variant, f As String, at As Long
+    f = BytesOf("P." & Beside): If f = "none" Then f = ""
+    ToBytes f, b
+    head = BytesOf("P." & Ext)
+    PairFault = r.Lacking(head, "P." & Beside, b, Len(f), "", "", b, 0)
+    r.Give "P." & Beside, b, Len(f)
+    PairFault = PairFault & r.Load(head, mAt)
+    For Each v In NamedIn(head): at = at + Len(r.Piece("""P." & Beside & """:" & Mid$(v, InStr(v, ":") + 1))): Next
+    If at <> Len(f) Then PairFault = PairFault & " " & at & " of " & Len(f) & " bytes are named"
+End Function
+
+' The file beside a form is missing or cut. The user is told what is lost; opening writes nothing; what is set new is shown and saved, and with the first save of a changed
+' form the lost parts are not named any more.
+Private Sub LostParts()
+    Dim i As Long, e As String, x As String, cut As Variant, s As Session, d As ModuleDoc, whole As String, what As String, frm As String, frx As String, missing As String, f As String, l1 As Long, l2 As Long, told As String, left1 As String, way As Long, n As Long, b As New FormBin
+    l1 = Len(b.PackList("1" & vbLf & "2")): l2 = l1 + Len(b.PackList("red" & vbLf & "green"))
+    For i = 0 To 3
+        e = Array("frm", "ctl", "pag", "dob")(i): x = Array("frx", "ctx", "pgx", "dox")(i)
+        For Each cut In Array(-1, 0, 3, 10, 20, 30, 1000)
+            left1 = IIf(cut > l2 + 8, "old/text", "") & "|" & IIf(cut >= l2, "red/green", "") & "|" & IIf(cut >= l1, "1/2", "")
+            For way = 0 To 5
+                Set s = LossOpened(e, x, cut, whole)
+                what = e & " cut at " & cut & " way " & way & ": "
+                Set d = s.DocAt(JoinPath(mAt, "P." & e))
+                frm = BytesOf("P." & e): frx = BytesOf("P." & x)
+                Check what & "drawn", d.OpenDesign(), ""
+                told = d.DesignFault
+                Check what & "told", (InStr(told, "Text of T1") > 0) & (InStr(told, "List of L1") > 0) & (InStr(told, "ItemData of L1") > 0) & (InStr(told, "lost for good") > 0), _
+                    (cut <= l2 + 8) & (cut < l2) & (cut < l1) & (cut <= l2 + 8)
+                If cut > l2 + 8 And way > 1 Then Exit For
+                Check what & "not changed by that", d.Dirty & d.Save() & (BytesOf("P." & e) = frm) & (BytesOf("P." & x) = frx), "FalseTrueTrue"
+                ' (only the code: the head is not touched before the form itself is looked at)
+                TypeText d, "T2", "Text", "new" & vbCrLf & "text"
+                Check what & "is shown", ShownOf(d, "T2", "Text"), "new/text"
+                Select Case way
+                Case 0, 1           ' saved, one time or more, and opened again
+                    For n = 0 To way * 2
+                        Check what & "saved", d.Save() & d.DesignFault & d.Dirty, "False"
+                        Check what & "the files fit", PairFault(e, x), ""
+                        Check what & "what is left", ShownOf(d, "T2", "Text") & "|" & ShownOf(d, "T1", "Text") & "|" & ShownOf(d, "L1", "List") & "|" & ShownOf(d, "L1", "ItemData"), "new/text|" & left1
+                        If n < way * 2 Then d.Design.RenameRoot "P" & n
+                    Next
+                    Set s = New Session
+                    Check "opened", s.OpenFile(JoinPath(mAt, "L.ube"), missing), ""
+                    Set d = s.DocAt(JoinPath(mAt, "P." & e))
+                    Check what & "nothing is missing", d.OpenDesign() & d.DesignFault, ""
+                    Check what & "it is all there", ShownOf(d, "T2", "Text") & "|" & ShownOf(d, "T1", "Text") & "|" & ShownOf(d, "L1", "List") & "|" & ShownOf(d, "L1", "ItemData"), "new/text|" & left1
+                Case 2              ' ended; the right file is back before the recovery
+                    Check what & "kept", s.KeepTexts(700 + cut), ""
+                    PutBytes "P." & x, whole
+                    Set s = New Session
+                    Check what & "restored", s.Restore(LastKept(f)), ""
+                    s.PutAside f
+                    Set d = s.DocAt(JoinPath(mAt, "P." & e))
+                    Check what & "nothing is lost", d.OpenDesign() & d.DesignFault, ""
+                    Check what & "all is shown", ShownOf(d, "T2", "Text") & " " & ShownOf(d, "T1", "Text") & " " & ShownOf(d, "L1", "List") & " " & ShownOf(d, "L1", "ItemData"), "new/text old/text red/green 1/2"
+                    If Look(s) = "0 1 0" Then d.KeepMine
+                    Check what & "saved", d.Save() & PairFault(e, x) & Len(BytesOf("P." & x)), CStr(Len(whole) + 10)
+                Case 3              ' ended, and nothing has come back
+                    Check what & "kept", s.KeepTexts(800 + cut), ""
+                    Set s = New Session
+                    Check what & "restored", s.Restore(LastKept(f)), ""
+                    s.PutAside f
+                    Set d = s.DocAt(JoinPath(mAt, "P." & e))
+                    Check what & "told before it is saved", d.LossToTell(False) = told And told <> "", True
+                    Check what & "what is left", ShownOf(d, "T2", "Text") & "|" & ShownOf(d, "T1", "Text") & "|" & ShownOf(d, "L1", "List") & "|" & ShownOf(d, "L1", "ItemData"), "new/text|" & left1
+                    Check what & "kept once more", s.KeepTexts(900 + cut), ""
+                    s.ForgetTextsKept
+                    Check what & "saved", d.Save() & PairFault(e, x), ""
+                Case 4              ' the right file comes back while the form is open and changed: asked, and not written over
+                    PutBytes "P." & x, whole
+                    Check what & "not written over", InStr(d.Save(), "another program") > 0 And BytesOf("P." & x) = whole, True
+                    Check what & "asked", Look(s), "0 1 0"
+                    Check what & "loaded", d.ReadAgain() & d.OpenDesign() & d.DesignFault & ShownOf(d, "T1", "Text") & ShownOf(d, "L1", "ItemData"), "old/text1/2"
+                Case 5              ' undone, and then the right file comes back: loaded without a question. And a save that fails changes nothing here
+                    d.Design.Undo
+                    PutBytes "P." & x, whole
+                    Check what & "read again", Look(s), "1 0 0"
+                    Check what & "all is there", d.OpenDesign() & d.DesignFault & ShownOf(d, "T1", "Text") & ShownOf(d, "L1", "ItemData"), "old/text1/2"
+                End Select
+                If mWrong > 30 Then Exit Sub
+            Next
+        Next
+    Next
+    ' the code alone was changed and the form never looked at: nothing was told, so nothing is given up
+    Set s = LossOpened("frm", "frx", 20, whole)
+    Set d = s.DocAt(JoinPath(mAt, "P.frm"))
+    Check "read", d.OpenText(), ""
+    frm = BytesOf("P.frm"): frx = BytesOf("P.frx")
+    d.Buffer.Change 0, 0, 0, 0, "' mine" & vbCrLf
+    Check "saved", d.LossToTell(False) & d.Save() & (BytesOf("P.frx") = frx) & RefsIn("P.frm"), "True:0000:000A:001A"
+    ' a save that fails: the names are still there
+    Set s = LossOpened("frm", "frx", 20, whole)
+    Set d = s.DocAt(JoinPath(mAt, "P.frm"))
+    Check "drawn", d.OpenDesign(), ""
+    TypeText d, "T2", "Text", "new" & vbCrLf & "text"
+    f = d.Design.Head: frm = BytesOf("P.frm")
+    Guard "P.frm", 1
+    Check "it cannot be saved", d.Save() <> "", True
+    Guard "P.frm", 0
+    Check "as it was", d.Design.Head = f And d.Dirty And BytesOf("P.frm") = frm And BytesOf("P.frx") = frx, True
+    Check "and now", d.Save() & PairFault("frm", "frx"), ""
+    d.Design.Undo
+    Check "Undo, and saved again", d.Save() & PairFault("frm", "frx") & ShownOf(d, "T2", "Text"), ""
+    ' numbers for a list that is lost
+    Set s = LossOpened("frm", "frx", -1, whole)
+    Set d = s.DocAt(JoinPath(mAt, "P.frm"))
+    Check "drawn", d.OpenDesign(), ""
+    TypeText d, "L1", "ItemData", "5" & vbCrLf & "6"
+    TypeText d, "L1", "List", "a" & vbCrLf & "b"
+    TypeText d, "L1", "ItemData", "5" & vbCrLf & "6"
+    Check "a new list with numbers", d.Save() & PairFault("frm", "frx") & ShownOf(d, "L1", "List") & ShownOf(d, "L1", "ItemData") & ShownOf(d, "T1", "Text"), "a/b5/6"
+End Sub
+
+' A picture that goes far past the first 64 KB, the file away, a new text, saved; the old file put over that.
+' The right file is put back while the form has changes of its own, and the user keeps those: both are there then.
+Private Sub LostBack()
+    Dim whole As String, s As Session, d As ModuleDoc, cut As Variant, way As Long, what As String, a As Collection, b As Collection, g As Collection, k As Collection, said As String, own As String
+    For Each cut In Array(-1, 0, 20, 30)
+        For way = 0 To 3
+            what = "put back, " & cut & ", " & way & ": "
+            Set s = LossOpened("frm", "frx", cut, whole)
+            Set d = s.DocAt(JoinPath(mAt, "P.frm"))
+            own = ""
+            If way <> 1 Then Check what & "drawn", d.OpenDesign() & (d.DesignFault <> ""), "True"
+            If way = 1 Then
+                Check what & "text", d.OpenText(), ""
+                d.Buffer.Change 0, 0, 0, 0, "' mine" & vbCrLf
+            Else
+                TypeText d, "T2", "Text", "new" & vbCrLf & "text": own = "new/text"
+            End If
+            If way = 2 Then whole = Replace(whole, "1", "9", 1, 1)
+            PutBytes "P.frx", IIf(way = 3, Left$(whole, Len(whole) - 3), whole)
+            Set a = New Collection: Set b = New Collection: Set g = New Collection: Set k = New Collection
+            s.LookOutside True, Nothing, a, b, g, k, said
+            Check what & "asked", a.Count & b.Count & g.Count & said, "010"
+            If b.Count = 1 Then
+                said = d.TakeLost()
+                d.KeepMine
+                ' (20 and 45: what was whole is another one in the file of way 2)
+                If way < 2 Then Check what & "saved", d.Save() & d.DesignFault & PairFault("frm", "frx") & d.OpenDesign() & ShownOf(d, "T2", "Text") & ShownOf(d, "T1", "Text") & ShownOf(d, "L1", "List"), own & "old/textred/green"
+                If way = 3 Or way = 2 And cut > 0 Then Check what & "another file, or a part: nothing is taken", said, CStr(False)
+            End If
+            said = ""
+        Next
+    Next
+End Sub
+
+' Undo after the save that left the lost parts out, and then a recovery: the file beside the form is a new one, and what it has at the old places is not them.
+Private Sub LostForGood()
+    Dim whole As String, s As Session, d As ModuleDoc, f As String, k As Long
+    For k = 0 To 1              ' 1: the right file is there again meanwhile
+        Set s = LossOpened("frm", "frx", -1, whole)
+        Set d = s.DocAt(JoinPath(mAt, "P.frm"))
+        Check "for good: drawn", d.OpenDesign(), ""
+        TypeText d, "T2", "Text", "new" & vbCrLf & "text"
+        Check "for good: saved", d.Save() & PairFault("frm", "frx") & RefsIn("P.frm"), ":0000"
+        d.Design.Undo
+        Check "for good: kept", s.KeepTexts(880 + k), ""
+        If k = 1 Then PutBytes "P.frx", whole
+        Set s = New Session
+        Check "for good: restored", s.Restore(LastKept(f)), ""
+        s.PutAside f
+        Set d = s.DocAt(JoinPath(mAt, "P.frm"))
+        Check "for good: said", d.OpenDesign() & Replace(d.DesignFault, vbCrLf, "/"), "These parts of P are lost://ItemData of L1/List of L1/Text of T1//P is saved without them."
+        Check "for good: shown", ShownOf(d, "T1", "Text") & ShownOf(d, "L1", "List"), ""
+        f = Look(s)
+        d.KeepMine
+        Check "for good: saved again", d.Save() & InStr(BytesOf("P.frm"), "frx"), "0"
+    Next
+End Sub
+
+Private Sub LostPicture()
+    Dim whole As String, s As Session, d As ModuleDoc, b As New FormBin, big As String, f As String, missing As String, side As Variant, k As Long, what As String, v1 As FormItem
+    For Each side In Array(147, 148, 170, 290)
+        what = "picture of " & side & ": "
+        Set s = LossOpened("frm", "frx", -1, whole)
+        big = b.PackPicture(Bitmap(side))
+        f = BytesOf("P.frm")
+        k = InStr(f, "   End" & vbCrLf & "End")
+        PutBytes "P.frm", Left$(f, k + 7) & "   Begin VB.PictureBox B1 " & vbCrLf & "      Height          =   495" & vbCrLf & "      Picture         =   ""P.frx"":" & Right$("000" & Hex$(Len(whole)), 4) & vbCrLf & "      Width           =   495" & vbCrLf & "   End" & vbCrLf & Mid$(f, k + 8)
+        whole = whole & big
+        ' cut in the picture: the rest stays whole, and the file is not longer than that
+        PutBytes "P.frx", Left$(whole, 65000)
+        Set s = New Session
+        Check what & "opened", s.OpenFile(JoinPath(mAt, "L.ube"), missing), ""
+        Set d = s.DocAt(JoinPath(mAt, "P.frm"))
+        Check what & "drawn, and told", d.OpenDesign() & (InStr(d.DesignFault, "Picture of B1") > 0) & (InStr(d.DesignFault, "T1") > 0), "TrueFalse"
+        TypeText d, "T2", "Text", "new" & vbCrLf & "text"
+        Check what & "saved", d.Save() & PairFault("frm", "frx") & ShownOf(d, "T2", "Text") & ShownOf(d, "T1", "Text") & ShownOf(d, "L1", "List"), "new/textold/textred/green"
+        ' the picture is chosen again, and then a smaller text
+        For Each v1 In d.Design.Tree.All()
+            If v1.Name = "B1" Then d.Design.Pick v1
+        Next
+        f = ""
+        d.Design.SetPicture "Picture", Bitmap(side), f
+        Check what & "the picture is whole", f & d.Save() & PairFault("frm", "frx") & Len(BytesOf("P.frx")), CStr(Len(whole) + 10)
+        TypeText d, "T2", "Text", "x" & vbCrLf & "y"
+        Check what & "and after that", d.Save() & PairFault("frm", "frx") & Len(BytesOf("P.frx")) & (InStr(BytesOf("P.frx"), big) > 0), Len(whole) + 5 & "True"
+    Next
 End Sub
 
 Private Sub UndoOverOutside()

@@ -129,8 +129,7 @@ Public Function OpenDesign() As String
     ' (a .frx that is missing does not matter for the rest)
     If mBinSize = 0 And mBinPrint = "" Then ReadBeside
     If mBinSize > 0 Then d.Bin.Give mBinName, mBin, mBinSize
-    DesignFault = d.Bin.Load(Buffer.Head, FolderPart(Path))
-    If DesignFault <> "" Then DesignFault = "The file " & DesignFault & " is missing: the pictures and lists in it are not shown." Else DesignFault = PiecesFault()
+    DesignFault = LossOf(d.Bin, d.Bin.Load(Buffer.Head, FolderPart(Path)))
     s = d.Take(Buffer.Head)
     If s <> "" Then OpenDesign = Name & " cannot be drawn: " & s: Exit Function
     Set Design = d
@@ -146,16 +145,40 @@ Private Sub ReadBeside()
 None:
 End Sub
 
-' What the file beside it does not have whole, as it was read: for the user.
-Private Function PiecesFault() As String
-    Dim w() As String, k As Long, reader As New FormBin
-    w = Split(reader.Lacking(mDiskHead, mBinName, mBin, mBinSize, "", "", mBin, 0), vbLf)
+' What was lost when Bin was read, for the user. Missing: the file, when it is not there at all.
+Private Function LossOf(ByVal Bin As FormBin, ByVal Missing As String) As String
+    Dim w() As String, k As Long
+    If Bin.LostSays = "" Then Exit Function
+    w = Split(Bin.LostSays, vbLf)
+    If Bin.IsGone() Then
+        LossOf = "These parts of " & Name & " are lost:"
+    ElseIf Missing <> "" Then
+        LossOf = "The file " & Missing & " is missing. It has these parts of " & Name & ":"
+    Else
+        LossOf = "The file " & IIf(LCase$(FilePart(Bin.LostIn)) = LCase$(FilePart(BinaryPath)), BinaryPath, Bin.LostIn) & " is not whole. These parts of " & Name & " are missing:"
+    End If
+    LossOf = LossOf & vbCrLf
     For k = 0 To UBound(w) - 1
-        If k < 5 Then PiecesFault = PiecesFault & vbCrLf & Split(w(k), vbTab)(1)
+        If k < 20 Then LossOf = LossOf & vbCrLf & w(k)
     Next
-    If UBound(w) > 5 Then PiecesFault = PiecesFault & vbCrLf & "and " & UBound(w) - 5 & " more"
-    If PiecesFault <> "" Then PiecesFault = "The file " & BinaryPath & " is not whole. This is missing, or only a part of it is there:" & vbCrLf & PiecesFault
+    If UBound(w) > 20 Then LossOf = LossOf & vbCrLf & "and " & UBound(w) - 20 & " more"
+    LossOf = LossOf & vbCrLf & vbCrLf
+    If Bin.IsGone() Then LossOf = LossOf & Name & " is saved without them." Else LossOf = LossOf & "When you save " & Name & ", they are lost for good. If you have the right file, put it back first."
 End Function
+
+' Save, or Save As (AsAnother), would leave out lost parts that the user has not been told of: what to say first. (ShowDoc says it when the form is shown.)
+Public Function LossToTell(ByVal AsAnother As Boolean) As String
+    If Not HasForm Or Buffer Is Nothing Then Exit Function
+    If AsAnother And InStr(Buffer.Head, """:") > 0 Then If OpenDesign() <> "" Then Exit Function
+    If Design Is Nothing Or Not (Dirty Or AsAnother) Then Exit Function
+    If Design.Bin.HasLost(Buffer.Head) Then LossToTell = DesignFault
+End Function
+
+' The file of the pieces that PiecesFor writes, as the head of FileText names it.
+Public Property Get PiecesName() As String
+    PiecesName = FilePart(BinaryPath)
+    If Not Design Is Nothing Then If Design.Bin.HasLost(Buffer.Head) Then PiecesName = Design.Bin.KeptName(PiecesName)
+End Property
 
 Private Sub Design_Changed()
     PutHead Design.Head
@@ -211,7 +234,7 @@ Public Sub TakePieces(ByVal File As String)
     Set d = New Designer
     d.BinName = FilePart(BinaryPath)
     If d.Take(Buffer.Head) <> "" Then Exit Sub
-    d.Bin.LoadFrom Buffer.Head, File
+    DesignFault = LossOf(d.Bin, d.Bin.LoadFrom(Buffer.Head, FolderPart(Path), File))
     Set Design = d
     mSavedHead = ""
 End Sub
@@ -368,6 +391,22 @@ Private Sub Buffer_WholeAsked(ByVal Number As Long)
     End If
 End Sub
 
+' Before KeepMine: the file with the lost parts of the form was put back, and they are taken from it. True: nothing is lost any more. (Only when the form on the disk is
+' still the one that the IDE knows, and the file beside it has all that it had.)
+Public Function TakeLost() As Boolean
+    Dim b() As Byte, n As Long
+    If Not HasForm Or IsNew Or Buffer Is Nothing Then Exit Function
+    On Error GoTo None
+    If Not FileExists(BinaryPath) Then Exit Function
+    If mDisk.IsOther(Path, True) Then Exit Function
+    If OpenDesign() <> "" Then Exit Function
+    n = ReadBytesFile(BinaryPath, b)
+    If Not Design.Bin.TakeLost(FilePart(BinaryPath), b, n) Then Exit Function
+    DesignFault = "": mSavedHead = "": mPackedFor = ""
+    TakeLost = True
+None:
+End Function
+
 ' The user keeps the text that is here, or the file is gone: what the disk has now is known, and the text is not saved.
 Public Sub KeepMine()
     mDisk.See Path
@@ -423,7 +462,7 @@ End Property
 ' NewPath: "" or another place for the file; what is beside it goes too. When it cannot be saved, everything is as it was.
 ' A file that somebody else has changed, and the user has not seen that, is not written over: Session.LookOutside comes first.
 Public Function Save(Optional ByVal NewPath As String) As String
-    Dim enc As Long, n As Long, k As Long, oldPath As String, oldHead As String, isPacked As Boolean, isMoved As Boolean, b() As Byte
+    Dim enc As Long, n As Long, k As Long, oldPath As String, oldHead As String, whole As String, isPacked As Boolean, isMoved As Boolean, b() As Byte
     If NewPath = "" Then
         If IsNew And FileExists(Path) Then Save = Path & " is there already: choose another name (Save As).": Exit Function
         If IsOutside(True) Then Save = Path & " was changed by another program meanwhile and is not written over.": Exit Function
@@ -449,6 +488,8 @@ Public Function Save(Optional ByVal NewPath As String) As String
         If Not Design Is Nothing Then Design.BinName = FilePart(BinaryPath)
     End If
     enc = Buffer.Encoding
+    ' (what is lost is not named any more: the form and the file beside it always fit)
+    If Not Design Is Nothing Then If Dirty Then whole = Design.DropLost()
     If HasForm Then isPacked = Pack()
     n = EncodeText(FileText(), enc, b)
     If isPacked Then Save = SavePair(BinaryPath, mPieces, mPiecesSize, Path, b, n) Else Save = SaveBytes(Path, b, n)
@@ -463,12 +504,15 @@ Public Function Save(Optional ByVal NewPath As String) As String
     End If
     If HasForm Then mDiskHead = mPacked Else mDiskHead = Buffer.Head
     mSavedHead = Buffer.Head: mPackedFor = ""
+    If whole <> "" Then DesignFault = ""
+    If isPacked And Not Design Is Nothing Then Design.Bin.IsReplaced = True
     Buffer.Encoding = enc: Buffer.Saved: IsNew = False
     Exit Function
 Failed:
     Save = IIf(NewPath = "", Path, NewPath) & " could not be saved: " & Err.Description
 Back:
     Path = oldPath: mSavedHead = oldHead: mPackedFor = ""
+    If whole <> "" Then Design.PutHeadBack whole
     If isMoved And Not Design Is Nothing Then Design.BinName = FilePart(BinaryPath)
 End Function
 

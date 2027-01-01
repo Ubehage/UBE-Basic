@@ -399,9 +399,14 @@ End Function
 
 ' The kept texts were restored or are not wanted: the last ones that were thrown away stay in "discarded".
 Public Sub PutAside(ByVal Folder As String)
-    Dim f As String
+    Dim f As String, k As Long
     On Error Resume Next
     f = JoinPath(StateFolder(), "discarded")
-    ForgetKept f
-    Name Folder As f
+    ' (a virus scanner may just have a file of it open: what stays here would be offered again, in place of something newer)
+    For k = 1 To 20
+        ForgetKept f
+        Name Folder As f
+        If Not FolderExists(Folder) Then Exit For
+        mDisk.Rest
+    Next
 End Sub
