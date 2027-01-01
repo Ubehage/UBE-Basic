@@ -1070,10 +1070,17 @@ Private Sub BringOne(ByVal F As LongLong, ByVal E As LongLong)
     If waits Then
         MemLong(x + X_FOLLOW) = MemLong(was + X_FOLLOW)
         j = Listed(was, 0, j)
-        If j > 0 Then MemLong(x + X_AFTER) = InMap(o, PlainNumber(j), M_AFTER) Else MemLong(x + X_AFTER) = InMap(o, MemLong(was + X_AFTER), M_ARRIVE)
+        ' (a statement that an earlier change took out may be back, as after Undo: it has been run, so what stands before the one that follows is no new line to run)
+        If j > 0 Then
+            MemLong(x + X_AFTER) = InMap(o, PlainNumber(j), M_AFTER)
+            If MemLong(x + X_AFTER) = 0 Then MemLong(x + X_AFTER) = InMap(o, MemLong(was + X_AFTER), M_ARRIVE)
+        Else
+            MemLong(x + X_AFTER) = PlainNumber(InMap(o, MemLong(was + X_AFTER), 0))
+        End If
     Else
         MemLong(x + X_FOLLOW) = InMap(o, j, M_FOLLOW)
         MemLong(x + X_AFTER) = InMap(o, j, M_AFTER)
+        If MemLong(x + X_AFTER) = 0 Then MemLong(x + X_AFTER) = InMap(o, MemLong(x + X_FOLLOW), M_ARRIVE)
     End If
     If waits Then If MemLong(was + X_NEXT) <> 0 Then MemLong(x + X_NEXT) = PlainNumber(Through(o, 0, MemLong(was + X_NEXT)))
     If was <> 0 Then MemLong(x + X_LEVEL) = MemLong(was + X_LEVEL)

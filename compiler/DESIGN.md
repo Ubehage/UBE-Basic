@@ -2952,6 +2952,7 @@ version calls the form (block `dbg.over`) and then leaves through its own exit, 
   patch (`./`, `/` or `\`, another folder to start from, on Windows other capitals), it is the same program (`Driver.OneSpelling`). `-texts` and `-moved` find their files in the same way (`PathKey`).
 - *When.* The procedure that stopped changes over at once. A caller is in the middle of a line: it ends that line in the old code, and its next statement
   changes over. For that its bytes in the debugger's map are set, so there is no new test in the code. Lines that were added right after the caller's line are run as well.
+  A line that is taken out while its call runs and comes back in a later change (Undo) is not run again.
   The same goes for the procedures of other threads: each thread changes over its own frames, the one that takes the patch only reads them.
 - *Variables* are matched by name. A new one starts at zero, one that was taken out is released when the procedure ends. The frame is as large as the old version made it, so new
   variables lie in the form's own frame, to which the old one points (`+64`; the variables begin at `+72`).

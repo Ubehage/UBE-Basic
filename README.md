@@ -162,6 +162,7 @@ You can write, run and debug programs in it, and draw their forms.
 
 - Projects and project groups, `.ube` and `.vbp`. A file that you did not change is saved byte for byte as it was.
 - The code editor: colours, the list of members after a dot, the parameters of a call, bookmarks, find and replace, tabs, and two editors side by side.
+- The code overview: the whole file in small beside the text, with marks for mistakes, breakpoints, bookmarks and the place where you are.
 - Checking while you write. Mistakes are underlined and listed; VB6's message box at each mistake is an option.
 - "Definition" (Shift+F2) for every name, also into the source of the standard library.
 - The form designer: the toolbox with VB6's controls, drawing, moving and sizing on a grid, control arrays, the Format menu, and undo for every change.
