@@ -1,0 +1,5 @@
+Type=Exe
+Module=MClips; MClips.bas
+Startup="Sub Main"
+Console=Yes
+Name="Clips"

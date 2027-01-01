@@ -162,7 +162,7 @@ End Sub
 
 Public Function ClipThread(ByVal Unused As LongLong) As LongLong
     Dim d As LongLong, w As LongLong
-    d = XLib.XOpenDisplay(0)
+    If ProjectCarried Then d = XLib.XOpened() Else d = XLib.XOpenDisplay(0)
     If d = 0 Then Finish: Exit Function
     XLib.XSetErrorHandler AddressOf XServer.XFailed
     XLib.XSetIOErrorHandler AddressOf ClipLost

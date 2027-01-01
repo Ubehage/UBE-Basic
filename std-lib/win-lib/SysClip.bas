@@ -13,17 +13,74 @@ Private Declare Function GetClipboardSequenceNumber Lib "user32" () As Long
 Private Declare Function GlobalFree Lib "kernel32" (ByVal hMem As LongPtr) As LongPtr
 Private Declare Function GetTickCount64 Lib "kernel32" () As LongLong
 Private Declare Sub Sleep Lib "kernel32" (ByVal dwMilliseconds As Long)
+Private Declare Function CreateEventW Lib "kernel32" (ByVal lpEventAttributes As LongPtr, ByVal bManualReset As Long, ByVal bInitialState As Long, ByVal lpName As LongPtr) As LongPtr
+Private Declare Function SetEvent Lib "kernel32" (ByVal hEvent As LongPtr) As Long
+Private Declare Function CloseHandle Lib "kernel32" (ByVal hObject As LongPtr) As Long
+Private Declare Function MsgWaitForMultipleObjects Lib "user32" (ByVal nCount As Long, ByVal pHandles As LongPtr, ByVal fWaitAll As Long, ByVal dwMilliseconds As Long, ByVal dwWakeMask As Long) As Long
+Private Declare Function PeekMessageW Lib "user32" (ByVal lpMsg As LongPtr, ByVal hWnd As LongPtr, ByVal wMsgFilterMin As Long, ByVal wMsgFilterMax As Long, ByVal wRemoveMsg As Long) As Long
+Private Declare Function CreateWindowExW Lib "user32" (ByVal dwExStyle As Long, ByVal lpClassName As LongPtr, ByVal lpWindowName As LongPtr, ByVal dwStyle As Long, ByVal X As Long, ByVal Y As Long, ByVal nWidth As Long, ByVal nHeight As Long, ByVal hWndParent As LongPtr, ByVal hMenu As LongPtr, ByVal hInstance As LongPtr, ByVal lpParam As LongPtr) As LongPtr
+Private Declare Function DestroyWindow Lib "user32" (ByVal hWnd As LongPtr) As Long
 
 Private mWritten As Long                  ' Windows' number for the content after this program wrote it
+' in a program whose threads may all use it (ProjectHomes):
+Private mHas As Long                      ' the thread that has it open, or is about to; 0: none
+Private mWaiting As Long                  ' how many wait for that
+Private mFree As LongLong                 ' an event that wakes one of them
+Private mWindow As LongLong               ' the window it was opened with
 
 ' Another program may have it open for a moment: that is waited for, up to a second.
 Public Sub ClipOpen()
     Dim last As LongLong
-    last = GetTickCount64() + 1000
-    Do While OpenClipboard(0) = 0
-        If GetTickCount64() >= last Then FormError 521
-        Sleep 10
+    If ProjectHomes Then
+        TakeTurn
+        ' Windows tells those that open it from one another by the window only: without one, several can have it open at once, and the memory that one of them reads goes
+        ' while it does
+        mWindow = CreateWindowExW(0, StrPtr("STATIC"), 0, 0, 0, 0, 0, 0, -3, 0, 0, 0)          ' HWND_MESSAGE
+        last = GetTickCount64() + 1000
+        Do While OpenClipboard(mWindow) = 0
+            If GetTickCount64() >= last Then GiveTurn: FormError 521
+            WaitABit 0, 10
+        Loop
+    Else
+        last = GetTickCount64() + 1000
+        Do While OpenClipboard(0) = 0
+            If GetTickCount64() >= last Then FormError 521
+            Sleep 10
+        Loop
+    End If
+End Sub
+
+' One member of Clipboard is done as a whole before another thread of the program does one. The thread that has the turn runs no code of the program; but to get
+' what was only promised Windows may send a message to a window of a thread that waits here (an OLE object's, which put itself there), so those look at such messages.
+Private Sub TakeTurn()
+    Dim was As Long, e As LongLong, k As Long
+    was = AtomicCompareExchange(mHas, SysThreadId(), 0)
+    If was = 0 Then Exit Sub
+    ' (it is in the middle of one: a message that Windows sent meanwhile ran the code that is here now)
+    If was = SysThreadId() Then FormError 521
+    k = AtomicAdd(mWaiting, 1)
+    If AtomicAdd(mFree, 0^) = 0 Then
+        e = CreateEventW(0, 0, 0, 0)
+        If AtomicCompareExchange(mFree, e, 0^) <> 0 Then k = CloseHandle(e)
+    End If
+    Do While AtomicCompareExchange(mHas, SysThreadId(), 0) <> 0
+        WaitABit 1, 1000
     Loop
+    k = AtomicAdd(mWaiting, -1)
+End Sub
+
+Private Sub GiveTurn()
+    Dim k As Long
+    If mWindow <> 0 Then k = DestroyWindow(mWindow): mWindow = 0
+    k = AtomicExchange(mHas, 0)
+    If AtomicAdd(mWaiting, 0) > 0 Then k = SetEvent(mFree)
+End Sub
+
+' Until the turn is free (Count 1) or for so long; messages that are sent to this thread come in.
+Private Sub WaitABit(ByVal Count As Long, ByVal Milliseconds As Long)
+    Dim k As Long, m(0 To 5) As LongLong
+    k = MsgWaitForMultipleObjects(Count, VarPtr(mFree), 0, Milliseconds, 64)          ' QS_SENDMESSAGE
+    k = PeekMessageW(VarPtr(m(0)), 0, 0, 0, &H400000)                                 ' PM_NOREMOVE, those only
 End Sub
 
 ' Empties it, while it is open.
@@ -34,7 +91,13 @@ End Sub
 ' After the program changed it. Closing makes Windows add the forms it has of itself, which counts as another content.
 Public Sub ClipClose()
     CloseClipboard
-    mWritten = GetClipboardSequenceNumber()
+    If ProjectHomes Then
+        If mWindow <> 0 Then DestroyWindow mWindow: mWindow = 0
+        mWritten = GetClipboardSequenceNumber()
+        GiveTurn
+    Else
+        mWritten = GetClipboardSequenceNumber()
+    End If
 End Sub
 
 ' Puts Value (a String or a picture) there; what another program wrote goes away.
@@ -102,6 +165,7 @@ Public Function ClipText(ByVal Code As Long) As String
     End If
 Done:
     CloseClipboard
+    If ProjectHomes Then GiveTurn
     If Err.Number <> 0 Then Err.Raise Err.Number, , Err.Description
 End Function
 
@@ -139,5 +203,6 @@ Public Function ClipPicture(ByVal Code As Long) As StdPicture
     End If
 Done:
     CloseClipboard
+    If ProjectHomes Then GiveTurn
     If Err.Number <> 0 Then Err.Raise Err.Number, , Err.Description
 End Function
