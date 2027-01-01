@@ -543,7 +543,7 @@ End Sub
 
 ' A round that cannot be written says so, and leaves the one before.
 Private Sub FailedRound()
-    Dim s As Session, f As String, g As String, r As String, t As Session
+    Dim s As Session, f As String, g As String, r As String, t As Session, d As ModuleDoc
     Set s = Opened()
     Edit1 s, 1
     Check "kept", s.KeepTexts(1), ""
@@ -573,6 +573,23 @@ Private Sub FailedRound()
     Check "the project does not have it any more", t.Restore(JoinPath(StateFolder(), "recover-" & ProcessId() & "-2")) & t.Projects(1).Docs.Count, "1"
     s.ForgetTextsKept
     ForgetFolder f
+    ' the files of texts that were kept are not missed
+    Set s = Opened()
+    Edit1 s, 1
+    Check "kept", s.KeepTexts(1), ""
+    f = JoinPath(StateFolder(), "recover-" & ProcessId())
+    For Each d In s.Projects(1).Docs: Kill d.Path: Next
+    Kill JoinPath(mAt, "P.ube")
+    Set t = New Session
+    Check "nothing is said to be missing", t.Restore(f) & RoundsOf(t), "1111"
+    Set s = Opened()
+    s.Projects(1).Docs(1).Buffer.Change 0, 0, 0, 0, "'"
+    Check "A alone", s.KeepTexts(2), ""
+    Kill JoinPath(mAt, "A.bas"): Kill JoinPath(mAt, "B.bas")
+    f = JoinPath(StateFolder(), "recover-" & ProcessId() & "-2")
+    Set t = New Session
+    r = t.Restore(f)
+    Check "B is missing, A is not", InStr(r, "B.bas") > 0 And InStr(r, "A.bas") = 0, True
 End Sub
 
 Private Sub ForgetFolder(ByVal Path As String)

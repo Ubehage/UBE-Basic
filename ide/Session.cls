@@ -308,7 +308,7 @@ End Function
 
 ' Opens what was left behind in Folder. "" or what is wrong; what can be read is there all the same.
 Public Function Restore(ByVal Folder As String) As String
-    Dim rows() As String, w() As String, k As Long, enc As Long, p As ProjectDoc, missing As String, s As String
+    Dim rows() As String, w() As String, k As Long, enc As Long, p As ProjectDoc, d As ModuleDoc, missing As String, s As String
     On Error GoTo Failed
     rows = Split(LoadText(JoinPath(Folder, "list.txt"), enc), vbLf)
     On Error GoTo 0
@@ -334,6 +334,13 @@ Public Function Restore(ByVal Folder As String) As String
     Next
     w = Split(rows(0) & String$(4, vbTab), vbTab)
     GroupDirty = (GroupPath = "" Or w(2) <> "0")
+    ' (one whose text was kept is not missing)
+    missing = ""
+    For Each p In Projects
+        For Each d In p.Docs
+            If d.Buffer Is Nothing And Not d.HasFile Then missing = missing & d.Path & vbCrLf
+        Next
+    Next
     If missing <> "" Then Restore = Restore & "These files were not found:" & vbCrLf & missing
     Exit Function
 Failed:
