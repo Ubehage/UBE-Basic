@@ -63,7 +63,7 @@ End Sub</code></pre>
 <li><code>cmdOK_Click</code></li>
 <li><code>cmdOK_MouseUp</code></li>
 </ol>
-<p>For CommandButton, CheckBox, OptionButton and ListBox, <code>Click</code> occurs before <code>MouseUp</code>. For a label, a text box and the form, it occurs after <code>MouseUp</code>.</p>
+<p>For CommandButton, CheckBox, OptionButton and ListBox, <code>Click</code> occurs before <code>MouseUp</code>, which follows when the <code>Click</code> procedure ends, even if that procedure calls <code>DoEvents</code> or shows a dialog. <code>MouseUp</code> does not occur if the form is unloaded in <code>Click</code>. For a label, a text box and the form, <code>Click</code> occurs after <code>MouseUp</code>.</p>
 <p>When the user types a character in a text box, <code>KeyDown</code>, <code>KeyPress</code> and <code>Change</code> occur, and <code>KeyUp</code> when the key is released.</p>
 </section>
 <section id="class"><h2>Handling events in a class module</h2>

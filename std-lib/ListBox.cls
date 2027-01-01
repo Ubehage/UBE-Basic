@@ -119,7 +119,7 @@ Private Sub Toggle(ByVal At As Long)
 End Sub
 
 Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As LongPtr, ByRef Result As LongPtr) As Boolean
-    Dim i As Long, was As Long, x As Long
+    Dim i As Long, was As Long, x As Long, up As Boolean
     If mStyle = 0 Then OnMessage = ListMessage(Msg, W, L, Result): Exit Function
     Select Case Msg
     Case 513, 515                                  ' on the box, or on the item that is the current one: its check changes
@@ -147,9 +147,10 @@ Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As Long
         If i >= 0 And i <> was Then MakeCurrent i: CurrentMoved was
     Case 514
         OnMessage = True
+        up = LeftUp()
         Win32.ReleaseCapture
         If mTrack Then mTrack = False: If mClicks Then RaiseClick
-        If Handle <> 0 Then OnMessage = NativeMessage(Msg, W, L, Result) Or True
+        If up And Handle <> 0 Then UpAfter W, L, Result
     Case 256
         If W <> 32 Then OnMessage = ListMessage(Msg, W, L, Result): Exit Function
         OnMessage = True

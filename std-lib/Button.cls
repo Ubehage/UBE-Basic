@@ -221,13 +221,14 @@ Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As Long
 End Function
 
 Friend Function ButtonMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As LongPtr, ByRef Result As LongPtr) As Boolean
-    Dim old As LongLong
+    Dim old As LongLong, was As Boolean
     If Msg = 515 Then Msg = 513: ButtonMessage = True  ' a second click counts as one more
     If Msg = 514 Then
         ' Click comes before MouseUp
         old = NativeProc
+        was = LeftUp()
         Result = Win32.CallWindowProcW(old, Handle, Msg, W, L)
-        If Handle <> 0 Then ButtonMessage = NativeMessage(Msg, W, L, Result)
+        If was And Handle <> 0 Then UpAfter W, L, Result
         ButtonMessage = True
         Exit Function
     End If

@@ -1,0 +1,106 @@
+Command1, nothing: Down Click( ) Up
+Command1, DoEvents for 0.1 s: Down Click( ) Up
+Command1, MsgBox: Down Click( ) Up
+Command1, a modal form: Down Click( ) Up
+Command1, Enabled = False: Down Click( ) Up
+Command1, Visible = False: Down Click( ) Up
+Command1, Unload: Down Click( Unload )
+Command1, off, DoEvents, on: Down Click( ) Up
+Command1, hidden, DoEvents, shown: Down Click( ) Up
+Command1, the form's Hide: Down Click( ) Up
+Command1, two quick clicks: Down Click( ) Up Down Click( ) Up
+Command1, two quick clicks, DoEvents for 0.1 s: Down Click( Down Click( ) Up ) Up
+Command2, nothing: Down Click( ) Up
+Command2, DoEvents for 0.1 s: Down Click( ) Up
+Command2, MsgBox: Down Click( ) Up
+Command2, a modal form: Down Click( ) Up
+Command2, Enabled = False: Down Click( ) Up
+Command2, Visible = False: Down Click( ) Up
+Command2, Unload: Down Click( Unload )
+Command2, off, DoEvents, on: Down Click( ) Up
+Command2, hidden, DoEvents, shown: Down Click( ) Up
+Command2, the form's Hide: Down Click( ) Up
+Command2, two quick clicks: Down Click( ) Up Down Click( ) Up
+Command2, two quick clicks, DoEvents for 0.1 s: Down Click( Down Click( ) Up ) Up
+Check1, nothing: Down Click( ) Up
+Check1, DoEvents for 0.1 s: Down Click( ) Up
+Check1, MsgBox: Down Click( ) Up
+Check1, a modal form: Down Click( ) Up
+Check1, Enabled = False: Down Click( ) Up Click( )
+Check1, Visible = False: Down Click( ) Up Click( )
+Check1, Unload: Down Click( Unload )
+Check1, off, DoEvents, on: Down Click( Click( ) ) Up
+Check1, hidden, DoEvents, shown: Down Click( Click( ) ) Up
+Check1, the form's Hide: Down Click( ) Up
+Check1, two quick clicks: Down Click( ) Up Down Click( ) Up
+Check1, two quick clicks, DoEvents for 0.1 s: Down Click( Up ) Up
+Option1, nothing: Down Click( ) Up
+Option1, DoEvents for 0.1 s: Down Click( ) Up
+Option1, MsgBox: Down Click( ) Up
+Option1, a modal form: Down Click( ) Up
+Option1, Enabled = False: Down Click( ) Up
+Option1, Visible = False: Down Click( ) Up
+Option1, Unload: Down Click( Unload )
+Option1, off, DoEvents, on: Down Click( ) Up
+Option1, hidden, DoEvents, shown: Down Click( ) Up
+Option1, the form's Hide: Down Click( ) Up
+Option1, two quick clicks: Down Click( ) Up Down Up
+Option1, two quick clicks, DoEvents for 0.1 s: Down Click( Down Up ) Up
+List1, nothing: Down Click( ) Up
+List1, DoEvents for 0.1 s: Down Click( ) Up
+List1, MsgBox: Down Click( ) Up
+List1, a modal form: Down Click( ) Up
+List1, Enabled = False: Down Click( ) Up
+List1, Visible = False: Down Click( ) Up
+List1, Unload: Down Click( Unload )
+List1, off, DoEvents, on: Down Click( ) Up
+List1, hidden, DoEvents, shown: Down Click( ) Up
+List1, the form's Hide: Down Click( ) Up
+List1, two quick clicks: Down Click( ) Up Up
+List1, two quick clicks, DoEvents for 0.1 s: Down Click( Up ) Up
+List2, nothing: Down Click( ) Up
+List2, DoEvents for 0.1 s: Down Click( ) Up
+List2, MsgBox: Down Click( ) Up
+List2, a modal form: Down Click( ) Up
+List2, Enabled = False: Down Click( ) Up
+List2, Visible = False: Down Click( ) Up
+List2, Unload: Down Click( Unload )
+List2, off, DoEvents, on: Down Click( ) Up
+List2, hidden, DoEvents, shown: Down Click( ) Up
+List2, the form's Hide: Down Click( ) Up
+List2, two quick clicks: Down Click( ) Up Up
+List2, two quick clicks, DoEvents for 0.1 s: Down Click( Up ) Up
+Combo1, nothing: DropDown Click( )
+Combo1, DoEvents for 0.1 s: DropDown Click( )
+Combo1, MsgBox: DropDown Click( )
+Combo1, a modal form: DropDown Click( )
+Combo1, Enabled = False: DropDown Click( )
+Combo1, Visible = False: DropDown Click( )
+Combo1, Unload: DropDown Click( error 365 )
+Combo1, off, DoEvents, on: DropDown Click( )
+Combo1, hidden, DoEvents, shown: DropDown Click( )
+Combo1, the form's Hide: DropDown Click( )
+Picture1, nothing: Down Up Click( )
+Picture1, DoEvents for 0.1 s: Down Up Click( )
+Picture1, MsgBox: Down Up Click( )
+Picture1, a modal form: Down Up Click( )
+Picture1, Enabled = False: Down Up Click( )
+Picture1, Visible = False: Down Up Click( )
+Picture1, Unload: Down Up Click( Unload )
+Picture1, off, DoEvents, on: Down Up Click( )
+Picture1, hidden, DoEvents, shown: Down Up Click( )
+Picture1, the form's Hide: Down Up Click( )
+Picture1, two quick clicks: Down Up Click( ) Up
+Picture1, two quick clicks, DoEvents for 0.1 s: Down Up Click( Up )
+Label1, nothing: Down Up Click( )
+Label1, DoEvents for 0.1 s: Down Up Click( )
+Label1, MsgBox: Down Up Click( )
+Label1, a modal form: Down Up Click( )
+Label1, Enabled = False: Down Up Click( )
+Label1, Visible = False: Down Up Click( )
+Label1, Unload: Down Up Click( Unload )
+Label1, off, DoEvents, on: Down Up Click( )
+Label1, hidden, DoEvents, shown: Down Up Click( )
+Label1, the form's Hide: Down Up Click( )
+Label1, two quick clicks: Down Up Click( ) Up
+Label1, two quick clicks, DoEvents for 0.1 s: Down Up Click( Up )

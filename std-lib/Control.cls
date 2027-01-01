@@ -649,6 +649,21 @@ Friend Sub PutShown()
     If DockedAt <> 0 Then FormObject(mForm).DockAll
 End Sub
 
+' The left button went up on a control whose Click comes before MouseUp. LeftUp before Click: the button counts as up; True: it was down here. UpAfter then raises
+' MouseUp, whatever Click let happen meanwhile: messages that ran, also a whole other click.
+Friend Function LeftUp() As Boolean
+    LeftUp = (mHeld And 1) <> 0
+    mHeld = mHeld And Not 1&
+End Function
+
+Friend Sub UpAfter(ByRef W As LongPtr, ByVal L As LongPtr, ByRef Result As LongPtr)
+    Dim again As Long, k As Boolean
+    again = mHeld And 1
+    mHeld = mHeld Or 1
+    k = NativeMessage(514, W, L, Result)
+    mHeld = mHeld Or again
+End Sub
+
 ' The messages of a window of Windows' own kinds: the mouse, the focus, and what all share. A program's Validate may stop a click
 ' on another control than the one with the focus.
 Friend Function NativeMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As LongPtr, ByRef Result As LongPtr) As Boolean
