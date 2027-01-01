@@ -36,6 +36,42 @@ error 364 is right there.
 | `unload` | the event of a carried call unloads the form | 0 |
 | `error`, `alone` | an error that nobody handles, in an event of a carried call and of Main's own: the same message | 1 |
 
+## Locks, and forms of other threads
+
+    ubec holds/Holds.vbp Holds.exe
+
+`Holds CASE [ROUNDS]` appends to `Holds.txt` and ends with `good N, wrong 0`; `HANGS` and exit code 3 after a minute. The case names what happens; the comment above its procedure in `MHolds.bas` says what must not go wrong.
+
+| Case | Rounds | What it checks |
+|---|---|---|
+| `twoin`, `middle`, `between`, `box`, `mutex` | 20, 200, 50, -, 20 | while a thread waits with a lock, nobody gets the lock but what it waits for: a stranger's call to its form, two threads with the same lock, a thread in the middle that works for the holder, `MsgBox` in the lock, a `Mutex` that one event takes and another gives back |
+| `circle`, `circle3`, `circles`, `waitcircle`, `dialogcircle` | 200, 200, 200, 50, 20 | threads with a lock each that use each other's forms at the same moment: two, three, two pairs at once, over `Wait`, over `Show vbModal`. They go on |
+| `waiter`, `progress`, `events` | 50, 5, 20 | `Wait`, a modal form and `DoEvents` in a lock let in what they are for |
+| `activate`, `enter`, `focus`, `timer` | 4 | `Show vbModal` of another thread's form goes on when the event that closed it is over, whatever event it was; the lock of the caller is lent to it |
+| `print`, `printend` | - | the event of such a form prints in the document of the caller; Main ends in the middle of a document (a printer is needed) |
+| `paint`, `order` | 3, 30 | `Paint` comes after the lock; calls that were held back come in each thread's own order |
+| `gone` | 40 | eight threads with a form each end at the same moment |
+| `busy` | - | the thread of a form computes for 14 seconds, and then does what another one asked for after one second |
+
+    ubec over/Over.vbp Over.exe
+
+`Over CASE`: the system ends the program (SIGTERM, or as Windows at the end of a session) while four threads have a form each and one of them is in something: `none`, `box`, `input`, `main`, `boxes`, `slow`, `unloadbox`, `modal`, `menu`,
+`drag`, `lock`, `call`, on Windows also `dialog`, `close` and `kill` (every window gets WM_CLOSE, from another program and from `taskkill /PID`) and `refuse` (`taskkill` too, and form 3 says no the first time: all goes on as before), and `print` with a printer. `Over.txt` must have the end of `Form_Unload` of all four forms and `good 6, wrong 0` as its last line.
+
+    ubec over/Alone.vbp Alone.exe
+
+Windows: one thread and one form, which `taskkill /PID` asks to end. The form says no once, and its timer goes on; then yes. `Alone.txt` ends with `unloaded, good 3, wrong 0`.
+
+    ubec clips/Clips.vbp Clips.exe
+
+Eight threads use the `Clipboard` at once. `Clips.txt` ends with `good 1600, wrong 0`. Run it on a test machine: it writes to the clipboard.
+
+    ubec clips/Shares.vbp Shares.exe
+
+The same with pictures, fonts, the lists of `Screen` and `Printers` and the log of `App`. `Shares.txt` ends with `good 960, wrong 0`.
+
+`tests/waits.sh` and `tests/waytest.sh` look at the library itself: where it waits, and where it starts code of the program.
+
 ## A control whose form closes
 
     ubec Inner.vbp Inner.exe

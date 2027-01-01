@@ -36,7 +36,7 @@ A run is good when the log says `RESULT PASS` and the program has ended by itsel
 | P20 | a worker has the first form while Main computes; after that Main loads it and has it |
 | P21 | message and input boxes of four threads at once |
 | P22 | a class raises an event on a worker: its handler in a form runs on the worker, as the class is no form |
-| P23 | six threads do anything with four forms for 15 seconds while the user clicks. A form that takes the focus between press and release costs a click, as in `M6`, so a part of the 40 is enough |
+| P23 | six threads do anything with four forms for 15 seconds while the user clicks. All 40 presses come, each release is a click, and a release is missing only when another form became the active one after the press (as in `M6`) |
 | O1 | who loads a form has its events; its own procedures run where they are called; unloading by another thread; the next reader has it; a race of many to load it; two threads use each other's forms |
 | O2 | modal forms in all orders, a lock that the waiting caller holds, two callers for forms of one thread |
 | O3 | one thread, three modal forms that end in another order than they were shown: `Show` works afterwards, the first form is enabled |
@@ -47,3 +47,5 @@ A run is good when the log says `RESULT PASS` and the program has ended by itsel
 | M5 | Alt+F and Enter while a worker changes the menu: five choices of `One` each time |
 | M6 | 30 clicks while another form is shown, hidden and unloaded by a worker |
 | M7 | objects of `Srv` in module variables, as arguments, and a Dictionary of Main on another thread; forms on two threads of the server without an error. Windows |
+
+Linux, Cinnamon: a click that is aimed at a window before the window manager has put it into its frame goes to the title, and one that it holds may reach the window that is under the mouse by then. Windows of X without any form lose clicks in the same way (8 of 15 runs, 20 clicks of 30 ms each). `Tk.Click` waits for both.

@@ -120,10 +120,11 @@ End Sub
 
 ' Who uses a form that was closed loads it again, and lives as long as that is open.
 Private Sub CloseSmall()
-    Dim i As Long
+    Dim f As Form
     On Error Resume Next
-    For i = Forms.Count - 1 To 0 Step -1
-        If Forms(i).Name = "FSmall" Then Unload Forms(i)
+    ' (not by its number, which changes when another thread closes one, and nothing is read: that would load it again)
+    For Each f In Forms
+        If TypeOf f Is FSmall Then Unload f
     Next
 End Sub
 
