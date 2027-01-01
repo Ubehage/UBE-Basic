@@ -1218,6 +1218,7 @@ Private mKeepAt As Double
 Private mTicking As Boolean
 Private mWasFront As Boolean              ' the keys went to this window: when they come back, LookOutside
 Private mLooking As Boolean
+Private mStopped As Boolean               ' LookOutside before a save: Cancel
 Private mKeepSaid As String               ' what was wrong with the recovery the last time
 Private mUps As Long                     ' how many times Upper still looks
 Private mClosedRows As String            ' the closed rows of the Project window
@@ -3016,16 +3017,16 @@ End Sub
 ' ---------------------------------------------------------------- files that other programs change (ide/DESIGN.md)
 
 ' Takes what other programs have changed on the disk, and asks about what is changed here too. Fully: the bytes are compared (before something is read or
-' written); Only: this module alone. True: something here is another one now.
-Private Function LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc) As Boolean
-    Dim again As Collection, both As Collection, gone As Collection, broken As Collection, back As Collection, said As String, v As Object, d As ModuleDoc, h As Long, s As String, lacks As String
+' written); Only: this module alone; ForSave: the user can also cancel (mStopped), and nothing is written then. True: something here is another one now.
+Private Function LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc, Optional ByVal ForSave As Boolean) As Boolean
+    Dim again As Collection, both As Collection, gone As Collection, broken As Collection, said As String, v As Object, d As ModuleDoc, h As Long, s As String, lacks As String
     If mLooking Then Exit Function
-    mLooking = True
-    Set again = New Collection: Set both = New Collection: Set gone = New Collection: Set broken = New Collection: Set back = New Collection
+    mLooking = True: mStopped = False
+    Set again = New Collection: Set both = New Collection: Set gone = New Collection: Set broken = New Collection
     For h = 0 To 1
         If Not mShown(h) Is Nothing And Not mForm(h) Then mShown(h).CaretL = Code(h).CaretL: mShown(h).CaretC = Code(h).CaretC: mShown(h).TopLine = Code(h).TopLine
     Next
-    Work.LookOutside Fully, Only, again, both, gone, broken, said, back
+    Work.LookOutside Fully, Only, again, both, gone, broken, said
     s = ""
     For Each v In broken: s = s & v.Path & vbCrLf: Next
     If broken.Count > 0 Then
@@ -3038,32 +3039,33 @@ Private Function LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc) As
         MsgBox s, vbExclamation, IDE_NAME
     End If
     For Each v In both
-        If MsgBox(v.Path & " was changed by another program, and it has changes here that are not saved." & vbCrLf & vbCrLf & "Load it from the disk and give up the changes made here?", _
-            vbExclamation + vbYesNo + vbDefaultButton2, IDE_NAME) = vbYes Then
+        If TypeOf v Is ModuleDoc Then
+            s = v.OutsideSays()
+        Else
+            s = v.Path & " was changed by another program, and it has changes here that are not saved." & vbCrLf & vbCrLf & "Load it from the disk and give up the changes made here?"
+        End If
+        Select Case MsgBox(s, vbExclamation + IIf(ForSave, vbYesNoCancel, vbYesNo) + vbDefaultButton2, IDE_NAME)
+        Case vbCancel
+            mStopped = True
+        Case vbYes
             If TypeOf v Is ProjectDoc Then s = v.ReadAgain(said) Else s = v.ReadAgain()
             If s = "" Then again.Add v Else said = said & s & vbCrLf
-        Else
-            If TypeOf v Is ModuleDoc Then
-                If v.KeepDrawn() Then ShowTaken v
-                lacks = lacks & IIf(v.Untaken() = "", "", vbCrLf & vbCrLf) & v.Untaken()
-            Else
-                v.KeepMine
-            End If
+        Case Else
+            v.KeepMine
             Edited1
-        End If
+        End Select
     Next
-    For Each v In back
-        If v.TakeLost() Then ShowTaken v
-        lacks = lacks & IIf(v.Untaken() = "", "", vbCrLf & vbCrLf) & v.Untaken()
-    Next
-    ' (before a save SaveDoc asks: LossToTell)
-    If lacks <> "" And Not Fully Then MsgBox Mid$(lacks, 5), vbExclamation, IDE_NAME
     For Each v In gone
         Say v.Path & " is not on the disk any more. Its text is still here; Save writes it again."
         Edited1
     Next
     For Each v In again
-        If TypeOf v Is ModuleDoc Then ShowAgain v Else DropStrays v
+        If TypeOf v Is ModuleDoc Then
+            ShowAgain v
+            If Not v.Design Is Nothing And v.DesignFault <> "" Then lacks = lacks & vbCrLf & vbCrLf & v.DesignFault: v.DesignFault = ""
+        Else
+            DropStrays v
+        End If
     Next
     If again.Count > 0 Then
         LookOutside = True
@@ -3074,6 +3076,7 @@ Private Function LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc) As
         ShowCaption
     End If
     mLooking = False
+    If lacks <> "" Then MsgBox Mid$(lacks, 5), vbExclamation, IDE_NAME
     If said <> "" Then MsgBox "These files could not be read:" & vbCrLf & vbCrLf & said, vbExclamation, IDE_NAME
 End Function
 
@@ -3082,14 +3085,6 @@ Private Sub AllShown(ByVal Doc As ModuleDoc)
     ShowAgain Doc
     mListLate = True: mTabsLate = True: mPropsLate = True
     ShowCaption
-End Sub
-
-' What a form lacked has come back with its file.
-Private Sub ShowTaken(ByVal Doc As ModuleDoc)
-    ShowAgain Doc
-    mPropsLate = True
-    Say "Loaded from the file that is there again, for " & Doc.Name & ": " & Doc.TakenSays & ". The changes made here are kept."
-    Edited1
 End Sub
 
 ' The views of a module that was read again.
@@ -4089,6 +4084,7 @@ End Function
 Private Function SaveDoc(ByVal Doc As ModuleDoc, ByVal AsAnother As Boolean) As Boolean
     Dim s As String, enc As Long, was As String, other As ModuleDoc
     LeaveEditors
+    mStopped = False
     If Doc.OpenText() <> "" Then Exit Function
     If Doc.IsLibrary Then Say Doc.Name & " belongs to the standard library: it is not saved from here.": Exit Function
     If Doc.IsNew And Doc.CopyOf = "" Or AsAnother Then
@@ -4096,17 +4092,19 @@ Private Function SaveDoc(ByVal Doc As ModuleDoc, ByVal AsAnother As Boolean) As 
         If s = "" Then Exit Function
         Set other = Work.DocAt(s)
         If Not other Is Nothing And Not other Is Doc Then MsgBox s & " is the file of the module " & other.Name & ", which is open: choose another name.", vbExclamation, IDE_NAME: Exit Function
-    ElseIf LookOutside(True, Doc) And Not Doc.Dirty Then
+        If Doc.LacksParts Then If LookOutside(True, Doc, True) Then ShowCaption
+        If mStopped Then Exit Function
+    ElseIf LookOutside(True, Doc, True) And Not Doc.Dirty Then
         SaveDoc = True
+        Exit Function
+    ElseIf mStopped Then
         Exit Function
     End If
     was = s
-    ' (a file with lost parts may have come back this moment; LookOutside did not look for another name)
-    If Doc.TakeLost() Then ShowTaken Doc
-    s = Doc.LossToTell(was <> "", was)
+    s = Doc.LossToTell(was <> "")
     If s <> "" Then
         If MsgBox(s, vbExclamation + vbOKCancel + vbDefaultButton2, IDE_NAME) <> vbOK Then Exit Function
-        Doc.LossAgreed
+        Doc.DesignFault = ""
     End If
     enc = Doc.Buffer.Encoding
     s = Doc.Save(was)
@@ -4139,7 +4137,8 @@ Private Function SaveProject(ByVal Project As ProjectDoc, ByVal AsAnother As Boo
     Dim d As ModuleDoc, s As String, q As ProjectDoc, place As String
     If Project Is Nothing Then Exit Function
     LeaveEditors
-    LookOutside True, Nothing
+    LookOutside True, Nothing, True
+    If mStopped Then Exit Function
     For Each d In Project.Docs
         If d.IsNew And Project.Path = "" Then
             If Not SaveDoc(d, False) Then Exit Function

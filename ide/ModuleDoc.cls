@@ -128,14 +128,9 @@ Public Function OpenDesign() As String
     d.BinName = FilePart(BinaryPath)
     ' (a .frx that is missing does not matter for the rest)
     If mBinSize = 0 And mBinPrint = "" Then ReadBeside
-    ' (also that it had none: one that came meanwhile is looked at as such, TakeLost)
-    If mBinSize > 0 Then
-        d.Bin.Give mBinName, mBin, mBinSize
-    ElseIf mBinPrint = "-" Then
-        d.Bin.Give FilePart(BinaryPath), mBin, 0
-    End If
-    s = d.Bin.Load(Buffer.Head, FolderPart(Path))
-    DesignFault = LossOf(d.Bin)
+    ' (also that there was none: what the disk has by now is another file)
+    If mBinSize > 0 Or mBinPrint = "-" Then d.Bin.Give mBinName, mBin, mBinSize
+    DesignFault = LossOf(d.Bin, d.Bin.Load(Buffer.Head, FolderPart(Path)))
     s = d.Take(Buffer.Head)
     If s <> "" Then OpenDesign = Name & " cannot be drawn: " & s: Exit Function
     Set Design = d
@@ -151,52 +146,56 @@ Private Sub ReadBeside()
 None:
 End Sub
 
-' What is lost in Bin, for the user.
-Private Function LossOf(ByVal Bin As FormBin) As String
+' What was lost when Bin was read, for the user. Missing: the file, when it is not there at all.
+Private Function LossOf(ByVal Bin As FormBin, ByVal Missing As String) As String
+    Dim w() As String, k As Long
     If Bin.LostSays = "" Then Exit Function
+    w = Split(Bin.LostSays, vbLf)
     If Bin.IsGone() Then
         LossOf = "These parts of " & Name & " are lost:"
-    ElseIf Bin.Missing <> "" Then
-        LossOf = "The file " & Bin.Missing & " is missing. It has these parts of " & Name & ":"
+    ElseIf Missing <> "" Then
+        LossOf = "The file " & Missing & " is missing. It has these parts of " & Name & ":"
     Else
         LossOf = "The file " & IIf(LCase$(FilePart(Bin.LostIn)) = LCase$(FilePart(BinaryPath)), BinaryPath, Bin.LostIn) & " is not whole. These parts of " & Name & " are missing:"
     End If
-    LossOf = LossOf & vbCrLf & Bin.ListOf(Bin.LostSays) & vbCrLf & vbCrLf
+    LossOf = LossOf & vbCrLf
+    For k = 0 To UBound(w) - 1
+        If k < 20 Then LossOf = LossOf & vbCrLf & w(k)
+    Next
+    If UBound(w) > 20 Then LossOf = LossOf & vbCrLf & "and " & UBound(w) - 20 & " more"
+    LossOf = LossOf & vbCrLf & vbCrLf
     If Bin.IsGone() Then LossOf = LossOf & Name & " is saved without them." Else LossOf = LossOf & "When you save " & Name & ", they are lost for good. If you have the right file, put it back first."
 End Function
 
-' Save, or Save As (AsAnother) into the file NewPath, would leave out lost parts that the user has not been told of, or write over a file that came back and did not give
-' everything: what to ask first; LossAgreed is the answer OK. (ShowDoc says the first when the form is shown.)
-Public Function LossToTell(ByVal AsAnother As Boolean, Optional ByVal NewPath As String) As String
-    Dim isIn As Boolean
+' Save, or Save As (AsAnother), would leave out lost parts that the user has not been told of: what to say first. (ShowDoc says it when the form is shown.)
+Public Function LossToTell(ByVal AsAnother As Boolean) As String
     If Not HasForm Or Buffer Is Nothing Then Exit Function
     If AsAnother And InStr(Buffer.Head, """:") > 0 Then If OpenDesign() <> "" Then Exit Function
     If Design Is Nothing Or Not (Dirty Or AsAnother) Then Exit Function
-    isIn = TakeLost()
     If Design.Bin.HasLost(Buffer.Head) Then LossToTell = DesignFault
-    If Untaken(NewPath) <> "" Then LossToTell = LossToTell & IIf(LossToTell = "", "", vbCrLf & vbCrLf) & Untaken(NewPath)
 End Function
 
-Public Sub LossAgreed()
-    DesignFault = ""
-    If Not Design Is Nothing Then Design.Bin.Agreed
-End Sub
-
-' See FormBin.Untaken. NewPath: "" or where the form is saved.
-Public Function Untaken(Optional ByVal NewPath As String) As String
-    If NewPath = "" Then NewPath = Path
-    If Not Design Is Nothing Then Untaken = Design.Bin.Untaken(Buffer.Head, Name, Left$(NewPath, Len(NewPath) - Len(Extension(NewPath))) & BinaryEnding)
-End Function
-
-' The form lacks something, and the file that had it is there again or is another one.
-Public Function LostIsBack(ByVal Fully As Boolean) As Boolean
-    If Not Design Is Nothing And Not IsNew Then LostIsBack = Design.Bin.IsBack(Fully)
-End Function
-
-' What the last TakeLost took, for the status line.
-Public Property Get TakenSays() As String
-    If Not Design Is Nothing Then If Design.Bin.Taken <> "" Then TakenSays = Replace(Left$(Design.Bin.Taken, Len(Design.Bin.Taken) - 1), vbLf, ", ")
+' The form names parts that are lost.
+Public Property Get LacksParts() As Boolean
+    If HasForm And Not Design Is Nothing Then LacksParts = Design.Bin.HasLost(Buffer.Head)
 End Property
+
+' A file with lost parts of this form, not the one beside it, is there again or is another one: its path.
+Private Function LostBack(ByVal Fully As Boolean) As String
+    If LacksParts And Not IsNew Then LostBack = Design.Bin.IsBack(Buffer.Head, BinaryPath, Fully)
+End Function
+
+' IsOutside, and there are changes here: what to ask.
+Public Function OutsideSays() As String
+    Dim f As String
+    OutsideSays = " has changes here that are not saved." & vbCrLf & vbCrLf & "Load it from the disk and give up the changes made here?" & vbCrLf & vbCrLf & "If you keep them, "
+    If Not mDisk.IsOther(Path, True) Then If Not mDiskBin.IsOther(BinaryPath, True) Then f = LostBack(True)
+    If f <> "" Then
+        OutsideSays = f & " is there again or was changed by another program. It has parts of " & Name & " that are missing here, and " & Name & OutsideSays & "the missing parts are lost for good when you save."
+    Else
+        OutsideSays = Path & " was changed by another program, and it" & OutsideSays & "the next save writes over the file on the disk" & IIf(LacksParts, ", and the missing parts of " & Name & " are lost for good.", ".")
+    End If
+End Function
 
 ' The file of the pieces that PiecesFor writes, as the head of FileText names it.
 Public Property Get PiecesName() As String
@@ -227,7 +226,8 @@ End Sub
 
 ' The head for the file and, in mPieces, what goes beside it. False: the pieces beside it are right as they are.
 Private Function Pack() As Boolean
-    If Buffer.Head = mSavedHead And Not IsNew Or Design Is Nothing Then
+    ' (what is lost stays lost in a text that is not saved, whatever file is beside the form when it is read: Compact names it)
+    If Design Is Nothing Or Buffer.Head = mSavedHead And Not IsNew And Not (Dirty And LacksParts) Then
         mPacked = IIf(Buffer.Head = mSavedHead, mDiskHead, Buffer.Head)
         mPackedFor = ""
         ' (the head is as it was read, but the disk has another file beside it, or none)
@@ -245,21 +245,21 @@ Private Function Pack() As Boolean
 End Function
 
 ' Writes the pieces of a head that is not saved into Folder, for the compiler or a recovery: the path, "" when there are none. FileText goes with them.
-Public Function PiecesFor(ByVal Folder As String, ByVal Name As String) As String
+' IsKept: a recovery, which gets an empty file when all are lost: so it knows that, whatever file is beside the form then.
+Public Function PiecesFor(ByVal Folder As String, ByVal Name As String, Optional ByVal IsKept As Boolean) As String
     If Not HasForm Then Exit Function
-    If Not Pack() Then Exit Function
+    If Not Pack() Then If Not (IsKept And LacksParts) Then Exit Function
     PiecesFor = JoinPath(Folder, Name)
     WriteBytesFile PiecesFor, mPieces, mPiecesSize
 End Function
 
 ' After TakeText: the pieces of that text are in the file File (a recovery).
 Public Sub TakePieces(ByVal File As String)
-    Dim d As Designer, none As String
+    Dim d As Designer
     Set d = New Designer
     d.BinName = FilePart(BinaryPath)
     If d.Take(Buffer.Head) <> "" Then Exit Sub
-    none = d.Bin.LoadFrom(Buffer.Head, FolderPart(Path), File)
-    DesignFault = LossOf(d.Bin)
+    DesignFault = LossOf(d.Bin, d.Bin.LoadFrom(Buffer.Head, FolderPart(Path), File))
     Set Design = d
     mSavedHead = ""
 End Sub
@@ -295,6 +295,7 @@ Public Function IsOutside(ByVal Fully As Boolean) As Boolean
     If Buffer Is Nothing Or IsNew Then Exit Function
     IsOutside = mDisk.IsOther(Path, Fully)
     If Not IsOutside And HasForm Then IsOutside = mDiskBin.IsOther(BinaryPath, Fully)
+    If Not IsOutside Then IsOutside = (LostBack(Fully) <> "")
 End Function
 
 ' Text, with the file Bin of BinSize bytes beside it, is only a part of what the IDE has of this file: it is empty or ends in the head, or has lost it, or a piece
@@ -365,7 +366,7 @@ Public Function ReadAgain() As String
     mStateCount = mStateCount + 1
     ReDim Preserve mStates(0 To mStateCount)
     mStates(mStateCount) = StateNow()
-    Set Design = Nothing
+    Set Design = Nothing: DesignFault = ""
     PutHead head
     mSavedHead = head: mDiskHead = head: mPackedFor = ""
     mBin = b: mBinSize = size: mBinPrint = mDiskBin.Print1: mBinName = FilePart(BinaryPath)
@@ -416,49 +417,11 @@ Private Sub Buffer_WholeAsked(ByVal Number As Long)
     End If
 End Sub
 
-' The files that lacked something of this form are looked at again, right before anything is written and when one is another one (LostIsBack; before KeepMine): what was
-' lost and is surely in them is taken. True: something was. What could not be taken: Untaken.
-Public Function TakeLost() As Boolean
-    Dim b() As Byte, n As Long, enc As Long, head As String, lines As Long
-    If Not HasForm Or IsNew Or Buffer Is Nothing Then Exit Function
-    If Design Is Nothing Then Exit Function
-    If Not Design.Bin.IsBack(True) Then Exit Function
-    If FileExists(Path) Then
-        n = -1
-        On Error Resume Next
-        n = ReadBytesFile(Path, b)
-        On Error GoTo 0
-        If n >= 0 Then head = DecodeText(b, n, enc): head = Left$(head, HeadSize(head, lines))
-    End If
-    ' (the file beside it belongs to another form than this one now, or to this one as it is here: both are written by the next save)
-    If Design.Bin.Look(Buffer.Head, BinaryPath, head) Then mSavedHead = ""
-    mPackedFor = ""
-    TakeLost = (Design.Bin.Taken <> "")
-    If DesignFault <> "" Then DesignFault = LossOf(Design.Bin)
-End Function
-
-' The user keeps what is here although the file beside the form is another one now. What is lost is taken from it; a form that was never drawn is read for that.
-Public Function KeepDrawn() As Boolean
-    If HasForm And Not IsNew Then
-        If OpenDesign() = "" Then
-            KeepDrawn = TakeLost()
-        ElseIf mBinSize > 0 Then
-            ' (it cannot be read: a file that is not whole must not take the place of the one on the disk)
-            If HasLost1() Then mBinSize = 0
-        End If
-    End If
-    KeepMine
-End Function
-
-Private Function HasLost1() As Boolean
-    Dim reader As New FormBin
-    HasLost1 = (reader.Lacking(mDiskHead, mBinName, mBin, mBinSize, "", "", mBin, 0) <> "")
-End Function
-
 ' The user keeps the text that is here, or the file is gone: what the disk has now is known, and the text is not saved.
 Public Sub KeepMine()
     mDisk.See Path
     If HasForm Then mDiskBin.See BinaryPath
+    If Not Design Is Nothing Then Design.Bin.SeeThem
     Buffer.NeverSaved
 End Sub
 
@@ -516,11 +479,10 @@ Public Function Save(Optional ByVal NewPath As String) As String
         If IsOutside(True) Then Save = Path & " was changed by another program meanwhile and is not written over.": Exit Function
         If mDisk.IsUnread Then Save = Path & UNREAD_FILE: Exit Function
         If mDiskBin.IsUnread Then Save = BinaryPath & UNREAD_FILE: Exit Function
+    ElseIf LacksParts Then
+        If IsOutside(True) Then Save = "A file with missing parts of " & Name & " was changed by another program meanwhile, so nothing is saved.": Exit Function
     End If
-    ' (what has come back since is taken first; a file that did not give everything is not written over before the user has agreed: LossToTell)
-    isPacked = TakeLost()
-    If Dirty Or NewPath <> "" Then Save = Untaken(NewPath)
-    If Save <> "" Then Save = IIf(NewPath = "", Path, NewPath) & " is not saved. " & Save: Exit Function
+    If LacksParts Then If Design.Bin.Unread <> "" Then Save = Design.Bin.Unread & " cannot be read now. It may have the missing parts of " & Name & ", so nothing is saved.": Exit Function
     If Kind <> "module" And AttributeOf(Buffer.Head, "VB_Name") = "" And AttributeOf(mSavedHead, "VB_Name") <> "" Then
         Save = Path & " is not saved: its head (the controls and settings) is missing here.": Exit Function
     End If
@@ -542,7 +504,6 @@ Public Function Save(Optional ByVal NewPath As String) As String
     enc = Buffer.Encoding
     ' (what is lost is not named any more: the form and the file beside it always fit)
     If Not Design Is Nothing Then If Dirty Then whole = Design.DropLost()
-    isPacked = False
     If HasForm Then isPacked = Pack()
     n = EncodeText(FileText(), enc, b)
     If isPacked Then Save = SavePair(BinaryPath, mPieces, mPiecesSize, Path, b, n) Else Save = SaveBytes(Path, b, n)
@@ -550,6 +511,7 @@ Public Function Save(Optional ByVal NewPath As String) As String
     mDisk.Has b, n
     If isPacked Then
         mDiskBin.Has mPieces, mPiecesSize
+        NoteOwn BinaryPath, mDiskBin.Print1
         mBin = mPieces: mBinSize = mPiecesSize: mBinPrint = mDiskBin.Print1: mBinName = FilePart(BinaryPath)
     ElseIf HasForm Then
         mDiskBin.See BinaryPath
@@ -558,7 +520,7 @@ Public Function Save(Optional ByVal NewPath As String) As String
     If HasForm Then mDiskHead = mPacked Else mDiskHead = Buffer.Head
     mSavedHead = Buffer.Head: mPackedFor = ""
     If whole <> "" Then DesignFault = ""
-    If isPacked And Not Design Is Nothing Then Design.Bin.Written BinaryPath
+    If isPacked And Not Design Is Nothing Then Design.Bin.Replaced = Design.Bin.Replaced & "|" & LCase$(FilePart(BinaryPath))
     Buffer.Encoding = enc: Buffer.Saved: IsNew = False
     Exit Function
 Failed:

@@ -103,9 +103,9 @@ End Function
 
 ' Looks at the files of the open texts and projects. One that is not changed here is read again: it, a ModuleDoc or a ProjectDoc, goes into Again. One that is
 ' changed here too goes into Both: the user is asked, and ReadAgain or KeepMine of it is the answer. One that is gone stays here and is not saved any more:
-' Gone. One that is empty or only a part now stays here too: Broken. A form that lacks something, and the file that had it is another one now: Back, for TakeLost. Fully: see DiskFile; Only: this text alone. Said: what could not be read.
-Public Sub LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc, ByVal Again As Collection, ByVal Both As Collection, ByVal Gone As Collection, ByVal Broken As Collection, ByRef Said As String, Optional ByVal Back As Collection)
-    Dim p As ProjectDoc, d As ModuleDoc, s As String, isAsked As Boolean
+' Gone. One that is empty or only a part now stays here too: Broken. Fully: see DiskFile; Only: this text alone. Said: what could not be read.
+Public Sub LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc, ByVal Again As Collection, ByVal Both As Collection, ByVal Gone As Collection, ByVal Broken As Collection, ByRef Said As String)
+    Dim p As ProjectDoc, d As ModuleDoc, s As String
     If Only Is Nothing Then
         For Each p In Projects
             If p.IsOutside(Fully) Then
@@ -127,7 +127,6 @@ Public Sub LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc, ByVal Ag
     For Each p In Projects
         For Each d In p.Docs
             If Only Is Nothing Or d Is Only Then
-                isAsked = False
                 If d.IsOutside(Fully) Then
                     If Not d.HasFile Then
                         d.KeepMine
@@ -136,13 +135,12 @@ Public Sub LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc, ByVal Ag
                         d.KeepWhole
                         Broken.Add d
                     ElseIf d.Dirty And Not d.IsOnlyKept Then
-                        Both.Add d: isAsked = True
+                        Both.Add d
                     Else
                         s = d.ReadAgain()
                         If s = "" Then Again.Add d Else Said = Said & s & vbCrLf
                     End If
                 End If
-                If Not isAsked And Not Back Is Nothing Then If d.LostIsBack(Fully) Then Back.Add d
             End If
         Next
     Next
@@ -244,7 +242,7 @@ Public Function KeepTexts(ByVal No As Long) As String
             If d.Dirty Then
                 n = n + 1
                 WriteText JoinPath(f, before & n & ".txt"), d.FileText()
-                s = d.PiecesFor(f, before & n & ".frx")
+                s = d.PiecesFor(f, before & n & ".frx", True)
                 FileStep
                 rows = rows & "module" & vbTab & d.Path & vbTab & d.Kind & vbTab & before & n & ".txt" & vbTab & d.Name & vbTab & IIf(d.IsNew, 1, 0) & vbTab & d.Buffer.Encoding & vbTab & IIf(s = "", "", before & n & ".frx") & vbTab & _
                     d.DiskState & vbTab & d.CopyOf & vbLf

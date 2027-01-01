@@ -402,6 +402,25 @@ End Function
 
 ' ---------------------------------------------------------------- paths
 
+' The files beside forms that this IDE has written itself: no form takes them for ones that came back (FormBin.IsBack).
+Public OwnWrites As Long
+Private mOwnPath() As String
+Private mOwnPrint() As String
+
+Public Sub NoteOwn(ByVal Path As String, ByVal Print1 As String)
+    OwnWrites = OwnWrites + 1
+    ReDim Preserve mOwnPath(0 To OwnWrites): ReDim Preserve mOwnPrint(0 To OwnWrites)
+    mOwnPath(OwnWrites) = FileKey(Path): mOwnPrint(OwnWrites) = Print1
+End Sub
+
+' What the IDE wrote into it last, when that was after the write number Since.
+Public Function OwnPrint(ByVal Path As String, ByVal Since As Long) As String
+    Dim k As Long
+    For k = OwnWrites To Since + 1 Step -1
+        If mOwnPath(k) = FileKey(Path) Then OwnPrint = mOwnPrint(k): Exit Function
+    Next
+End Function
+
 ' What two names of the same file have in common: on Windows capitals make no difference, on Linux they do.
 Public Function FileKey(ByVal Path As String) As String
     If PathSeparator() = "\" Then FileKey = LCase$(Path) Else FileKey = Path

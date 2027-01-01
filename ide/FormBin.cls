@@ -14,7 +14,7 @@ Attribute VB_Exposed = False
 ' What a form's file keeps beside it (.frx, .ctx, .pgx, .dox): pictures, lists, texts with several lines. The head names a piece by its file and
 ' its place there. New pieces go to the end, so an older head, that Undo brings back, still finds its pieces; only what is saved is put
 ' together anew, in the order of the head, as VB6 does (ide/DESIGN.md "The designer"). A piece that is lost (its file is missing, or was cut) has no bytes; what is
-' saved does not name it any more (WithoutLost). Each file that lacks something is watched: when it is there again, Look takes from it what fits.
+' saved does not name it any more (WithoutLost).
 Option Explicit
 
 Private mFile() As String           ' per piece: the name in the head, in small letters
@@ -23,12 +23,14 @@ Private mBytes() As String          ' and its bytes, a letter for each
 Private mLost() As Boolean          ' it was not there, or only its beginning was
 Private mCount As Long
 Private mOnly As String
-Private mLoaded As String           ' the head that Load has read
-Private mGone() As Boolean          ' and never comes back: its file has been written anew since
-Public LostSays As String           ' what is lost, a line for each: the property with what has it
+Private mWatched() As String        ' the files that lacked something, and what they were when the IDE looked at them last
+Private mWatch() As DiskFile
+Private mWatchNo() As Long          ' OwnWrites then
+Private mWatchCount As Long
+Public LostSays As String           ' Load: what is lost, a line for each: the property with what has it
 Public LostIn As String             ' and in which file
-Public Missing As String            ' Load: the file that is not there at all
-Public Taken As String              ' Look: what was lost and is here now, as LostSays
+Public Replaced As String           ' "|name": the IDE has written that file anew since Load, so what was lost is not in it
+Public Unread As String             ' IsBack: a file that cannot be read now
 Private mGiven As String             ' Give: a file that is not read from the disk
 Private mGift() As Byte
 Private mGiftSize As Long
@@ -43,22 +45,11 @@ Private Type PieceRow               ' a line of the head that names a piece
     Says As String                  ' the property with what has it
 End Type
 
-Private Type WatchedFile
-    Name As String                  ' as in mFile
-    Path As String
-    Disk As DiskFile                ' what it was when it was looked at last
-    Asks As Boolean                 ' it has not given all: the user must know before something is saved
-    Others As String                ' what it has in another way than it is here, as LostSays
-    IsLocked As Boolean             ' it cannot be read
-End Type
-Private mWatch() As WatchedFile
-Private mWatchCount As Long
-
 Private Const KEPT As String = "~"  ' before the file's name: see Compact
 Private Const GONE As String = "-"
 
 Private Sub Class_Initialize()
-    ReDim mFile(0 To 15): ReDim mPlace(0 To 15): ReDim mBytes(0 To 15): ReDim mLost(0 To 15): ReDim mGone(0 To 15): ReDim mWatch(0 To 3)
+    ReDim mFile(0 To 15): ReDim mPlace(0 To 15): ReDim mBytes(0 To 15): ReDim mLost(0 To 15)
 End Sub
 
 ' "Form1.frx":000C in a value, also with $ before it.
@@ -79,7 +70,7 @@ Public Function IsRef(ByVal Value As String, ByRef File As String, ByRef Place A
     IsRef = True
 End Function
 
-' Compact has made Head, and its pieces are in the file File. What was lost then is looked for in Folder, under its own name.
+' Compact has made Head, and its pieces are in the file File. What was lost then stays lost, whatever is in Folder by now.
 Public Function LoadFrom(ByVal Head As String, ByVal Folder As String, ByVal File As String) As String
     mOnly = File
     LoadFrom = Load(Head, Folder)
@@ -93,8 +84,7 @@ End Sub
 
 ' Reads the pieces that Head names from the files in Folder. "" or the file that is missing.
 Public Function Load(ByVal Head As String, ByVal Folder As String) As String
-    Dim lines() As String, k As Long, p As Long, f As String, at As Long, i As Long, name As String, b() As Byte, size As Long, last As Long, j As Long, rows() As PieceRow, n As Long, ends() As Long, hasKept As Boolean
-    mLoaded = Head
+    Dim lines() As String, k As Long, p As Long, f As String, at As Long, i As Long, name As String, own As String, b() As Byte, size As Long, last As Long, j As Long, rows() As PieceRow, n As Long, ends() As Long, hasKept As Boolean, missing As Boolean
     lines = Split(Head, vbLf)
     For k = 0 To UBound(lines)
         If InStr(lines(k), """:") > 0 Then
@@ -113,20 +103,18 @@ Public Function Load(ByVal Head As String, ByVal Folder As String) As String
             If mFile(j) = name Then Exit For
         Next
         If j = i Then
-            If mOnly <> "" And (Left$(name, 1) = KEPT Or Not hasKept) Then
-                f = mOnly
-            Else
-                f = JoinPath(Folder, Exact(Head, name))
-                If Not FileExists(f) Then If FileExists(JoinPath(Folder, name)) Then f = JoinPath(Folder, name)
-            End If
+            own = JoinPath(Folder, Exact(Head, name))
+            If Not FileExists(own) Then If FileExists(JoinPath(Folder, name)) Then own = JoinPath(Folder, name)
+            f = own
+            If mOnly <> "" And (Left$(name, 1) = KEPT Or Not hasKept) Then f = mOnly
+            size = 0: ReDim b(0 To 0)
             If mOnly = "" And name = mGiven Then
-                b = mGift: size = mGiftSize
-                If size = 0 Then Load = f: ReDim b(0 To 0)
-            ElseIf FileExists(f) Then
+                If mGiftSize > 0 Then b = mGift: size = mGiftSize
+            ElseIf FileExists(f) And (mOnly = "" Or f = mOnly) Then
                 size = ReadBytesFile(f, b)
-            Else
-                size = 0: ReDim b(0 To 0): Load = f
             End If
+            missing = (size = 0 And Not FileExists(own))
+            If missing And Left$(name, 1) <> KEPT Then Load = own
             If size > mEnd Then mEnd = size
             ReadRows Head, name, rows, n
             ReDim ends(0 To n)
@@ -134,9 +122,9 @@ Public Function Load(ByVal Head As String, ByVal Folder As String) As String
                 ends(k) = EndOf(rows(k).Kind, rows(k).Key, rows(k).IsLong, b, size, rows(k).Place)
                 If ends(k) > size Then
                     mLost(Find(name, rows(k).Place)) = True
-                    If Left$(name, 1) = GONE Then mGone(Find(name, rows(k).Place)) = True Else Watch name, IIf(f = mOnly, JoinPath(Folder, Exact(Head, name)), f), b, size, Load = f
-                    If LostIn = "" Then LostIn = f
-                    LostSays = LostSays & rows(k).Says & IIf(f = LostIn, "", " (" & FilePart(f) & ")") & vbLf
+                    If LostIn = "" Then LostIn = own
+                    LostSays = LostSays & rows(k).Says & IIf(own = LostIn, "", " (" & FilePart(own) & ")") & vbLf
+                    Watch own, b, IIf(mOnly = "" And Not missing, size, -1)
                 End If
                 ' (a new piece never gets the name of a lost one)
                 If rows(k).Place >= mEnd And rows(k).Place < &H7FFFFFF0 Then mEnd = rows(k).Place + 1
@@ -155,220 +143,57 @@ Public Function Load(ByVal Head As String, ByVal Folder As String) As String
             Next
         End If
     Next
-    Missing = Load
 End Function
 
-Private Sub Watch(ByVal Name As String, ByVal Path As String, ByRef Bytes() As Byte, ByVal Size As Long, ByVal IsMissing As Boolean)
+' (Size -1: it was not there, or what is there is not what the form was read from, so one that is there is another one)
+Private Sub Watch(ByVal Path As String, ByRef Bytes() As Byte, ByVal Size As Long)
     Dim k As Long
     For k = 0 To mWatchCount - 1
-        If mWatch(k).Name = Name Then Exit Sub
+        If mWatched(k) = Path Then Exit Sub
     Next
-    If mWatchCount > UBound(mWatch) Then ReDim Preserve mWatch(0 To mWatchCount * 2)
-    With mWatch(mWatchCount)
-        .Name = Name: .Path = Path
-        Set .Disk = New DiskFile
-        If IsMissing Then .Disk.Print1 = "-" Else .Disk.Has Bytes, Size
-    End With
+    ReDim Preserve mWatched(0 To mWatchCount): ReDim Preserve mWatch(0 To mWatchCount): ReDim Preserve mWatchNo(0 To mWatchCount)
+    mWatched(mWatchCount) = Path: mWatchNo(mWatchCount) = OwnWrites
+    Set mWatch(mWatchCount) = New DiskFile
+    If Size < 0 Then mWatch(mWatchCount).Print1 = "-" Else mWatch(mWatchCount).Has Bytes, Size
     mWatchCount = mWatchCount + 1
 End Sub
 
-' A file that lacked something is another one than when it was looked at last: see Look. Fully: see DiskFile.
-Public Function IsBack(ByVal Fully As Boolean) As Boolean
+' A file with parts that Head names and that are lost is there again, or is another one than it was: its path. Not Beside, the file beside the form (ModuleDoc knows that
+' one), and not when this IDE has written it. Fully: see DiskFile.
+Public Function IsBack(ByVal Head As String, ByVal Beside As String, ByVal Fully As Boolean) As String
+    Dim k As Long, own As String
+    Unread = ""
+    For k = 0 To mWatchCount - 1
+        If FileKey(mWatched(k)) <> FileKey(Beside) And LacksFrom(Head, FilePart(mWatched(k))) Then
+            own = OwnPrint(mWatched(k), mWatchNo(k))
+            If own <> "" Then mWatch(k).Print1 = own: mWatchNo(k) = OwnWrites
+            If Not FileExists(mWatched(k)) Then
+                mWatch(k).Print1 = "-"
+            ElseIf mWatch(k).IsOther(mWatched(k), Fully) Then
+                IsBack = mWatched(k)
+            ElseIf mWatch(k).IsUnread Then
+                Unread = mWatched(k)
+            End If
+        End If
+    Next
+End Function
+
+' The user has been asked about them: what they are now is known.
+Public Sub SeeThem()
     Dim k As Long
     For k = 0 To mWatchCount - 1
-        If IsWanted(k) Then
-            If mWatch(k).Disk.IsOther(mWatch(k).Path, Fully) Then
-                If FileExists(mWatch(k).Path) Then
-                    IsBack = True
-                Else
-                    ' (gone once more: there is nothing to write over)
-                    mWatch(k).Disk.Print1 = "-": mWatch(k).Asks = False: mWatch(k).Others = ""
-                End If
-            End If
-            If mWatch(k).Disk.IsUnread And Not mWatch(k).IsLocked Then mWatch(k).Asks = True
-            mWatch(k).IsLocked = mWatch(k).Disk.IsUnread
-        End If
+        mWatch(k).See mWatched(k): mWatchNo(k) = OwnWrites
     Next
-End Function
+End Sub
 
-Private Function IsWanted(ByVal W As Long) As Boolean
-    Dim i As Long
-    IsWanted = mWatch(W).Asks
-    For i = 0 To mCount - 1
-        If mLost(i) And Not mGone(i) Then If mFile(i) = mWatch(W).Name Then IsWanted = True
-    Next
-End Function
-
-' Looks at the files that lacked something, where they are other ones now, and takes each lost piece that is surely the one that the form names (Fits). Head: the form as
-' it is here. Beside: the file beside it. OnDisk: the form as the disk has it, which names the places in the files best (a recovered form has lost some of them; and when it is
-' another one than was read, what it has at other places is not there). True: Beside was among them.
-Public Function Look(ByVal Head As String, ByVal Beside As String, ByVal OnDisk As String) As Boolean
-    Dim w As Long, b() As Byte, size As Long, rows() As PieceRow, n As Long, k As Long, i As Long, e() As Long, named() As PieceRow, m As Long, theirs() As PieceRow, t As Long, isSame As Boolean, known As Long, isOwn As Boolean, lacks As String
-    Taken = ""
-    For w = 0 To mWatchCount - 1
-        If IsWanted(w) Then
-            If mWatch(w).Disk.IsOther(mWatch(w).Path, True) Then
-                isOwn = (FileKey(mWatch(w).Path) = FileKey(Beside))
-                If isOwn Then Look = True
-                size = -1
-                On Error Resume Next
-                size = mWatch(w).Disk.Load(mWatch(w).Path, b)
-                On Error GoTo 0
-                mWatch(w).IsLocked = (size < 0)
-                mWatch(w).Asks = (size < 0): mWatch(w).Others = ""
-                If size >= 0 Then
-                    ReadRows mLoaded, mWatch(w).Name, rows, n
-                    ReadRows Head, mWatch(w).Name, named, m
-                    ReadRows OnDisk, mWatch(w).Name, theirs, t
-                    isSame = True: known = 0
-                    For k = 0 To n - 1
-                        i = Find(mWatch(w).Name, rows(k).Place)
-                        If Not mLost(i) Then
-                            known = known + 1
-                            If Not HasAt(b, size, rows(k).Place, mBytes(i)) Then
-                                isSame = False
-                                If RowAt(named, m, rows(k).Place, "") >= 0 Then mWatch(w).Others = mWatch(w).Others & named(RowAt(named, m, rows(k).Place, "")).Says & vbLf
-                            End If
-                        End If
-                    Next
-                    ReDim e(0 To n)
-                    For k = 0 To n - 1
-                        If mLost(Find(mWatch(w).Name, rows(k).Place)) Then
-                            If t > 0 Then
-                                ' (every place of the file is known from there)
-                                i = RowAt(theirs, t, rows(k).Place, rows(k).Key)
-                                If i < 0 Then e(k) = -1 Else e(k) = Fits(theirs, t, i, b, size, isSame And known > 0)
-                                If i < 0 Or e(k) >= 0 Then i = -1
-                            Else
-                                i = 0
-                            End If
-                            If i >= 0 Then e(k) = Fits(rows, n, k, b, size, isSame And known > 0)
-                        End If
-                    Next
-                    For k = 0 To n - 1
-                        i = Find(mWatch(w).Name, rows(k).Place)
-                        If mLost(i) Then
-                            If e(k) >= 0 Then
-                                mBytes(i) = BytesAt(b, rows(k).Place, e(k) - rows(k).Place): mLost(i) = False
-                                t = RowAt(named, m, rows(k).Place, "")
-                                If t >= 0 Then Taken = Taken & named(t).Says & vbLf
-                            ElseIf RowAt(named, m, rows(k).Place, "") >= 0 Then
-                                mWatch(w).Asks = True
-                            End If
-                        End If
-                    Next
-                    If isOwn And mWatch(w).Others <> "" Then mWatch(w).Asks = True
-                End If
-            End If
-        End If
-    Next
-    ' what is lost besides (Untaken says the rest)
-    LostSays = "": LostIn = "": Missing = ""
-    For w = 0 To mWatchCount - 1
-        lacks = LacksNow(Head, mWatch(w).Name)
-        If lacks <> "" And Not mWatch(w).Asks Then
-            If LostIn = "" Then
-                LostIn = mWatch(w).Path
-                If Not FileExists(LostIn) Then Missing = LostIn
-            Else
-                lacks = Replace(lacks, vbLf, " (" & FilePart(mWatch(w).Path) & ")" & vbLf)
-            End If
-            LostSays = LostSays & lacks
-        End If
-    Next
-End Function
-
-Private Function HasAt(ByRef Bytes() As Byte, ByVal Size As Long, ByVal At As Long, ByVal Ought As String) As Boolean
-    If At + Len(Ought) <= Size Then HasAt = (BytesAt(Bytes, At, Len(Ought)) = Ought)
-End Function
-
-' The row with that place and property (Key "": any), or -1.
-Private Function RowAt(ByRef Rows() As PieceRow, ByVal Count As Long, ByVal Place As Long, ByVal Key As String) As Long
-    Dim k As Long
-    RowAt = -1
-    For k = 0 To Count - 1
-        If Rows(k).Place = Place And (Key = "" Or Rows(k).Key = Key) Then RowAt = k: Exit Function
-    Next
-End Function
-
-' Where the lost piece of row K ends in a file that came back, when it is surely there; -1: it is not sure. It is when its own length leads to where the next one begins (the
-' last: to the end of the file), or, in a file that has all the rest as it was (IsSame), at least not past that; a picture says itself what it is.
-Private Function Fits(ByRef Rows() As PieceRow, ByVal Count As Long, ByVal K As Long, ByRef Bytes() As Byte, ByVal Size As Long, ByVal IsSame As Boolean) As Long
-    Dim e As Long, last As Long, j As Long
-    Fits = -1
-    last = Size + 1
-    For j = 0 To Count - 1
-        If Rows(j).Place > Rows(K).Place And Rows(j).Place < last Then last = Rows(j).Place
-    Next
-    e = EndOf(Rows(K).Kind, Rows(K).Key, Rows(K).IsLong, Bytes, Size, Rows(K).Place)
-    If e < 0 Then
-        If IsSame And last <= Size Then Fits = last
-    ElseIf e <= Size And e <= last Then
-        If e = last Or e = Size Or IsSame Or NumberAt(Bytes, Size, Rows(K).Place + 4, 4) = &H746C& Then Fits = e
-    End If
-End Function
-
-' What Head names of the file Name and is lost.
-Private Function LacksNow(ByVal Head As String, ByVal Name As String) As String
-    Dim named() As PieceRow, n As Long, k As Long
-    ReadRows Head, Name, named, n
+Private Function LacksFrom(ByVal Head As String, ByVal Name As String) As Boolean
+    Dim rows() As PieceRow, n As Long, k As Long, i As Long
+    ReadRows Head, Name, rows, n
     For k = 0 To n - 1
-        If Find(Name, named(k).Place) >= 0 Then If mLost(Find(Name, named(k).Place)) Then LacksNow = LacksNow & named(k).Says & vbLf
+        i = Find(LCase$(Name), rows(k).Place)
+        If i >= 0 Then If mLost(i) Then LacksFrom = True
     Next
 End Function
-
-' What the user must know before the form Name is saved and the file Writes is written: which files came back and did not give everything. "": nothing, or Agreed.
-Public Function Untaken(ByVal Head As String, ByVal Name As String, ByVal Writes As String) As String
-    Dim w As Long, lacks As String, others As String, s As String, isOver As Boolean
-    For w = 0 To mWatchCount - 1
-        If mWatch(w).Asks Then
-            isOver = (FileKey(mWatch(w).Path) = FileKey(Writes))
-            lacks = LacksNow(Head, mWatch(w).Name)
-            others = IIf(isOver, mWatch(w).Others, "")
-            If lacks & others <> "" Then
-                If mWatch(w).IsLocked Then
-                    s = "The file " & mWatch(w).Path & " cannot be read now."
-                Else
-                    s = "The file " & mWatch(w).Path & " is there again, but it does not fit " & Name & " as it is here."
-                End If
-                If lacks <> "" Then s = s & vbCrLf & vbCrLf & "These parts of " & Name & " could not be taken from it:" & vbCrLf & ListOf(lacks)
-                If others <> "" Then s = s & vbCrLf & vbCrLf & "These parts of " & Name & " are different in it:" & vbCrLf & ListOf(others)
-                s = s & vbCrLf & vbCrLf & "When you save " & Name & ", " & IIf(isOver, "this file is written over", "") & IIf(isOver And lacks <> "", ", and ", "") & IIf(lacks <> "", "the missing parts are lost for good", "") & "."
-                If isOver Then s = s & " If you need the file, copy it first."
-                Untaken = Untaken & IIf(Untaken = "", "", vbCrLf & vbCrLf) & s
-            End If
-        End If
-    Next
-End Function
-
-' The user has read that and wants to save.
-Public Sub Agreed()
-    Dim w As Long
-    For w = 0 To mWatchCount - 1: mWatch(w).Asks = False: Next
-End Sub
-
-' Lines of LostSays for a message.
-Public Function ListOf(ByVal Says As String) As String
-    Dim w() As String, k As Long
-    w = Split(Says, vbLf)
-    For k = 0 To UBound(w) - 1
-        If k < 20 Then ListOf = ListOf & vbCrLf & w(k)
-    Next
-    If UBound(w) > 20 Then ListOf = ListOf & vbCrLf & "and " & UBound(w) - 20 & " more"
-End Function
-
-' The IDE has written the file Path: what was lost in it is not there any more.
-Public Sub Written(ByVal Path As String)
-    Dim w As Long, i As Long
-    For w = 0 To mWatchCount - 1
-        If FileKey(mWatch(w).Path) = FileKey(Path) Then
-            mWatch(w).Asks = False: mWatch(w).Others = ""
-            For i = 0 To mCount - 1
-                If mLost(i) Then If mFile(i) = mWatch(w).Name Then mGone(i) = True
-            Next
-        End If
-    Next
-End Sub
 
 ' As a text, a letter for each.
 Private Function BytesAt(ByRef Bytes() As Byte, ByVal At As Long, ByVal Count As Long) As String
@@ -382,7 +207,8 @@ End Function
 
 ' A line of Head names a piece that is lost.
 Public Function HasLost(ByVal Head As String) As Boolean
-    HasLost = (WithoutLost(Head) <> Head)
+    ' (asked for each check and compilation)
+    If LostSays <> "" Then HasLost = (WithoutLost(Head) <> Head)
 End Function
 
 ' Head without the lines that name a lost piece.
@@ -548,7 +374,7 @@ Private Function Find(ByVal File As String, ByVal Place As Long) As Long
 End Function
 
 Private Sub Add1(ByVal File As String, ByVal Place As Long, ByVal Bytes As String)
-    If mCount > UBound(mFile) Then ReDim Preserve mFile(0 To mCount * 2): ReDim Preserve mPlace(0 To mCount * 2): ReDim Preserve mBytes(0 To mCount * 2): ReDim Preserve mLost(0 To mCount * 2): ReDim Preserve mGone(0 To mCount * 2)
+    If mCount > UBound(mFile) Then ReDim Preserve mFile(0 To mCount * 2): ReDim Preserve mPlace(0 To mCount * 2): ReDim Preserve mBytes(0 To mCount * 2): ReDim Preserve mLost(0 To mCount * 2)
     mFile(mCount) = LCase$(File): mPlace(mCount) = Place: mBytes(mCount) = Bytes
     mCount = mCount + 1
 End Sub
@@ -600,7 +426,7 @@ Public Function Compact(ByVal Head As String, ByVal NewName As String, ByRef Byt
                     If i >= 0 Then
                         If mBytes(i) = "" Then
                             ' (a lost piece keeps its name; but when its file has been written anew, that name is another piece)
-                            If mGone(i) And Left$(f, 1) <> GONE Then lines(k) = Left$(lines(k), InStr(p, lines(k), """")) & GONE & Mid$(lines(k), InStr(p, lines(k), """") + 1)
+                            If mLost(i) And InStr(Replaced & "|", "|" & f & "|") > 0 Then lines(k) = Left$(lines(k), InStr(p, lines(k), """")) & GONE & Mid$(lines(k), InStr(p, lines(k), """") + 1)
                             i = -1
                         End If
                     End If
