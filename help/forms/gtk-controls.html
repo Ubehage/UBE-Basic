@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/gtk-controls.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Controls drawn by GTK - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/gtk-controls.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Controls drawn by GTK</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Use a second set of controls, which GTK 4 draws on Windows and Linux.</p>
+<!-- body -->
+<section id="overview">
+<p>UBE-Basic has a second, optional set of controls. GTK 4 draws them on Windows and Linux, in the look of the GTK theme of the computer. A project uses this set if its project file contains the line:</p>
+<pre class="syntax"><code>GtkControls=1</code></pre>
+<p>In the code, this line has the same effect:</p>
+<pre class="syntax"><code>#Set GtkControls = Yes</code></pre>
+<p>A project without the line contains nothing of GTK and does not require it.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>The IDE cannot design these forms yet: write the <code>.frm</code> file in a text editor. Everything described on this page works in the compiled program.</p></aside>
+</section>
+<section id="classes"><h2>Forms and controls</h2>
+<p>The form of this set is <code>GtkForm</code>. The name of each control is the name of the ordinary control with <code>Gtk</code> in front:</p>
+<table>
+<tr><th>Group</th><th>Classes</th></tr>
+<tr><td>Text and buttons</td><td><code>GtkLabel</code>, <code>GtkTextBox</code>, <code>GtkCommandButton</code>, <code>GtkCheckBox</code>, <code>GtkOptionButton</code></td></tr>
+<tr><td>Lists</td><td><code>GtkListBox</code>, <code>GtkComboBox</code>, <code>GtkDriveListBox</code>, <code>GtkDirListBox</code>, <code>GtkFileListBox</code></td></tr>
+<tr><td>Containers and pictures</td><td><code>GtkFrame</code>, <code>GtkPictureBox</code>, <code>GtkImage</code>, <code>GtkShape</code>, <code>GtkLine</code></td></tr>
+<tr><td>Others</td><td><code>GtkHScrollBar</code>, <code>GtkVScrollBar</code>, <code>GtkTimer</code>, <code>GtkMenu</code></td></tr>
+</table>
+<ul>
+<li>Properties, methods and events have the same names and arguments as those of the <a href="../forms/controls.html">ordinary controls</a>. The event procedures of a control are named after the control, for example <code>Command1_Click</code>. Those of the form start with <code>GtkForm</code>, for example <code>GtkForm_Load</code>.</li>
+<li>A <code>GtkForm</code> can contain only controls of this set, and an ordinary form can contain none of them. One program can have forms of both sets.</li>
+<li>A variable <code>As Form</code> cannot refer to a <code>GtkForm</code>: the assignment raises error 13. Use <code>As GtkForm</code>, the name of the form, or <code>As Object</code>.</li>
+<li>A control has the font and the colors of the GTK theme until the program or the <code>.frm</code> file sets others.</li>
+</ul>
+</section>
+<section id="install"><h2>Install GTK</h2>
+<p>The program loads GTK when it uses the first <code>GtkForm</code>. GTK 4.6 is the oldest version that works. If GTK is not found, error 53 occurs, and its message contains the name of the missing file. The program can handle this error.</p>
+<ul>
+<li><strong>Linux:</strong> GTK 4 is a package of the system, <code>libgtk-4-1</code> on Debian, Ubuntu and Linux Mint.</li>
+<li><strong>Windows:</strong> the DLL files of GTK 4 and Microsoft's <code>vcruntime140.dll</code> and <code>vcruntime140_1.dll</code> must be in the folder of the program or in a folder of <code>PATH</code>. UBE does not include them. GTK is subject to the LGPL licence, which has conditions for programs that are distributed with it.</li>
+</ul>
+</section>
+<section id="threads"><h2>Threads</h2>
+<p>A <code>GtkForm</code> belongs to the thread that loads it, as <a href="../threads/forms.html">every form</a> does, and its events run on that thread. GTK itself runs on a separate thread of the library. Code of the program never runs there. This has two consequences:</p>
+<ul>
+<li>While the thread of a form is busy, the form is still drawn. Its clicks, keys and timers wait until the thread calls <code>DoEvents</code> or returns from the event procedure.</li>
+<li>Reading <code>Caption</code>, <code>Left</code>, <code>Text</code> and most other properties takes as little time as for a variable. A statement that changes the text of a <code>GtkTextBox</code> takes about half a millisecond. Collect long texts in a String and assign them once.</li>
+</ul>
+</section>
+<section id="limits"><h2>Limits</h2>
+<ul>
+<li>The set has no Data control, no OLE control, no MDI forms and no links (DDE). A <code>DataSource</code> can be an object that the program assigns.</li>
+<li>These properties do not exist: <code>Appearance</code> of all classes, <code>ClipControls</code> of the form, frame and picture box, <code>Negotiate</code> of the picture box, and <code>Moveable</code>, <code>NegotiateMenus</code>, <code>Palette</code>, <code>PaletteMode</code>, <code>WhatsThisButton</code> and <code>WhatsThisHelp</code> of the form.</li>
+<li>On Linux, these forms always use X11. In a Wayland session, they run through XWayland.</li>
+<li>Of the values of <code>DrawMode</code>, <code>GtkShape</code> and <code>GtkLine</code> support 1, 11, 13 and 16. They draw the others as 13.</li>
+<li>Output that a program draws through <code>hDC</code> becomes visible with the next drawing statement or <code>Refresh</code>.</li>
+<li><code>Show</code> returns before <code>Activate</code> and <code>GotFocus</code> occur. They occur when the thread processes events again.</li>
+<li>Each form that was shown leaves 2 to 3 KB of memory in use on Linux and up to 8 KB on Windows after <code>Unload</code>. The cause is in GTK. Hide a form that is shown thousands of times, instead of unloading it.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The project file, <code>Hello.ube</code>:</p>
+<pre><code>Type=Exe
+Form=MainForm.frm
+Module=Start; Start.bas
+Startup="Sub Main"
+Name="GtkHello"
+GtkControls=1</code></pre>
+<p>The module <code>Start.bas</code>:</p>
+<pre><code>Attribute VB_Name = "Start"
+Sub Main()
+    MainForm.Show
+End Sub</code></pre>
+<p>The form <code>MainForm.frm</code>:</p>
+<pre><code>VERSION 5.00
+Begin VB.GtkForm MainForm
+   Caption         =   "Greeting"
+   ClientHeight    =   1800
+   ClientWidth     =   4200
+   Begin VB.GtkTextBox NameBox
+      Height          =   420
+      Left            =   240
+      TabIndex        =   0
+      Text            =   "Ann"
+      Top             =   240
+      Width           =   3720
+   End
+   Begin VB.GtkCommandButton GreetButton
+      Caption         =   "&amp;Greet"
+      Height          =   420
+      Left            =   240
+      TabIndex        =   1
+      Top             =   840
+      Width           =   1500
+   End
+   Begin VB.GtkLabel Answer
+      Height          =   300
+      Left            =   240
+      Top             =   1380
+      Width           =   3720
+   End
+End
+Attribute VB_Name = "MainForm"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Option Explicit
+
+Private Sub GtkForm_Load()
+    Answer.Caption = "Enter a name."
+End Sub
+
+Private Sub GreetButton_Click()
+    Answer.Caption = "Hello, " &amp; NameBox.Text &amp; "!"
+End Sub</code></pre>
+<p>A click on the button, or Alt+G, displays <code>Hello, Ann!</code> below it.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/controls.html">Controls</a> <a href="../threads/forms.html">Forms and threads</a> <a href="../tables/project-lines.html">Lines of a project file</a> <a href="../forms/visual-styles.html">Visual styles</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/visual-styles.html">&larr; Visual styles</a><a class="next" href="../forms/right-to-left.html">Right-to-left display &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

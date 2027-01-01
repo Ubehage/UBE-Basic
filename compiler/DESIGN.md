@@ -2159,7 +2159,7 @@ comes forward by SetForegroundWindow (`GtkSys.ComesFront`); while another progra
 with `GtkControls=1` that starts no thread itself counts references as any other does, without locks; programs without the line are not touched.
 
 **What is given back.** `Many.vbp` opens and closes a form with every control 200 times and lets controls and menus come and go 1000 times. Handles do not grow, controls and menus keep
-nothing. A window that was shown keeps 2 KB (Linux) or 7 KB (Windows) for ever; a window of GTK alone does the same, and on
+nothing. A window that was shown keeps 2 to 3 KB (Linux) or 4 to 8 KB (Windows) for ever; a window of GTK alone does the same, and on
 Windows it cannot be helped from outside (GDK 4.24, `gdkevents-win32.c` and its surfaces): `fixup_event` takes a reference of the surface that nobody gives back for each event that GDK makes itself, so the surface is never freed,
 and the IDCompositionTarget and the visual that are made for each surface are not released. Where GTK or GDK forgets something, the library goes around it: GTK keeps
 the model of every submenu and section, so `GtkMenuRow` empties it, and there is no section before the first line; it keeps every style name, so names are used again; GDK on Windows keeps
