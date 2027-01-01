@@ -1579,9 +1579,12 @@ Private Function PlaceNow(ByVal Which As Long) As Long
 End Function
 
 ' Error 384 for a minimized or maximized one.
-Private Sub PutPlace(ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Long)
+Private Sub Movable()
+    Ready
     If mShown And mWinState <> 0 Then FormError 384
-    If W < 0 Or H < 0 Then RaiseNumber 380
+End Sub
+
+Private Sub PutPlace(ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Long)
     If X <> PlaceNow(0) Or Y <> PlaceNow(1) Then mPlaced = True
     Win32.SetWindowPos Handle, 0, X, Y, W, H, 20
 End Sub
@@ -1592,7 +1595,7 @@ Public Property Get Left() As Single
 End Property
 
 Public Property Let Left(ByVal NewLeft As Single)
-    Ready
+    Movable
     PutPlace ToPixels(NewLeft), PlaceNow(1), PlaceNow(2), PlaceNow(3)
 End Property
 
@@ -1602,7 +1605,7 @@ Public Property Get Top() As Single
 End Property
 
 Public Property Let Top(ByVal NewTop As Single)
-    Ready
+    Movable
     PutPlace PlaceNow(0), ToPixels(NewTop), PlaceNow(2), PlaceNow(3)
 End Property
 
@@ -1612,8 +1615,8 @@ Public Property Get Width() As Single
 End Property
 
 Public Property Let Width(ByVal NewWidth As Single)
-    Ready
-    PutPlace PlaceNow(0), PlaceNow(1), ToPixels(NewWidth), PlaceNow(3)
+    Movable
+    PutPlace PlaceNow(0), PlaceNow(1), SizeToPixels(NewWidth), PlaceNow(3)
 End Property
 
 Public Property Get Height() As Single
@@ -1622,17 +1625,17 @@ Public Property Get Height() As Single
 End Property
 
 Public Property Let Height(ByVal NewHeight As Single)
-    Ready
-    PutPlace PlaceNow(0), PlaceNow(1), PlaceNow(2), ToPixels(NewHeight)
+    Movable
+    PutPlace PlaceNow(0), PlaceNow(1), PlaceNow(2), SizeToPixels(NewHeight)
 End Property
 
 Public Sub Move(ByVal Left As Single, Optional Top As Variant, Optional Width As Variant, Optional Height As Variant)
     Dim y As Long, w As Long, h As Long
-    Ready
+    Movable
     y = PlaceNow(1): w = PlaceNow(2): h = PlaceNow(3)
     If Not IsMissing(Top) Then y = ToPixels(CSng(Top))
-    If Not IsMissing(Width) Then w = ToPixels(CSng(Width))
-    If Not IsMissing(Height) Then h = ToPixels(CSng(Height))
+    If Not IsMissing(Width) Then w = ToPixels(MoveSize(Width))
+    If Not IsMissing(Height) Then h = ToPixels(MoveSize(Height))
     PutPlace ToPixels(Left), y, w, h
 End Sub
 

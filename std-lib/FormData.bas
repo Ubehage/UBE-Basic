@@ -340,6 +340,17 @@ Public Function ToPixels(ByVal Twips As Double) As Long
     ToPixels = p
 End Function
 
+' A width or height in twips: one that is negative in whole twips is refused. And one that Move or Size gets: there any negative one is.
+Public Function SizeToPixels(ByVal Twips As Double) As Long
+    If Twips < -0.5 Then RaiseNumber 380
+    SizeToPixels = ToPixels(Twips)
+End Function
+
+Public Function MoveSize(Size As Variant) As Single
+    MoveSize = CSng(Size)
+    If MoveSize < 0 Then RaiseNumber 5
+End Function
+
 Public Function ToTwips(ByVal Pixels As Long) As Double
     ToTwips = Pixels * 1440# / ScreenDpi()
 End Function

@@ -828,8 +828,8 @@ Public Sub Move(ByVal Left As Single, Optional Top As Variant, Optional Width As
     Set s = Around
     x = s.TwipsX(Left): y = mY: w = mW: h = mH
     If Not IsMissing(Top) Then y = s.TwipsY(CSng(Top))
-    If Not IsMissing(Width) Then w = s.TwipsWide(CSng(Width))
-    If Not IsMissing(Height) Then h = s.TwipsHigh(CSng(Height))
+    If Not IsMissing(Width) Then w = s.TwipsWide(MoveSize(Width))
+    If Not IsMissing(Height) Then h = s.TwipsHigh(MoveSize(Height))
     PutSize x, y, w, h
 End Sub
 
