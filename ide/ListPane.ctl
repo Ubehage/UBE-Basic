@@ -628,7 +628,8 @@ Private Sub DrawIcon(ByVal Name As String, ByVal X As Long, ByVal Y As Long, ByV
     c = IIf(Tint = -1, cInk, Tint)
     For k = 0 To UBound(w)
         v = Split(Mid$(w(k), 2) & ",0,0,0", ",")
-        For i = 0 To 3: n(i) = Dp(Val(v(i))): Next
+        ' (a colour is not a length: made larger for the screen, a system colour would not fit a Long)
+        If Left$(w(k), 1) <> "=" Then For i = 0 To 3: n(i) = Dp(Val(v(i))): Next
         Select Case Left$(w(k), 1)
         Case "#": If Tint = -1 Then c = IconTint(Val(v(0)))
         Case "="
