@@ -1,0 +1,98 @@
+> break Undone 30
+> start $prog
+  Debug.Print: before 1 
+  [breakpoint] Undone.Inner, line 30
+> remove Undone.bas 22
+> patch $make $hereUndone.ube $prog -library $lib -edit e
+  changed
+> stack
+  Undone | Inner | 29
+  Undone | Waits | 22
+  Undone | Main | 8
+> insert Undone.bas 22         Inner
+> patch $make $hereUndone.ube $prog -library $lib -edit e
+  changed
+> stack
+  Undone | Inner | 30
+  Undone | Waits | 23
+  Undone | Main | 8
+> go
+  Debug.Print: inner 1 
+  Debug.Print: after 1 
+  Debug.Print: before 2 
+  [breakpoint] Undone.Inner, line 30
+> go
+  Debug.Print: inner 2 
+  Debug.Print: after 2 
+  Debug.Print: end
+  Debug.Print: calls 2 
+  Debug.Print: before 1 
+  [breakpoint] Undone.Inner, line 30
+> remove Undone.bas 22
+> patch $make $hereUndone.ube $prog -library $lib -edit e
+  changed
+> insert Undone.bas 22         Inner
+> change Undone.bas 24     Debug.Print "no loop"
+> change Undone.bas 20     k = 5
+> patch $make $hereUndone.ube $prog -library $lib -edit e
+  changed
+> stack
+  Undone | Inner | 30
+  Undone | Waits | 23
+  Undone | Main | 10
+> go
+  Debug.Print: inner 3 
+  Debug.Print: after 1 
+  Debug.Print: no loop
+  Debug.Print: end
+  Debug.Print: calls 3 
+  Debug.Print: before 5 
+  [breakpoint] Undone.Inner, line 30
+> change Undone.bas 20     For k = 1 To 2
+> change Undone.bas 24     Next
+> patch $make $hereUndone.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: inner 4 
+  Debug.Print: after 5 
+  [error] Undone.Waits, line 24: error 92, For loop not initialized
+> next 25
+  next is Undone.Waits, line 25
+> go
+  Debug.Print: end
+  Debug.Print: calls 4 
+  Debug.Print: before 1 
+  [breakpoint] Undone.Inner, line 30
+> change Undone.bas 21         Debug.Print "before, changed"; k
+> patch $make $hereUndone.ube $prog -library $lib -edit e
+  changed
+> remove Undone.bas 22
+> patch $make $hereUndone.ube $prog -library $lib -edit e
+  changed
+> insert Undone.bas 22         Inner
+> patch $make $hereUndone.ube $prog -library $lib -edit e
+  changed
+> stack
+  Undone | Inner | 30
+  Undone | Waits | 23
+  Undone | Main | 14
+> go
+  Debug.Print: inner 5 
+  Debug.Print: after 1 
+  Debug.Print: before, changed 2 
+  [breakpoint] Undone.Inner, line 30
+> insert Undone.bas 23         Debug.Print "added 1"
+> patch $make $hereUndone.ube $prog -library $lib -edit e
+  changed
+> insert Undone.bas 24         Debug.Print "added 2"
+> patch $make $hereUndone.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: inner 6 
+  Debug.Print: added 1
+  Debug.Print: added 2
+  Debug.Print: after 2 
+  Debug.Print: end
+  Debug.Print: calls 6 
+  [ended] exit code 0
+> end
