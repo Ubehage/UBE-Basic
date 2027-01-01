@@ -243,6 +243,11 @@ Public Function JoinInput(ByVal Joined As Boolean) As Boolean
 End Function
 
 ' A call waits for GTK's thread.
+' Esc went to GTK's window, on another thread than the loop of the drag (DoDragDrop), which looks for it among its own messages.
+Public Sub EscapeDrag()
+    PostMessageW MainWindow, 256, 27, 1                          ' WM_KEYDOWN
+End Sub
+
 Public Sub RingGtk()
     PostMessageW mRing, WM_SERVE, 0, 0
 End Sub

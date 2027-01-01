@@ -2012,6 +2012,7 @@ There are three kinds, by the library's name in the Declare:
 
 One queue for all, so each thread's calls are done in its order, and a call that waits comes after all that was sent before it. Several calls in a row cost one change of threads, when they are sent.
 `GtkRun(AddressOf P, block)` runs a whole procedure of the library there and waits: for what has to be done in one go (taking an event, giving it to GTK, starting).
+GTK may draw between any two calls. Where the library changes several things that belong together (the menu bar, another theme), it says so (`GtkHold`): GTK's thread then stays with the calls until the end of it, 50 ms at most.
 Most properties never get there: Caption, Left, Enabled, Value, ListIndex, List, Font and so on are fields of the object, and the text of a text box is asked for only when GTK said that it changed.
 Measured in the two VMs (`Owners cost`, Windows / Linux, microseconds for one use, on the form's own thread; in brackets the set before, when GTK ran on that thread): read Caption, Left, Text 0 (0, 0, 0.7); write Caption
 7 / 3 (6 / 4), Enabled 4 / 2 (9 / 3), Text 500 / 450 (280 / 340), SelStart 280 / 180 (87 / 85); read SelStart, a call that waits and nothing else, 16 / 42 (1). What is dear is GTK's own work for a new text or cursor, and
@@ -2031,6 +2032,7 @@ Validate, MouseDown, shortcuts of menus, drags), and then says "give it to GTK" 
 - GTK's thread waits for nobody: an event that is not answered is an entry in a list;
 - a form whose thread is busy keeps its own input back, in order, and only its own: all others go on, and all are drawn;
 - what the user does reaches the widgets of a form only inside a turn of the form's thread. Between two statements of the program no text, choice or focus changes, as in VB6;
+- what GDK sends because of a press or key (entering, leaving, a grab that ended) stays behind those that wait, and GTK hears of a button that goes up only when it had its press: it counts them;
 - a MouseMove that waits is replaced by the next one; an event that came before the program disabled, hid or unloaded something is looked up when it is taken, not when it came.
 
 *Timers.* GtkTimer and what the library puts off to the next turn (drawing, menus, sizes) are the home's: they are in its queue, a timer is one of its hidden window.

@@ -103,8 +103,9 @@ End Sub
 Private Sub Renew()
     Dim was As Boolean
     was = mTop.IsStale
+    If was Then GtkHold True
     FillStale
-    If was Then ShowBar
+    If was Then ShowBar: GtkHold False
 End Sub
 
 Private Sub FillStale()

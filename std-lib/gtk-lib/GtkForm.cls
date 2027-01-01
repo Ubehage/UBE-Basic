@@ -261,12 +261,14 @@ Friend Sub Restyle(ByVal Sized As Boolean)
         mSeenW = UnitsOf(mFirstW): mSeenH = UnitsOf(mFirstH)               ' (no Resize)
         PutSize
     End If
+    GtkHold True
     RestyleShared Sized
     If Sized And HasPainter Then Painter.Sized
     For Each c In mList
         c.Restyle Sized
         If Sized Then c.PutCell
     Next
+    GtkHold False
 End Sub
 
 ' The menus are closed.
@@ -783,7 +785,11 @@ End Function
 
 Private Function FormKey(ByVal Symbol As Long, ByVal Code As Long, ByVal State As Long) As Boolean
     Dim s As Integer, c As GtkControl, was As GtkControl
-    If GtkCarrying Then GtkEscaped = GtkEscaped Or Symbol = &HFF1B&: FormKey = True: Exit Function
+    If GtkCarrying Then
+        If Symbol = &HFF1B& Then GtkEscaped = True: GtkSys.EscapeDrag
+        FormKey = True
+        Exit Function
+    End If
     If mHolds > 0 Then FormKey = True: Exit Function
     s = ShiftIn(State)
     If Not mMenus Is Nothing Then If mMenus.IsOpen Then Exit Function

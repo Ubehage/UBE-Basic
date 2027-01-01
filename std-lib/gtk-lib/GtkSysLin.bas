@@ -329,6 +329,10 @@ Public Sub ServeStart()
 End Sub
 
 ' A call waits for GTK's thread.
+' (the library's own loop of the drag looks at GtkEscaped)
+Public Sub EscapeDrag()
+End Sub
+
 Public Sub RingGtk()
     Dim id As Long
     id = RingIdle(-100, AddressOf OnRing, 0, 0)

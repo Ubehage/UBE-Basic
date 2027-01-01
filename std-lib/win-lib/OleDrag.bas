@@ -304,6 +304,9 @@ Public Function SourceQuery(ByVal This As LongLong, ByVal Iid As LongLong, ByVal
 End Function
 
 Public Function SourceGoesOn(ByVal This As LongLong, ByVal Escape As Long, ByVal Keys As Long) As Long
+#If GtkControls Then
+    If GtkCarrying And GtkEscaped Then Escape = 1
+#End If
     SourceGoesOn = Choose(DragGoesOn(Escape <> 0, Keys) + 1, 0, &H40101, &H40100)      ' DRAGDROP_S_CANCEL, DRAGDROP_S_DROP
 End Function
 

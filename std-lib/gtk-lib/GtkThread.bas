@@ -17,6 +17,7 @@ Private Const CQ_LAST As Long = 56
 Private Const CQ_SIZE As Long = 64
 Private Const SENT_MOST As Long = 2000    ' so many may be on their way without anybody waiting
 Private Const SPINS As Long = 400
+Private Const HOLD_MOST As Long = 50       ' milliseconds
 
 ' The queue of a home
 Private Const HQ_LOCK As Long = 0
@@ -62,6 +63,8 @@ Private mRung As Long                     ' it was told, or looks by itself
 Private mNow As LongLong                  ' the call that is being made and waited for
 Private mSent As Long                     ' how many are on their way that nobody waits for
 Private mQuits As Long
+Private mHolds As Long                    ' GtkHold: GTK is not to draw before the rest of a change has come
+Private mHeldAt As LongLong               ' since when
 Private mSpins As Long                    ' how often a thread looks before it sleeps (0 with one processor)
 Private mFreeHomes As LongLong
 Private mFreeLock As LongLong
@@ -119,7 +122,20 @@ Private Sub Push(ByVal P As LongLong)
         MemLongLong(P) = was
     Loop Until AtomicCompareExchange(mTop, P, was) = was
     If AtomicExchange(mRung, 1) = 0 Then GtkSys.RingGtk
+    If AtomicAdd(mHolds, 0) > 0 Then SysWakeAll VarPtr(mTop)
 End Sub
+
+' Between True and False the library changes things that belong together: GTK shows nothing of it before all is there. (In between no event of the program may come.
+' It is no promise: GTK waits for HOLD_MOST at most, so nothing can go wrong but the one picture.)
+Public Sub GtkHold(ByVal IsOn As Boolean)
+    Dim b(0 To 1) As LongLong
+    If mState <> 2 Then Exit Sub
+    If IsOn Then AtomicAdd mHolds, 1: GtkRun AddressOf HoldStarts, VarPtr(b(0)) Else AtomicAdd mHolds, -1
+End Sub
+
+Private Function HoldStarts(ByVal B As LongPtr) As Long
+    mHeldAt = SysMilliseconds()
+End Function
 
 ' On GTK's thread, from whatever loop it is in: the calls that wait, in their order. It looks a little longer for the next one, as calls seldom come alone.
 Public Sub GtkServe()
@@ -134,13 +150,16 @@ Public Sub GtkServe()
                     If AtomicAdd(mTop, 0) <> 0 Then Exit For
                     For k = 1 To 4: j = j + k: Next
                 Next
-                If i > mSpins Then Exit Do
+                If i > mSpins Then
+                    If AtomicAdd(mHolds, 0) <= 0 Then Exit Do
+                    If SysMilliseconds() - mHeldAt > HOLD_MOST Then Exit Do
+                    SysWaitWhile VarPtr(mTop), 0, 2
+                End If
                 TakeAll
             End If
-            DoNext
-            n = n + 1
+            If mNext <> 0 Then DoNext: n = n + 1
             ' (a program that calls without a pause: GTK draws in between)
-            If (n And 127) = 0 Then If SysMilliseconds() - t > 15 Then GtkSys.RingLater: Exit Sub
+            If n > 0 And (n And 127) = 0 Then If SysMilliseconds() - t > 15 Then GtkSys.RingLater: Exit Sub
         Loop
         AtomicExchange mRung, 0
     Loop Until AtomicAdd(mTop, 0) = 0

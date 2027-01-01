@@ -76,7 +76,7 @@ Private Function OnAnyEvent(ByVal Hint As LongPtr, ByVal Count As Long, ByVal Va
     If e <> mGiven Then
         k = gdk_event_get_event_type(e)
         If k = 2 Then mPressHeard = True                                     ' GDK_BUTTON_PRESS
-        If k >= 1 And k <= 15 Then mPressKept = Not mPressHeard And (k = 3 Or (gdk_event_get_modifier_state(e) And &H1F00) <> 0)
+        If k >= 1 And k <= 7 Or k = 15 Then mPressKept = Not mPressHeard And (k = 3 Or (gdk_event_get_modifier_state(e) And &H1F00) <> 0)      ' (the others have no state)
         If k = 3 Then mPressHeard = False
         w = gtk_native_get_for_surface(s)
         If w = 0 Then Exit Function                                          ' (one of GDK's own, for a drag)
@@ -115,7 +115,7 @@ End Function
 Private Function Waits(ByVal K As Long, ByVal Home As LongLong) As Boolean
     Select Case K
     Case 2, 3, 4, 5, 15, 17 To 20: Waits = True                               ' buttons, keys, the wheel, fingers
-    Case 1, 6, 7, 8: Waits = InputWaits(Home)                                 ' moves, entering, leaving, the keyboard: only behind others, and while a button is held
+    Case 1, 6 To 10, 16: Waits = InputWaits(Home)                             ' moves, entering, leaving, the keyboard, a grab that ended: only behind others, and while a button is held
     End Select
 End Function
 
@@ -205,7 +205,7 @@ Private Function GivesEvent(ByVal B As LongPtr) As Long
     e = MemLongLong(B + EV_EVENT)
     s = gdk_event_get_surface(e)
     k = gdk_event_get_event_type(e)
-    If gdk_surface_get_mapped(s) = 0 And k <> 7 Then Exit Function            ' GDK_LEAVE_NOTIFY
+    If gdk_surface_get_mapped(s) = 0 And k <> 7 And k <> 16 Then Exit Function              ' GDK_LEAVE_NOTIFY, GDK_GRAB_BROKEN
     was = mGiven: mGiven = e
     mPressKept = MemLongLong(B + EV_KEPT) <> 0                                 ' (others came since)
     k = 0
