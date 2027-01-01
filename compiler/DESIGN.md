@@ -1250,283 +1250,71 @@ from one program to another: there it is an ordinary program, with a warning.
 
 ## Forms and threads
 
-The owner's decision (2026-12-30): "Every thread is able to load and control application-objects,
-including forms and the App-object." So error 5 for forms on a second thread goes away in every kind of project, `App` is one object for the whole program, and
-MDI stays allowed. VB6's limits (Microsoft's "Apartment-Model Threading in Visual Basic": `App` for each thread, no MDI, no drag between threads) are not wanted.
+The owner (2026-12-30 to 2027-01-01): "I think every thread should be able to load its own forms and other objects, and receive the events in that thread." And: `Form1` "refers to only one object. Whichever thread
+loads it receives the events. If a new thread wants to load a copy of the same window and get its events, it must create a new instance; `Set NewForm = New Form1`." `App` is one object for the program, MDI is allowed, and
+all this holds in every kind of program. While a form's thread waits, clicks, keys and timers are held back and painting goes on. Shared data is protected by the programmer, with `SyncLock`.
 
-A window of Windows belongs to the thread that made it: only that thread gets its messages. So a use from another thread must be carried to that thread. The
-question is which thread that is.
+*State (2027-01-01): a plan. The code still has one thread for all forms (`Carry.bas`), until the steps at the end are done.*
 
-**Built:** ordinary programs, where one thread has all windows, and `ThreadPerObject`, where each thread has its own (`std-lib/Carry.bas`). DLL, OCX and `-live` are a plan.
+### Who owns what
 
-### The new design (2026-12-31; being built, nothing of it is in the code yet)
+- **A form belongs to the thread that loads it,** not to the one that made the object. After Unload it belongs to nobody, and the next thread that loads it has it. Its controls, menus, timers and bound data belong to the same thread.
+- A thread with windows is a **home**: a record with a number that is never used twice, a lock, a queue of calls and a bell. Each object of a class that is carried has the number of its home in a slot directly behind the object's header; 1 is nobody.
+  The number is claimed with one atomic exchange, so of two threads that load `Form1` at once, one has it and the other's call is carried there.
+- An MDI child goes to the thread of its MDI form: that one is loaded first, and the child is claimed for its home. A form shown with an owner form keeps its own thread; only Windows' order of the windows joins them.
+- Objects that stand for no window (`StdFont`, `StdPicture`, `DataObject`) belong to nobody until they are given to a control. `Printer` belongs to a thread for the time of one member. `App`, `Clipboard` and `Screen` run on the thread that asks;
+  `Screen.ActiveForm` and `Forms` tell of all forms of the program.
+- On Linux each home has an X connection and an event queue of its own, as now with `ThreadPerObject`: one shared connection would need a thread that reads for the others, and that is the design that was given up.
 
-An independent review proved four faults in what is described below under "How it is built": locks lent to the wrong threads, a hang with a COM object of Main's apartment, modal forms of several
-threads that hold each other, and `Set c = v` that costs 460 ns. Waiting, lent locks, modal forms, the speed and the choice of the home are replaced, not patched. What stays: one thread has all windows and
-the calls of others are carried to it; the check is in the called member, by a mark on its class; errors and ByRef go back through the caller's stack; with `ThreadPerObject` each thread has its own forms.
-Until a part is built, the text below still tells how it works now.
+### How a call reaches another thread
 
-**Invariants**
+- The called member compares the slot with the number of its own thread: one load and one compare for a thread's own forms. If they differ, a frame on the caller's stack (arguments, error, place for the result) goes into the home's queue and the
+  bell rings. The caller waits. ByRef and errors go back through the frame.
+- If the form was unloaded before the home came to the frame, the frame comes back and the caller looks again who has the form. A form is given up only when no library code for it is on the stack any more.
+- **Events** of a form, its controls and its `UserControl`s run on the form's thread, whoever caused them. Events of ordinary classes run on the thread that raises them, as now.
 
-1. *One wait.* All of std-lib waits in `Waits.WaitWhile(Address, Value, Milliseconds)`, and who changes the value calls `WakeAll` or `WakeOne`. The wait itself knows what the thread must serve meanwhile.
-2. *A thread that others can wait for always serves them while it waits.* The home: carried calls, COM's calls for its apartment, painting. Another thread with an apartment of its own (Main, when the library's thread
-   has the windows): COM's calls. All others: nothing, as nobody can ask them anything. No clicks, keys or timers.
-3. *Leaf locks* (`SysLockEnter`): who holds one never waits, never runs code of the program and never calls COM.
-4. *A lock is lent only when its holder provably cannot run before the borrower is done.* So lending never lets two threads in at once.
-5. *A thread waits for its own modal form only,* and on its own stack.
-6. So a circle would need a thread in it that waits and does not serve. By 2 that is one that nobody can ask, or one that waits for a lock whose holder waits for it, and 4 lends that. What remains is what the program does
-   itself: two locks taken in different order, or a home that computes.
+### Waiting, and why there is no deadlock of our making
 
-**Waiting**
+- **One wait:** all of std-lib waits in `Waits.WaitWhile(Address, Value, Milliseconds)`; who changes the value calls `WakeAll` or `WakeOne`. A test forbids the system's own waits elsewhere, apart from a short list (message loops, the debugger, waiting for
+  a process or the clipboard).
+- While a home waits, for whatever reason, it serves carried calls, calls of COM and painting. So two threads that use each other's forms at the same time serve each other. A thread without forms and without an apartment serves nothing, as nobody can ask it anything.
+- A circle needs a member that waits without serving. Left are only those which the program writes itself: two locks taken in different order, or a home that computes without `DoEvents`.
+- The library's own locks are leaves: who holds one does not wait, does not run code of the program and does not call COM.
+- A bell stays rung until it is heard: enlist, look at the value again, sleep. A ring is also posted as a message, so that the loops of Windows (menus, `MsgBox`, sizing) serve calls too.
+- **`SyncLock` and `Mutex` are lent only to a call that comes in on behalf of their holder.** That is so when the holder is found by going back from the running call to its caller, to the call which that one was serving, and so on. Calls of COM are known
+  by COM's logical thread. The holder waits for that call, so two threads are never inside at once.
 
-- A thread that must serve cannot sleep on an address alone. It enlists the address and its bell, looks at the value once more, then sleeps until its bell rings or a message comes. A waker changes the value, wakes the address and, if
-  anybody is enlisted, rings the bells of that address. A bell stays rung until it is heard, so nothing is lost between the look and the sleep. The home's bell is `DOOR_RING` of its door, another apartment's is an event.
-  `HomeWaits`, `CarryTell`, `CR_NUMBER` and the looking every 20 ms at the program's end go. The end waits for the number of living threads.
-- *For another kind of windows (GTK):* the door stays as it is described below. A loop has to do two things: call `CarryServe` when it is rung, and in `DOOR_WAIT` return after each ring, each thing drawn and each COM call; `WaitWhile`
-  looks at its value again after every return. It must not sleep after something came that it did not see: look for the ring, paint, serve COM, then ask `GetQueueStatus` whether anything is new, and only then sleep.
-- COM's calls are served by the documented `CoWaitForMultipleHandles(COWAIT_DISPATCH_CALLS)`, in place of a search for COM's hidden window: with an event and a time in an apartment that only waits, with 0 ms and an event that never comes in the
-  home's wait. *Tried:* both serve calls that wait, with 0 ms it returns RPC_S_CALLPENDING (80010115).
-- The wait for a carried call uses `WaitWhile` too. That cures the hang: a worker uses an object of Main, whose event uses a form, while Main waits.
-- *The home in a call of COM that goes out* (to an object of Main): COM's own loop does not deliver the posted ring. A caller that uses COM also sends one (`SendNotifyMessage`) with its frame, and the home does the call then only when its own
-  `CoGetCurrentLogicalThreadId` equals the caller's: then the home waits for just that caller and is in the middle of nothing else. *Not tried.*
-- Direct waits of the system remain in message loops, in the debugger and where the system itself must be waited for (a process, the clipboard, a join of a thread that has ended). A test has the list and refuses others.
+### Modal forms
 
-**Lent locks**
+- Each thread has its own list. A modal form blocks the other forms of its own thread, and its owner form if it is given one of another thread. It does not block other threads' forms: those threads go on, and a thread that has to wait for a dialog
+  shows it itself or calls `Show vbModal` of it. Error 401 comes only for the thread's own modal form.
+- A form takes its own entry out wherever it stands in the list, so modal forms close in any order.
+- `Show vbModal` of another thread's form waits on the caller's side until the form is closed or hidden and its events are done.
 
-Thread T wants a lock of O. It is lent when one of these holds, and at no other time:
+### Lifetime
 
-- O waits for a carried call that is on the stack of T, the home. Also when another carried call runs on top of it: that must return first, O cannot go on before.
-- *COM:* a lock remembers the logical thread (`CoGetCurrentLogicalThreadId`) under which it was taken, once the process uses COM; it is lent to a call with the same one. *Tried:* the number is the same on both sides of a call between apartments, and is
-  there before `CoInitialize`. A frame has the caller's number too, so a chain of both kinds is seen. No code stands at COM calls any more: `CarryAbroad` and `CarryBack` go.
-- O waits in its modal `Show`, and T is in an event of just that form.
+- A thread whose procedure has ended lives on while a form of its own is loaded; `Wait` and the end of the program wait for that. Then its variables, windows and X connection go.
+- `Unload` from another thread is carried like any call. `End` ends at once, as VB6. The last reference may be given up on any thread; the window is taken down by its own.
+- When Windows ends the session, each thread's forms are asked by their own thread. On Linux the first home that hears SIGTERM asks them all, and one refusal keeps the program.
+- An ActiveX control, an OLE drag and ADO in a form live in the apartment of the form's thread, which becomes an STA with its first window unless it used COM before.
 
-The frames are walked where they are, no table of numbers. With several homes, or COM, `mGate` is held for that. The home in a wait for a lock looks again after each call that it served, as a loan may have become possible.
-*A limit:* when an apartment holds a lock, waits in a COM call, serves another caller meanwhile, and that one goes on to a third thread which wants the lock, nobody can go on. COM with any other lock has this too.
+### Module variables of a thread's own
 
-**Modal forms**
+With `ThreadPerObject`, and in a DLL or OCX used by several threads, each thread has its own module variables, as VB6 documents. So each has its own `Form1` there too. *For the owner to confirm.*
 
-- `Show vbModal` of a thread that is not the home carries only the beginning: checks, errors, the form is shown. The thread then waits in `WaitWhile` for a word on its own stack. That is set when the form is closed or hidden *and* no event of it
-  runs any more, as in VB6 `Show` returns after the event that closed the form. On the home itself `Show` keeps its loop, as VB6.
-- A list of the open modal forms, each with who waits for it and the modal form that it was shown from, in place of saved pointers. Which forms cannot be used is computed from the list whenever it changes, never remembered. A form that goes takes its own entry
-  out, wherever it stands, and those shown from it hang on the one before. That also cures the fault with one thread: F3, shown from F2, unloads F2 and then itself, and every later `Show` gave 401.
-- A modal form of any thread keeps the ordinary forms from being used, as now, but not the modal forms of other threads. Those close in any order.
-- Error 401 comes for a `Show` on the home while a modal form of the home's is open, or in an event of a modal form. Never for another thread because of somebody else's modal form.
-- While the home waits (`Wait`, `SyncLock`) and a modal form of another thread is open, that form must be usable: the wait is for a person then. The home takes all messages; those of a form that has an event on the stack are kept and posted again after the wait, and
-  timers of ordinary forms are dropped, they come again.
-- `MsgBox` and `InputBox` run on the thread that calls them already. `PopupMenu`: Windows has one menu at a time, so a thread waits on its own until the open one is closed, then its call is carried. Common dialogs: to be looked at.
-- *A limit:* what events on the home show themselves (a `MsgBox` in the click of each of two modal forms) lies on one stack; the first returns after the second.
+### Speed
 
-**Speed**
+A program with threads but without forms and controls has none of this: what it needs is known before the objects are laid out. `Set c = v` must not take a lock for an object that is no `UserControl`. Programs with one thread stay the same byte for byte.
 
-- Three questions for the compiler, each a static `If` in std-lib: a second thread (`ProjectThreads`), windows and a second thread (`ProjectCarried`), COM. Windows: a first guess from the project's forms and controls; when a carried member turns up without it, the
-  program is made again, as with `NeedsCom`. So a program with threads and no windows has nothing of this.
-- `ObjInside` returns an object that is already counted. `InsideHold`, `InsideDone` and the table of 256 places under one lock go. An object that has no UserControl in it, which its class tells, takes no lock at all.
-- `ProjectHomes`, `ManyHomes` and `OwnPerThread` are the same switch and get one name, `OwnPerThread`.
-- Measured before: `Set c = v` from a Variant, 11 to 15 ns without CallNew, 460 ns with it, thousands with 8 threads (the review). A measuring test compares strings, objects, arrays, Variants, files and calls.
+### The debugger
 
-**The home** (last, in commits of its own; the owner decides): chosen once, at the first window, Main when it is first, else the library's own thread, and never let go. `Offer`, `TakeOffer`, `AskHome`, `LetGo`, `CarryRest` and their variables go. The price: when Main has shown
-a form, closed it and computes without `DoEvents`, forms of workers wait.
+Each home is held by itself. In break mode the homes that are held serve only what the stopped thread asks of them.
 
-### How it is built
+### Steps
 
-- **`Carry`** carries calls to the thread that has the windows, *the home*. It knows nothing of forms: it knows the home by one procedure, **the door**, `Door(What, Milliseconds)`, called by
-  its address. `FormData.FormDoor` is the one of std-lib's forms; another kind of windows brings its own.
-
-  | `What` | The door |
-  |---|---|
-  | `DOOR_OPEN` | this thread is the home from now on. No window needs to be there yet: std-lib's makes its hidden one with the first form, so `Printer` and `Screen` need none, and on Linux `Printer` needs no X server |
-  | `DOOR_COUNT` | how many windows there are |
-  | `DOOR_RING` | on any thread: the home is to call `CarryServe` soon, in whatever loop it is (a message to the hidden window; for GTK `g_main_context_invoke` or the like) |
-  | `DOOR_WAIT` | wait until it rings or something is to be drawn, and draw it; nothing else |
-  | `DOOR_NEXT` | handle the next message, waiting for it |
-  | `DOOR_CLOSE` | this thread is the home no longer |
-
-- **Which members are carried** a class says itself, and what extends it says the same: `Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"` and `"Carried", "names"`. All Public members count and
-  the others that are named (in a module only those named); `-` means none, `?` that no window is needed for them (`StdFont`). `Class_Terminate` always counts, and never makes a home.
-  `Compilation.DoorOf` reads this, `CodeGen.CarryAway` writes the check and the call of `Carry.CarryCall`.
-- **`Compilation.Carries`** says whether a program has it: a second thread, and not a library (ActiveX DLL, OCX) or `-live`. An ActiveX EXE has it too: its first thread waits in `SysOffer.OfferRun`, which calls `CarryRest`,
-  and is woken by `Runtime.FormsGone` when the last form of any thread is closed or a worker offers it the windows. In std-lib `If ProjectCarried Then` is decided while compiling and the
-  other part is not made. So a program without a second thread is the same byte for byte.
-- **What other code of the home calls:** `CarryServe` when it rings; `CarryInside 1` and `-1` around a message; `CarryRest` where the program is between two statements (the home without a window lets go);
-  `CarryWait` instead of `SysWaitWhile`.
-- **Nobody is kept waiting.** `CarryServe` does the calls that are there when it begins; those that come meanwhile ring again. On both systems a posted message comes before keys, the mouse, timers and
-  Paint, so a ring that always comes again would hold them back. `FormData.RingCame` sees to it: after 20 ms of rings, if one of those waits, the calls wait 10 ms (then a timer, or any later message, rings again);
-  and in `DoEvents` (`CarryEvents`) after 10 ms, so `DoEvents` ends. A set that has its own door does the same in its own loop. `tests/step9/threads/Fair.vbp` measures it.
-  Calls are done only where a message is taken from the queue, or in a wait: a message that is sent comes in the middle of something else. Doing them there too lost values that a worker set in a bound
-  control while its record was being shown (`tests/step9/data/BindMain.bas`, "changed right after CancelUpdate", with Main on a worker).
-- **The two choices** are each in one place: `Carry.TakesHome` (who gets the home) and `Carry.CarryWait` (what comes through during a wait).
-- **Main lets go of the home** when it has no form, else a worker's first form would wait for a Main that computes: after `Unload`, `DoEvents` and a wait; after what has a loop of its own, in which a timer or
-  a thread may close the last form (a modal `Show`, `MsgBox`, `InputBox`, `PopupMenu`); and after each member for which it became the home. `CarryCall` does such a member itself, as `Screen.Width`,
-  `Forms.Count` or a `Load` that fails leave no window behind. A new member with a loop of its own needs the same `CarryRest` at its end. Tested by `tests/step9/threads/Rest.vbp`.
-- **Forms come back to Main:** once Main has had forms (`mPast`; reading `Screen` does not count), a worker that finds no home
-  offers it to Main for 0.2 seconds (`Offer`). Main takes it in `DoEvents` (`TakeOffer`, by `CarryRest`), not in a `Wait`: clicks are held back there, so a worker that waits until its form
-  is closed would wait for ever. When Main computes or waits, the library's thread takes it. So no window is dead, and forms change their thread only when Main does not call DoEvents.
-- **A home that lets go** first waits until nobody is about to ring (`mRinging`): it may have done a call before the caller rang, and what rings would be gone.
-- **The library's own window thread** ends before the program does: its things of X are freed then, and freeing them under it crashed.
-- **`Printer`** is carried like `Screen`, not locked: its fonts, pictures and drawing are those of the forms. Several threads may print on the one document; what belongs together
-  (`CurrentX`, then `Print`) needs a `SyncLock`, as with every object.
-- **Objects of other programs in a carried call** (`SysCross`, Windows only). COM wants an object to be used in its apartment: Main and the home are one each, all other threads share one. DAO crashed
-  when a worker gave its recordset to a control. So `CarryAway` passes `Shape`, a table of the arguments and results that may be or hold objects (`CodeGen.CrossShape`; only in programs that use COM),
-  and `CarryCall` asks `CrossProc` to send the foreign ones as COM does, four steps: SEND and HAVE on the caller, TAKE and RETURN on the home. Any number of them, also inside arrays, Variants and
-  Types (`SysCross.Walk`), each by the interface that its variable has. What the member leaves as it was gets the caller's own reference back. An object that cannot travel (its class has an interface of its
-  own, and its type library is not registered) gives error 430 and the member is not called: a reference of the wrong thread is never handed over. Objects of the program's own go as they are, also a
-  Collection with foreign ones in it.
-  While the home waits it also does the calls that COM brings it (`CROSS_WAIT`), and a worker that calls a foreign object lends its locks (`CarryAbroad`), as that object may live on the home: late-bound
-  calls (`SysCom.Invoke`), members of a class of a type library (`ComTypes.WriteBody`) and `For Each` (`SysComNext`).
-- **Members of an ActiveX control that only the running program knows** (`Controls.Add`) are called through what COM gives the calling thread for it (`Hosts.InsideOfHost`, `Late.CallControl`); those that
-  the compiler knows are members of a class of its own and are carried like others.
-- **Records shown in controls:** `DoEvents` of another thread lets the Data controls look at their records too (`FormData.DataLook`). An ADO Recordset tells the home of what another
-  thread did by a message, so after the move, and what a control had changed would go into the wrong record. So the home remembers where the records stood when it showed them (their `Bookmark`,
-  `Feeds.MarkNow`). Before each carried call it takes ADO's messages that have come (`CROSS_NOW`), so an update that was cancelled does not undo later what the call sets. Then, and at such a message (`FormData.ByMessage`), it looks whether they still stand there (`Feed.CatchUp`): if not, a clone writes the
-  change where they stood, then the controls show the record of now. So a thread that moves the records and then reads a control sees the right one. Such a move cannot be stopped any more: a value that
-  the field refuses is lost.
-- **In a debug build** the home has the call stack of who waits while it works for that thread (`DebugTalk.DebugLend`): an event that a worker caused stands above the worker's procedures, and
-  a step into the statement goes into the event, and out of it back to the worker. A step over that the home does itself does not end in what it does for another meanwhile.
-  At a stop the home does only what the stopped thread asks (`CarryForDebugger`, `DebugAsks`), and never waits in the debugger's lock (`SysLockTry`). What the Immediate window calls may meet a
-  breakpoint on the home: that then has the lock in the stopped thread's place (`Acting`, `ActWas`). A call of another thread that waits stays waiting,
-  and no ring is sent for it: only a call that was done may have used one up. Tested by `carried.txt`, `heldform.txt`, `heldcall.txt`, `heldend.txt` and `heldlong.txt` in `tests/step10/debugger`.
-
-### Each thread has its own windows
-
-`Compilation.ManyHomes`: projects with `ThreadPerObject=-1` or `MaxNumberOfThreads=` over 1. An event must see the module variables of its thread there, so a form lives on the thread that made it.
-
-- **`PerFormThread`** (std-lib only) before a module variable: `PerThread` in these projects, one for all in others. So what `FormData`, `Timers`, `Tips`, `Drags`, `OleCarry`, `OleDrag`, `Feeds`,
-  `DataSets` and `Components` know of the windows is each thread's own, and ordinary programs do not change. `If ProjectHomes Then` is decided while compiling, as `If ProjectCarried Then`.
-- **Shared all the same:** `App`, the window classes, and `MARK`, which the first form sets under a lock.
-- **Whose an object is:** each object of a class whose members are carried has the number of the thread that made it (`Compilation.HomeAt`, `ClassGen`, `Carry.CarryOwner`). Its members compare that with
-  the number of the running thread and call `Carry.CarryHome` when it is another. Numbers are not used again, so an object never belongs by mistake to a later thread at the same address. `Screen` has
-  none (`"Homes", "-"`): it reads what the running thread knows.
-- **A home's variables** are in its thread block. Another thread finds them there, by the distance between the two blocks, while it holds `mGate` and the home is in the list.
-- **Both ways at once:** a home that waits for another one does what others ask of it meanwhile (`CarryWait`), and who has done a call rings its caller (`CR_NUMBER`). So two threads that use each other's
-  forms do not wait in a circle.
-- **A thread that has ended:** its forms and controls give error 364. What needs no window (a font, a picture) goes on, done by who asks.
-- **A thread's end:** the loop of its forms until they are closed, `CarryLeave` (nobody can ask it any more; what came until then is done), the program's and the library's variables, the hidden window.
-  So a `CallNew` procedure that leaves a form open keeps its thread, and a `Wait` for it, until the form is closed. `FormsGone` tells the program's first thread when the last form of all is closed.
-- **Tested** in `tests/step9/threads` (`Homes`; only on Windows is that such a program) and `tests/step8/threads` (objects of a server, Windows).
-
-### What remains, and how to go on
-
-- **Stages 1 to 3 are done** for ordinary programs: `tests/step9/threads` (`FormThreads`, `Breaks`, `Lanes`), `tests/step9/printer/PrintThreads.bas` and `tests/step10/debugger/carried.txt`; and the tests of MDI, menus, drags, OLE, data and
-  controls with their `Sub Main` on a second thread, once with the home on the library's thread and once on Main in `DoEvents`.
-- **Stage 4 is done for every ActiveX EXE:** `ThreadPerObject`, `MaxNumberOfThreads` and one thread (`tests/step8/threads`; `Homes`, `FormThreadsExe` and `RestExe` in `tests/step9/threads`).
-- **Not done:** an ActiveX DLL or OCX in a host with windows on two threads (stage 5; the form of the second thread gives error 5), and `-live`, the running of code while the IDE designs. `Compilation.Carries`
-  leaves both out. Before stage 5 the owner decides whether each thread of a host has its own copy of a library's module variables, or all threads share one as now.
-- **The handles are explained:** threads that end leave none. `Threads.exe plates` prints the count after 2, 42, 82 and 122 threads with a modal form each: it stays at 21 to 23. The trial's library,
-  counted again after its threads had ended, does the same. So its 2 a thread were most likely counted while threads were still ending. Variants without the guards at a thread's end did lose about one GDI handle a thread.
-- **The lost server is not explained.** With the trial's library it came once in 34 later runs (error -2147417848, the object is disconnected from its clients), and not in 36 more that were to catch it.
-  The present code did not show it in more than 100 runs of `plates`, nor in `Threads.exe churn`, where a server loses its last object and is wanted again at once, 200 times for each of six kinds. So it
-  has not been seen since, but nobody has shown which change ended it. If it comes back, look first at the moment between the last reference and the server's end (`SysOffer`).
-
-### The three ways
-
-| | (a) one thread has all forms | (b) each form belongs to the thread that loaded it |
-|---|---|---|
-| A thread computes and does not call DoEvents | its forms live on | its forms are dead until it is ready |
-| A `CallNew` procedure ends | its forms stay | the thread must stay for them, or they go |
-| Events | one after another, as in VB6 | of several forms at the same time, over module variables that are shared |
-| MDI, focus, drags, `Forms`, `Screen` | as now | a child and its parent, or both ends of a drag, may be on two threads |
-| Waiting in a circle | only on the one thread, which can work for others while it waits | between any two threads |
-| std-lib's variables for forms | shared, as now | 69 of them for each thread |
-| Module variables for each thread (`ThreadPerObject`) | **wrong:** an event would see the variables of another thread | right |
-| A control in a program that has windows on several threads | **impossible:** its window must be on the thread of its parent | right |
-
-**Chosen: a mixture.** The kind of project decides, as it already decides who has which module variables:
-- **Programs** (Standard EXE, and an ActiveX EXE without threads for objects): (a).
-- **`ThreadPerObject=-1` or `MaxNumberOfThreads=` over 1:** (b), as an event must see the module variables of its thread. VB6 does the same.
-- **ActiveX DLL and OCX:** (b) for the threads of the program that uses them, as these have the message loop. A `CallNew` thread of the DLL itself has none, and the
-  module variables are shared: its forms go to a window thread of the DLL, as in (a).
-
-Carrying is the same in all three; only the answer to "whose is it" differs.
-
-### Which thread has the forms in (a)
-
-- **The program's first thread, if it loads the first form.** Then all is as in VB6 for code that starts no threads.
-- **Else a thread of the library's own,** started when another thread uses the first form. So the window lives though Sub Main and the worker compute.
-- When the last form is gone, nobody has them, and the next first form decides again.
-
-### What is carried
-
-- **The check is in the called procedure,** not where it is called. So it holds for early and late binding, `CallByName`, interfaces and COM. It stands at the start of the
-  Public members (and `Ready`) of the classes based on `Visual`, of `Load` and `Unload`, `Screen`, `Forms` and `Controls`: one comparison of `%tb` with `GuiBlock`.
-- **On another thread** the arguments' addresses go into a frame on the caller's stack, which waits. The forms' thread calls the procedure with them. So ByRef arguments and results need no
-  copy. An error is copied into the caller's block and is raised there.
-- **Not carried:** the program's own procedures and variables in a form. They run on the thread that calls them, as in every class; what they do with controls is carried.
-- **Events run on the forms' thread,** also `Form_Load` and `Change` that a worker causes. The worker waits until they are done.
-- **Only programs with a second thread have the check** (`c.HasThreads`; DLLs, OCXs and ActiveX EXEs always).
-- **Without a forms' thread:** `App` and the clipboard have their locks already.
-
-### Waiting without a deadlock
-
-- **The forms' thread works for others whenever it waits:** in its message loop, DoEvents, modal forms, menus and boxes, and in `Thread.Wait`, `SyncLock`, `Mutex.Enter` and the wait at the
-  program's end. In the last four it also repaints; clicks, keys and timers stay in the queue until the wait is over, so no event comes in the middle of a procedure that does not expect it.
-- **Locks are lent.** A worker holds a lock and sets `Text1.Text`; the `Change` event, on the forms' thread, wants the same lock. The worker is waiting for just that event, so its locks count as the
-  forms' thread's own meanwhile. The same holds for the locks that the forms' thread had when it began to wait.
-- **`Show vbModal` on a worker** stops that worker. The loop of the modal form runs on the forms' thread and goes on working for others.
-- **In (b)** two threads can use each other's forms at the same moment, so a thread that has forms must also work for others while it waits for a carried call. The trial did not have this.
-- **A UserControl ends when its form closes,** also while another thread is about to use it. So that thread counts it under a lock, together with reading its address
-  (`Runtime.ObjInsideCounted`; for late binding and casts `ObjInside` and `InsideDone`). When the form is closed after that, the use gives error 364. Test: `tests/step9/threads/Inner`.
-  The form lets the UserControl go first and destroys the windows after that. When the other thread's reference is the last one and it is given back in between, the control would be ending
-  (no count left, its thread waiting for the forms' thread) while messages still come to its window, which count it up and down once more: it would be freed twice. So the forms' thread keeps it
-  until its window is gone (`Components.KeepLeaving`, `LeavingGone`); when nobody else has it, it ends at once as in a program with one thread.
-- **What remains:** the forms' thread computes and does not call DoEvents. Then its windows are dead, as in VB6, and who uses them waits.
-- The wait must be woken by a message, not look now and then: looking every millisecond made each carried call 1.2 ms on Linux and about 15 ms on Windows (one tick of its clock; reckoned
-  from a run that did not end in its time).
-
-### The trial
-
-A copy of the compiler and std-lib with the check, the carrying, the window thread, the lent locks and (on Windows) the wait with repainting; not committed.
-
-**Right on both systems:** a worker sets text and reads it back; `Change` and `Load` run on the forms' thread; error 380 arrives at the worker; a worker loads, moves, shows and unloads a second form. A
-worker loads the first form while Main and the worker compute: its timer goes on, on a third thread. `Change` wants the lock that the worker holds; Main waits for a lock whose holder sets a caption;
-a worker's modal form while Main is in `Wait`; Main and two workers change one TextBox 15,000 times under a lock: 15,000 events, none lost.
-
-**Seen in a picture:** while Main was in `Wait` without repainting, the form on Linux was black. That is why the wait must repaint. The trial does it on Windows only.
-
-| Cost | Windows | Linux |
-|---|---|---|
-| A program with forms and no threads | +2,048 bytes in the trial, as `WindowProc` named the new code; to become 0 (see stage 1) | not measured |
-| The same with threads | 710,144 → 717,824 | 2,302,464 → 2,307,968 (another test program) |
-| The check on the forms' own thread (best of 8, two runs) | lost in the noise: `Tag` 33 and 43 ns without, 34 and 39 ns with it | the same: 57 and 62 without, 50 and 60 with it |
-| A carried `Tag` | 77 to 89 µs | 8 to 9 µs |
-| `Form1.Label1.Caption = ...`, two carried calls | 273 to 293 µs | 39 to 40 µs |
-
-All in the virtual machines; waking a thread is dearer there than on a real computer. Who changes a form a thousand times a second from a worker will notice it, others not.
-
-**Not tried in the trial:** (b) with carrying, MDI, drags, foreign controls, `Printer`, DLL and OCX.
-
-### An earlier trial of (b)
-
-A copy of std-lib in which the 69 variables were `PerThread`. Five objects of a `ThreadPerObject` project showed a form each and worked while a sixth thread computed; two modal forms left
-the third form alone. Two faults were seen: in one of eight runs the server was gone just after two modal forms closed, and each thread left 2 GDI handles (what became of them: "What remains" above).
-
-The variables that must be per thread in (b), and only there (a mark of std-lib's own, `PerFormThread`, so other programs do not change):
-
-| Where | What |
-|---|---|
-| `FormData.bas` | `GuiThread`, `MainWindow`, `mClosing`, `Loaded`, `ModalForm`; the focus and activation (`mActive`, `mActiveChild`, `mFocus`, `mMoves`, `mPath`, `mTakenKey`), MouseHover, `ScreenPointer`, `ScreenIcon`, `PopupForm`, `Dragging`, `DragCount`, `MenuKeyOver`, `AccessNow`, `Carried`, `MenuFrame`, `MenuResult` |
-| `Runtime.bas` | `VisibleForms` (what DoEvents gives) |
-| `Timers.bas`, `Tips.bas`, `Drags.bas`, `OleCarry.bas` | everything |
-| `win-lib/OleDrag.bas`, `OleBox.bas` | `mReady`; the menus of the object that is open |
-| `DataSets.bas`, `Feeds.bas` | the lists of recordsets |
-| `lin-lib/OleDrag.bas` | its 26 variables |
-
-- **Shared, written once under a lock:** `FormData.MARK`, the window classes, `FontTurn`; on Linux the stock objects of `Gdi.bas`, the looks of `GdiFonts.bas`, the class tables of controls.
-- **`App` stays shared** (the owner's decision; VB6 has one for each thread).
-- **The program's end** (`SysOffer.OfferRun`) needs one count of all loaded forms, and the first thread must be woken when it becomes 0.
-- **A thread's end:** first the program's variables, then the hidden window, then the library's variables. A `CallNew` thread of such a project that still has forms runs their loop until they are closed.
-
-### Stages
-
-Each is tested on both systems and committed by itself.
-
-1. **Carrying in ordinary programs:** the check, the queue, errors, the window thread, `Load`/`Unload`, making and freeing, `Screen`, `Forms`, `Controls`, fonts, menus. The library's parts hang on a hook that only
-   the check brings in. *Test:* the trial's programs; programs without threads are the same bytes; error 5 is gone from `tests/step8/threads`.
-2. **Waiting:** `Wait`, `SyncLock`, `Mutex`, the program's end, with repainting, on Linux too; lent locks; modal forms. *Test:* the deadlock cases 200 times; a window dragged over the form during a `Wait`.
-3. **The rest:** `Printer`, MDI, drags, OLE, the Data control, UserControls, foreign controls. *Test:* each from a worker, with pictures.
-4. **`ThreadPerObject` and `MaxNumberOfThreads`:** the mark, the ends, carrying between two threads that both have forms. *Test:* two threads that use each other's forms; modal forms 200 times;
-   handles before and after 200 threads. The handles are explained, the lost server is not (see "What remains").
-5. **DLL and OCX,** in a host with windows on two threads.
-6. **The debugger, the help, and this section rewritten as what is.** *Test:* the debugger stops in an event that a worker caused.
+Each is tested on both systems before the next: (1) one wait, and its test; (2) lent locks; (3) modal lists; (4) speed of `Set`; (5) the slot, the claim and the homes of all threads, and the old home machinery goes
+(`Offer`, `TakeOffer`, `AskHome`, `LetGo`, `CarryRest`, the library's own window thread, `ProjectHomes`, `InsideDone`); (6) Screen, Forms, Printer, focus; (7) events of UserControls; (8) COM; (9) Linux signals and bells;
+(10) debugger; (11) help; (12) DLL and OCX on several threads.
 
 ## ActiveX controls
 
