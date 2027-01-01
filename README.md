@@ -2,6 +2,13 @@
   <img src="media/logo.png" alt="UBE: Ube's Basic Experiment. Visual Basic, but out of the Kindergarten." width="800">
 </p>
 
+<h1 align="center">UBE (work in progress)</h1>
+
+> [!WARNING]
+> **UBE is under development and is not a finished product.** Much of it works already, but expect bugs and missing
+> parts, and things may still change from one version to the next. Keep a copy of your projects before you
+> open them in UBE. [What works and what does not yet](#status)
+
 **UBE** (Ube's Basic Experiment) is a 64-bit development suite for the language of Visual Basic 6. Its compiler,
 **UBE-Basic**, turns VB6 code into small, fast, native programs for Windows and Linux. The compiler is written in its own
 language and builds itself.
@@ -75,7 +82,7 @@ logical behavior. Where VB6 is inaccurate or inconsistent, UBE-Basic does what m
 
 ## Status
 
-*December 2026.* The compiler and most of the library work, and the compiler builds itself on every release. UBE is still
+*January 2027.* The compiler and most of the library work, and the compiler builds itself on every release. UBE is still
 under development: expect changes, and don't rely on it for important work yet.
 
 | Part | Status |
@@ -123,13 +130,18 @@ The latest compiler and IDE are in the `builds` folder, and work from there:
 ubec <project.ube | project.vbp | module.bas> [output] [options]
 ```
 
+For example, `ubec Shop.ube Shop.exe -debug`. The options:
+
 | Option | Meaning |
 |---|---|
 | `-target windows` or `-target linux` | The system to make the program for, whichever system you are on |
 | `-d A=1:B=2` | Constants for conditional compilation |
 | `-library folder` | Another standard library for this program: a copy of the `std-lib` folder with your changes. `Library=folder` in the project file does the same |
+| `-set Name=Value` | A setting of the project for this build only, for example `-set VisualStyles=0`. Can be repeated |
 | `-debug` | A debug build: `Debug.Print` and `Debug.Assert` take effect, and the debugger can follow the program |
 | `-keep` | Keep the intermediate files |
+| `-bare` | A program that runs without an operating system, such as a boot loader or a UEFI program ([more](#programs-without-an-operating-system)) |
+| `-address number` | With `-bare`: the address in memory where the program will be loaded, for example `0x100000` |
 
 UBE-Basic reads VB6's `.vbp` projects. Its own `.ube` projects have the same format. The compiler needs the `std-lib` folder beside
 it or one folder up, so take that along if you move the compiler.
@@ -159,11 +171,11 @@ You can write, run and debug programs in it, and draw their forms.
 - The Properties window, with lists, colors, fonts and pictures. Forms are saved as VB6 writes them, and VB6 opens them.
 - Running with F5, and making a program for either system.
 - Debugging: breakpoints, stepping, Set Next Statement, watches, the Locals, Immediate and Call Stack windows, and values at the mouse.
+- Changing code while the program is stopped, and letting it go on with the changes. When a change needs a restart, the IDE says so and asks.
 - Text that was not saved comes back after a crash.
 
 **What is not there yet**
 
-- Changing code while the program is stopped: the IDE asks whether to restart the program.
 - Changing a form of the standard library from inside a project. (Its other procedures can be copied into the project and changed there.)
 
 The IDE is in `builds`, for both systems. To make it yourself:
@@ -177,7 +189,7 @@ Like the compiler, it needs LLVM and the `std-lib` folder beside it or one folde
 
 ## Programs without an operating system
 
-With `-bare`, or `Bare=Yes` in the project file, UBE-Basic makes a program that needs no system: for boot loaders, small kernels and
+The option `-bare`, or `Bare=Yes` in the project file, makes a program that needs no system: for boot loaders, small kernels and
 firmware tools. `Main` is the first code in the file and nothing runs before it.
 
 ```vb
