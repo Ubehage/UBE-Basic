@@ -25,7 +25,7 @@
 1 std-lib/lin-lib/XEvents.bas: the wait for the X server, which Win32's calls use
 2 std-lib/lin-lib/XServer.bas: the thread that shows drawing
 1 std-lib/lin-lib/XWire.cls: an answer of the X server
-1 std-lib/win-lib/OleAut.bas: looks whether a server that was just started has ended
+2 std-lib/win-lib/OleAut.bas: looks whether a server that was just started has ended, or another thread or program that starts it is done; 10 ms at a time
 1 std-lib/win-lib/OleBox.bas: a pause of 10 milliseconds
 1 std-lib/win-lib/OtherWindows.bas: until the window has the focus; each turn takes messages
 4 std-lib/win-lib/SysApart.bas: message loops, and a new thread of an ActiveX EXE that makes its factories

@@ -896,12 +896,23 @@ End Function
 
 ' The same of an ActiveX EXE whose file is beside the program.
 Private Function BesideProgram(ByVal File As String, ByVal Class As String, ByVal Clsid As LongLong, ByRef Obj As LongLong) As Long
-    Dim g As Guid, fac As LongLong
-    BesideProgram = OleServer(File, Class, Clsid, fac)
-    If BesideProgram < 0 Then Exit Function
-    g.Hi = IID_TAIL
-    BesideProgram = ComCall(fac, 3, 0, VarPtr(g), VarPtr(Obj))
-    ObjRelease fac
+    Dim g As Guid, fac As LongLong, k As Long
+    For k = 1 To 3
+        BesideProgram = OleServer(File, Class, Clsid, fac)
+        If BesideProgram < 0 Then Exit Function
+        g.Hi = IID_TAIL
+        BesideProgram = ComCall(fac, 3, 0, VarPtr(g), VarPtr(Obj))
+        ObjRelease fac
+        If Not ComIsGone(BesideProgram) Then Exit Function
+    Next
+End Function
+
+' A call gave Hr because the program that it was for was ending or is gone: it has done nothing of it.
+Public Function ComIsGone(ByVal Hr As Long) As Boolean
+    Select Case Hr
+    ' CO_E_SERVER_STOPPING, RPC_E_DISCONNECTED, RPC_E_SERVER_DIED_DNE, CO_E_OBJNOTCONNECTED, RPC_S_SERVER_UNAVAILABLE, RPC_S_CALL_FAILED_DNE
+    Case &H80080008, &H80010108, &H80010012, &H800401FD, &H800706BA, &H800706BF: ComIsGone = True
+    End Select
 End Function
 
 ' A new object of a component whose file File is beside the program: of the class Clsid, or (OnlyOwn) of that called Class. The HRESULT; that of

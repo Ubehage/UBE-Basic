@@ -8,6 +8,7 @@ Private Declare Function CloseHandle Lib "kernel32" (ByVal h As LongPtr) As Long
 Private mCount As Long, mBad As Long
 Private mYielded As Long
 Private mModal As Long, mTold As Long
+Private mGate As New Mutex, mFailed As Long, mFirst As String, mIds(1 To 2000) As Long, mServers(1 To 2000) As LongPtr, mSeen As Long
 Private Declare Sub Sleep Lib "kernel32" (ByVal Milliseconds As Long)
 
 Private Sub Check(ByVal What As String, ByVal Got As Variant, ByVal Wanted As Variant)
@@ -111,6 +112,49 @@ Private Sub Churn(ByVal Server As String, ByVal WithForm As Boolean)
     On Error GoTo 0
     If first <> "" Then Console.WriteLine first
     Check "one object after the other, " & Server & IIf(WithForm, ", with a form", ""), bad, 0
+End Sub
+
+' One of a crowd: gets an object, uses it and lets it go, with pauses, so that the server often ends just while another asks for one.
+Public Sub OneOfMany(ByVal Server As String, ByVal Who As Long)
+    Dim o As Object, i As Long, k As Long, id As Long, n As Long, s As String, at As String
+    Rnd -Who
+    For i = 1 To 100
+        On Error Resume Next
+        Err.Clear
+        at = "New": id = 0
+        Set o = CreateObject(Server & ".Lane")
+        If Err.Number = 0 Then at = "use": n = o.Mains: id = o.Process
+        s = ""
+        If Err.Number <> 0 Then s = Who & "." & i & ", " & at & ": " & Hex$(Err.Number) & " " & Err.Description
+        On Error GoTo 0
+        SyncLock mGate
+            If s <> "" Then mFailed = mFailed + 1: If mFirst = "" Then mFirst = s
+            For k = 1 To mSeen
+                If mIds(k) = id Then Exit For
+            Next
+            If k > mSeen And id <> 0 Then mSeen = k: mIds(k) = id: mServers(k) = OpenProcess(&H100000, 0, id)
+        End SyncLock
+        Set o = Nothing
+        Sleep Rnd * 60
+    Next
+End Sub
+
+' Six threads at it at once: no call may fail, and no server stays behind.
+Private Sub Crowd(ByVal Server As String)
+    Dim t(1 To 6) As Thread, i As Long, left_ As Long
+    mFailed = 0: mFirst = "": mSeen = 0
+    For i = 1 To 6: Set t(i) = CallNew OneOfMany(Server, i): Next
+    For i = 1 To 6: t(i).Wait: Next
+    If mFirst <> "" Then Console.WriteLine mFirst
+    Check "six threads, 600 objects, " & Server, mFailed, 0
+    For i = 1 To mSeen
+        If mServers(i) <> 0 Then
+            If Not ThreadEnds(mServers(i), 5000) Then left_ = left_ + 1
+            CloseHandle mServers(i)
+        End If
+    Next
+    Check "servers that stay behind, " & Server, left_, 0
+    Console.WriteLine "      (it was started " & mSeen & " times)"
 End Sub
 
 ' How long four objects take that work for half a second each, asked for by four threads.
@@ -244,6 +288,7 @@ Sub Main()
         Churn "UbeLanes", False: Churn "UbeLanes", True
         Churn "UbePool", False: Churn "UbePool", True
         Churn "UbeOne", False: Churn "UbeOne", True
+        Crowd "UbeLanes": Crowd "UbePool": Crowd "UbeOne"
         Console.WriteLine mCount & " checks, " & mBad & " wrong"
         Exit Sub
     End If

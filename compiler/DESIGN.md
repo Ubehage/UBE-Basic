@@ -1229,10 +1229,12 @@ from one program to another: there it is an ordinary program, with a warning.
 - **After Main** (`Runtime.ProgramWait`, `ServeLoop`) `OfferRun` tells Windows of the classes and runs the messages. So an object is made only when Main is
   done, as in VB6. A class with `MultiUse = 0` in its header (SingleUse): each object that others make gets a process.
 - **The end**, by VB6's four rules: no form is loaded, no other process holds an object, no code runs, nobody is being served. Who holds what comes from
-  COM itself, which asks an object for IExternalConnection and then tells of every connection. Before it ends it withdraws the classes and answers what came
-  until then. The program's own references to its objects do not count. A program that was started for an object nobody fetches ends after two minutes.
+  COM itself, which asks an object for IExternalConnection and then tells of every connection. A connection to a class factory counts too, else a client that
+  has the factory and asks for its first object is cut off. Before it ends it withdraws the classes and answers what came until then; if that was a new client, it offers them again.
+  The program's own references to its objects do not count. A program that was started for an object nobody fetches ends after two minutes.
 - **Without the registry:** `OleAut.OleServer` finds `Project.exe` beside the program, takes the CLSID from its type library, starts it with `-Embedding`
-  and waits for its class. IDispatch goes between processes by itself; for the other interfaces `SysProxy` makes proxies and stubs from the type library
+  and waits for its class. Threads and programs that want it at the same time take turns with a named mutex: else each starts one, and those that get no object stay for two minutes. A server that
+  was ending when the call came (`ComIsGone`) has done nothing of it, so the next one is asked, three times at most. IDispatch goes between processes by itself; for the other interfaces `SysProxy` makes proxies and stubs from the type library
   (`CreateProxyFromTypeInfo`, `CoRegisterPSClsid`), which each program holds as a resource: number 1 is its own, from 2 on those of the EXEs that it uses.
 - **TypeName** of an object in another process: the question of `SysComTypeName` for an interface is no use there, so it is asked as member `ID_NAME`.
 - **Objects on several threads** (`ThreadPerObject=`, `MaxNumberOfThreads=`; `ProjectFile.ServerThreads`, `win-lib/SysApart.bas`):

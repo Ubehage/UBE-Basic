@@ -14,10 +14,11 @@ Private Declare Function MsgWaitForMultipleObjects Lib "user32" (ByVal nCount As
 Private Const IID_TAIL As LongLong = &H46000000000000C0^
 Private Const FIRST_WAIT As LongLong = 120000       ' how long a program that Windows started for an object waits for somebody to fetch it
 
-Private Outside As LongLong                ' the connections that other programs (and other threads of this one) have to objects of this one
+Private Outside As LongLong                ' the connections that other programs (and other threads of this one) have to objects of this one, and to its class factories
 Private Served As Long                     ' 1 once there was one
 Public PerThread HeldHere As LongLong      ' those to objects of this thread
 Private Table(0 To 4) As LongLong
+Private FactoryHolds(0 To 4) As LongLong
 Private FirstThread As Long                ' the one that waits in OfferRun
 Private Declare Function PostThreadMessageW Lib "user32" (ByVal idThread As Long, ByVal Msg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As Long
 
@@ -29,6 +30,7 @@ Public Sub OfferStart(ByVal Threads As Long)
     ProxiesReady True
     ServeAsk = AddressOf OfferQuery
     ServeLoop = AddressOf OfferRun
+    ServeHolds = AddressOf OfferHolds
     For Each w In Split(LCase$(SysCommandLine()), " ")
         If Left$(w, 1) = "/" Or Left$(w, 1) = "-" Then
             Select Case Mid$(w, 2)
@@ -50,12 +52,9 @@ End Function
 
 ' After Main (Runtime.ProgramWait).
 Public Function OfferRun(ByVal Block As LongLong, ByVal A As LongLong, ByVal B As LongLong) As Long
-    Dim cookies() As Long, k As Long, since As LongLong, hr As Long, over As Boolean
+    Dim cookies() As Long, k As Long, since As LongLong, hr As Long
     ReDim cookies(0 To ServeCount())
-    For k = 0 To ServeCount() - 1
-        cookies(k) = Offered(k)
-    Next
-    hr = CoResumeClassObjects()
+    OfferAll cookies
     since = SysMilliseconds()
     Do
         If FormLoop <> 0 Then ObjDefault FormLoop, 0, 0
@@ -64,20 +63,39 @@ Public Function OfferRun(ByVal Block As LongLong, ByVal A As LongLong, ByVal B A
                 ' (nobody can ask any more: what came before that is still answered)
                 hr = CoSuspendClassObjects()
                 SysDoEvents
-                over = (AtomicAdd(Outside, 0) = 0)
-                If over And FormLoop <> 0 Then over = (ComCall(FormLoop, -1, -1, 0) = 0)
-                If over Then Exit Do
-                hr = CoResumeClassObjects()
+                If Unused() Then
+                    ' (then the classes go, and what was on its way to them meanwhile is answered too: after that nothing can come any more)
+                    For k = 0 To ServeCount() - 1
+                        If cookies(k) <> 0 Then hr = CoRevokeClassObject(cookies(k))
+                    Next
+                    SysDoEvents
+                    If Unused() Then Exit Do
+                    OfferAll cookies
+                Else
+                    hr = CoResumeClassObjects()
+                End If
             End If
         End If
         hr = MsgWaitForMultipleObjects(0, 0, 0, IIf(Served = 0, 1000, -1), &H4FF)     ' QS_ALLINPUT
         SysDoEvents
         If ProjectCarried Then CarryServe
     Loop
-    For k = 0 To ServeCount() - 1
-        If cookies(k) <> 0 Then hr = CoRevokeClassObject(cookies(k))
-    Next
     If ServeApart <> 0 Then ApartsEnd
+End Function
+
+' Windows can give others the class factories from now on.
+Private Sub OfferAll(Cookies() As Long)
+    Dim k As Long, hr As Long
+    For k = 0 To ServeCount() - 1
+        Cookies(k) = Offered(k)
+    Next
+    hr = CoResumeClassObjects()
+End Sub
+
+' Nobody has anything of this program, and no form is loaded.
+Private Function Unused() As Boolean
+    Unused = (AtomicAdd(Outside, 0) = 0)
+    If Unused And FormLoop <> 0 Then Unused = (ComCall(FormLoop, -1, -1, 0) = 0)
 End Function
 
 ' Something changed on another thread that may end the program: the first one shall look.
@@ -110,6 +128,17 @@ Public Function OfferQuery(ByVal At As LongLong, ByVal Info As LongLong, ByVal I
     Else
         OfferQuery = AskMore(At, Info, Iid, Out)
     End If
+End Function
+
+' The same for the class factory at This. A client has that before it has its first object: without this the program could end in between.
+Public Function OfferHolds(ByVal This As LongLong, ByVal Out As LongLong) As Long
+    FactoryHolds(0) = AddressOf HoldsQuery: FactoryHolds(1) = AddressOf EnumAddRef: FactoryHolds(2) = AddressOf EnumRelease
+    FactoryHolds(3) = AddressOf OutsideMore: FactoryHolds(4) = AddressOf OutsideLess
+    MemLongLong(Out) = SideNew(VarPtr(FactoryHolds(0)), This, VarPtr(HeldHere))
+End Function
+
+Public Function HoldsQuery(ByVal This As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+    HoldsQuery = FactoryQuery(MemLongLong(This + 16), Iid, Out)
 End Function
 
 Public Function OutsideMore(ByVal This As LongLong, ByVal Kind As Long, ByVal Reserved As Long) As Long
