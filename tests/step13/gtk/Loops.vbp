@@ -1,0 +1,7 @@
+Type=Exe
+Form=LOwn.frm
+Form=LGtk.frm
+Module=Loops; Loops.bas
+Startup="Sub Main"
+Name="Loops"
+GtkControls=1

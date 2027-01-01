@@ -196,6 +196,8 @@ Public Declare Function gtk_list_item_get_position Lib "~gtk" (ByVal row As Long
 Public Declare Function gtk_list_item_get_child Lib "~gtk" (ByVal row As LongPtr) As LongPtr
 Public Declare Sub gtk_list_item_set_child Lib "~gtk" (ByVal row As LongPtr, ByVal child As LongPtr)
 Public Declare Function gtk_list_view_get_type Lib "~gtk" () As LongPtr
+Public Declare Function gtk_label_get_type Lib "~gtk" () As LongPtr
+Public Declare Sub gtk_widget_set_valign Lib "~gtk" (ByVal widget As LongPtr, ByVal align As Long)
 Public Declare Function gtk_grid_view_new Lib "~gtk" (ByVal choice As LongPtr, ByVal factory As LongPtr) As LongPtr
 Public Declare Sub gtk_grid_view_set_max_columns Lib "~gtk" (ByVal view As LongPtr, ByVal most As Long)
 Public Declare Sub gtk_orientable_set_orientation Lib "~gtk" (ByVal thing As LongPtr, ByVal way As Long)
@@ -251,7 +253,6 @@ Public Declare Sub gtk_adjustment_set_value Lib "~gtk" (ByVal a As LongPtr, ByVa
 Public Declare Function gtk_scrollbar_new Lib "~gtk" (ByVal way As Long, ByVal a As LongPtr) As LongPtr
 
 Public Declare Function gtk_picture_new Lib "~gtk" () As LongPtr
-Public Declare Sub gtk_picture_set_content_fit Lib "~gtk" (ByVal picture As LongPtr, ByVal fit As Long)
 Public Declare Function gtk_widget_get_state_flags Lib "~gtk" (ByVal widget As LongPtr) As Long
 Public Declare Sub gtk_widget_set_opacity Lib "~gtk" (ByVal widget As LongPtr, ByVal opacity As Double)
 Public Declare Sub gtk_picture_set_paintable Lib "~gtk" (ByVal picture As LongPtr, ByVal paintable As LongPtr)

@@ -58,7 +58,8 @@ Friend Function MakeFace(ByVal Button As LongLong) As LongLong
     If mStyle = 0 Then MakeFace = MakeLabel(0.5): Exit Function
     MakeFace = gtk_box_new(1, 0)
     mView = gtk_picture_new()
-    gtk_picture_set_content_fit mView, 3                         ' GTK_CONTENT_FIT_SCALE_DOWN
+    gtk_widget_set_halign mView, 3                               ' GTK_ALIGN_CENTER: its own size, or smaller when there is less room
+    gtk_widget_set_valign mView, 3
     gtk_widget_set_vexpand mView, 1
     gtk_box_append MakeFace, mView
     gtk_box_append MakeFace, MakeLabel(0.5)

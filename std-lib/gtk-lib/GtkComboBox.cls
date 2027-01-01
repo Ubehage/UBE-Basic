@@ -69,6 +69,8 @@ Friend Sub Build()
         w = gtk_drop_down_new(MakeModel(), 0)
         PutWidget w, True
         Listen gtk_widget_get_first_child(w), "toggled", ObjPtr(Me), sgOpened
+        p = PartIn(w, gtk_label_get_type())
+        If p <> 0 Then gtk_label_set_text p, U("")                  ' (GTK says "(None)" there as long as nothing is chosen)
         TakeFirst
         MakeCurrent -1
         Listen w, "notify::selected", ObjPtr(Me), sgSelected, 1
@@ -240,7 +242,7 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
         If mStyle = 2 Then
             If gtk_toggle_button_get_active(A) = 0 Then Exit Function
             mWas = Current()
-            If mInner = 0 Then mInner = ListIn(Widget): If mInner <> 0 Then Listen mInner, "activate", ObjPtr(Me), sgActivated, 1
+            If mInner = 0 Then mInner = PartIn(Widget, gtk_list_view_get_type()): If mInner <> 0 Then Listen mInner, "activate", ObjPtr(Me), sgActivated, 1
         End If
         If mStyle = 0 Then
             gtk_widget_set_size_request mList, gtk_widget_get_width(Widget), -1
@@ -282,11 +284,11 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
     End Select
 End Function
 
-' GTK's list in W.
-Private Function ListIn(ByVal W As LongLong) As LongLong
+' The first widget of this kind in W.
+Private Function PartIn(ByVal W As LongLong, ByVal Kind As LongLong) As LongLong
     W = gtk_widget_get_first_child(W)
-    Do While W <> 0 And ListIn = 0
-        If g_type_check_instance_is_a(W, gtk_list_view_get_type()) <> 0 Then ListIn = W Else ListIn = ListIn(W)
+    Do While W <> 0 And PartIn = 0
+        If g_type_check_instance_is_a(W, Kind) <> 0 Then PartIn = W Else PartIn = PartIn(W, Kind)
         W = gtk_widget_get_next_sibling(W)
     Loop
 End Function
