@@ -3027,18 +3027,18 @@ Private Function LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc) As
     Next
     Work.LookOutside Fully, Only, again, both, gone, broken, said
     s = ""
-    For Each v In broken: s = s & ChangedFile(v) & vbCrLf: Next
+    For Each v In broken: s = s & v.Path & vbCrLf: Next
     If broken.Count > 0 Then
         Edited1
         If broken.Count = 1 Then
-            s = ChangedFile(broken(1)) & " was changed by another program and is empty or incomplete now, so it was not loaded." & vbCrLf & vbCrLf & "The text here is kept. Save writes it to the disk again."
+            s = broken(1).Path & " was changed by another program and is empty or incomplete now, so it was not loaded." & vbCrLf & vbCrLf & "The text here is kept. Save writes it to the disk again."
         Else
             s = "These files were changed by another program and are empty or incomplete now, so they were not loaded:" & vbCrLf & vbCrLf & s & vbCrLf & "The texts here are kept. Save writes them to the disk again."
         End If
         MsgBox s, vbExclamation, IDE_NAME
     End If
     For Each v In both
-        If MsgBox(ChangedFile(v) & " was changed by another program, and " & IIf(ChangedFile(v) = v.Path, "it", v.Name) & " has changes here that are not saved." & vbCrLf & vbCrLf & "Load it from the disk and give up the changes made here?", _
+        If MsgBox(v.Path & " was changed by another program, and it has changes here that are not saved." & vbCrLf & vbCrLf & "Load it from the disk and give up the changes made here?", _
             vbExclamation + vbYesNo + vbDefaultButton2, IDE_NAME) = vbYes Then
             If TypeOf v Is ProjectDoc Then s = v.ReadAgain(said) Else s = v.ReadAgain()
             If s = "" Then again.Add v Else said = said & s & vbCrLf
@@ -3056,7 +3056,7 @@ Private Function LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc) As
     Next
     If again.Count > 0 Then
         LookOutside = True
-        If again.Count = 1 Then Say ChangedFile(again(1)) & " was changed by another program and has been loaded again." Else Say again.Count & " files were changed by another program and have been loaded again."
+        If again.Count = 1 Then Say again(1).Path & " was changed by another program and has been loaded again." Else Say again.Count & " files were changed by another program and have been loaded again."
         If Not mRunDoc Is Nothing Then PlaceRunning
         Edited1
         mListLate = True: mTabsLate = True: mPropsLate = True
@@ -3064,12 +3064,6 @@ Private Function LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc) As
     End If
     mLooking = False
     If said <> "" Then MsgBox "These files could not be read:" & vbCrLf & vbCrLf & said, vbExclamation, IDE_NAME
-End Function
-
-' A module's file, or the one beside it when that is the one that changed.
-Private Function ChangedFile(ByVal What As Object) As String
-    ChangedFile = What.Path
-    If TypeOf What Is ModuleDoc Then If What.Changed1 <> "" Then ChangedFile = What.Changed1
 End Function
 
 ' Undo or Redo went over a ReadAgain: head, form and name are others too.

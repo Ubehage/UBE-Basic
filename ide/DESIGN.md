@@ -127,15 +127,7 @@ The compiler, the checker, the recovery and the debugger go on working with the 
   that VB6 always writes. Controls stand from front to back: those with a window, then `Label`, `Image`, `Shape` and `Line`, then the menus.
 - `ControlBook` says what the classes have: properties with kind, default and the names of their values, taken from what VB6's own files and windows show.
 - `FormBin` holds the pieces of the `.frx` (`.ctx`, `.pgx`, `.dox`). A new piece gets a place behind the last one and nothing is taken away while the form is open, so a head that Undo brings back
-  finds its pictures. Saving puts the pieces together anew in the order of the head, as VB6 does, and gives each line a piece of its own, unless two lines named one
-  when it was read. F5 and the recovery get the same from the unsaved text.
-  **A lost piece** (its file is missing, empty or cut: `FormBin.Lacks`) keeps its name in the head, through every save, so that the right file, put back later, gives all of it
-  again. While one is lost nothing that was read moves; new pieces begin at the next multiple of 65,536, mostly behind the end of the right file, which then does not have
-  them (and a place that lies within another whole piece is none of that file's either). `Compact` fills the room between with 255, which no kind of piece begins with, so the compiler says that the piece
-  is missing and does not take zeros for an empty list; a table behind the pieces, `<UBE pieces 0+5A;5A-3>` (place, `+` whole or `-` lost, bytes), tells what is there. VB6 does not look
-  at what no line names. With the last lost piece the table and the room go.
-  The right file comes back while the form is open: `ModuleDoc.Mends` takes the lost pieces from it, if all others that it should have are the same, and everything else here stays; no question,
-  for nothing of either side is given up.
+  finds its pictures. Saving puts the pieces together anew in the order of the head, as VB6 does. F5 and the recovery get the same from the unsaved text.
 - `Designer` is a form that is being changed: the tree, the selection, the changes for Undo (the heads before them), and all commands (align, size, copy, rename ...). It has no window, so
   the tests use it as the windows do.
 

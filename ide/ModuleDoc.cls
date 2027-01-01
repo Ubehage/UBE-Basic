@@ -23,7 +23,6 @@ Public WithEvents Buffer As TextBuffer
 Public HeadMoved As Long                   ' lines that the head has grown since the check that the messages are from
 Public WithEvents Design As Designer        ' of a form, once it was drawn or its file gets another name
 Public DesignFault As String         ' why it cannot be drawn
-Public Changed1 As String            ' IsOutside, IsBroken: the file that is another one, this one or the one beside it
 Private mSavedHead As String         ' the head as it was read or saved
 Private mDiskHead As String          ' and how the file has it: there the pieces of the .frx have other places
 Private mPackedFor As String         ' the head that the next three belong to
@@ -128,23 +127,23 @@ Public Function OpenDesign() As String
     Set d = New Designer
     d.BinName = FilePart(BinaryPath)
     ' (a .frx that is missing does not matter for the rest)
-    If mBinPrint <> "" Then d.Bin.Give mBinName, mBin, mBinSize, mBinPrint = "-"
+    If mBinSize > 0 Then d.Bin.Give mBinName, mBin, mBinSize
     DesignFault = d.Bin.Load(Buffer.Head, FolderPart(Path))
-    If DesignFault <> "" Then DesignFault = "The file " & DesignFault & " is missing: the pictures and lists in it are not shown." Else DesignFault = PiecesFault(d.Bin)
+    If DesignFault <> "" Then DesignFault = "The file " & DesignFault & " is missing: the pictures and lists in it are not shown." Else DesignFault = PiecesFault()
     s = d.Take(Buffer.Head)
     If s <> "" Then OpenDesign = Name & " cannot be drawn: " & s: Exit Function
     Set Design = d
 End Function
 
 ' What the file beside it does not have whole, as it was read: for the user.
-Private Function PiecesFault(ByVal Bin As FormBin) As String
-    Dim w() As String, k As Long
-    w = Split(Bin.LostRows, vbLf)
+Private Function PiecesFault() As String
+    Dim w() As String, k As Long, reader As New FormBin
+    w = Split(reader.Lacking(mDiskHead, mBinName, mBin, mBinSize, "", "", mBin, 0), vbLf)
     For k = 0 To UBound(w) - 1
         If k < 5 Then PiecesFault = PiecesFault & vbCrLf & Split(w(k), vbTab)(1)
     Next
     If UBound(w) > 5 Then PiecesFault = PiecesFault & vbCrLf & "and " & UBound(w) - 5 & " more"
-    If PiecesFault <> "" Then PiecesFault = "The file " & IIf(Bin.LostIn = LCase$(mBinName), BinaryPath, Bin.LostIn) & " is not whole. This is missing, or only a part of it is there:" & vbCrLf & PiecesFault
+    If PiecesFault <> "" Then PiecesFault = "The file " & BinaryPath & " is not whole. This is missing, or only a part of it is there:" & vbCrLf & PiecesFault
 End Function
 
 Private Sub Design_Changed()
@@ -197,61 +196,14 @@ End Function
 
 ' After TakeText: the pieces of that text are in the file File (a recovery).
 Public Sub TakePieces(ByVal File As String)
-    Dim d As Designer, missing As String
-    mBinSize = ReadBytesFile(File, mBin): mBinPrint = "": mBinName = FilePart(BinaryPath)
+    Dim d As Designer
     Set d = New Designer
-    d.BinName = mBinName
+    d.BinName = FilePart(BinaryPath)
     If d.Take(Buffer.Head) <> "" Then Exit Sub
-    ' (only what the head names in this form's own file is there; a piece of another one is still in that one)
-    d.Bin.Give mBinName, mBin, mBinSize, False
-    missing = d.Bin.Load(Buffer.Head, FolderPart(Path))
+    d.Bin.LoadFrom Buffer.Head, File
     Set Design = d
     mSavedHead = ""
 End Sub
-
-' After TakeText and DiskState, when there are no pieces of its own in the recovery: the file beside it, if it is still the one that belonged to that text.
-Public Sub TakeBeside()
-    Dim b() As Byte, n As Long, f As New DiskFile
-    If Not HasForm Then Exit Sub
-    On Error GoTo None
-    If Not FileExists(BinaryPath) Then Exit Sub
-    n = f.Load(BinaryPath, b)
-    If f.Print1 = mDiskBin.Print1 Then mBin = b: mBinSize = n: mBinPrint = f.Print1: mBinName = FilePart(BinaryPath)
-None:
-End Sub
-
-' The file beside the form is on the disk again with pieces that were lost here, and the form's own file is as it was: they are taken, and all that is here stays, new
-' pieces too. False: it is not so, or that file has all that the form names, so that it can be read like any other.
-Public Function Mends() As Boolean
-    Dim b() As Byte, n As Long, f As New DiskFile, rest As String, was As String
-    If Not HasForm Or Buffer Is Nothing Or IsNew Then Exit Function
-    If mDisk.IsOther(Path, True) Or mDisk.IsUnread Then Exit Function
-    On Error GoTo None
-    If Not FileExists(BinaryPath) Then Exit Function
-    n = f.Load(BinaryPath, b)
-    rest = LackingIn(mDiskHead, b, n)
-    If rest = "" And (Not Dirty Or IsOnlyKept) Then Exit Function
-    If Design Is Nothing Then
-        If LackingIn(mDiskHead, mBin, mBinSize) = "" Then Exit Function
-        was = DesignFault
-        If OpenDesign() <> "" Then DesignFault = was: Exit Function
-    End If
-    If Not Design.Bin.Fill(FilePart(BinaryPath), b, n) Then Exit Function
-    Design.Refresh
-    If Not Design.Bin.HasLost() Then DesignFault = ""
-    mDiskBin.Has b, n
-    mBin = b: mBinSize = n: mBinPrint = mDiskBin.Print1: mBinName = FilePart(BinaryPath)
-    mPackedFor = "": mBinPacked = ""
-    ' (the file does not have the new pieces: the form must be saved again)
-    If rest <> "" Then mSavedHead = ""
-    Mends = True
-None:
-End Function
-
-Private Function LackingIn(ByVal Head As String, ByRef Bin() As Byte, ByVal BinSize As Long) As String
-    Dim reader As New FormBin
-    LackingIn = reader.Lacking(Head, FilePart(BinaryPath), Bin, BinSize, "", "", Bin, 0)
-End Function
 
 Public Property Get PiecesNo() As Long
     If HasForm Then If Pack() Then PiecesNo = mPiecesNo
@@ -282,9 +234,8 @@ End Function
 ' Somebody else has changed the file or the one beside it since the IDE has read or written them. Fully: see DiskFile.
 Public Function IsOutside(ByVal Fully As Boolean) As Boolean
     If Buffer Is Nothing Or IsNew Then Exit Function
-    Changed1 = Path
     IsOutside = mDisk.IsOther(Path, Fully)
-    If Not IsOutside And HasForm Then IsOutside = mDiskBin.IsOther(BinaryPath, Fully): Changed1 = BinaryPath
+    If Not IsOutside And HasForm Then IsOutside = mDiskBin.IsOther(BinaryPath, Fully)
 End Function
 
 ' Text, with the file Bin of BinSize bytes beside it, is only a part of what the IDE has of this file: it is empty or ends in the head, or has lost it, or a piece
@@ -299,7 +250,7 @@ Private Function IsPart(ByVal Text As String, ByRef Bin() As Byte, ByVal BinSize
         If AttributeOf(Buffer.Head, "VB_Exposed") <> "" And AttributeOf(head, "VB_Exposed") = "" Then IsPart = True
     End If
     If n = Len(Text) And Right$(Text, 1) <> vbLf And Right$(Text, 1) <> vbCr Then If Len(Buffer.Whole()) > 2 Then IsPart = True
-    If HasForm And Not IsPart Then IsPart = HasLost(head, Bin, BinSize): If IsPart Then Changed1 = BinaryPath
+    If HasForm And Not IsPart Then IsPart = HasLost(head, Bin, BinSize)
 End Function
 
 ' Head names a piece that the file beside it does not have whole. (One that was not whole before either does not count: the form is as it was.)
@@ -348,7 +299,7 @@ Public Function ReadAgain() As String
     known = DiskState
     On Error GoTo Failed
     text = ReadFile(enc, b, size)
-    If IsPart(text, b, size) Then KeepMine: ReadAgain = Changed1 & ": it is not whole.": Exit Function
+    If IsPart(text, b, size) Then KeepMine: ReadAgain = Path & ": it is not whole.": Exit Function
     n = HeadSize(text, lines)
     head = Left$(text, n)
     caret = Buffer.LineId(CaretL): top = Buffer.LineId(TopLine)
@@ -497,7 +448,7 @@ Public Function Save(Optional ByVal NewPath As String) As String
         mBin = mPieces: mBinSize = mPiecesSize: mBinPrint = mDiskBin.Print1: mBinName = FilePart(BinaryPath)
     ElseIf HasForm Then
         mDiskBin.See BinaryPath
-        If isMoved Then mBinSize = 0: mBinPrint = mDiskBin.Print1: mBinName = FilePart(BinaryPath)
+        If isMoved Then mBinSize = 0
     End If
     If HasForm Then mDiskHead = mPacked Else mDiskHead = Buffer.Head
     mSavedHead = Buffer.Head: mPackedFor = ""

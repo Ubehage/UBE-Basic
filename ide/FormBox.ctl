@@ -600,19 +600,14 @@ Private Function SignOf(ByVal It As FormItem) As String
     If It.OwnClass1 = "" Then
         SignOf = It.Class & "|" & It.FullName & vbLf
         For k = 0 To It.Count - 1
-            If It.IsOwnLine(k) Then SignOf = SignOf & It.Raw(k) & LostSign(It, k)
+            If It.IsOwnLine(k) Then SignOf = SignOf & It.Raw(k)
         Next
         Exit Function
     End If
     SignOf = It.Class & "|" & IIf(It.Has("List") Or It.Has("Text"), "", It.Name) & vbLf
     For k = 0 To It.Count - 1
-        If Shows(It.Key(k)) Then SignOf = SignOf & It.Raw(k) & LostSign(It, k)
+        If Shows(It.Key(k)) Then SignOf = SignOf & It.Raw(k)
     Next
-End Function
-
-' A piece of the .frx that is lost: when it comes back, the line is the same and the control must be made anew.
-Private Function LostSign(ByVal It As FormItem, ByVal K As Long) As String
-    If mDesign.Bin.Lacks(It.Value(It.Key(K))) Then LostSign = "(lost)"
 End Function
 
 ' A property that can be seen, and that a control takes while the program runs. (What it does not take comes from the arrays of this control.)

@@ -850,9 +850,7 @@ Private Function FrxValue(ByVal Name As String, ByVal Value As String) As String
     n = FrxNumber(at + 8, 4)
     If FrxNumber(at + 4, 4) <> &H746C& Or n < 0 Or FrxNumber(at, 4) <> n + 8 Then
         n = FrxNumber(at, 1)
-        ' (255 and 65535: the IDE has kept this room for a piece that is lost, ide/FormBin.cls)
-        If n = 255 Then n = FrxNumber(at + 1, 2): at = at + 2: If n = 65535 Then n = -1
-        FrxValue = FrxText(Name, f, at + 1, n, False)
+        If n = 255 Then FrxValue = FrxText(Name, f, at + 3, FrxNumber(at + 1, 2), False) Else FrxValue = FrxText(Name, f, at + 1, n, False)
         Exit Function
     End If
     If n = 0 Then FrxValue = "[~Pictures].NoPicture()": Exit Function

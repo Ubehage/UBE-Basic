@@ -38,7 +38,7 @@ It ends with `91 good, 0 wrong`.
 It checks the numbers of the lines with 300 rounds of random changes (cut, paste, undo, the program's text put back, another text on the disk), files that another program changes, empties,
 cuts off or deletes, Undo and Redo over a file that was read again with Save after each (byte for byte, for a module, class, UserControl and a form with pictures),
 files that may not be written or cannot be read, saves that fail, and the recovery: a process of its own is ended at every step at which a file is written, renamed or deleted, and each time one whole round of the texts must be found.
-It ends with `... good, 0 wrong` (15943 on Windows, 15950 on Linux, which has two files whose names differ in capitals).
+It ends with `... good, 0 wrong` (5073 on Windows, 5080 on Linux, which has two files whose names differ in capitals).
 
 `Drive.ube` makes a small program that works the IDE with the mouse and keys, for the tests in the virtual machines. It reads lines such as `click 100 200`,
 `type Dim a As Long`, `key C-S-F8`, `move X Y`, `drag X1 Y1 X2 Y2`, `wheel X Y -3`, `wait 500`. A wait of a fixed length is only for what is over at once.

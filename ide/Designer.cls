@@ -90,16 +90,6 @@ Public Property Get Head() As String
     Head = mHead
 End Property
 
-' Everything is drawn anew from the same head: Bin has other pieces now. The steps for Undo stay.
-Public Sub Refresh()
-    Dim s As String, names As String
-    names = PickedNames()
-    s = Take(mHead)
-    PickNames names
-    RaiseEvent Changed
-    RaiseEvent Picked
-End Sub
-
 Public Property Get Root() As FormItem
     Set Root = Tree.Root
 End Property
@@ -933,7 +923,7 @@ Private Sub AddAll(ByVal List As Collection, ByVal It As FormItem)
     Next
 End Sub
 
-' The pieces of a copy become pieces of this form; a line whose piece is lost goes too, unless it was cut out of this form just now: then it still names its piece.
+' The pieces of a copy become pieces of this form; a line whose piece is gone goes too.
 Private Sub Bring(ByVal It As FormItem, ByVal From As FormBin)
     Dim c As FormItem, k As Long, v As String, f As String, at As Long, bytes As String, s As String
     For Each c In AllOf(It)
@@ -941,9 +931,9 @@ Private Sub Bring(ByVal It As FormItem, ByVal From As FormBin)
             v = c.Value(c.Key(k))
             If Bin.IsRef(v, f, at) Then
                 bytes = ""
-                If Not From Is Nothing Then If Not From.Lacks(v) Then bytes = From.Piece(v)
+                If Not From Is Nothing Then bytes = From.Piece(v)
                 If bytes = "" Then
-                    If Not From Is Bin Or Bin.IsNamed(mHead, v) Then c.PutRaw c.Key(k), ""
+                    c.PutRaw c.Key(k), ""
                 Else
                     s = c.Raw(k)
                     c.PutRaw c.Key(k), Left$(s, InStr(s, "=")) & "   " & IIf(Left$(v, 1) = "$", "$", "") & Bin.Keep(bytes, BinName) & Tree.LineEnd
@@ -1387,8 +1377,7 @@ Private Function PutOwnValue(ByVal It As FormItem, ByVal Name As String, ByVal V
     Dim taken As Boolean, s As String
     RaiseEvent OwnSet(It, Name, Value, taken, PutOwnValue)
     If PutOwnValue <> "" Then Exit Function
-    ' (WriteOwn leaves the name of a lost piece as it is: here the user gives it another value)
-    If taken And Not HasBlocks(It) And Not Bin.Lacks(It.Value(Name)) Then Exit Function
+    If taken And Not HasBlocks(It) Then Exit Function
     It.PutRaw Name, OwnLines(It, Name, Value)
     If Not taken Then Set It.Live = Nothing
 End Function
@@ -1422,27 +1411,18 @@ Private Function OwnLines(ByVal It As FormItem, ByVal Name As String, ByVal Valu
     OwnLines = It.FileLine(Name, s, note) & Tree.LineEnd
 End Function
 
-' What the live control wrote of itself (WriteProperties) takes the place of the lines that were its own. It has never seen a piece that is lost: the line that names
-' it stays, unless the control has another value now than before.
+' What the live control wrote of itself (WriteProperties) takes the place of the lines that were its own.
 Public Sub WriteOwn(ByVal It As FormItem, ByVal Answer As PropertyBag)
-    Dim k As Long, n As Variant, s As String, lines As Collection, names As Collection, before As PropertyBag, was As String, isOther As Boolean
-    Set before = It.Live
+    Dim k As Long, n As Variant, s As String, lines As Collection, names As Collection
     Set It.Live = Answer
     If HasBlocks(It) Then Exit Sub
     Set lines = New Collection: Set names = New Collection
     For Each n In Split(Answer.ReadProperty("names", ""), "|")
         s = OwnLines(It, n, LiveValue(Answer, "o:" & n)(0))
-        isOther = (s <> "")
-        If isOther And Bin.Lacks(It.Value(n)) Then
-            was = s
-            If Not before Is Nothing Then was = OwnLines(It, n, LiveValue(before, "o:" & n)(0))
-            isOther = (was <> s)
-            If isOther Then It.PutRaw n, ""
-        End If
-        If isOther Then lines.Add s: names.Add n
+        If s <> "" Then lines.Add s: names.Add n
     Next
     For k = It.Count - 1 To 0 Step -1
-        If It.IsOwnLine(k) Then If Not Bin.Lacks(It.Value(It.Key(k))) Then It.PutRaw It.Key(k), ""
+        If It.IsOwnLine(k) Then It.PutRaw It.Key(k), ""
     Next
     For k = 1 To lines.Count: It.AddRaw names(k), lines(k): Next
 End Sub
@@ -1751,8 +1731,7 @@ Private Sub PutItems(ByVal It As FormItem, ByVal Text As String)
         w(k) = "0"
         If k <= UBound(was) Then If was(k) <> "" Then w(k) = was(k)
     Next
-    ' (numbers that are lost keep their name, for the day when their file comes back)
-    If Not Bin.Lacks(It.Value("ItemData")) Then PutRow It, "ItemData", Bin.Keep(Bin.PackList(Join(w, vbLf)), BinName)
+    PutRow It, "ItemData", Bin.Keep(Bin.PackList(Join(w, vbLf)), BinName)
     PutRow It, "List", Bin.Keep(Bin.PackList(Text), BinName)
 End Sub
 
@@ -1760,8 +1739,6 @@ Private Sub PutData(ByVal It As FormItem, ByVal Text As String)
     Dim w() As String, k As Long, n As Long, d As Double
     n = UBound(Split(Bin.ListIn(It.Value("List")), vbLf))
     w = Split(Replace(Text, vbCrLf, vbLf), vbLf)
-    If Bin.Lacks(It.Value("List")) Then n = UBound(w)
-    If n < 0 Then Exit Sub
     ReDim Preserve w(0 To n)
     For k = 0 To n
         If ReadNumber(w(k), d) Then w(k) = CStr(CLng(d)) Else w(k) = "0"
