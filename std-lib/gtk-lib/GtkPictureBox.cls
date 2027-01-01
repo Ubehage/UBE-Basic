@@ -103,6 +103,7 @@ Friend Sub Build()
     Dim w As LongLong
     w = gtk_box_new(0, 0)
     MakeArea w, ObjPtr(Me), sgPlaces
+    gtk_widget_add_css_class w, U("ground")
     gtk_widget_set_focusable w, 1
     If mBorder = 1 Then gtk_widget_add_css_class w, U("edged")
     PutWidget w, True
@@ -121,7 +122,15 @@ Private Sub ReadArea()
 End Sub
 
 Friend Sub AreaPixels(ByRef Wide As Long, ByRef High As Long)
-    Wide = mSeenW * GtkSys.GtkScale(): High = mSeenH * GtkSys.GtkScale()
+    Wide = mSeenW * GtkScale(): High = mSeenH * GtkScale()
+End Sub
+
+Friend Sub Restyle(ByVal Sized As Boolean)
+    RestyleShared Sized
+    If Not Sized Or Widget = 0 Then Exit Sub
+    ReadArea
+    If HasPainter Then Painter.Sized
+    If mAuto Then FitPicture
 End Sub
 
 Friend Sub PlaceChanged()

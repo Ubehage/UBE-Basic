@@ -29,7 +29,7 @@ Public Enum GtkSignals
     sgToggled
     sgSelected
     sgActivated
-    sgInsert
+    sgInsert              ' a buffer is to take a text: A the iterator, B the text, C its length; the result 1: it was done here
     sgBind
     sgSetup
     sgScrolled
@@ -67,6 +67,8 @@ Private mUsed() As Long                  ' the numbers of those that are free ag
 Private mUsedCount As Long
 Private mFonts As String                 ' GTK's own font: its name and its size in points
 Private mSize As Double
+Private mDots As Double                  ' GtkDots, 0 when it is to be read
+Private mSettings As Boolean             ' a setting of the desktop is another one now: OnSettings is on its way
 Private mTyping As LongLong              ' puts characters together from dead keys, for KeyPress
 Private mTyped As String                 ' what it made
 Private mKeyEvent As LongLong            ' the event of the key whose signal is answered now
@@ -74,11 +76,11 @@ Private mLeft As LongLong                ' what the timer of GtkLeft is told wit
 Private mLeftId As Long
 Private mEvents() As LongLong            ' the events that wait for GTK (GtkCatch), in the order in which they came
 Private mEventCount As Long
-Private mOpen As LongLong                ' the surface whose event GTK gets at this moment, or 0
-Private mGiven As LongLong               ' that event, until GTK is done with it
+Private mGiven As LongLong               ' the one of these that GTK gets at this moment
+Private mFraming As Boolean              ' GDK makes a frame and has not drawn it yet
+Private mHooked As Boolean
+Private mNoHandler As Boolean            ' GTK's handler was not found: said once
 Public GtkHolds As Boolean               ' the thread waits for another one and only draws (FormData.FormDoor): keys, the mouse and timers come after it
-Private mGuests As Long                  ' how many of the events that wait are of menus and lists (OnAnySurface)
-Private mEverywhere As LongLong          ' the number of that hook
 Private mHeldAny As Boolean              ' some of these came
 Private mTimes() As Long                 ' the timers among them, by GLib's numbers
 Private mTimeCount As Long
@@ -102,11 +104,12 @@ Public Sub GtkStart()
     g_object_set_property gtk_settings_get_default(), U("gtk-entry-select-on-focus"), VarPtr(v(0))
     GtkThread = SysThreadId()
     Set GtkForms = New Collection
+    g_signal_connect_data gtk_settings_get_default(), U("notify"), AddressOf OnSetting, 0, 0, 0
     css = gtk_css_provider_new()
     ' the sizes that the program gives count, not the smallest ones of the theme
     gtk_css_provider_load_from_data css, U(".ube button, .ube entry, .ube checkbutton, .ube scrolledwindow, .ube scrollbar, .ube dropdown > button { min-height: 0; min-width: 0; } " & _
         ".ube button { padding: 0 4px; } .ube entry { padding: 0 6px; } .ube checkbutton { padding: 0; } .ube frame > label { margin: 0 6px; } " & _
-        ".ube .plain { border: none; box-shadow: none; outline: none; background: none; border-radius: 0; } " & _
+        ".ube .ground { background-color: @theme_bg_color; } .ube .plain { border: none; box-shadow: none; outline: none; background: none; border-radius: 0; } " & _
         ".ube listview > row { padding: 1px 4px; min-height: 0; } .ube listview > row:selected { background-color: @theme_selected_bg_color; color: @theme_selected_fg_color; } .ube gridview > child { padding: 1px 4px; margin: 0; min-height: 0; border-radius: 0; } .ube gridview > child:selected { background-color: @theme_selected_bg_color; color: @theme_selected_fg_color; } .ubelist > contents { padding: 0; } .ube .ubebar { background: currentColor; min-width: 0; min-height: 0; } .ube .ubeframe { border: 1px solid currentColor; min-width: 0; min-height: 0; } .ube textview { padding: 2px 4px; } .ube .edged { border: 1px solid alpha(currentColor, 0.4); }"), -1
     gtk_style_context_add_provider_for_display gdk_display_get_default(), css, 600
     If g_main_context_acquire(0) = 0 Then Err.Raise 5, , "GTK's work belongs to another thread"
@@ -139,14 +142,66 @@ Public Sub GtkFont(ByRef Name As String, ByRef Points As Double)
     Name = mFonts: Points = mSize
 End Sub
 
-' ---------------------------------------------------------------- places. GTK counts in units of which several pixels may make one
+' ---- the desktop's settings change while the program runs: the theme, light or dark, GTK's font, the size of texts
+
+Private Sub OnSetting(ByVal Settings As LongPtr, ByVal What As LongPtr, ByVal Data As LongPtr)
+    Dim id As Long
+    If mSettings Then Exit Sub                               ' (a theme is several of them)
+    mSettings = True
+    id = g_idle_add_full(0, AddressOf OnSettings, 0, 0)
+End Sub
+
+Private Function OnSettings(ByVal Data As LongPtr) As Long
+    Dim f As GtkForm, was As Double, w As Long
+    mSettings = False
+    was = GtkDots()
+    mDots = 0: mFonts = ""
+    w = GtkSys.EnterCode()
+    For Each f In GtkForms
+        f.Restyle GtkDots() <> was
+    Next
+    GtkSys.LeaveCode w
+End Function
+
+' ---------------------------------------------------------------- places. GTK counts in units: one is GDK's scale of a window in the screen's own pixels, and an inch has
+' as many of them as GTK's texts are made for. The size of texts that the user chose is in that number, not in the scale. So a form is as large as its texts need it,
+' whatever the two are, and also after a change; the size in twips stays.
+
+Public Function GtkDots() As Double
+    Dim v(0 To 2) As LongLong
+    If mDots = 0 Then
+        v(0) = 24                                            ' G_TYPE_INT
+        g_object_get_property gtk_settings_get_default(), U("gtk-xft-dpi"), VarPtr(v(0))
+        mDots = MemLong(VarPtr(v(1))) / 1024
+        If mDots <= 0 Then mDots = 96                        ' (as GTK does when it has none)
+    End If
+    GtkDots = mDots
+End Function
+
+' How many of the library's pixels (ScreenDpi) a unit has: for drawings and pictures. GTK brings them to the window's own.
+Public Function GtkScale() As Double
+    GtkScale = ScreenDpi() / GtkDots()
+End Function
+
+' How many pixels of the screen a unit has in this window.
+Public Function WindowScale(ByVal Window As LongLong) As Long
+    WindowScale = gtk_widget_get_scale_factor(Window)
+End Function
 
 Public Function UnitsOf(ByVal Twips As Double) As Long
-    UnitsOf = Int(Twips * ScreenDpi() / (1440 * GtkSys.GtkScale()) + 0.5)
+    UnitsOf = Int(Twips * GtkDots() / 1440 + 0.5)
 End Function
 
 Public Function TwipsOf(ByVal Units As Double) As Double
-    TwipsOf = Units * GtkSys.GtkScale() * 1440# / ScreenDpi()
+    TwipsOf = Units * 1440# / GtkDots()
+End Function
+
+' The form that a box or a modal form belongs to: the active one. (One that was just shown hears only later that it is.)
+Public Function FrontForm() As GtkForm
+    Dim f As GtkForm
+    Set f = GtkFormAt(GtkLast)
+    If Not f Is Nothing Then If f.CanBeUsed Then Set FrontForm = f: Exit Function
+    Set FrontForm = GtkFormAt(GtkActive)
 End Function
 
 ' ---------------------------------------------------------------- objects by their address
@@ -197,7 +252,7 @@ End Sub
 
 ' Signal of Widget means What for Owner. Kind: 0 (widget), 1 (widget, parameter), 2 mouse button (gesture, times, x, y),
 ' 3 (controller, x, y), 4 a key (controller, symbol, code, state), 5 (selection, first item, how many), 6 (controller, event): only a mouse button that goes up
-' is told. (A gesture is silent about that when another one, as that of a button or of a text, has taken the mouse.)
+' is told, 7 (buffer, iterator, text, length). (A gesture is silent about that when another one, as that of a button or of a text, has taken the mouse.)
 Public Sub Listen(ByVal Widget As LongLong, ByRef Signal As String, ByVal Owner As LongLong, ByVal What As GtkSignals, Optional ByVal Kind As Long)
     Dim p As LongLong, h As LongLong
     ' (GTK gives back one address: a block that says whom and what, freed with the connection)
@@ -213,6 +268,7 @@ Public Sub Listen(ByVal Widget As LongLong, ByRef Signal As String, ByVal Owner 
     Case 4: h = AddressOf OnKey
     Case 5: h = AddressOf OnRange
     Case 6: h = AddressOf OnEvent
+    Case 7: h = AddressOf OnInsert
     End Select
     h = g_signal_connect_data(Widget, U(Signal), h, p, AddressOf OnGone, 0)
 End Sub
@@ -221,59 +277,57 @@ Private Sub OnGone(ByVal Data As LongPtr, ByVal Closure As LongPtr)
     SysFree Data
 End Sub
 
-' ---- events wait for the end of a frame. GDK gives a form the moves of the mouse while it makes a frame, before it draws, and there is no other frame until
-' that one is done: a program that waits in MouseMove or Scroll (DoEvents, MsgBox, a drag) would see its form stand still. So GTK's own handler of a form's
-' surface is blocked, and gets each event a moment later, from the loop.
-' What a menu that opens or closes takes from the form does not wait (the keyboard, crossings by a grab): the surface of the menu, which may be one of GTK's own (a
-' text's menu), gets the other half at once, and GTK would hear of both in the wrong order.
-' (A crossing stays behind a press that waits, which may have caused it.)
+' ---- events that wait. GDK gives a form the moves of the mouse while it makes a frame, before it draws, and there is no other frame until that one is done: a
+' program that waits in MouseMove or Scroll (DoEvents, MsgBox, a drag) would see its form stand still. So an event that comes inside a frame is given to GTK a moment
+' later, from the loop; while the program waits for another thread (GtkHolds) none is given. What comes while others wait goes behind them: GTK hears all in the order in
+' which they came, whatever window, menu or list they are for. All others go their way untouched.
 
+' Window has a surface.
 Public Sub GtkCatch(ByVal Window As LongLong)
-    Dim s As LongLong, id As LongLong
-    s = gtk_native_get_surface(Window)
-    If s = 0 Then Exit Sub
-    If g_object_get_data(s, U("ube-handler")) <> 0 Then Exit Sub
-    ' (the handler with the window as its data; the first two addresses lead to the type of the surface)
-    id = g_signal_handler_find(s, 17, g_signal_lookup(U("event"), MemLongLong(MemLongLong(s))), 0, 0, 0, Window)
-    If id = 0 Then Exit Sub
-    g_object_set_data s, U("ube-handler"), id
-    g_signal_handler_block s, id
-    id = g_signal_connect_data(s, U("event"), AddressOf OnSurface, 0, 0, 0)
-    If ProjectCarried Then
-        If mEverywhere = 0 Then mEverywhere = g_signal_add_emission_hook(g_signal_lookup(U("event"), MemLongLong(MemLongLong(s))), 0, AddressOf OnAnySurface, 0, 0)
-    End If
+    Dim t As LongLong
+    If mHooked Or gtk_native_get_surface(Window) = 0 Then Exit Sub
+    mHooked = True
+    ' (the first two addresses of an object lead to its type)
+    t = MemLongLong(MemLongLong(gtk_native_get_surface(Window)))
+    g_signal_add_emission_hook g_signal_lookup(U("event"), t), 0, AddressOf OnAnyEvent, 0, 0
+    t = MemLongLong(MemLongLong(gtk_widget_get_frame_clock(Window)))
+    g_signal_add_emission_hook g_signal_lookup(U("flush-events"), t), 0, AddressOf OnFrame, 1, 0
+    g_signal_add_emission_hook g_signal_lookup(U("resume-events"), t), 0, AddressOf OnFrame, 0, 0
 End Sub
 
-' Before any surface hears an event. The program waits for another thread: those of an open menu or list, which are not caught otherwise, wait as well, as an item
-' that is chosen there runs the program's code.
-Private Function OnAnySurface(ByVal Hint As LongPtr, ByVal Count As Long, ByVal Values As LongPtr, ByVal Data As LongPtr) As Long
-    Dim s As LongLong, w As LongLong
-    OnAnySurface = 1
-    If Not GtkHolds Then Exit Function
-    s = MemLongLong(Values + 8)
-    If g_object_get_data(s, U("ube-handler")) <> 0 Then Exit Function
-    w = gtk_native_get_for_surface(s)
-    If w = 0 Then Exit Function
-    GtkCatch w
-    If g_object_get_data(s, U("ube-handler")) = 0 Then Exit Function
-    g_object_set_data s, U("ube-guest"), 1
-    KeepEvent s, MemLongLong(Values + 32)                    ' (OnSurface hears only the next one)
+' Before GDK gives out the moves of the mouse that it collected (Data 1), and when a frame is done.
+Private Function OnFrame(ByVal Hint As LongPtr, ByVal Count As Long, ByVal Values As LongPtr, ByVal Data As LongPtr) As Long
+    OnFrame = 1
+    mFraming = Data <> 0
 End Function
 
-Private Function OnSurface(ByVal Surface As LongPtr, ByVal Ev As LongPtr, ByVal Data As LongPtr) As Long
-    If Ev = mGiven Or Surface = mOpen Then Exit Function     ' (GTK had it and did nothing with it)
-    If mGuests = 0 And Not GtkHolds Then If g_object_get_data(Surface, U("ube-guest")) <> 0 Then OnSurface = GiveEvent(Surface, Ev): Exit Function
-    Select Case IIf(GtkHolds, -1, gdk_event_get_event_type(Ev))                         ' (while the program waits for another thread, all of them wait)
-    Case 8, 16: OnSurface = GiveEvent(Surface, Ev): Exit Function                      ' GDK_FOCUS_CHANGE, GDK_GRAB_BROKEN
-    Case 6, 7                                                                          ' GDK_ENTER_NOTIFY, GDK_LEAVE_NOTIFY
-        If mEventCount = 0 Then If gdk_crossing_event_get_mode(Ev) <> 0 Then OnSurface = GiveEvent(Surface, Ev): Exit Function
-    End Select
-    KeepEvent Surface, Ev
-    OnSurface = 1
+' Before GTK's handler of any surface hears an event: it is blocked while that has to wait.
+Private Function OnAnyEvent(ByVal Hint As LongPtr, ByVal Count As Long, ByVal Values As LongPtr, ByVal Data As LongPtr) As Long
+    Dim s As LongLong, e As LongLong, w As LongLong, id As LongLong, waits As Boolean, shut As Boolean
+    OnAnyEvent = 1
+    s = MemLongLong(Values + 8): e = MemLongLong(Values + 32)                ' (two values of 24 bytes, each with its type first)
+    waits = e <> mGiven And (GtkHolds Or mFraming Or mEventCount > 0)
+    id = g_object_get_data(s, U("ube-shut"))
+    If Not waits Then
+        If id <> 0 Then g_object_set_data s, U("ube-shut"), 0: If g_signal_handler_is_connected(s, id) <> 0 Then g_signal_handler_unblock s, id
+        Exit Function
+    End If
+    If id <> 0 Then shut = g_signal_handler_is_connected(s, id) <> 0
+    If Not shut Then
+        w = gtk_native_get_for_surface(s)
+        If w = 0 Then Exit Function                                          ' (one of GDK's own, for a drag)
+        id = g_signal_handler_find(s, 17, g_signal_lookup(U("event"), MemLongLong(MemLongLong(s))), 0, 0, 0, w)       ' (the one with the window as its data)
+        If id = 0 Then
+            If Not mNoHandler Then mNoHandler = True: g_return_if_fail_warning U("UBE"), U("GtkData.OnAnyEvent"), U("the handler of GtkNative for GdkSurface::event is there")
+            Exit Function
+        End If
+        g_signal_handler_block s, id
+        g_object_set_data s, U("ube-shut"), id
+    End If
+    KeepEvent e
 End Function
 
-Private Sub KeepEvent(ByVal Surface As LongLong, ByVal Ev As LongLong)
-    If g_object_get_data(Surface, U("ube-guest")) <> 0 Then mGuests = mGuests + 1
+Private Sub KeepEvent(ByVal Ev As LongLong)
     If mEventCount = 0 Then
         ReDim Preserve mEvents(0 To 15)
         AskWaiting
@@ -291,7 +345,8 @@ End Sub
 
 ' The next one. The rest gets a turn of its own: the program's code may have a loop.
 Private Function OnWaiting(ByVal Data As LongPtr) As Long
-    Dim e As LongLong, s As LongLong, i As Long
+    Dim e As LongLong, s As LongLong, i As Long, was As LongLong
+    mFraming = False                                         ' (the loop has its turn: GDK is done, or waits for the screen)
     If mEventCount = 0 Then Exit Function
     If GtkHolds Then mHeldAny = True: Exit Function
     e = mEvents(0)
@@ -299,8 +354,11 @@ Private Function OnWaiting(ByVal Data As LongPtr) As Long
     For i = 0 To mEventCount - 1: mEvents(i) = mEvents(i + 1): Next
     If mEventCount > 0 Then AskWaiting
     s = gdk_event_get_surface(e)
-    If g_object_get_data(s, U("ube-guest")) <> 0 Then mGuests = mGuests - 1
-    If gdk_surface_get_mapped(s) <> 0 Or gdk_event_get_event_type(e) = 7 Then i = GiveEvent(s, e)            ' GDK_LEAVE_NOTIFY
+    If gdk_surface_get_mapped(s) <> 0 Or gdk_event_get_event_type(e) = 7 Then                                ' GDK_LEAVE_NOTIFY
+        was = mGiven: mGiven = e
+        g_signal_emit_by_name s, U("event"), e, VarPtr(i)
+        mGiven = was
+    End If
     gdk_event_unref e
 End Function
 
@@ -316,39 +374,12 @@ Private Sub LetThrough()
     mTimeCount = 0
 End Sub
 
-Private Function GiveEvent(ByVal Surface As LongLong, ByVal Ev As LongLong) As Long
-    Dim was As LongLong
-    was = mGiven: mGiven = Ev
-    If mOpen <> 0 Then ShutSurface
-    If OpenSurface(Surface) Then g_signal_emit_by_name Surface, U("event"), Ev, VarPtr(GiveEvent)
-    If mOpen <> 0 Then ShutSurface
-    mGiven = was
-End Function
-
-Private Function OpenSurface(ByVal Surface As LongLong) As Boolean
-    Dim id As LongLong
-    id = g_object_get_data(Surface, U("ube-handler"))
-    If g_signal_handler_is_connected(Surface, id) = 0 Then Exit Function
-    g_signal_handler_unblock Surface, id
-    mOpen = Surface
-    OpenSurface = True
-End Function
-
-' GTK has the event; what comes from now on waits again.
-Private Sub ShutSurface()
-    Dim s As LongLong, id As LongLong
-    s = mOpen: mOpen = 0
-    id = g_object_get_data(s, U("ube-handler"))
-    If g_signal_handler_is_connected(s, id) <> 0 Then g_signal_handler_block s, id
-End Sub
-
 ' The program's code may run now: it may have loops of its own.
 Private Function Tell(ByVal Data As LongLong, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
     Dim v As GtkVisual, w As Long, was As LongLong
     Set v = GtkAt(MemLongLong(Data))
     If v Is Nothing Then Exit Function
     If v.Widget = 0 Then Exit Function                      ' (it goes)
-    If mOpen <> 0 Then ShutSurface
     w = GtkSys.EnterCode()
     If ProjectCarried Then
         was = CarryTurn
@@ -408,6 +439,10 @@ Private Function OnEvent(ByVal Controller As LongPtr, ByVal Ev As LongPtr, ByVal
     k = gtk_widget_translate_coordinates(n, w, x - a, y - b, VarPtr(x), VarPtr(y))
     OnEvent = Tell(Data, gdk_button_event_get_button(Ev), 1, gdk_event_get_modifier_state(Ev), x, y)
 End Function
+
+Private Sub OnInsert(ByVal Buffer As LongPtr, ByVal Iter As LongPtr, ByVal Text As LongPtr, ByVal Count As Long, ByVal Data As LongPtr)
+    If Tell(Data, Iter, Text, Count, 0, 0) <> 0 Then g_signal_stop_emission_by_name Buffer, U("insert-text")
+End Sub
 
 Private Sub OnRange(ByVal Model As LongPtr, ByVal First As Long, ByVal Count As Long, ByVal Data As LongPtr)
     First = Tell(Data, First, Count, 0, 0, 0)
@@ -583,7 +618,7 @@ Private Function Turn(ByVal What As Long, ByVal Place As LongLong) As Long
     Case 2, 3
         For Each f In GtkForms: f.Hold What = 2: Next
     Case 4
-        Set f = GtkFormAt(GtkActive)
+        Set f = FrontForm()
         If Not f Is Nothing Then x = f.Handle
         If x <> 0 Then MemLongLong(Place) = x
     Case 5

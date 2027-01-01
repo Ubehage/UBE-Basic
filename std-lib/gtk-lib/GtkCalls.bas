@@ -307,6 +307,10 @@ Public Declare Function g_idle_add_full Lib "~glib" (ByVal priority As Long, ByV
 Public Declare Function g_signal_lookup Lib "~gobject" (ByVal name As LongPtr, ByVal kind As LongPtr) As Long
 Public Declare Function g_signal_handler_find Lib "~gobject" (ByVal thing As LongPtr, ByVal mask As Long, ByVal signal As Long, ByVal detail As Long, _
     ByVal closure As LongPtr, ByVal handler As LongPtr, ByVal data As LongPtr) As LongPtr
+Public Declare Sub g_signal_stop_emission_by_name Lib "~gobject" (ByVal thing As LongPtr, ByVal signal As LongPtr)
+Public Declare Function g_strndup Lib "~glib" (ByVal text As LongPtr, ByVal count As LongPtr) As LongPtr
+Public Declare Sub gtk_text_buffer_insert Lib "~gtk" (ByVal buffer As LongPtr, ByVal iter As LongPtr, ByVal text As LongPtr, ByVal count As Long)
+Public Declare Sub g_return_if_fail_warning Lib "~glib" (ByVal domain As LongPtr, ByVal place As LongPtr, ByVal expected As LongPtr)
 Public Declare Function g_signal_add_emission_hook Lib "~gobject" (ByVal signal As Long, ByVal detail As Long, ByVal hook As LongPtr, ByVal data As LongPtr, _
     ByVal gone As LongPtr) As LongPtr
 Public Declare Sub g_signal_handler_block Lib "~gobject" (ByVal thing As LongPtr, ByVal id As LongPtr)

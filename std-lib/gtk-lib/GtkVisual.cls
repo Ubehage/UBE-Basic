@@ -56,6 +56,7 @@ Private mRight As Boolean
 Private mX As Double              ' the mouse, at the last event
 Private mY As Double
 Private mBound As GtkBinding      ' Nothing: it shows no field of a record
+Private mQuiet As Boolean         ' its font follows the theme's
 Private mPutting As Boolean       ' its pointer is being set
 Private mAgain As Boolean         ' GTK changed it: at the next move of the mouse it is set again
 Private mTwice As Boolean         ' the button is down for the second time: no Click after DblClick
@@ -637,11 +638,31 @@ Friend Sub LooksChanged()
     End If
 End Sub
 
+' The desktop has another theme or font, or (Sized) a twip another number of units.
+Friend Sub Restyle(ByVal Sized As Boolean)
+    RestyleShared Sized
+End Sub
+
+Friend Sub RestyleShared(ByVal Sized As Boolean)
+    Dim name As String, points As Double
+    If mWidget = 0 Then Exit Sub
+    If Not mFontSet Then
+        GtkFont name, points
+        mQuiet = True
+        If mFont.Name <> name Then mFont.Name = name
+        If mFont.Asked <> points Then mFont.Size = points
+        mQuiet = False
+    End If
+    If Not mPainter Is Nothing Then mPainter.Restyle
+    InkChanged
+End Sub
+
 ' It is at another size because of its font or text (AutoSize).
 Friend Sub InkChanged()
 End Sub
 
 Private Sub mFont_FontChanged(ByVal PropertyName As String)
+    If mQuiet Then Exit Sub                                    ' (it is the theme's, not one that the program set)
     mFontSet = True
     LooksChanged
     InkChanged

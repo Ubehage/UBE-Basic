@@ -37,6 +37,9 @@ Private Declare Function gdk_clipboard_is_local Lib "~gtk" (ByVal clipboard As L
 Private Declare Sub g_object_add_weak_pointer Lib "~gobject" (ByVal object As LongPtr, ByVal place As LongPtr)
 Private Declare Sub g_object_remove_weak_pointer Lib "~gobject" (ByVal object As LongPtr, ByVal place As LongPtr)
 Private Declare Function XChangeWindowAttributes Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal mask As LongPtr, ByVal values As LongPtr) As Long
+Private Declare Function XPending Lib "~x11" (ByVal dpy As LongPtr) As Long
+Private Declare Function XConnectionNumber Lib "~x11" (ByVal dpy As LongPtr) As Long
+Private Declare Function XGetWindowAttributes Lib "~x11" (ByVal dpy As LongPtr, ByVal window As LongPtr, ByVal attributes As LongPtr) As Long
 Private Declare Function XFlush Lib "~x11" (ByVal dpy As LongPtr) As Long
 Private Declare Function XFree Lib "~x11" (ByVal data As LongPtr) As Long
 
@@ -116,13 +119,6 @@ Public Sub WindowFrameGuess(ByVal Border As Long, F() As Long)
     For i = 0 To 3: F(i) = mFrame(i): Next
 End Sub
 
-' How many pixels one of GTK's units has.
-Public Function GtkScale() As Double
-    GtkScale = Val(Environ$("GDK_SCALE"))
-    If GtkScale < 1 Then GtkScale = ScreenDpi() \ 96
-    If GtkScale < 1 Then GtkScale = 1
-End Function
-
 ' The KeyCode of a key by its symbol and X's code.
 Public Function OtherKey(ByVal Symbol As Long, ByVal Code As Long) As Integer
     OtherKey = XEvents.KeyOfSym(Symbol, Code, False)
@@ -163,6 +159,22 @@ Public Sub PutPlace(ByVal Handle As LongLong, ByVal X As Long, ByVal Y As Long)
     XFlush Dpy
     mMoved = Handle
     mMovedAt = SysMilliseconds()
+End Sub
+
+' A window was shown: returns when the window manager has put it on the screen, or in a second when nobody does.
+Public Sub WaitShown(ByVal Handle As LongLong)
+    Dim a(0 To 16) As LongLong, f As LongLong, ends As LongLong, k As Long
+    ends = SysMilliseconds() + 1000
+    Do
+        GuestTurn
+        If XGetWindowAttributes(Dpy, Handle, VarPtr(a(0))) = 0 Then Exit Sub
+        If MemLong(VarPtr(a(0)) + 92) = 2 Then Exit Sub                       ' (its map_state: IsViewable)
+        k = ends - SysMilliseconds()
+        If k <= 0 Then Exit Sub
+        ' (X tells of the change after this: what came with the answer is done first)
+        f = XConnectionNumber(Dpy) + 4294967296^                              ' POLLIN
+        If XPending(Dpy) = 0 Then k = CPoll(VarPtr(f), 1, k)
+    Loop
 End Sub
 
 ' The window that only the IDE's designer needs (GtkStage.cls): the window manager does not see it, so it stays out of sight, and never becomes the active one.

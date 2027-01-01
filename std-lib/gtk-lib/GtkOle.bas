@@ -95,7 +95,7 @@ End Function
 Private Function OnTarget(ByVal F As GtkForm, ByVal Target As LongLong, ByVal Px As Long, ByVal Py As Long, ByRef X As Double, ByRef Y As Double) As Boolean
     Dim a As Double, b As Double, k As Long, s As Double
     GtkSys.ToClient F.Handle, Px, Py
-    s = GtkSys.GtkScale()
+    s = WindowScale(F.Widget)
     gtk_native_get_surface_transform F.Widget, VarPtr(a), VarPtr(b)
     k = gtk_widget_translate_coordinates(F.Widget, Target, Px / s - a, Py / s - b, VarPtr(X), VarPtr(Y))
     OnTarget = X >= 0 And Y >= 0 And X < gtk_widget_get_width(Target) And Y < gtk_widget_get_height(Target)

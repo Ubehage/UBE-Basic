@@ -58,6 +58,10 @@ Friend Sub PlaceChanged()
     AskDraw
 End Sub
 
+Friend Sub Restyle(ByVal Sized As Boolean)
+    AskDraw
+End Sub
+
 Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
     If What = sgDraw Then
         mDue = 0                                                    ' (it ends with this answer)
@@ -77,15 +81,15 @@ Friend Sub DrawOn(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long)
 End Sub
 
 Private Sub ShowIt()
-    Dim t As LongLong, s As Long, i As Long, r(0 To 3) As Long
-    s = GtkSys.GtkScale()
+    Dim t As LongLong, s As Double, i As Long, r(0 To 3) As Long
+    s = GtkScale()
     GtkAt(BoxAddress).AreaPixels mWide, mHigh
     Touches r
     If r(0) < 0 Then r(0) = 0
     If r(1) < 0 Then r(1) = 0
     If r(2) > mWide Then r(2) = mWide
     If r(3) > mHigh Then r(3) = mHigh
-    r(0) = r(0) \ s * s: r(1) = r(1) \ s * s
+    r(0) = Int(Int(r(0) / s) * s): r(1) = Int(Int(r(1) / s) * s)
     For i = 0 To 3: mAt(i) = r(i): Next
     If r(2) > r(0) And r(3) > r(1) And mInk.Mode <> 11 Then t = TextureOfDrawn(Me, r(0), r(1), r(2) - r(0), r(3) - r(1))
     gtk_picture_set_paintable Widget, t
@@ -98,7 +102,7 @@ Friend Sub PutCell()
     If Place = 0 Or Not OwnShown Then Exit Sub
     GtkAt(BoxAddress).AreaPixels w, h
     If w <> mWide Or h <> mHigh Then AskDraw
-    s = GtkSys.GtkScale()
+    s = GtkScale()
     a(0) = mAt(0) / s: a(1) = mAt(1) / s: a(2) = (mAt(2) - mAt(0)) / s: a(3) = (mAt(3) - mAt(1)) / s
     If a(2) < 1 Then a(2) = 1
     If a(3) < 1 Then a(3) = 1

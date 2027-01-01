@@ -49,6 +49,10 @@ Private mShowFirst As Boolean
 Private mBusy As Long             ' above 0 in Resize: error 365 for Unload
 Private mSeenW As Long            ' the area at the last Resize, in units
 Private mSeenH As Long
+Private mNewW As Long             ' what GTK made of it since
+Private mNewH As Long
+Private mSizing As Long           ' Resize is on its way: GLib's timer
+Private mSizeBlock As LongLong
 Private mModal As Boolean
 Private mModalWas As LongLong
 Private mOthers As Collection     ' the forms of the other set that wait while it is shown modally
@@ -225,7 +229,7 @@ End Sub
 Private Sub PutSize()
     If Widget <> 0 Then gtk_window_set_default_size Widget, UnitsOf(mFirstW), UnitsOf(mFirstH) + BarHeight()
     If Widget <> 0 And mBorder <> 2 And mBorder <> 5 Then gtk_widget_set_size_request mArea, UnitsOf(mFirstW), UnitsOf(mFirstH)
-    If mShown And mTold Then GtkSys.PutExtent Handle, UnitsOf(mFirstW) * GtkSys.GtkScale(), (UnitsOf(mFirstH) + BarHeight()) * GtkSys.GtkScale()
+    If mShown And mTold Then GtkSys.PutExtent Handle, UnitsOf(mFirstW) * WindowScale(Widget), (UnitsOf(mFirstH) + BarHeight()) * WindowScale(Widget)
 End Sub
 
 Private Function BarHeight() As Long
@@ -254,6 +258,22 @@ Friend Sub PutPointers()
     For Each c In mList
         c.PutPointer
     Next
+End Sub
+
+' The theme is another one, or GTK's font, or (Sized) a twip has another number of units: the program's sizes in twips stay.
+Friend Sub Restyle(ByVal Sized As Boolean)
+    Dim c As GtkControl
+    If Widget = 0 Then Exit Sub
+    If Sized And gtk_window_is_maximized(Widget) = 0 Then
+        mSeenW = UnitsOf(mFirstW): mSeenH = UnitsOf(mFirstH)               ' (no Resize)
+        PutSize
+    End If
+    RestyleShared Sized
+    If Sized And HasPainter Then Painter.Sized
+    For Each c In mList
+        c.Restyle Sized
+    Next
+    gtk_widget_queue_allocate mArea
 End Sub
 
 ' The menus are closed.
@@ -296,6 +316,7 @@ Friend Sub TearDown()
     If mShown Then VisibleForms = VisibleForms - 1
     mShown = False
     EndModal
+    If mSizing <> 0 Then TimeEnds mSizing, mSizeBlock: mSizing = 0
     If GtkActive = ObjPtr(Me) Then GtkActive = 0
     If GtkLast = ObjPtr(Me) Then GtkLast = 0
     LeftEnds ObjPtr(Me)
@@ -320,7 +341,7 @@ End Sub
 ' ---------------------------------------------------------------- showing
 
 Friend Sub ShowNow()
-    Dim h As LongLong
+    Dim h As LongLong, held As Boolean
     If mShown Then Exit Sub
     If GtkModal <> 0 And Not mModal Then FormError 401
     GtkSys.GuestLoop
@@ -346,7 +367,12 @@ Friend Sub ShowNow()
         mTold = True
         AreaIs UnitsOf(mFirstW), UnitsOf(mFirstH)
     End If
-    If mWinState <> 1 And Widget <> 0 Then Settle
+    If mWinState = 1 Or Widget = 0 Then Exit Sub
+    ' Activate and GotFocus come from the loop, as those of the other forms; until the window is there no event of the program and no timer runs
+    held = GtkHolds
+    GtkHolds = True
+    GtkSys.WaitShown h
+    GtkHolds = held
 End Sub
 
 ' Where its window will be: StartUpPosition, or ClientLeft and ClientTop less its frame.
@@ -355,9 +381,9 @@ Private Sub FirstPlace()
     If mTold Or mPlaced Then Exit Sub
     If mStart = 1 Or mStart = 2 Then
         GtkSys.ScreenOf o
-        Set f = GtkFormAt(GtkActive)
+        Set f = FrontForm()
         If mStart = 1 And Not f Is Nothing Then GtkSys.WindowPlace f.Handle, o
-        w = UnitsOf(mFirstW) * GtkSys.GtkScale(): high = (UnitsOf(mFirstH) + BarHeight()) * GtkSys.GtkScale()
+        w = UnitsOf(mFirstW) * WindowScale(Widget): high = (UnitsOf(mFirstH) + BarHeight()) * WindowScale(Widget)
         mFirstX = ToTwips((o(0) + o(2) - w) \ 2): mFirstY = ToTwips((o(1) + o(3) - high) \ 2)
         mPlaced = True
     ElseIf mStart = 0 Then
@@ -365,21 +391,6 @@ Private Sub FirstPlace()
         mFirstX = mFirstX - ToTwips(r(0)): mFirstY = mFirstY - ToTwips(r(1))
         mPlaced = True
     End If
-End Sub
-
-' What GTK has to do for a window that was shown is done, as far as that goes in 0.3 s: Activate and GotFocus are over when Show returns, as in VB6. On Linux
-' the window manager's words come last, and GDK answers them by taking the focus: later it would take that back from a form of the other set that is shown next.
-Private Sub Settle()
-    Dim ends As LongLong, is1 As Boolean, k As Long
-    ends = SysMilliseconds() + 300
-    Do
-        GtkSys.GuestTurn
-        If Widget = 0 Or Not mShown Then Exit Sub
-        If Not is1 Then If gtk_window_is_active(Widget) <> 0 Then is1 = True: ends = SysMilliseconds() + 30
-        If SysMilliseconds() >= ends Then Exit Sub
-        k = 0
-        k = SysWaitWhile(VarPtr(k), 0, 3)
-    Loop
 End Sub
 
 Private Sub HideNow()
@@ -412,12 +423,11 @@ Private Sub AreaIs(ByVal Wide As Long, ByVal High As Long)
     DockAll
 End Sub
 
+' (GTK lays the window out, inside a frame: Resize comes from the loop after it, and then the controls get their places again.)
 Friend Sub PutPlaces(ByVal What As GtkSignals, ByVal Wide As Long, ByVal High As Long)
-    Dim c As GtkControl, w As Long
-    w = GtkSys.EnterCode()
-    AreaIs Wide, High
-    GtkSys.LeaveCode w
-    If mArea = 0 Then Exit Sub
+    Dim c As GtkControl
+    mNewW = Wide: mNewH = High
+    If (Wide <> mSeenW Or High <> mSeenH) And mSizing = 0 And mState = 2 And mTold Then mSizing = TimeStart(ObjPtr(Me), 1, mSizeBlock, sgSized)
     If HasPainter Then Painter.PutFloor
     For Each c In mList
         If c.BoxAddress = ObjPtr(Me) Then c.PutCell
@@ -425,7 +435,7 @@ Friend Sub PutPlaces(ByVal What As GtkSignals, ByVal Wide As Long, ByVal High As
 End Sub
 
 Friend Sub AreaPixels(ByRef Wide As Long, ByRef High As Long)
-    Wide = UnitsOf(mFirstW) * GtkSys.GtkScale(): High = UnitsOf(mFirstH) * GtkSys.GtkScale()
+    Wide = UnitsOf(mFirstW) * GtkScale(): High = UnitsOf(mFirstH) * GtkScale()
 End Sub
 
 Friend Property Get WantsPaint() As Boolean
@@ -503,7 +513,8 @@ Private Sub StartModal()
     mModalWas = GtkModal
     GtkModal = ObjPtr(Me)
     mModal = True
-    Set f = GtkFormAt(GtkActive)
+    Set f = FrontForm()
+    If f Is Me Then Set f = Nothing
     If Not f Is Nothing Then gtk_window_set_transient_for Widget, f.Widget
     For Each f In GtkForms
         If Not f Is Me Then f.Hold True
@@ -741,6 +752,11 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
     Case sgMenuOpens, sgMenuCloses, sgMenusStale
         Set m = mMenus
         If What = sgMenuOpens Then m.Opening A Else If What = sgMenuCloses Then m.Closing A Else m.Flush
+    Case sgSized
+        mSizing = 0                                                 ' (it ends with this answer)
+        SysFree mSizeBlock
+        AreaIs mNewW, mNewH
+        If mArea <> 0 Then gtk_widget_queue_allocate mArea
     Case sgClose
         Signal = 1
         If mHolds = 0 Then UnloadNow vbFormControlMenu

@@ -39,18 +39,32 @@ Private Function TextureOfRows(ByVal Rows As LongLong, ByVal Wide As Long, ByVal
     g_bytes_unref b
 End Function
 
-' A solid texture of a bitmap's bits (GDI leaves the alpha at 0).
-Public Function SolidTexture(ByVal Bits As LongLong, ByVal Wide As Long, ByVal High As Long) As LongLong
-    Dim p As LongLong, a As LongLong, b As LongLong, y As Long, x As Long
+' A texture of a bitmap's bits (GDI leaves the alpha at 0). Clear: what has this color is clear in it, -1: nothing; the bits have red at the top.
+Public Function SolidTexture(ByVal Bits As LongLong, ByVal Wide As Long, ByVal High As Long, Optional ByVal Clear As Long = -1) As LongLong
+    Dim p As LongLong, a As LongLong, b As LongLong, y As Long, x As Long, c As Long
     p = g_malloc(Wide * 4^ * High)
     Win32.GdiFlush
     For y = 0 To High - 1
         a = Bits + (High - 1 - y) * 4^ * Wide: b = p + y * 4^ * Wide
-        For x = 0 To Wide - 1
-            MemLong(b + x * 4^) = MemLong(a + x * 4^) Or &HFF000000
-        Next
+        If Clear < 0 Then
+            For x = 0 To Wide - 1
+                MemLong(b + x * 4^) = MemLong(a + x * 4^) Or &HFF000000
+            Next
+        Else
+            For x = 0 To Wide - 1
+                c = MemLong(a + x * 4^) And &HFFFFFF
+                If c = Clear Then MemLong(b + x * 4^) = 0 Else MemLong(b + x * 4^) = c Or &HFF000000
+            Next
+        End If
     Next
     SolidTexture = TextureOfRows(p, Wide, High)
+End Function
+
+' A color as a bitmap's bits have it: red at the top.
+Public Function BitsColor(ByVal Color As Long) As Long
+    Dim c As Long
+    c = RealColor(Color)
+    BitsColor = (c And 255) * 65536 Or (c And 65280) Or ((c \ 65536) And 255)
 End Function
 
 ' What a GtkShape or GtkLine draws in the pixels from X, Y of its container.

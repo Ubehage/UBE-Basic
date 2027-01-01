@@ -47,6 +47,9 @@ Private mPerX As Double           ' pixels in a twip
 Private mPerY As Double
 Private mPaper As Boolean         ' a printer's page, so many pixels high
 Private mHigh As Long
+#If GtkControls Then
+Private mKeeps As Boolean
+#End If
 
 Private Sub Class_Initialize()
     Set Units = New Scales
@@ -317,8 +320,52 @@ End Sub
 
 ' The background has another color or picture: what was drawn is gone.
 Public Sub Restart()
+#If GtkControls Then
+    If mKeeps Then Exit Sub
+#End If
     If mMemDc <> 0 Then ClearArea mMemDc, mPixW, mPixH
 End Sub
+
+#If GtkControls Then
+' GtkPainter.Restyle: another background does not clear the picture in memory.
+Friend Property Let Keeps(ByVal Wanted As Boolean)
+    mKeeps = Wanted
+End Property
+
+' In the picture in memory the background becomes NewBack, the text color NewFore, and what is between the two (the edges of letters) the same between the new ones.
+Friend Sub Retint(ByVal Back As Long, ByVal NewBack As Long, ByVal Fore As Long, ByVal NewFore As Long)
+    Dim i As LongLong, p As LongLong, c As Long, was As Long, now As Long
+    If mMemDc = 0 Then Exit Sub
+    Win32.GdiFlush
+    was = -1
+    p = mBits
+    For i = 1 To CLngLng(mPixW) * mPixH
+        c = MemLong(p) And &HFFFFFF
+        If c <> was Then was = c: now = Between(c, Back, NewBack, Fore, NewFore)
+        If now <> c Then MemLong(p) = now
+        p = p + 4
+    Next
+End Sub
+
+Private Function Between(ByVal C As Long, ByVal Back As Long, ByVal NewBack As Long, ByVal Fore As Long, ByVal NewFore As Long) As Long
+    Dim k As Long, b As Long, f As Long, part As Double, most As Long, v As Long
+    Between = C
+    If C = Back Then Between = NewBack: Exit Function
+    If C = Fore Then Between = NewFore: Exit Function
+    For k = 0 To 16 Step 8
+        b = (Back \ 2 ^ k) And 255: f = (Fore \ 2 ^ k) And 255
+        If Abs(f - b) > most Then most = Abs(f - b): part = (((C \ 2 ^ k) And 255) - b) / (f - b)
+    Next
+    If most < 32 Or part <= 0 Or part >= 1 Then Exit Function
+    For k = 0 To 16 Step 8
+        b = (Back \ 2 ^ k) And 255: f = (Fore \ 2 ^ k) And 255
+        If Abs(b + part * (f - b) - ((C \ 2 ^ k) And 255)) > 3 Then Exit Function
+        b = (NewBack \ 2 ^ k) And 255: f = (NewFore \ 2 ^ k) And 255
+        v = v Or CLng(b + part * (f - b)) * 2 ^ k
+    Next
+    Between = v
+End Function
+#End If
 
 ' ---------------------------------------------------------------- places
 

@@ -2269,7 +2269,7 @@ the compiler and std-lib (1 and 2) do not touch `ide/`.
     has to lie beside the program. *Test:* a breakpoint in a GTK Click on both systems, in the VMs.
 12. **Help and the owner's look.** A page "Controls drawn by GTK" (which programs, what to ship, licences), the row in the project's options. Then pictures of steps 3, 6, 7, 8 and 9 for the owner, who decides the words in the menus and the box.
 
-Order: 1 and 2 can be done now; 4 and 5 before 6 to 9; 3 before 6; 10 and 11 stand by themselves. What needs the owner before step 3: the names of the classes, as they are written into every form.
+Order: 1 and 2 can be done now; 4 and 5 before 6 to 9; 3 before 6; 10 and 11 stand by themselves. The names of the classes, which are written into every form, are fixed (owner, 2027-01-01).
 
 **What an author ships.** On Linux nothing: GTK 4 is a package of the system (`libgtk-4-1`). On Windows the files beside the program: 29 DLLs of 36 MB with gvsbuild's GTK
 4.24, and Microsoft's `vcruntime140.dll` and `vcruntime140_1.dll`, which are not part of Windows (its redistributable package has them). The icons (7 MB) and the schemas are not needed by these
@@ -2289,8 +2289,9 @@ libraries, offer their source, and let the user replace the files, which is so w
 **Stages:** 1 the loop, form, label, buttons, check and option boxes, frame, text box, timer; 2 list and combo boxes; 3 scroll bars; 4 picture box and image; 5 menus; 6 drive, folder and
 file lists, shape and line, drag and drop, data binding; 7 the designer and the IDE; 8 calls from other threads. The tests are in `tests/step13/gtk`.
 
-**State (2026-12-31):** stages 1 to 6 and 8 are written and pass their tests on both systems, with OLE drag and drop. The owner still has to choose the names of the classes, the title bar and the font without a
-setting; each is in one place: the names of the classes in `GtkKinds.bas` and `GtkLib.ube`, `GtkSys.BeforeStart` (`GTK_CSD`), and the style sheet in `GtkData.bas`.
+**State (2027-01-01):** stages 1 to 6 and 8 are written and pass their tests on both systems, with OLE drag and drop; their unsound parts are being rebuilt (see "The rebuilding" above). Decided by the
+owner (2027-01-01): the names (`GtkControls=1`, `GtkCommandButton` and the others, `GtkForm_Load`), Windows' own title bar, and GTK's own font where a program sets none. The set is published when the
+rebuilding is done and somebody else has tested it. The places of these in the code: `GtkKinds.bas` and `GtkLib.ube`, `GtkSys.BeforeStart` (`GTK_CSD`), and `GtkData.GtkFont`.
 
 Known gaps:
 - WindowList of a menu does nothing: it lists the child forms of an MDI form, and a GtkForm can be neither (GTK 4 has no windows inside windows). VB6 too accepts it on a form outside

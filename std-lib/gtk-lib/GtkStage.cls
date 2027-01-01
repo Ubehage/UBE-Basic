@@ -62,7 +62,7 @@ Friend Sub LookOf(ByVal Cell As LongLong, ByVal Wide As Long, ByVal High As Long
     ReDim top(0 To CLngLng(Wide) * High - 1)
     p = gtk_widget_paintable_new(Cell)
     s = gtk_snapshot_new()
-    gdk_paintable_snapshot p, s, gdk_paintable_get_intrinsic_width(p) * GtkSys.GtkScale(), gdk_paintable_get_intrinsic_height(p) * GtkSys.GtkScale()
+    gdk_paintable_snapshot p, s, gdk_paintable_get_intrinsic_width(p) * GtkScale(), gdk_paintable_get_intrinsic_height(p) * GtkScale()
     g_object_unref p
     s = gtk_snapshot_free_to_node(s)
     If s <> 0 Then                                                   ' (0: there is nothing to be seen)

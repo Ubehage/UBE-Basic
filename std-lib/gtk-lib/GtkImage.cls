@@ -92,7 +92,7 @@ End Sub
 Private Sub ShowIt()
     Dim t As LongLong, w As Long, h As Long, s As Double
     If mView = 0 Then Exit Sub
-    s = GtkSys.GtkScale()
+    s = GtkScale()
     w = mPicture.PixW: h = mPicture.PixH
     If mStretch Then
         w = (UnitsOf(CDbl(TwipsLeft) + TwipsWidth) - UnitsOf(TwipsLeft) - 2 * mBorder) * s
@@ -105,6 +105,12 @@ Private Sub ShowIt()
     gtk_widget_queue_allocate Widget
 End Sub
 
+Friend Sub Restyle(ByVal Sized As Boolean)
+    If Not Sized Or Widget = 0 Then Exit Sub
+    Fit
+    ShowIt
+End Sub
+
 Friend Sub PlaceChanged()
     PlaceIsNew
     If mStretch Then ShowIt
@@ -113,7 +119,7 @@ End Sub
 Friend Sub PutPlaces(ByVal What As GtkSignals, ByVal Wide As Long, ByVal High As Long)
     Dim s As Double
     If What = sgCell Then PutAt Widget, 0, 0, Wide, High: Exit Sub
-    s = GtkSys.GtkScale()
+    s = GtkScale()
     If mPixW > 0 And mPixH > 0 Then PutAt mView, 0, 0, mPixW / s, mPixH / s Else PutAt mView, 0, 0, 1, 1
 End Sub
 

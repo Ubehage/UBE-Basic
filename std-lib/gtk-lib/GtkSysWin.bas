@@ -73,12 +73,6 @@ Public Sub WindowFrameGuess(ByVal Border As Long, F() As Long)
     F(0) = -r(0): F(1) = -r(1): F(2) = r(2): F(3) = r(3)
 End Sub
 
-' How many pixels one of GTK's units has.
-Public Function GtkScale() As Double
-    GtkScale = ScreenDpi() \ 96
-    If GtkScale < 1 Then GtkScale = 1
-End Function
-
 ' The KeyCode of a key by GDK's code of it.
 Public Function OtherKey(ByVal Symbol As Long, ByVal Code As Long) As Integer
     OtherKey = Code And 255
@@ -125,6 +119,10 @@ End Sub
 
 Public Sub PutPlace(ByVal Handle As LongLong, ByVal X As Long, ByVal Y As Long)
     SetWindowPos Handle, 0, X, Y, 0, 0, 21                 ' SWP_NOSIZE, SWP_NOZORDER, SWP_NOACTIVATE
+End Sub
+
+' (A window that is shown is there.)
+Public Sub WaitShown(ByVal Handle As LongLong)
 End Sub
 
 ' The window that only the IDE's designer needs (GtkStage.cls): out of sight, without a button in the task bar, and it never becomes the active one.

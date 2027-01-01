@@ -1,0 +1,16 @@
+Texts 1.5 times as large: the form in twips stays, on the screen 1.5 times, the label in twips stays, Resize came 0 times
+and back: as before
+The theme of the start: form light, picture box light, its text seen, the red one red
+the dark one: form dark, picture box dark, its text seen, the red one red
+Paint came again
+the light one: form light, picture box light, its text seen, the red one red
+A loop in Resize, which the user caused: the form draws, it is 600 twips higher, the button is where Resize put it
+and after it the form draws
+Show of a GtkForm: timers ran not; events in it: Resize
+and after it: Activate GotFocus
+Show of a Form: timers ran not; events in it: Resize
+and after it: Activate GotFocus
+12345678 typed with MaxLength 5: 12345
+ab, Enter, cdef: ab|c
+xyz over the b: ax|c
+set by code: abcde

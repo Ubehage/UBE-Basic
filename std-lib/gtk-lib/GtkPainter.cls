@@ -51,6 +51,19 @@ Friend Sub Recolor()
     If c <> OwnBack Then BackColor = c
 End Sub
 
+' The theme is another one. What the program drew in memory stays, in the new colors where it has not chosen its own.
+Friend Sub Restyle()
+    Dim v As GtkVisual, fore As Long, back As Long
+    Set v = GtkAt(mFor)
+    fore = OwnFore: back = OwnBack
+    Surface.Keeps = True
+    Recolor
+    Surface.Keeps = False
+    If fore = OwnFore And back = OwnBack Then Exit Sub
+    Surface.Retint BitsColor(back), BitsColor(OwnBack), BitsColor(fore), BitsColor(OwnFore)
+    Spoil 0, False
+End Sub
+
 ' It has a widget now.
 Friend Sub Attach()
     Dim v As GtkVisual
@@ -83,7 +96,7 @@ End Sub
 Friend Sub PutFloor()
     Dim s As Double
     If mFloor = 0 Then Exit Sub
-    s = GtkSys.GtkScale()
+    s = GtkScale()
     If mShownW > 0 Then PutAt mFloor, 0, 0, mShownW / s, mShownH / s Else PutAt mFloor, 0, 0, 1, 1
 End Sub
 
@@ -227,7 +240,8 @@ Friend Sub Flush()
     Fit
     If AutoRedraw And mStale Then Surface.Backdrop mDc
     mStale = False
-    t = SolidTexture(mBits, mW, mH)
+    ' (the theme's background is GTK's to draw)
+    If GtkAt(mFor).HasOwn(3) Then t = SolidTexture(mBits, mW, mH) Else t = SolidTexture(mBits, mW, mH, BitsColor(OwnBack))
     gtk_picture_set_paintable mFloor, t
     g_object_unref t
     If mShownW = mW And mShownH = mH Then Exit Sub

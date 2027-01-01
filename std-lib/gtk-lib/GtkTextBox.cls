@@ -66,6 +66,7 @@ Friend Sub Build()
         gtk_text_view_set_wrap_mode mView, IIf((mBars And 1) <> 0, 0, 3)
         gtk_scrolled_window_set_child w, mView
         gtk_scrolled_window_set_has_frame w, mBorder
+        Listen mBuffer, "insert-text", ObjPtr(Me), sgInsert, 7
     Else
         w = gtk_entry_new()
         gtk_editable_set_width_chars w, 1
@@ -365,9 +366,31 @@ Private Sub DropOwed()
     mOwed = 0
 End Sub
 
+' MaxLength of MultiLine (GtkEntry has one of its own): only what there is room for goes into the buffer; a line end counts two. True: not all of it.
+Private Function Shortened(ByVal Iter As LongLong, ByVal Text As LongLong, ByVal Count As Long) As Boolean
+    Dim room As Long, s As String, i As Long, n As Long, p As LongLong
+    If mMax = 0 Then Exit Function
+    room = mMax - Len(TextNow())
+    p = g_strndup(Text, Count)
+    s = Replace(GtkText(p), vbCrLf, vbLf)
+    g_free p
+    For i = 1 To Len(s)
+        n = 1
+        If Mid$(s, i, 1) = vbLf Then n = 2
+        If (AscW(Mid$(s, i, 1)) And &HFC00) = &HD800 Then If room < 2 Then Exit For        ' (two that are one character)
+        If room < n Then Exit For
+        room = room - n
+    Next
+    If i > Len(s) Then Exit Function
+    Shortened = True
+    If i > 1 Then gtk_text_buffer_insert mBuffer, Iter, U(Strings.Left$(s, i - 1)), -1
+End Function
+
 Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
     If What = sgChanged Then
         If mQuiet Then mLength = Len(TextNow()) Else Changed
+    ElseIf What = sgInsert Then
+        If Shortened(A, B, C) Then Signal = 1
     ElseIf What = sgTimer Then
         mOwed = 0                                               ' (it ends with this answer)
         SysFree mBlock
