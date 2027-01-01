@@ -103,7 +103,7 @@ End Function
 
 ' Looks at the files of the open texts and projects. One that is not changed here is read again: it, a ModuleDoc or a ProjectDoc, goes into Again. One that is
 ' changed here too goes into Both: the user is asked, and ReadAgain or KeepMine of it is the answer. One that is gone stays here and is not saved any more:
-' Gone. One that is empty or only a part now stays here too: Broken. Fully: see DiskFile; Only: this text alone. Said: what could not be read.
+' Gone. One that is empty or only a part now stays here too: Broken. Lost pieces of a form that are on the disk again come to it, and its changes stay: Again. Fully: see DiskFile; Only: this text alone. Said: what could not be read.
 Public Sub LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc, ByVal Again As Collection, ByVal Both As Collection, ByVal Gone As Collection, ByVal Broken As Collection, ByRef Said As String)
     Dim p As ProjectDoc, d As ModuleDoc, s As String
     If Only Is Nothing Then
@@ -131,6 +131,8 @@ Public Sub LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc, ByVal Ag
                     If Not d.HasFile Then
                         d.KeepMine
                         Gone.Add d
+                    ElseIf d.Mends() Then
+                        Again.Add d
                     ElseIf d.IsBroken() Then
                         d.KeepWhole
                         Broken.Add d
@@ -390,6 +392,7 @@ Private Function RestoreDoc(ByVal P As ProjectDoc, ByVal Folder As String, W() A
     d.TakeText t, Val(W(6))
     If W(7) <> "" Then d.TakePieces JoinPath(Folder, W(7))
     d.DiskState = W(8)
+    If W(7) = "" Then d.TakeBeside
     d.Buffer.NeverSaved
     If Not isThere Then P.AddDoc d
     Exit Function

@@ -13,21 +13,52 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 ' What a form's file keeps beside it (.frx, .ctx, .pgx, .dox): pictures, lists, texts with several lines. The head names a piece by its file and
 ' its place there. New pieces go to the end, so an older head, that Undo brings back, still finds its pieces; only what is saved is put
-' together anew, in the order of the head, as VB6 does (ide/DESIGN.md "The designer").
+' together anew, in the order of the head, as VB6 does. A piece that is lost (its file is gone or was cut) keeps its place, also in what is
+' saved, for the day when its file comes back (ide/DESIGN.md "The designer").
 Option Explicit
 
 Private mFile() As String           ' per piece: the name in the head, in small letters
 Private mPlace() As Long            ' the place there
 Private mBytes() As String          ' and its bytes, a letter for each
+Private mLost() As Boolean          ' it is not there, or only its beginning is
+Private mTwice() As Boolean         ' two lines named it when it was read
+Private mKind() As String           ' of one that was read: what has it, and the property, in small letters
+Private mKey() As String
 Private mCount As Long
-Private mOnly As String
+Public LostIn As String             ' Load: a file that is there but does not have all pieces, and which (as Lacking says it)
+Public LostRows As String
 Private mGiven As String             ' Give: a file that is not read from the disk
 Private mGift() As Byte
 Private mGiftSize As Long
+Private mIsGone As Boolean
 Private mEnd As Long                ' where the next new piece gets its place
+Private mFloor As Long              ' where the first one got it
+
+Private Type PieceRow               ' a line of the head that names a piece
+    Value As String
+    Place As Long
+    IsLong As Boolean               ' with $ before it
+    Kind As String
+    Key As String
+    Says As String                  ' the property with what has it
+    Lost As Boolean
+    Ends As Long                    ' behind its last byte; -1: it cannot be told
+End Type
+
+Private Type PieceTable             ' what Compact writes behind the pieces when one is lost, as text: <UBE pieces 0+5A;5A-3>: place, + whole or - lost, bytes
+    Count As Long
+    Place() As Long
+    Size() As Long
+    Lost() As Boolean
+    Body As Long                    ' the size of the file without it
+End Type
+
+Private Const TABLE_START As String = "<UBE pieces "
+Private Const LOST_ROOM As Long = 16    ' so many bytes at least belong to a lost piece: enough to see that it is none
+Private Const LOST_STEP As Long = 65536 ' new pieces beside lost ones begin at such a place: mostly behind the end of the right file, which then does not have them
 
 Private Sub Class_Initialize()
-    ReDim mFile(0 To 15): ReDim mPlace(0 To 15): ReDim mBytes(0 To 15)
+    ReDim mFile(0 To 15): ReDim mPlace(0 To 15): ReDim mBytes(0 To 15): ReDim mLost(0 To 15): ReDim mTwice(0 To 15): ReDim mKind(0 To 15): ReDim mKey(0 To 15)
 End Sub
 
 ' "Form1.frx":000C in a value, also with $ before it.
@@ -48,70 +79,136 @@ Public Function IsRef(ByVal Value As String, ByRef File As String, ByRef Place A
     IsRef = True
 End Function
 
-' All pieces that Head names are in the file File, whatever name they have there.
-Public Sub LoadFrom(ByVal Head As String, ByVal File As String)
-    mOnly = File
-    Load Head, ""
-    mOnly = ""
-End Sub
-
-' The next Load has the file Name in Bytes, whatever the disk has.
-Public Sub Give(ByVal Name As String, ByRef Bytes() As Byte, ByVal Size As Long)
-    mGiven = LCase$(Name): mGift = Bytes: mGiftSize = Size
+' The next Load has the file Name in Bytes, whatever the disk has. IsGone: there was none.
+Public Sub Give(ByVal Name As String, ByRef Bytes() As Byte, ByVal Size As Long, ByVal IsGone As Boolean)
+    mGiven = LCase$(Name): mGiftSize = Size: mIsGone = IsGone
+    If Size > 0 Then mGift = Bytes Else ReDim mGift(0 To 0)
 End Sub
 
 ' Reads the pieces that Head names from the files in Folder. "" or the file that is missing.
 Public Function Load(ByVal Head As String, ByVal Folder As String) As String
-    Dim lines() As String, k As Long, p As Long, f As String, at As Long, i As Long, name As String, b() As Byte, size As Long, last As Long, j As Long, s As String
+    Dim lines() As String, k As Long, p As Long, f As String, at As Long, i As Long, name As String, b() As Byte, size As Long, j As Long, rows() As PieceRow, n As Long, t As PieceTable, isThere As Boolean, isLess As Boolean, last As Long
     lines = Split(Head, vbLf)
     For k = 0 To UBound(lines)
         If InStr(lines(k), """:") > 0 Then
             p = InStr(lines(k), "=")
             If p > 0 Then
-                If IsRef(Trim$(Replace(Mid$(lines(k), p + 1), vbCr, "")), f, at) Then If Find(f, at) < 0 Then Add1 f, at, ""
+                If IsRef(Trim$(Replace(Mid$(lines(k), p + 1), vbCr, "")), f, at) Then
+                    i = Find(f, at)
+                    If i < 0 Then Add1 f, at, "", True Else mTwice(i) = True
+                End If
             End If
         End If
     Next
-    ' (a piece goes on to where the next one begins)
+    name = vbNullChar
     For i = 0 To mCount - 1
         If mFile(i) <> name Then
             name = mFile(i)
-            If mOnly <> "" Then
-                f = mOnly
-            ElseIf FileExists(JoinPath(Folder, name)) Then
-                f = JoinPath(Folder, name)
-            Else
-                f = Exact(Head, name)
-                f = JoinPath(Folder, f)
-            End If
-            If mOnly = "" And name = mGiven Then
+            isThere = True: isLess = False: last = 0
+            If name = mGiven Then
                 b = mGift: size = mGiftSize
-            ElseIf FileExists(f) Then
-                size = ReadBytesFile(f, b)
+                isThere = Not mIsGone
+                If Not isThere Then If Load = "" Then Load = JoinPath(Folder, Exact(Head, name))
             Else
-                size = 0: Load = f
+                f = JoinPath(Folder, name)
+                If Not FileExists(f) Then f = JoinPath(Folder, Exact(Head, name))
+                isThere = FileExists(f)
+                If isThere Then size = ReadBytesFile(f, b) Else ReDim b(0 To 0): size = 0: If Load = "" Then Load = f
             End If
-            If size > mEnd Then mEnd = size
-        End If
-        last = size
-        For j = 0 To mCount - 1
-            If mFile(j) = name And mPlace(j) > mPlace(i) And mPlace(j) < last Then last = mPlace(j)
-        Next
-        If last > mPlace(i) Then
-            s = Space$(last - mPlace(i))
-            For j = mPlace(i) To last - 1
-                Mid$(s, j - mPlace(i) + 1, 1) = ChrW$(b(j))
+            ReadRows Head, name, rows, n
+            ReadTable b, size, t
+            Judge rows, n, b, t, "", "", b, 0
+            For k = 0 To n - 1
+                j = Find(name, rows(k).Place)
+                If mKey(j) = "" Or (mLost(j) And Not rows(k).Lost) Then mKind(j) = rows(k).Kind: mKey(j) = IIf(rows(k).IsLong, "$", "") & rows(k).Key
+                If Not rows(k).Lost Then mLost(j) = False
             Next
-            mBytes(i) = s
+            If isThere And LostIn = "" Then LostRows = RowsLost(rows, n): If LostRows <> "" Then LostIn = IIf(name = mGiven, name, f)
+            For j = 0 To mCount - 1
+                If mFile(j) = name Then
+                    mBytes(j) = BytesAt(b, mPlace(j), LengthAt(t, mPlace(j), NextPlace(name, mPlace(j), t.Body)))
+                    If mPlace(j) + LOST_ROOM > last Then last = mPlace(j) + LOST_ROOM
+                    If mLost(j) And t.Count = 0 Then isLess = True
+                End If
+            Next
+            If t.Body > last Then last = t.Body
+            If isLess Then last = ((last + LOST_STEP - 1) \ LOST_STEP) * LOST_STEP
+            If last > mEnd Then mEnd = last
+            ' (the place of a lost one lies within another piece: nothing there is its own)
+            For k = 0 To n - 1
+                If rows(k).Lost And rows(k).Ends = 0 Then j = Find(name, rows(k).Place): If mLost(j) Then mBytes(j) = ""
+            Next
         End If
+    Next
+    mFloor = mEnd
+End Function
+
+' Where the next piece of this file begins, or Last. (A piece goes on to there, unless a table says it better.)
+Private Function NextPlace(ByVal Name As String, ByVal Place As Long, ByVal Last As Long) As Long
+    Dim j As Long
+    NextPlace = Last
+    For j = 0 To mCount - 1
+        If mPlace(j) > Place And mPlace(j) < NextPlace Then If mFile(j) = Name Then NextPlace = mPlace(j)
     Next
 End Function
 
-' The values in Head that name a piece of the file Name which is not there with all its bytes, a line each: the value, a tab, the property with what has it.
-' Bytes, Size: that file. A piece tells its length, each kind in its own way (PackText to PackPicture); of a kind that is not known, or when even its first bytes
-' are cut, the file as it was before tells (WasSize 0: there is none).
-Public Function Lacking(ByVal Head As String, ByVal Name As String, ByRef Bytes() As Byte, ByVal Size As Long, ByVal WasHead As String, ByVal WasName As String, ByRef Was() As Byte, ByVal WasSize As Long) As String
-    Dim lines() As String, k As Long, p As Long, f As String, at As Long, v As String, w() As String, item(0 To 63) As String, kind(0 To 63) As String, n As Long, key As String, e As Long
+Private Function LengthAt(ByRef Table As PieceTable, ByVal Place As Long, ByVal NextOne As Long) As Long
+    Dim k As Long
+    If Table.Count = 0 Then LengthAt = NextOne - Place: Exit Function
+    k = EntryOf(Table, Place)
+    If k >= 0 Then LengthAt = Table.Size(k)
+End Function
+
+Private Function EntryOf(ByRef Table As PieceTable, ByVal Place As Long) As Long
+    Dim k As Long
+    EntryOf = -1
+    For k = 0 To Table.Count - 1
+        If Table.Place(k) = Place Then EntryOf = k: Exit Function
+    Next
+End Function
+
+' As a text, a letter for each.
+Private Function BytesAt(ByRef Bytes() As Byte, ByVal At As Long, ByVal Count As Long) As String
+    Dim k As Long
+    If Count <= 0 Then Exit Function
+    BytesAt = Space$(Count)
+    For k = 0 To Count - 1
+        Mid$(BytesAt, k + 1, 1) = ChrW$(Bytes(At + k))
+    Next
+End Function
+
+' The table at the end of a file of this IDE (Compact); Count 0: there is none.
+Private Sub ReadTable(ByRef Bytes() As Byte, ByVal Size As Long, ByRef Table As PieceTable)
+    Dim p As Long, w() As String, k As Long, q As Long, n As Long
+    Table.Count = 0: Table.Body = Size
+    If Size < Len(TABLE_START) + 2 Then Exit Sub
+    If Bytes(Size - 1) <> 62 Then Exit Sub
+    p = Size - 2
+    Do While p > 0
+        If InStr("0123456789ABCDEF+-;", ChrW$(Bytes(p))) = 0 Then Exit Do
+        p = p - 1
+    Loop
+    p = p + 1 - Len(TABLE_START)
+    If p < 0 Then Exit Sub
+    If BytesAt(Bytes, p, Len(TABLE_START)) <> TABLE_START Then Exit Sub
+    w = Split(BytesAt(Bytes, p + Len(TABLE_START), Size - 1 - p - Len(TABLE_START)), ";")
+    n = UBound(w) + 1
+    If n = 0 Then Exit Sub
+    ReDim Table.Place(0 To n): ReDim Table.Size(0 To n): ReDim Table.Lost(0 To n)
+    For k = 0 To n - 1
+        q = InStr(w(k), "+"): If q = 0 Then q = InStr(w(k), "-"): Table.Lost(k) = True
+        If q < 2 Or q > 9 Or Len(w(k)) - q > 8 Or q = Len(w(k)) Then Exit Sub
+        Table.Place(k) = Val("&H" & Left$(w(k), q - 1) & "&"): Table.Size(k) = Val("&H" & Mid$(w(k), q + 1) & "&")
+        If Table.Place(k) < 0 Or Table.Size(k) < 0 Or Table.Place(k) > p - Table.Size(k) Then Exit Sub
+    Next
+    Table.Count = n: Table.Body = p
+End Sub
+
+' The lines of Head that name a piece of the file Name.
+Private Sub ReadRows(ByVal Head As String, ByVal Name As String, ByRef Rows() As PieceRow, ByRef Count As Long)
+    Dim lines() As String, k As Long, p As Long, f As String, at As Long, v As String, w() As String, item(0 To 63) As String, kind(0 To 63) As String, n As Long, key As String
+    Count = 0
+    ReDim Rows(0 To 15)
     lines = Split(Replace(Head, vbCr, ""), vbLf)
     For k = 0 To UBound(lines)
         v = Trim$(lines(k))
@@ -131,12 +228,133 @@ Public Function Lacking(ByVal Head As String, ByVal Name As String, ByRef Bytes(
             v = Trim$(Mid$(v, p + 1))
             If IsRef(v, f, at) Then
                 If f = LCase$(Name) Then
-                    e = EndOf(kind(n), LCase$(key), Left$(v, 1) = "$", Bytes, Size, at)
-                    If e < 0 Then If IsStump(Bytes, Size, at, WasHead, WasName, Was, WasSize) Then e = Size + 1
-                    If e > Size Then Lacking = Lacking & v & vbTab & key & IIf(item(n) = "", "", " of " & item(n)) & vbLf
+                    If Count > UBound(Rows) Then ReDim Preserve Rows(0 To Count * 2)
+                    With Rows(Count)
+                        .Value = v: .Place = at: .IsLong = (Left$(v, 1) = "$")
+                        .Kind = kind(n): .Key = LCase$(key)
+                        .Says = key & IIf(item(n) = "", "", " of " & item(n))
+                    End With
+                    Count = Count + 1
                 End If
             End If
         End If
+    Next
+End Sub
+
+' Which of them the file has with all their bytes. Was...: see Lacking.
+Private Sub Judge(ByRef Rows() As PieceRow, ByVal Count As Long, ByRef Bytes() As Byte, ByRef Table As PieceTable, ByVal WasHead As String, ByVal WasName As String, ByRef Was() As Byte, ByVal WasSize As Long)
+    Dim k As Long, i As Long, e As Long
+    For k = 0 To Count - 1
+        With Rows(k)
+            If Table.Count > 0 Then
+                i = EntryOf(Table, .Place)
+                .Lost = True
+                If i >= 0 Then .Lost = Table.Lost(i)
+                .Ends = -1
+            Else
+                e = EndOf(.Kind, .Key, .IsLong, Bytes, Table.Body, .Place)
+                If .Place + 4 <= Table.Body Then
+                    ' (no piece begins like that, but the room that Compact keeps for a lost one)
+                    If Bytes(.Place) = 255 And Bytes(.Place + 1) = 255 And Bytes(.Place + 2) = 255 And Bytes(.Place + 3) = 255 Then e = Table.Body + 1
+                End If
+                If e < 0 Then If IsStump(Bytes, Table.Body, .Place, WasHead, WasName, Was, WasSize) Then e = Table.Body + 1
+                .Ends = e
+                .Lost = (e > Table.Body)
+            End If
+        End With
+    Next
+    ' (pieces do not lie in each other: what a place within another one names was in another file)
+    For k = 0 To Count - 1
+        If Not Rows(k).Lost And Rows(k).Ends > 0 Then
+            For i = 0 To Count - 1
+                If Rows(i).Place > Rows(k).Place And Rows(i).Place < Rows(k).Ends Then Rows(i).Lost = True: Rows(i).Ends = 0
+            Next
+        End If
+    Next
+End Sub
+
+Private Function RowsLost(ByRef Rows() As PieceRow, ByVal Count As Long) As String
+    Dim k As Long
+    For k = 0 To Count - 1
+        If Rows(k).Lost Then RowsLost = RowsLost & Rows(k).Value & vbTab & Rows(k).Says & vbLf
+    Next
+End Function
+
+' The values in Head that name a piece of the file Name which is not there with all its bytes, a line each: the value, a tab, the property with what has it.
+' Bytes, Size: that file. A piece tells its length, each kind in its own way (PackText to PackPicture); of a kind that is not known, or when even its first bytes
+' are cut, the file as it was before tells (WasSize 0: there is none).
+Public Function Lacking(ByVal Head As String, ByVal Name As String, ByRef Bytes() As Byte, ByVal Size As Long, ByVal WasHead As String, ByVal WasName As String, ByRef Was() As Byte, ByVal WasSize As Long) As String
+    Dim rows() As PieceRow, n As Long, t As PieceTable
+    ReadRows Head, Name, rows, n
+    If n = 0 Then Exit Function
+    ReadTable Bytes, Size, t
+    Judge rows, n, Bytes, t, WasHead, WasName, Was, WasSize
+    Lacking = RowsLost(rows, n)
+End Function
+
+' The file Name is on the disk again, with these bytes. It has pieces that were lost, and none of those that are here is another one there: the lost ones are taken,
+' and all the rest stays. False: it is not that file, nothing was taken.
+Public Function Fill(ByVal Name As String, ByRef Bytes() As Byte, ByVal Size As Long) As Boolean
+    Dim i As Long, high As Long, t As PieceTable, e As Long, nextOne As Long, got() As String, k As Long
+    Name = LCase$(Name): high = -1
+    For i = 0 To mCount - 1
+        If mLost(i) And mFile(i) = Name And mPlace(i) > high Then high = mPlace(i)
+    Next
+    If high < 0 Then Exit Function
+    ReadTable Bytes, Size, t
+    ReDim got(0 To mCount)
+    ' (one behind the last lost one came later, and the file cannot have it)
+    For i = 0 To mCount - 1
+        If mFile(i) = Name And mPlace(i) <= high Then
+            nextOne = t.Body
+            For k = 0 To mCount - 1
+                If mPlace(k) > mPlace(i) And mPlace(k) <= high And mPlace(k) < nextOne Then If mFile(k) = Name Then nextOne = mPlace(k)
+            Next
+            If mPlace(i) + Len(mBytes(i)) > t.Body Then Exit Function
+            If BytesAt(Bytes, mPlace(i), Len(mBytes(i))) <> mBytes(i) Then Exit Function
+            If mLost(i) Then
+                If t.Count > 0 Then
+                    k = EntryOf(t, mPlace(i))
+                    If k >= 0 Then If Not t.Lost(k) Then got(i) = BytesAt(Bytes, mPlace(i), t.Size(k))
+                Else
+                    e = EndOf(mKind(i), Replace(mKey(i), "$", ""), Left$(mKey(i), 1) = "$", Bytes, t.Body, mPlace(i))
+                    If e <= t.Body Then
+                        If e > nextOne Then Exit Function
+                        If e < 0 Then e = nextOne
+                        got(i) = BytesAt(Bytes, mPlace(i), e - mPlace(i))
+                        If Left$(got(i), 4) = String$(4, ChrW$(255)) Then got(i) = ""
+                    End If
+                End If
+            End If
+        End If
+    Next
+    For i = 0 To mCount - 1
+        If got(i) <> "" Then mBytes(i) = got(i): mLost(i) = False: Fill = True
+    Next
+End Function
+
+' Value names a piece that is not there with all its bytes.
+Public Function Lacks(ByVal Value As String) As Boolean
+    Dim f As String, at As Long, k As Long
+    If Not IsRef(Value, f, at) Then Exit Function
+    k = Find(f, at)
+    If k < 0 Then Lacks = True Else Lacks = mLost(k)
+End Function
+
+Public Function HasLost() As Boolean
+    Dim k As Long
+    For k = 0 To mCount - 1
+        If mLost(k) Then HasLost = True: Exit Function
+    Next
+End Function
+
+' A line of Head names the piece that Value names.
+Public Function IsNamed(ByVal Head As String, ByVal Value As String) As Boolean
+    Dim lines() As String, k As Long, f As String, at As Long, g As String, place As Long
+    If Not IsRef(Value, f, at) Then Exit Function
+    lines = Split(Replace(Head, vbCr, ""), vbLf)
+    For k = 0 To UBound(lines)
+        If InStr(lines(k), """:") > 0 Then If IsRef(Trim$(Mid$(lines(k), InStr(lines(k), "=") + 1)), g, place) Then If place = at And g = f Then IsNamed = True: Exit Function
     Next
 End Function
 
@@ -205,7 +423,7 @@ Private Function IsStump(ByRef Bytes() As Byte, ByVal Size As Long, ByVal At As 
         Mid$(s, k - At + 1, 1) = ChrW$(Bytes(k))
     Next
     Set old = New FormBin
-    old.Give WasName, Was, WasSize
+    old.Give WasName, Was, WasSize, False
     k = Len(old.Load(WasHead, ""))
     IsStump = old.HasBeginning(s)
 End Function
@@ -235,9 +453,12 @@ Private Function Find(ByVal File As String, ByVal Place As Long) As Long
     Next
 End Function
 
-Private Sub Add1(ByVal File As String, ByVal Place As Long, ByVal Bytes As String)
-    If mCount > UBound(mFile) Then ReDim Preserve mFile(0 To mCount * 2): ReDim Preserve mPlace(0 To mCount * 2): ReDim Preserve mBytes(0 To mCount * 2)
-    mFile(mCount) = LCase$(File): mPlace(mCount) = Place: mBytes(mCount) = Bytes
+Private Sub Add1(ByVal File As String, ByVal Place As Long, ByVal Bytes As String, ByVal Lost As Boolean)
+    If mCount > UBound(mFile) Then
+        ReDim Preserve mFile(0 To mCount * 2): ReDim Preserve mPlace(0 To mCount * 2): ReDim Preserve mBytes(0 To mCount * 2)
+        ReDim Preserve mLost(0 To mCount * 2): ReDim Preserve mTwice(0 To mCount * 2): ReDim Preserve mKind(0 To mCount * 2): ReDim Preserve mKey(0 To mCount * 2)
+    End If
+    mFile(mCount) = LCase$(File): mPlace(mCount) = Place: mBytes(mCount) = Bytes: mLost(mCount) = Lost
     mCount = mCount + 1
 End Sub
 
@@ -249,13 +470,14 @@ Public Function Piece(ByVal Value As String) As String
     If k >= 0 Then Piece = mBytes(k)
 End Function
 
-' Keeps Bytes and returns the value that names them.
+' Keeps Bytes and returns the value that names them. (While a piece is lost, those that were read belong to their lines alone: these must keep their names.)
 Public Function Keep(ByVal Bytes As String, ByVal File As String) As String
-    Dim k As Long
+    Dim k As Long, isApart As Boolean
+    isApart = HasLost()
     For k = 0 To mCount - 1
-        If mFile(k) = LCase$(File) And mBytes(k) = Bytes Then Keep = RefOf(File, mPlace(k)): Exit Function
+        If mBytes(k) = Bytes And mFile(k) = LCase$(File) And Not mLost(k) Then If Not isApart Or mKey(k) = "" Then Keep = RefOf(File, mPlace(k)): Exit Function
     Next
-    Add1 File, mEnd, Bytes
+    Add1 File, mEnd, Bytes, False
     Keep = RefOf(File, mEnd)
     mEnd = mEnd + Len(Bytes)
 End Function
@@ -267,39 +489,85 @@ Private Function RefOf(ByVal File As String, ByVal Place As Long) As String
     RefOf = """" & File & """:" & s
 End Function
 
-' The head as it goes into a file whose pieces are in the file NewName, and those pieces.
+' The head as it goes into a file whose pieces are in the file NewName, and those pieces. Each line gets a piece of its own, in the order of the head, unless two
+' named one when it was read.
+' When a piece of that file is lost, its name stays as it is, and all that was read keeps its place: the right file, put back later, gives all of it again. New pieces
+' begin at mFloor. The room between them is filled with 255, and a table behind the pieces tells which are there.
 Public Function Compact(ByVal Head As String, ByVal NewName As String, ByRef Bytes() As Byte, ByRef Size As Long) As String
-    Dim lines() As String, k As Long, p As Long, f As String, at As Long, v As String, i As Long, place() As Long, all As TextBuilder, r As String, s As String, front As String
+    Dim lines() As String, k As Long, p As Long, f As String, at As Long, v As String, i As Long, place() As Long, r As String, own As String, high As Long, all As TextBuilder, isBehind As Boolean
+    Dim of1() As Long, chunk() As Long, start() As Long, n As Long, j As Long
     lines = Split(Head, vbLf)
-    ReDim place(0 To mCount)
-    For i = 0 To mCount: place(i) = -1: Next
-    Set all = New TextBuilder
-    Size = 0
+    own = LCase$(NewName): high = -1: Size = 0
+    ReDim of1(0 To UBound(lines) + 1)
     For k = 0 To UBound(lines)
-        If InStr(lines(k), """:") > 0 Then
-            p = InStr(lines(k), "=")
-            If p > 0 Then
-                r = IIf(Right$(lines(k), 1) = vbCr, vbCr, "")
-                v = Trim$(Mid$(lines(k), p + 1, Len(lines(k)) - p - Len(r)))
-                If IsRef(v, f, at) Then
-                    i = Find(f, at)
-                    ' (a piece whose file was not there keeps its name)
-                    If i >= 0 Then If mBytes(i) = "" Then i = -1
-                    If i >= 0 Then
-                        If place(i) < 0 Then place(i) = Size: Size = Size + Len(mBytes(i)): all.Append mBytes(i)
-                        front = Left$(lines(k), InStr(p, lines(k), """") - 1)
-                        lines(k) = front & RefOf(NewName, place(i)) & r
-                    End If
+        of1(k) = -1
+        p = InStr(lines(k), "=")
+        If p > 0 And InStr(lines(k), """:") > 0 Then
+            If IsRef(Trim$(Replace(Mid$(lines(k), p + 1), vbCr, "")), f, at) Then
+                i = Find(f, at)
+                If i < 0 Then Add1 f, at, "", True: i = mCount - 1
+                of1(k) = i
+                If mLost(i) And f = own Then
+                    high = at
+                    If at + LOST_ROOM > Size Then Size = at + LOST_ROOM
                 End If
             End If
         End If
     Next
-    Compact = Join(lines, vbLf)
-    ReDim Bytes(0 To Size)
-    s = all.ToText()
-    For k = 1 To Size
-        Bytes(k - 1) = AscW(Mid$(s, k, 1))
+    ReDim place(0 To mCount)
+    For i = 0 To mCount: place(i) = -1: Next
+    ReDim chunk(0 To UBound(lines) + 1): ReDim start(0 To UBound(lines) + 1)
+    ' what keeps its place
+    If high >= 0 Then
+        If mFloor > Size Then Size = mFloor
+        For k = 0 To UBound(lines)
+            i = of1(k)
+            If i >= 0 Then
+                If place(i) < 0 And mFile(i) = own And (mLost(i) Or mKey(i) <> "") Then
+                    place(i) = mPlace(i): chunk(n) = i: start(n) = place(i): n = n + 1
+                    If place(i) + Len(mBytes(i)) > Size Then Size = place(i) + Len(mBytes(i))
+                    If Not mTwice(i) Then of1(k) = -1
+                End If
+            End If
+        Next
+    End If
+    ' the rest behind it
+    For k = 0 To UBound(lines)
+        i = of1(k)
+        If i >= 0 Then
+            If Not mLost(i) Then
+                If place(i) < 0 Or Not mTwice(i) Then place(i) = Size: chunk(n) = i: start(n) = Size: n = n + 1: Size = Size + Len(mBytes(i)): isBehind = True
+                p = InStr(lines(k), "=")
+                r = IIf(Right$(lines(k), 1) = vbCr, vbCr, "")
+                lines(k) = Left$(lines(k), InStr(p, lines(k), """") - 1) & RefOf(NewName, place(i)) & r
+            End If
+        End If
     Next
+    Compact = Join(lines, vbLf)
+    If Not isBehind Then
+        ' (the room of a lost one at the end is not needed)
+        Size = 0
+        For j = 0 To n - 1
+            If mBytes(chunk(j)) <> "" And start(j) + Len(mBytes(chunk(j))) > Size Then Size = start(j) + Len(mBytes(chunk(j)))
+        Next
+    End If
+    ReDim Bytes(0 To Size)
+    If high >= 0 Then For k = 0 To Size - 1: Bytes(k) = 255: Next
+    isBehind = False
+    Set all = New TextBuilder
+    For j = 0 To n - 1
+        i = chunk(j)
+        For k = 1 To Len(mBytes(i))
+            Bytes(start(j) + k - 1) = AscW(Mid$(mBytes(i), k, 1))
+        Next
+        If mLost(i) And start(j) + Len(mBytes(i)) < Size Then isBehind = True
+        all.Append IIf(j > 0, ";", "") & Hex$(start(j)) & IIf(mLost(i), "-", "+") & Hex$(Len(mBytes(i)))
+    Next
+    If Not isBehind Then Exit Function
+    v = TABLE_START & all.ToText() & ">"
+    ReDim Preserve Bytes(0 To Size + Len(v))
+    For k = 1 To Len(v): Bytes(Size + k - 1) = Asc(Mid$(v, k, 1)): Next
+    Size = Size + Len(v)
 End Function
 
 ' ---------------------------------------------------------------- the kinds of pieces
