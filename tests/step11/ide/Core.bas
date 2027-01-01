@@ -28,6 +28,7 @@ Public Sub Main()
     Restarts
     ListedMistakes
     Speed
+    Overviews
     Tidying
     Capitals
     Projects
@@ -462,6 +463,105 @@ Private Sub Speed()
     t = Timer
     s = b.Whole()
     Console.WriteLine "the whole text: " & Format$((Timer - t) * 1000, "0") & " ms"
+End Sub
+
+' The code overview: kept up to date line by line it is the same picture as one that is drawn at once; where the mouse is; what it marks.
+Private Sub Overviews()
+    Dim b As TextBuffer, a As Overview, c As Overview, w(0 To 7) As Long, r As Long, k As Long, s As String, el As Long, ec As Long, l As Long, n As Long, y1 As Long, y2 As Long, bad As Long, badBand As Long
+    Dim top As Long, caret As Long, other As Long, had() As Long, x As Long, y As Long, h As Long, changed As Boolean, t As Double, wrongs As Long
+    Rnd -3: Randomize 3
+    For k = 0 To 399
+        s = s & IIf(k = 0, "", vbCrLf) & Choose(k Mod 6 + 1, "Public Sub Name" & k & "(ByVal Value As Long)", "    ' a comment", "    Value = Value + " & k, vbTab & "Print ""text""; Value", "End Sub", "")
+    Next
+    Set b = New TextBuffer
+    b.Take s
+    Set a = New Overview
+    Set a.Buffer = b
+    Paint a
+    h = 301
+    a.SetSize 60, h, 1
+    ReDim had(0 To 59, 0 To h - 1)
+    For r = 1 To 400
+        l = Int(Rnd * b.Count)
+        Select Case Int(Rnd * 9)
+        Case 0: b.Change l, 0, l, 0, "' new" & vbCrLf & "x = 1" & vbCrLf, el, ec
+        Case 1: b.Change l, Len(b.Item(l)), l, Len(b.Item(l)), " ' goes on _", el, ec
+        Case 2: n = l + Int(Rnd * 6): If n >= b.Count Then n = b.Count - 1
+            b.Change l, 0, n, 0, "", el, ec
+        Case 3: b.Change l, 0, l, Len(b.Item(l)), "    other = 2", el, ec
+        Case 4: b.Undo el, ec
+        Case 5: b.Mark(l) = Int(Rnd * 4)
+        Case 6: top = Int(Rnd * b.Count)
+        Case 7: caret = l: other = l + Int(Rnd * 4)
+        Case 8: top = top + 3
+        End Select
+        If top > b.Count - 30 Then top = b.Count - 30
+        If top < 0 Then top = 0
+        wrongs = r Mod 3: w(0) = l: w(1) = l + 9
+        changed = a.Follow(b.Count, top, 30, caret, other, r Mod 50, -1, w, wrongs, y1, y2)
+        Set c = New Overview
+        Set c.Buffer = b
+        Paint c
+        c.SetSize 60, h, 1
+        c.Follow b.Count, top, 30, caret, other, r Mod 50, -1, w, wrongs, el, ec
+        For y = 0 To h - 1
+            For x = 0 To 59
+                If a.Pixel(x, y) <> c.Pixel(x, y) Then bad = bad + 1
+                If had(x, y) <> a.Pixel(x, y) Then If Not changed Or y < y1 Or y > y2 Then badBand = badBand + 1
+                had(x, y) = a.Pixel(x, y)
+            Next
+        Next
+    Next
+    Check "an overview that follows the changes is as a new one: " & bad, bad = 0
+    Check "and says which rows are others: " & badBand, badBand = 0
+    ' both ends, and the mark goes as the mouse does
+    Set b = New TextBuffer
+    b.Take Replace(Space$(999), " ", "x = 1" & vbCrLf)
+    Set a = New Overview
+    Set a.Buffer = b
+    Paint a
+    a.SetSize 60, 300, 1
+    a.Follow 1000, 0, 40, 0, 0, -1, -1, w, 0, y1, y2
+    Check "it begins with the first line", a.FirstLine = 0 And a.MarkAt = 0 And a.LineHigh = 2
+    a.Follow 1000, 960, 40, 0, 0, -1, -1, w, 0, y1, y2
+    Check "and ends with the last", a.FirstLine = 850 And a.MarkAt = 220
+    bad = 0
+    For top = 0 To 960 Step 7
+        a.Follow 1000, top, 40, 0, 0, -1, -1, w, 0, y1, y2
+        y = a.MarkAt
+        a.Grab y + 5
+        If Abs(a.Pulled(y + 5) - top) > 5 Then bad = bad + 1
+        If a.TopFor(y + 40) <> top Then bad = bad + 1
+        If Not a.IsOnMark(y) Or a.IsOnMark(y + 80) Then bad = bad + 1
+    Next
+    Check "the mark is pulled to where the mouse is: " & bad, bad = 0
+    Check "no further than the ends", a.Pulled(-500) = 0 And a.Pulled(900) = 960
+    ' a short text
+    b.Take "a" & vbCrLf & "b"
+    Check "a short text", a.Follow(2, 0, 40, 0, 0, -1, -1, w, 0, y1, y2) And a.FirstLine = 0 And a.Pulled(200) = 0 And a.TopFor(200) = 0
+    Check "nothing new", Not a.Follow(2, 0, 40, 0, 0, -1, -1, w, 0, y1, y2)
+    b.Mark(1) = 2
+    Check "a breakpoint is seen", a.Follow(2, 0, 40, 0, 0, -1, -1, w, 0, y1, y2) And a.Pixel(2, 2) = &H904800
+    ' speed
+    b.Take Replace(Space$(15000), " ", "    value = value + other * 2      ' a comment" & vbCrLf)
+    a.SetSize 110, 1000, 1
+    t = Timer
+    For k = 1 To 200
+        b.Change 7000, 4, 7000, 4, "x", el, ec
+        a.Follow 15001, 6980, 50, 7000, 7000, -1, -1, w, 0, y1, y2
+    Next
+    Console.WriteLine "the overview after a key: " & Format$((Timer - t) * 5, "0.00") & " ms"
+    t = Timer
+    For k = 1 To 200
+        a.Follow 15001, k * 70, 50, 7000, 7000, -1, -1, w, 0, y1, y2
+    Next
+    Console.WriteLine "after a page: " & Format$((Timer - t) * 5, "0.00") & " ms"
+End Sub
+
+Private Sub Paint(ByVal A As Overview)
+    Dim k As Long
+    For k = mcPaper To mcRunning: A.SetColor k, k * 16 + k * 2048: Next
+    A.SetColor mcPaper, vbWhite
 End Sub
 
 ' The lines of a project file: where new ones go, the section [UBE], and taking lines out.

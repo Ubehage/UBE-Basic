@@ -122,7 +122,7 @@ Total: 10.5
 <section><h2 id="values">Variables and expressions</h2>
 <table>
 <tr><th>Command</th><th>Description</th></tr>
-<tr><td><code>stack</code></td><td>The active procedures with their lines. The current procedure is the first.</td></tr>
+<tr><td><code>stack</code></td><td>The active procedures with their lines. The current procedure is the first. If there are more than 1,000 calls, as in an endless recursion, the older ones are counted: <code>(84318 more calls)</code>. Below that line is the most recent call of each procedure that is not among the first 1,000, with its frame number.</td></tr>
 <tr><td><code>frame number</code></td><td>Selects the procedure to which the following commands apply. 0 is the current procedure, 1 its caller.</td></tr>
 <tr><td><code>locals</code></td><td>The variables of the procedure. A plus sign marks a value that has elements or fields.</td></tr>
 <tr><td><code>open expression</code></td><td>The elements of an array, the fields of a Type or the members of an object.</td></tr>

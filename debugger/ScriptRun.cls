@@ -13,7 +13,7 @@ Attribute VB_Exposed = False
 '   go   into   over   out   pass   end   runto Module Line   next Line [Column]       (all but next wait until it stops again)
 '   run (as go, without waiting)   wait [milliseconds]   pause (Break)   sleep milliseconds   kill
 '   break Module Line   clear Module Line   errors unhandled|class|all
-'   stack [thread]   threads   modules   locals   open expression   more N expression   value expression   do statement
+'   stack [thread]   stackrest (from the row of the calls that are left out)   threads   modules   locals   open expression   more N expression   value expression   tip expression (runs no code)   do statement
 '   frame N: the procedure of the call stack that locals, open, value and do are for
 '   watch expression   whentrue expression   whenchanged expression   in Module Procedure (for the next watches; in * *)   unwatch N   watches
 '   change file N text: line N of a source file counts as text (the file stays as it is)
@@ -145,14 +145,18 @@ Private Sub Perform(ByVal Text As String)
     Case "errors"
         mDbg.ErrorTrapping = IIf(w(1) = "all", dbgAllErrors, IIf(w(1) = "class", dbgInClassModule, dbgUnhandledErrors))
     Case "frame": mFrame = Val(w(1))
-    Case "stack": WriteRows Replace(mDbg.CallStack(Val(w(1))), vbTab & "0" & vbLf, vbLf)
+    Case "stack": WriteStack mDbg.CallStack(Val(w(1))), True
+    Case "stackrest": WriteStack mDbg.CallStack, False
     Case "otherstack": OtherStack
     Case "threads": WriteOut "  " & CountOf(mDbg.Threads) & " threads"
     Case "modules": Modules
     Case "locals": WriteLocals mDbg.Locals(mFrame)
     Case "open": WriteLocals mDbg.Members(rest, mFrame)
     Case "more": WriteLocals mDbg.Members(Trim$(Mid$(rest, Len(w(1)) + 1)), mFrame, Val(w(1)))
-    Case "value": WriteLocals mDbg.Value(rest, mFrame)
+    Case "value"
+        WriteLocals mDbg.Value(rest, mFrame)
+        If mDbg.State = dbgRunning Then WaitNow         ' (the value has ended the program, or is still worked out)
+    Case "tip": WriteLocals mDbg.Value(rest, mFrame, True)
     Case "do", "?", "print"
         If LCase$(w(0)) <> "do" Then rest = Text
         s = mDbg.Execute(rest, mFrame, isHeld, mPatience)
@@ -166,7 +170,14 @@ Private Sub Perform(ByVal Text As String)
     Case "whentrue": WriteOut "  number " & mDbg.AddWatch(rest, dbgBreakWhenTrue, mModule, mProc)
     Case "whenchanged": WriteOut "  number " & mDbg.AddWatch(rest, dbgBreakWhenChanged, mModule, mProc)
     Case "unwatch": mDbg.RemoveWatch Val(w(1))
-    Case "watches": WriteRows mDbg.Watches(mFrame)
+    Case "watches"
+        ' (at first "..." for those that need code)
+        s = mDbg.Watches(mFrame)
+        Do While mDbg.IsAsking
+            If Not mDbg.Poll() Then PortSleep 1
+        Loop
+        If mDbg.State = dbgBreak Then s = mDbg.Watches(mFrame) Else WriteOut "  (it runs on)"
+        WriteRows s
     Case "change": ChangeLine w(1), Val(w(2)), Mid$(Text, Len(w(0)) + Len(w(1)) + Len(w(2)) + 4)
     Case "insert": ChangeLine w(1), Val(w(2)), Mid$(Text, Len(w(0)) + Len(w(1)) + Len(w(2)) + 4), 1
     Case "remove": ChangeLine w(1), Val(w(2)), "", -1
@@ -309,6 +320,24 @@ Private Function CountOf(ByVal Text As String) As Long
     CountOf = UBound(Split(Text & " ", vbLf))
 End Function
 
+' The call stack; WithNewest: also the calls before the row of those that are left out.
+Private Sub WriteStack(ByVal Text As String, ByVal WithNewest As Boolean)
+    Dim r() As String, w() As String, k As Long, isRest As Boolean
+    r = Split(Text, vbLf)
+    For k = 0 To UBound(r)
+        If r(k) <> "" Then
+            w = Split(r(k), vbTab)
+            If w(1) = "" Then
+                isRest = True
+                WriteOut "  (" & w(3) & " more calls)"
+            ElseIf WithNewest Or isRest Then
+                WriteOut "  " & w(0) & " | " & w(1) & " | " & w(2) & IIf(w(3) <> "0", " | " & w(3), "") & IIf(isRest, " | frame " & w(UBound(w)), "")
+            End If
+        End If
+    Next
+    If Not WithNewest And Not isRest Then WriteOut "  nothing is left out"
+End Sub
+
 ' The threads that have not stopped themselves, by the procedure each began with (where they are differs from run to run).
 Private Sub OtherStack()
     Dim r() As String, w() As String, s() As String, k As Long
@@ -363,12 +392,17 @@ Private Sub mDbg_Stopped(ByVal Reason As String)
     If mDbg.ErrorText <> "" And Reason <> "error" Then s = s & " (watch " & mDbg.ErrorText & ")"
     WriteOut s
     mFrame = 0
+    s = mDbg.Locals                     ' (what the IDE asks at once, also when a procedure called by Execute stops)
 End Sub
 
 Private Sub mDbg_Printed(ByVal Text As String)
     If Right$(Text, 2) = vbCrLf Then Text = Left$(Text, Len(Text) - 2)
     If Right$(Text, 1) = vbLf Then Text = Left$(Text, Len(Text) - 1)
     WriteOut "  Debug.Print: " & Text
+End Sub
+
+Private Sub mDbg_ValueCame()
+    WriteOut "  (the value is there; it stands at " & mDbg.Module & "." & mDbg.Procedure & ", line " & Here() & ")"
 End Sub
 
 Private Sub mDbg_Answered(ByVal Text As String)

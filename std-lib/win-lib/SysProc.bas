@@ -7,6 +7,7 @@ Private Declare Function CreateProcessW Lib "kernel32" (ByVal lpApplicationName 
     ByVal lpProcessAttributes As LongPtr, ByVal lpThreadAttributes As LongPtr, ByVal bInheritHandles As Long, _
     ByVal dwCreationFlags As Long, ByVal lpEnvironment As LongPtr, ByVal lpCurrentDirectory As LongPtr, _
     ByVal lpStartupInfo As LongPtr, ByVal lpProcessInformation As LongPtr) As Long
+Private Declare Function GetCurrentProcessId Lib "kernel32" () As Long
 Private Declare Function GetModuleHandleW Lib "kernel32" (ByVal lpModuleName As LongPtr) As LongPtr
 Private Declare Function GetModuleFileNameW Lib "kernel32" (ByVal hModule As LongPtr, ByVal lpFilename As LongPtr, ByVal nSize As Long) As Long
 Private Declare Function CreateMutexW Lib "kernel32" (ByVal lpMutexAttributes As LongPtr, ByVal bInitialOwner As Long, _
@@ -77,6 +78,10 @@ Public Function SysExePath() As String
         room = room * 2
     Loop
     SysExePath = Left$(SysExePath, n)
+End Function
+
+Public Function SysProcessId() As Long
+    SysProcessId = GetCurrentProcessId()
 End Function
 
 ' Where the program is in memory.

@@ -1,0 +1,5 @@
+Type=Exe
+Module=LongOne; LongOne.bas
+Startup="Sub Main"
+Name="Clean"
+Console=Yes

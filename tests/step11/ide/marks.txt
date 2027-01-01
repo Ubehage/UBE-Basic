@@ -1,0 +1,24 @@
+== marks
+wait 2500
+key DOWN DOWN DOWN DOWN DOWN DOWN
+key F9
+key DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN
+key A-e
+key b
+wait 300
+key C-HOME
+wait 400
+== find
+key C-f
+wait 800
+type other = Value * 7
+key ENTER
+wait 800
+== stop
+key ESC
+wait 300
+key F5
+wait 12000
+== menu
+key A-f
+wait 500

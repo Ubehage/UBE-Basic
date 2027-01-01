@@ -1,0 +1,37 @@
+> break Deep 22
+> start $prog
+  [breakpoint] Deep.Down, line 22
+> change Deep.bas 9     Debug.Print "later"; here
+> insert Deep.bas 16     Debug.Print "in First"; mine
+> insert Deep.bas 33     Debug.Print "in Halfway"; half
+> patch $make $folder/Deep.ube $prog -library $lib -edit e
+  changed
+> stackrest
+  (4000 more calls)
+  Deep | Halfway | 32 | frame 3000
+  Deep | First | 15 | frame 5001
+  Deep | Main | 8 | frame 5002
+> frame 5001
+> locals
+    Given = 5 : Long
+    mine = 10 : Long
+> frame 0
+> change Deep.bas 8     First "5"
+> change Deep.bas 12 Private Sub First(ByVal Given As String)
+> patch $make $folder/Deep.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: the declaration of First has changed
+> change Deep.bas 8     First 5
+> change Deep.bas 12 Private Sub First(ByVal Given As Long)
+> change Deep.bas 12 Private Sub First(ByVal Given As Long, Optional ByVal More As Long)
+> patch $make $folder/Deep.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: the declaration of First has changed
+> change Deep.bas 12 Private Sub First(ByVal Given As Long)
+> clear Deep 22
+> go
+  Debug.Print: the end
+  Debug.Print:  2999 
+  Debug.Print: in Halfway 1000 
+  Debug.Print:  1999 
+  Debug.Print: in First 10 
+  Debug.Print: later 77 
+  [ended] exit code 0

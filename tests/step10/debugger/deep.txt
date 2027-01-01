@@ -1,0 +1,39 @@
+# a call stack of 5,000 calls
+break Deep 22
+start $prog
+say the newest 1,000 calls, how many are left out, and the procedures that are only further down, each with its frame's number
+stackrest
+locals
+frame 999
+locals
+frame 2999
+locals
+frame 3000
+locals
+frame 5001
+locals
+? mine; Given
+do mine = 11
+? mine
+frame 5002
+locals
+frame 0
+# Step Out, Step Over and Break know the calls that are left out
+out
+stackrest
+over
+over
+stackrest
+break Deep 32
+clear Deep 22
+go
+stackrest
+frame 1
+locals
+break Deep 16
+go
+stack
+locals
+out
+stack
+go

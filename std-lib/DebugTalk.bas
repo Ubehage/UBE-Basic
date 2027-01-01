@@ -17,6 +17,8 @@ Private Const DF_VARS As Long = 72
 #Else
 Public Const DF_VARS As Long = 64
 #End If
+Private Const STACK_ROWS As Long = 1000      ' StackText
+Private Const SEEN_SIZE As Long = 65536
 Private Const DF_LEFT As Long = 20
 Private Const DF_MODE As Long = 32
 Private Const DF_HANDLER As Long = 40
@@ -99,6 +101,8 @@ Private Const MAP_FRAME As Long = 8           ' the frame a step began in
 Private Const WISH_STEP As Long = 2           ' a step of MAP_THREAD (0: any) ends in a frame older than MAP_FRAME
 Private Const WISH_HOLD As Long = 4           ' another part has stopped: every thread but MAP_THREAD waits
 Private Const WISH_QUIET As Long = 8          ' the debugger works something out in another process: nothing stops here
+Private Const WISH_GIVEUP As Long = 16        ' what the debugger has asked for takes too long: the thread leaves it (of another part: MAP_THREAD, the rest waits)
+Private Const WISH_ASKED As Long = 32         ' as WISH_HOLD, but MAP_THREAD works out what the debugger asked another part for: it does not stop here
 
 Private Const STEP_INTO As Long = 1
 Private Const STEP_OVER As Long = 2
@@ -145,6 +149,7 @@ Private SkipFrame As LongLong                ' this statement is run without ano
 Private SkipAt As Long
 Private Watches() As Watch
 Private WatchCount As Long
+Private WatchSaid As String                  ' what DebugWatched has found
 #If EditBuild Then
 Private LookOnce As Long                     ' a procedure's code changed while it runs: the next statement asks
 Private UndoFrame() As LongLong              ' BringAll: the frames that it changed, and the tables that they had
@@ -473,18 +478,24 @@ End Sub
 ' ---------------------------------------------------------------- stops
 
 ' Before a statement, when the map says that there may be something: 0 go on, -1 end the program, else the number of the
-' statement to go on with.
+' statement to go on with; -4 see GivesUp.
 Public Function DebugStep(ByVal F As LongLong, ByVal P As LongLong) As Long
     Dim why As String, r As LongLong, info As Long, m As LongLong, b As Long, more As String, wish As Long
-    If DebugQuiet <> 0 Then Exit Function
+    If DebugQuiet <> 0 Then
+        If GivesUp() Then DebugStep = -4
+        Exit Function
+    End If
     If State = 0 Then Connect P
     If State = 1 Then MemByte(MemLongLong(P)) = 0: Exit Function
-    Do While MemByte(Map + MAP_BREAK) = WISH_HOLD
+    Do
+        wish = MemByte(Map + MAP_BREAK)
+        If wish <> WISH_HOLD And wish <> WISH_ASKED And wish <> WISH_GIVEUP Then Exit Do
         If MemLong(Map + MAP_THREAD) = SysThreadId() Then Exit Do
         If ProjectCarried Then CarryForDebugger
         SysDebugWait
     Loop
-    If MemByte(Map + MAP_BREAK) = WISH_QUIET Then Exit Function
+    If wish = WISH_GIVEUP Then LeaveIt: DebugStep = -4: Exit Function
+    If wish = WISH_QUIET Or wish = WISH_ASKED Then Exit Function
     Enter
     If State <> 2 Then Leave: Exit Function
     If SkipFrame = F And SkipAt = MemLong(F + DF_AT) Then
@@ -531,7 +542,11 @@ Public Function DebugStep(ByVal F As LongLong, ByVal P As LongLong) As Long
         End If
     End If
     ' (every watch is looked at, so that "changed" means since the last statement)
-    If WatchCount > 0 Then more = Watched(F)
+    If WatchCount > 0 Then
+        m = AddressOf DebugWatched                  ' (End in a Property that is watched: see AskFrame)
+        b = ComCall(m, -1, F)
+        more = WatchSaid
+    End If
     If why = "" And more <> "" Then why = "watch"
 #If EditBuild Then
     ' (it was asked only because of a change, IsOld: from now on not at every statement)
@@ -559,8 +574,9 @@ End Function
 ' An error on its way out of a statement: 0 it goes to the handler or the caller, else as DebugStep.
 Public Function DebugFault(ByVal F As LongLong, ByVal P As LongLong, ByVal Status As Long) As Long
     Dim mode As Long, e As ErrBox, n As Long, text As String, was As LongLong
-    If Status <> 1 Or State <> 2 Or DebugQuiet <> 0 Then Exit Function
-    If MemByte(Map + MAP_BREAK) = WISH_QUIET Then Exit Function
+    If Status <> 1 Or State <> 2 Then Exit Function
+    If GivesUp() Then DebugFault = -4: Exit Function
+    If IsAsked() Then Exit Function
     If MemLong(F + DF_LEFT) = 1 Then MemLongLong(F + DF_TELL) = 1: Exit Function
     mode = MemByte(Map + MAP_ERRORS)
     MemLongLong(F + DF_TELL) = 1
@@ -582,6 +598,58 @@ Public Function DebugFault(ByVal F As LongLong, ByVal P As LongLong, ByVal Statu
     DebugErr = was
     ErrRestore VarPtr(e)
 End Function
+
+' An event's procedure has failed, which ends the program, and no statement has told the debugger: there was no stack left to begin the procedure. The statement that
+' raised the event shows the error. It cannot be tried again in the middle of the event, so it stays there until the program is ended or gets the error.
+Public Sub DebugUnseen()
+    Dim e As ErrBox, n As Long, text As String, was As LongLong, r As Long
+    If State <> 2 Or Top = 0 Then Exit Sub
+    If MemLong(Top + DF_LEFT) <> 0 Then Exit Sub
+    If IsAsked() Then Exit Sub
+    n = ErrNumber()
+    text = ErrDescription()
+    ErrSave VarPtr(e)
+    was = DebugErr
+    DebugErr = VarPtr(e)
+    Enter
+    Do
+        If State <> 2 Then r = 0 Else r = Stopped(Top, "error", n, text, 5)
+    Loop While r > 0
+    Leave
+    DebugErr = was
+    ErrRestore VarPtr(e)
+    If r = -1 Then EventEnd 2
+End Sub
+
+' What runs on this thread was asked for by the debugger, as a value: nothing stops in it.
+Private Function IsAsked() As Boolean
+    Dim wish As Long
+    IsAsked = True
+    If DebugQuiet <> 0 Then Exit Function
+    wish = MemByte(Map + MAP_BREAK)
+    If wish = WISH_QUIET Then Exit Function
+    IsAsked = ((wish = WISH_ASKED Or wish = WISH_GIVEUP) And MemLong(Map + MAP_THREAD) = SysThreadId())
+End Function
+
+' ... and it is to be left now: it took too long, or (the value of a watch, before a statement) Break was chosen. Every procedure of the program ends then,
+' past its handlers, until what asked gets the error.
+Public Function GivesUp() As Boolean
+    Dim wish As Long
+    If State <> 2 Then Exit Function
+    wish = MemByte(Map + MAP_BREAK)
+    If wish <> WISH_GIVEUP And wish <> 1 Then Exit Function
+    If DebugQuiet <> 0 Then
+        GivesUp = True
+    ElseIf wish = WISH_GIVEUP Then
+        GivesUp = (MemLong(Map + MAP_THREAD) = SysThreadId())
+    End If
+    If GivesUp Then LeaveIt
+End Function
+
+Private Sub LeaveIt()
+    ErrClear
+    MemLong(ThreadBlock) = 18                 ' Err.Number: User interrupt occurred
+End Sub
 
 ' A handler of the procedure or of those that called it, up to the event, takes an error of F.
 Private Function IsHandled(ByVal F As LongLong) As Boolean
@@ -608,7 +676,7 @@ End Function
 Public Function DebugHalt(ByVal F As LongLong, ByVal P As LongLong, ByVal Why As Long) As Long
     If State <> 2 Then Exit Function
     DebugHalt = -2
-    If DebugQuiet <> 0 Or MemByte(Map + MAP_BREAK) = WISH_QUIET Then Exit Function
+    If IsAsked() Then Exit Function
     Enter
     If State = 2 Then DebugHalt = Stopped(F, IIf(Why = 0, "stop", "assert"), 0, "", 2)
     Leave
@@ -622,7 +690,7 @@ Public Function DebugShown(ByVal Text As String) As Boolean
 End Function
 
 ' The thread stops at F, and does what the debugger says until it shall go on. What: 0 before a statement, 1 an error, 2 in a Stop, 3 while it
-' waits for an event (F may be 0).
+' waits for an event (F may be 0), 5 see DebugUnseen: 1 when the error is not passed on.
 Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number As Long, ByVal Text As String, ByVal What As Long) As Long
     Dim cmd As String, w() As String, was As Long, target As Long, n As Long
 #If EditBuild Then
@@ -658,7 +726,7 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
 #End If
         Case "end": Stopped = -1: Exit Do
         Case "next"
-            If What <> 3 Then n = NextAt(F, CLng(w(1)), Val(w(2))) Else n = 0
+            If What < 3 Then n = NextAt(F, CLng(w(1)), Val(w(2))) Else n = 0
             If n > 0 Then
                 target = n
 #If EditBuild Then
@@ -695,7 +763,8 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
         End If
     End If
 #End If
-    If Stopped <> -1 Then
+    If What = 5 And Stopped <> -1 Then Stopped = 1: StepMode = 0
+    If Stopped <> -1 And What <> 5 Then
         If target = 0 And What = 1 Then target = MemLong(F + DF_AT)          ' the statement is tried again
         If target <> 0 Then
             Stopped = target
@@ -1185,6 +1254,10 @@ End Sub
 
 ' ---------------------------------------------------------------- watches
 
+Public Function DebugWatched(ByVal F As LongLong) As Long
+    WatchSaid = Watched(F)
+End Function
+
 ' One on each line: id, kind, module, procedure, expression.
 Private Sub SetWatches(ByVal Text As String)
     Dim all() As String, w() As String, k As Long
@@ -1242,7 +1315,7 @@ End Sub
 ' The frames of a thread in every part, the newest first: At(0 to Count - 1), and the card of the part each belongs to. (The stack grows
 ' downwards on every system UBE knows: the newest has the lowest address.)
 Private Function AllFrames(ByVal Thread As Long, At() As LongLong, Owned() As LongLong) As Long
-    Dim c As Long, k As Long, j As Long, n As Long, f As LongLong, a As LongLong, first As Long, last As LongLong
+    Dim c As Long, k As Long, j As Long, n As Long, f As LongLong, a As LongLong, first As Long, last As LongLong, own() As LongLong, m As Long, isMixed As Boolean, isMore As Boolean
     ReDim At(0 To 63)
     ReDim Owned(0 To 63)
     If CardCount = 0 Then SetCards CStr(VarPtr(Card(0)))
@@ -1250,25 +1323,53 @@ Private Function AllFrames(ByVal Thread As Long, At() As LongLong, Owned() As Lo
     For c = 0 To CardCount - 1
         a = Cards(c)
         f = 0
-        first = 0: last = 0
+        first = 0: last = 0: m = 0
         For k = 0 To MemLong(MemLongLong(a + 16)) - 1
             If MemLong(MemLongLong(a) + 4 * CLngLng(k)) = Thread Then f = MemLongLong(MemLongLong(MemLongLong(a + 8) + 8 * CLngLng(k))): Exit For
         Next
-        Do While f <> 0
-            If n > UBound(At) Then ReDim Preserve At(0 To 2 * n): ReDim Preserve Owned(0 To 2 * n)
-            ' (from here on another thread's, for which this one works: DebugLend)
-            If f < last Then first = n
-            last = f
-            j = n
-            Do While j > first
-                If At(j - 1) < f Then Exit Do
-                At(j) = At(j - 1): Owned(j) = Owned(j - 1)
-                j = j - 1
+        If f <> 0 Then
+            ReDim own(0 To 63)
+            Do While f <> 0
+                If m > UBound(own) Then ReDim Preserve own(0 To 2 * m)
+                own(m) = f
+                m = m + 1
+                ' (from here on another thread's, for which this one works: DebugLend)
+                If f < last Then isMixed = True
+                last = f
+                f = MemLongLong(f)
             Loop
-            At(j) = f: Owned(j) = a
-            n = n + 1
-            f = MemLongLong(f)
-        Loop
+            If n + m > UBound(At) Then ReDim Preserve At(0 To 2 * (n + m)): ReDim Preserve Owned(0 To 2 * (n + m))
+            If isMixed Then
+                last = 0
+                For k = 0 To m - 1
+                    f = own(k)
+                    If f < last Then first = n
+                    last = f
+                    j = n
+                    Do While j > first
+                        If At(j - 1) < f Then Exit Do
+                        At(j) = At(j - 1): Owned(j) = Owned(j - 1)
+                        j = j - 1
+                    Loop
+                    At(j) = f: Owned(j) = a
+                    n = n + 1
+                Next
+            Else
+                ' two rows that are in order, into one, from the end: a deep recursion may have 100,000 frames in each
+                j = n - 1: k = m - 1
+                n = n + m
+                Do While k >= 0
+                    If j >= 0 Then isMore = (At(j) > own(k)) Else isMore = False
+                    If isMore Then
+                        At(j + k + 1) = At(j): Owned(j + k + 1) = Owned(j)
+                        j = j - 1
+                    Else
+                        At(j + k + 1) = own(k): Owned(j + k + 1) = a
+                        k = k - 1
+                    End If
+                Loop
+            End If
+        End If
     Next
     SysLockLeave ListLock
     AllFrames = n
@@ -1276,13 +1377,21 @@ End Function
 
 ' A command about the frame number K (0 the newest) of the thread that is stopped: the part that has it answers. (A part's strings are
 ' its own: another could not free them.)
+' It is called by address, as an event is: End in what it runs, or the debugger's End where that has stopped, ends the program there.
+' Else the End would come through here to the statement that stopped, which takes its answer from Stopped and would go on.
 Private Sub AskFrame(ByVal K As String, ByVal Cmd As String)
-    Dim at() As LongLong, owned() As LongLong, n As Long, i As Long, done As Long
+    Dim at() As LongLong, owned() As LongLong, n As Long, i As Long, done As Long, f As LongLong, part As LongLong
     n = AllFrames(Owner, at, owned)
-    If n = 0 Then Answer 0, Cmd: Exit Sub
-    i = Val(K)
-    If i >= n Then i = n - 1
-    If owned(i) = VarPtr(Card(0)) Then Answer at(i), Cmd Else done = ComCall(MemLongLong(owned(i) + 32), -1, at(i), MemLongLong(VarPtr(Cmd)))
+    part = VarPtr(Card(0))
+    If n > 0 Then
+        i = Val(K)
+        If i >= n Then i = n - 1
+        f = at(i): part = owned(i)
+    End If
+    done = ComCall(MemLongLong(part + 32), -1, f, MemLongLong(VarPtr(Cmd)))
+    ' (a step out of what it ran has ended here)
+    StepMode = 0
+    SkipFrame = 0
 End Sub
 
 Private Sub Answer(ByVal F As LongLong, ByVal Cmd As String)
@@ -1290,8 +1399,8 @@ Private Sub Answer(ByVal F As LongLong, ByVal Cmd As String)
     w = Split(Cmd & vbTab & vbTab & vbTab, vbTab)
     Select Case w(0)
     Case "locals": Tell EvalLocals(F)
-    Case "open": Tell EvalOpen(F, PlainText(w(2)), CLngLng(w(3)))
-    Case "value": Tell EvalValue(F, PlainText(w(2)))
+    Case "open": Tell EvalOpen(F, PlainText(w(2)), CLngLng(w(3)), w(4) = "free")
+    Case "value": Tell EvalValue(F, PlainText(w(2)), w(3) = "free")
     Case "do": Tell EvalDo(F, PlainText(w(2)))
 #If EditBuild Then
     Case "base": Tell "ok" & vbTab & CStr(Program)
@@ -1320,6 +1429,8 @@ Public Function DebugRelay(ByVal F As LongLong, ByVal Cmd As LongLong) As Long
     was = Halted
     Halted = 1
     Answer F, DebugText(Cmd)
+    StepMode = 0
+    SkipFrame = 0
     Halted = was
     Leave
     DebugRelay = 1
@@ -1330,17 +1441,49 @@ Private Function Position(ByVal F As LongLong) As String
     Position = ModuleName(F) & vbTab & ProcName(F) & vbTab & CStr(DebugLine(F))
 End Function
 
-' Module, procedure, line, column; Parted: with the part's card as a fifth field.
+' Module, procedure, line, column; Parted: with the part's card as a fifth field. An endless recursion may have 100,000 and more: then only the newest
+' STACK_ROWS, a row without names that has the number of those left out as its column, and for each procedure that is not among the newest ones its newest
+' call, with that frame's number (AskFrame) as a last field: what the debugger wants to know of a running procedure is there, however deep it is.
 Private Function StackText(ByVal Thread As String, ByVal Parted As Boolean) As String
-    Dim at() As LongLong, owned() As LongLong, n As Long, k As Long, id As Long
+    Dim at() As LongLong, owned() As LongLong, n As Long, k As Long, id As Long, rows() As String, count As Long, seen() As LongLong, others As Long, isWanted As Boolean
     id = Val(Thread)
     If id = 0 Then id = Owner
     n = AllFrames(id, at, owned)
-    StackText = "stack"
+    ReDim rows(0 To 255)
+    rows(0) = "stack": count = 1
+    If n > STACK_ROWS + 1 Then ReDim seen(0 To SEEN_SIZE - 1)
     For k = 0 To n - 1
-        StackText = StackText & vbLf & Position(at(k)) & vbTab & CStr(DebugColumn(at(k)))
-        If Parted Then StackText = StackText & vbTab & CStr(owned(k))
+        If n > STACK_ROWS + 1 Then
+            If k = STACK_ROWS Then count = count + 1                ' (its row)
+            isWanted = IsFirst(seen, others, MemLongLong(at(k) + 8)) Or k < STACK_ROWS
+        Else
+            isWanted = True
+        End If
+        If isWanted Then
+            If count > UBound(rows) Then ReDim Preserve rows(0 To 2 * count)
+            rows(count) = Position(at(k)) & vbTab & CStr(DebugColumn(at(k)))
+            If Parted Then rows(count) = rows(count) & vbTab & CStr(owned(k))
+            If k >= STACK_ROWS And n > STACK_ROWS + 1 Then rows(count) = rows(count) & vbTab & CStr(k)
+            count = count + 1
+        End If
     Next
+    If n > STACK_ROWS + 1 Then rows(STACK_ROWS + 1) = vbTab & vbTab & "0" & vbTab & CStr(n - (count - 2))
+    ReDim Preserve rows(0 To count - 1)
+    StackText = Join(rows, vbLf)
+End Function
+
+' The procedure with the table P comes for the first time. (Seen: a table in which its place follows from its address.)
+Private Function IsFirst(Seen() As LongLong, Count As Long, ByVal P As LongLong) As Boolean
+    Dim k As Long
+    k = CLng((P \ 8) And (SEEN_SIZE - 1))
+    Do Until Seen(k) = 0
+        If Seen(k) = P Then Exit Function
+        k = (k + 1) And (SEEN_SIZE - 1)
+    Loop
+    If Count >= SEEN_SIZE \ 2 Then Exit Function
+    Seen(k) = P
+    Count = Count + 1
+    IsFirst = True
 End Function
 
 Private Function ThreadText() As String

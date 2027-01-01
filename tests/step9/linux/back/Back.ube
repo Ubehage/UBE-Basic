@@ -1,0 +1,6 @@
+Type=Exe
+Form=FBack.frm
+Module=MBack; MBack.bas
+Startup="Sub Main"
+Name="Back"
+Console=Yes

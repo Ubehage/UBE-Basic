@@ -98,6 +98,11 @@ Private mProcChain() As Long
 Private mVarHead() As Long
 Private mVarTail() As Long
 Private mVarChain() As Long
+' The modules by their names, in the same way (FindModule).
+Private mModName() As String           ' in small letters
+Private mModHead() As Long
+Private mModTail() As Long
+Private mModChain() As Long
 
 ' module variables and constants
 Private mVarName() As String
@@ -229,9 +234,11 @@ Private Sub Class_Initialize()
     Dim k As Long
     ReDim mProcHead(0 To SLOTS - 1): ReDim mProcTail(0 To SLOTS - 1): ReDim mProcChain(0 To 255)
     ReDim mVarHead(0 To SLOTS - 1): ReDim mVarTail(0 To SLOTS - 1): ReDim mVarChain(0 To 255)
+    ReDim mModHead(0 To SLOTS - 1): ReDim mModTail(0 To SLOTS - 1): ReDim mModChain(0 To 15): ReDim mModName(0 To 15)
     For k = 0 To SLOTS - 1
         mProcHead(k) = -1
         mVarHead(k) = -1
+        mModHead(k) = -1
     Next
     ReDim mProcName(0 To 255): ReDim mProcModule(0 To 255): ReDim mProcNode(0 To 255)
     ReDim mProcIsDeclare(0 To 255): ReDim mProcPublic(0 To 255): ReDim mProcKind(0 To 255)
@@ -247,12 +254,21 @@ End Sub
 
 ' ---------------------------------------------------------------- modules
 
+' (Module has its name already, and keeps it)
 Public Function AddModule(ByVal Module As SourceModule, ByVal Internal As Boolean) As Long
+    Dim k As Long
     If mModCount > UBound(mMod) Then
         ReDim Preserve mMod(0 To mModCount * 2 + 1)
         ReDim Preserve mModInternal(0 To mModCount * 2 + 1)
+        ReDim Preserve mModName(0 To mModCount * 2 + 1)
+        ReDim Preserve mModChain(0 To mModCount * 2 + 1)
     End If
     Set mMod(mModCount) = Module
+    mModName(mModCount) = LCase$(Module.ModuleName)
+    k = NameSlot(mModName(mModCount))
+    If mModHead(k) < 0 Then mModHead(k) = mModCount Else mModChain(mModTail(k)) = mModCount
+    mModTail(k) = mModCount
+    mModChain(mModCount) = -1
     If Module.ComKind <> 0 Then mHasCom = True
     If Module.ComKind = 3 Then mHasFaces = True
     mModInternal(mModCount) = Internal
@@ -529,7 +545,7 @@ End Function
 ' modules first, so its own module hides a std-lib module of the same name; std-lib's code (and
 ' FromModule -1, the compiler's own calls) sees std-lib's modules only.
 Public Function FindModule(ByVal Name As String, ByVal FromModule As Long) As Long
-    Dim i As Long, pass As Long, first As Long, last As Long
+    Dim i As Long, pass As Long, first As Long, last As Long, head As Long
     Name = LCase$(Name)
     first = 1
     last = 2
@@ -540,12 +556,13 @@ Public Function FindModule(ByVal Name As String, ByVal FromModule As Long) As Lo
     ElseIf mMod(FromModule).IsLibrary Then
         first = 2
     End If
+    head = mModHead(NameSlot(Name))
     For pass = first To last
-        For i = 0 To mModCount - 1
-            If mMod(i).IsLibrary = (pass = 2) And LCase$(mMod(i).ModuleName) = Name Then
-                FindModule = i: Exit Function
-            End If
-        Next
+        i = head
+        Do While i >= 0
+            If mModName(i) = Name Then If mMod(i).IsLibrary = (pass = 2) Then FindModule = i: Exit Function
+            i = mModChain(i)
+        Loop
     Next
     FindModule = -1
 End Function

@@ -1,0 +1,43 @@
+# End in what the Immediate window has called: after an error, at a Stop, in an endless recursion, and by the statement End; and no step is left over from it
+start $prog
+? Boom(2)
+stack
+end
+start $prog
+? Stands(2)
+end
+start $prog
+? NoEnd(1)
+end
+start $prog
+do Quit
+start $prog
+? Plus(1)
+? Stands(2)
+over
+over
+over
+? Plus(2)
+do Plus 3
+? Stands(1)
+into
+into
+? Plus(4)
+go
+? Plus(5)
+go
+? Plus(6)
+end
+# a call in a call
+start $prog
+? Stands(2)
+? Stands(3)
+? Boom(2)
+end
+# End in a value, and in a watch
+start $prog
+value Leaves(0)
+value Leaves(1)
+start $prog
+whentrue Leaves(1) = 5
+over

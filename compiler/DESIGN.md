@@ -2765,7 +2765,7 @@ the one it started and the ActiveX EXEs that one starts. Messages are a length (
 | `run` | it goes on |
 
 Commands while stopped: `go`, `into`, `over`, `out`, `pass`, `end`, `next` line column, `stack` thread, `threads`, `locals` frame, `open` frame expression, `do` frame text (the
-Immediate window), `value` frame expression, `watch` ..., each answered with one message; `parts` cards has no answer.
+Immediate window), `value` frame expression, `watch` ... (`open` and `value` with a last field `free`), each answered with one message; `parts` cards has no answer.
 
 **Expressions** are read and worked out in the program by `DebugEval`, with the library's own operators on Variants. A name means: a local, a
 member of Me, something of the module, something Public of another module, a function of the language. `?` or Print shows, `a = b`
@@ -2773,6 +2773,13 @@ and `Set a = b` store, a name with arguments calls; breakpoints work in what the
 of the program (`LibraryConstants`).
 What they call may never be done: a loop, or a `SyncLock` on what a held thread has locked (every thread is held during a stop, and does not give it back). `Debugger.Execute` with a `Patience`
 then lets the program count as running: Break stops a loop, End ends the program, and the answer comes with `Answered`, as after a breakpoint in it. The IDE gives a line 0.3 seconds. Tested by `heldlock.txt`.
+
+**Values have a limit** (`Debugger.Ask`; tested by `asked.txt`). `value` and `open` take a last field `free`: then `DebugEval` runs nothing of the program (`NeedsCode`): no
+procedure, no Property, no default member, no `As New`; the answer is error 1001. What the library's own objects tell without side effects is allowed (`Late.LateIsPlain`). Without
+`free` code may run. The map's byte +1 says 32 while a question is worked out, and 16 when it is to be given up: the next statement of the thread that works on it
+leaves its procedure (`DebugStep` gives -4, and the code of the procedure goes to its end as for an error 18 that no handler sees), and so do all below it; what waits for a `SyncLock`
+(`ObjectLocks.SyncEnter`) looks for it too. What cannot be reached so, because it waits in the system, goes on: the debugger counts the program as running and raises `ValueCame` when the
+answer is there. `Watches` does not wait: values that need code are worked out one after another from `Poll`, and `Known` says that one has come.
 
 **Watches** that break are looked at before every statement in their module and procedure: "when true" stops at each statement where it is true, "when
 changed" when the value is another than at the last look.
@@ -2788,6 +2795,11 @@ changed" when the value is another than at the last look.
 - Declares: each one the program calls gets a hidden procedure `$declare.Name` that calls it (`Compilation.AddDeclareCalls`), so that its arguments are
   converted as anywhere. `As Any` takes a LongPtr there, which the evaluator makes: the address of a variable, or with `ByVal` the value. A text
   goes in as a copy; what the Declare writes into it does not come back.
+
+**`stack` is never longer than it is useful.** A recursion that has used up the stack has 100,000 calls and more. Of more than 1,000 come the newest 1,000, a row with
+two empty names and the number of those left out as its column, and for each procedure that is not among the 1,000 its newest call, with the number of its
+frame as a last field: so a procedure that runs is always there, and `locals`, `open` and the others take its number. All of it is linear (`AllFrames` merges the lists of
+the parts, `StackText` has a table of the procedures it has named): the whole stack takes less than half a second.
 
 **Several statements on one line** are steps of their own; a breakpoint belongs to the line and stops at its first. The table of statements has a column for
 those that are not the first, `stop` and `stack` give it, and `next` takes it.

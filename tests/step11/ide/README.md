@@ -6,7 +6,7 @@
     Core.com .
 
 It prints `WRONG` for each fault and ends with `N good, 0 wrong`. It checks undo and redo with 400 random changes, the speed with 20,000 lines, the
-tidying of lines, the checking of single lines, the lines of a project file (where a new one goes, the section `[UBE]`, Version Information, Save As), and for every project and source file below the folder that opening and saving gives the same bytes. The
+tidying of lines, the code overview (400 random steps: kept up to date line by line it has the same pixels as one that is drawn at once; the places of the mouse; the time for a key and a page), the checking of single lines, the lines of a project file (where a new one goes, the section `[UBE]`, Version Information, Save As), and for every project and source file below the folder that opening and saving gives the same bytes. The
 sources go through the tidying and the line check too; what it would change or object to is printed (mistakes on purpose in the tests).
 
 `Definitions.ube` is a console program that asks for the definitions of names in `demo/` and in std-lib (run it from the repository's root):
@@ -30,8 +30,23 @@ It ends with `51 good, 0 wrong`, and `Used.ube` in the folder prints `<my>ef`.
 `Manifests.ube` is a console program that tests the dialog Look and Manifest without its window: which lines a choice writes, changes and takes away, and what the dialog says.
 It ends with `91 good, 0 wrong`.
 
+`Safety.ube` (Linux: `SafetyLinux.ube`) is a console program that tests, without a window, that the IDE loses nothing; run it in the root:
+
+    ubec tests/step11/ide/Safety.ube Safety.com
+    Safety.com <folder for its files>
+
+It checks the numbers of the lines with 300 rounds of random changes (cut, paste, undo, the program's text put back, another text on the disk), files that another program changes, empties,
+cuts off or deletes, Undo and Redo over a file that was read again with Save after each (byte for byte, for a module, class, UserControl and a form with pictures),
+files that may not be written or cannot be read, saves that fail, and the recovery: a process of its own is ended at every step at which a file is written, renamed or deleted, and each time one whole round of the texts must be found.
+It opens and closes a project with a large module 24 times: the memory must not grow. It ends with `... good, 0 wrong` (Linux has some more, for two files whose names differ in capitals).
+
 `Drive.ube` makes a small program that works the IDE with the mouse and keys, for the tests in the virtual machines. It reads lines such as `click 100 200`,
-`type Dim a As Long`, `key C-S-F8`, `move X Y`, `drag X1 Y1 X2 Y2`, `wheel X Y -3`, `wait 500`. `demo/` is the project that the tests open.
+`type Dim a As Long`, `key C-S-F8`, `move X Y`, `drag X1 Y1 X2 Y2`, `wheel X Y -3`, `wait 500`. A wait of a fixed length is only for what is over at once.
+For a compile the scripts remember the status line (`look X Y W H`) before the key that starts it, and then wait until it has changed and stood still for
+five seconds (`rests 5000`), as it counts the seconds; `changes` waits only until it changes, `until Text` for a title. A wait in vain prints `STOPPED` and ends the
+script after five minutes. `only UBE|Make` ends the script before its next key or letter when the window in front has none of these texts in its title, so that nothing is
+typed into another program. The status line must therefore be where the script expects it: the window at the place that is given below
+(`manifest.txt` is one script for both systems and still waits a fixed time). `demo/` is the project that the tests open.
 
 ## The windows
 
@@ -93,6 +108,38 @@ The Windows script needs the IDE maximized at 1024 x 768 with `Seen=1111`, `Dock
 | `many`, `more` | twelve bold rows, then twelve pale ones and twelve new bold ones, the first of them is seen |
 | `question` | "Save changes to the following files?", the old project still behind it |
 | `opened` | the project Names; the pane says "No errors", the tab Errors without a number |
+
+`empty.txt` works the IDE on either system, started without a file name, with keys only. Before it, an IDE must have opened `demo/Demo.ube` once (it is the first of the recent projects):
+
+| Picture | What it must show |
+|-----|-----|
+| `start` | the dialog New Project over an empty work area, with the check box "Don't show this dialog in the future" |
+| `empty`, `menu` | no editor and no tabs; in the File menu only New, Open, the recent projects and Exit are not dimmed |
+| `keys` | the same after twelve shortcut keys that need a project |
+| `new` | a new project with Form1 |
+| `again` | the empty area after Close Project, then the project Demo |
+| `ask`, `kept` | "Save changes to the following files?"; after Cancel everything is as it was |
+| `gone` | empty again |
+
+`overview-linux.txt` and `overview-windows.txt` (with `compiler/CodeGen.cls` as the only module of a project) use the code overview:
+
+| Picture | What it must show |
+|-----|-----|
+| `open` | the beginning of the text in the overview, the part that is seen marked at its top |
+| `click` | the text from the place that was clicked |
+| `pull`, `wheel` | the mark under the mouse, text and overview further on; then nine lines on |
+| `marks` | the selected lines |
+| `split` | both editors with an overview of their own |
+| `off` | no overview: the text goes to the scroll bar |
+
+`marks.txt` does the same on either system with `clean/Clean.ube`, which has no mistakes:
+
+| Picture | What it must show |
+|-----|-----|
+| `marks` | in the overview a red square for the breakpoint, a blue one for the bookmark and the line of the cursor |
+| `find` | the line that was found |
+| `stop` | the yellow line of the statement that runs next |
+| `menu` | Close Project, New and Open are dimmed while the program is stopped |
 
 `names-linux.txt` and `names-windows.txt` (with `names/Names.ube`) type names in small letters and give declarations other capitals:
 

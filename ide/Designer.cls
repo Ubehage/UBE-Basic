@@ -164,6 +164,24 @@ Public Sub Redo()
     Exchange mNow - 1
 End Sub
 
+' The lines that name lost pieces go, and the steps for Undo stay: no step of its own. The head that it was; PutHeadBack takes it again.
+Public Function DropLost() As String
+    DropLost = mHead
+    PutHeadBack Bin.WithoutLost(mHead)
+End Function
+
+Public Sub PutHeadBack(ByVal OldHead As String)
+    Dim s As String, names As String
+    If OldHead = mHead Then Exit Sub
+    names = PickedNames()
+    mHead = OldHead
+    s = Tree.Take(mHead)
+    PickNames names
+    mJoin = False
+    RaiseEvent Changed
+    RaiseEvent Picked
+End Sub
+
 Private Sub Exchange(ByVal At As Long)
     Dim h As String, names As String, s As String
     h = mHead: names = mNames
@@ -1738,6 +1756,8 @@ End Sub
 Private Sub PutData(ByVal It As FormItem, ByVal Text As String)
     Dim w() As String, k As Long, n As Long, d As Double
     n = UBound(Split(Bin.ListIn(It.Value("List")), vbLf))
+    ' (numbers belong to lines: also a list that is lost has none)
+    If n < 0 Then Exit Sub
     w = Split(Replace(Text, vbCrLf, vbLf), vbLf)
     ReDim Preserve w(0 To n)
     For k = 0 To n

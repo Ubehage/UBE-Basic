@@ -23,12 +23,16 @@ here is a script, the `.out` beside it is what must be printed. The programs are
 | `heldend.txt` | HeldCall | End from each of these: a call waits, the Immediate window has used the form, inside the event of a call, an event held up in the Immediate window |
 | `heldlong.txt` | HeldCall | after a stop of 25 seconds with a waiting call that call is done, and the thread of the form gets its messages. The fault it is for (each round of the wait posted a message, until the queue was full) shows with `sleep 240000` |
 | `heldlock.txt` | HeldLock | what the Immediate window calls is in a loop, or wants a lock that a held thread has: the program counts as running after a moment, Break stops it, End ends it |
+| `asked.txt` | Asked, `Sleeper.cls` | a tip runs no code; values that are in a loop, that wait for a lock or in the system are broken off after their time, and the program stands where it stood |
+| `calls.txt` | Calls | what the Immediate window, a value or a watch calls stops, fails, has no end, is left by a step out, or ends the program: the next call runs through, and End ends it from anywhere |
+| `turns.txt` | Turns, `FTurns.frm` | the event of a control changes the control again, without end: "Out of stack space" stops at the statement that raised the event (it shows no window) |
 | `carried.txt` | Carried | a thread uses the form of Main's thread: the event that it causes stands above it on the call stack; steps, questions and a breakpoint in it, also from the Immediate window |
 | `apart.txt` | Apart, `part/DebugApart` | a DLL in a program with two threads: each has its own module variables, seen and set as the stopped thread has them |
 | `parts.txt` | Parts, `part/DebugPart` | a DLL made with `-debug`: one call stack over both, steps into and out of it, events; a form with a Timer |
 | `idle.txt` | Idle | Break while the program waits for an event |
 | `names.txt` | Names | several statements on one line, `New`, `TypeOf`, `As New` variables, `.Name` and `!Name` in With blocks, Declares |
 | `params.txt` | Params | parameters that have the name of a function: which of the two is meant |
+| `deep.txt` | Deep | a call stack of 5,000 calls: which are shown, which are left out, the locals of each of them, steps out of the newest and breakpoints in the oldest |
 | `copies.txt` | Copies | changed copies of library procedures (`LibraryCopy=`): steps into them at their own lines, and the functions and members of the Immediate window |
 | `globals.txt` | Globals, `box/DebugBox` | `Load`, `Unload`, `Forms`, `App`, `Screen`, `Clipboard`, a new element of a control array; steps into a control made with `-debug` |
 | `far.txt` | FarUse, `far/DebugFar` | an ActiveX EXE that the program starts: steps into it and back, a breakpoint in it (Windows only) |
@@ -49,6 +53,8 @@ four threads are in the middle of. `running-twofold.txt` (Twofold) does it in a 
 comes back. `needs.txt` (Needs, Windows only) makes changes that need what the running program was made without.
 
 `blocks.txt` (Blocks) changes the PerThread variables of a program with two threads: a new one, another type and other bounds are refused; one that is gone leaves the others where they are.
+
+`deep-change.txt` (Deep) changes procedures that are only at the bottom of a call stack of 5,000 calls.
 
 `objects.txt` (program Objects, with `Vessel.cls`, `Bell.cls`, `Coin.cls`) changes classes while objects of them exist: variables of every kind come and go,
 Static ones, `Class_Initialize` and `Class_Terminate`, handlers, Public members called directly and by name; coins are counted, so nothing is lost. `objects-crowd.txt` (Crowd, `Target.cls`):

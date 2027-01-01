@@ -2,16 +2,19 @@
 click 700 300
 key F7
 wait 1500
+look 56 612 500 50
 key C-HOME DOWN DOWN DOWN END ENTER
 type zz = 1
 key DOWN
-wait 2500
+rests 3000
 == once
+look 55 738 560 18
 key F5
-wait 16000
+rests 5000
 == twice
+look 55 738 560 18
 key F5
-wait 16000
+rests 5000
 == moved
 key C-HOME DOWN END ENTER ENTER ENTER
 wait 1500
@@ -22,15 +25,18 @@ key ENTER
 type yy = 2
 key DOWN
 wait 2500
+look 55 738 560 18
 key F5
-wait 16000
+rests 5000
 == fixed
+look 56 612 500 50
 key C-HOME DOWN DOWN DOWN DOWN DOWN DOWN DOWN S-DOWN DEL
 key C-END UP C-y
-wait 3500
+rests 4000
 == runs
+look 55 738 560 18
 key F5
-wait 26000
+rests 5000
 == ended
 key A-F4
 wait 3000
@@ -117,11 +123,13 @@ key ENTER
 type z12 = 1
 key DOWN END
 wait 2500
+look 55 738 560 18
 key F5
-wait 16000
+rests 5000
 == more
+look 55 738 560 18
 key F5
-wait 16000
+rests 5000
 == question
 key C-o
 wait 1500

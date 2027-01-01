@@ -329,6 +329,9 @@ End Sub
 ' procedure (the message, exit code 1); End in it ends the program.
 Public Sub EventEnd(ByVal Status As Long)
     If Status = 1 Then
+#If DebugBuild Then
+        DebugUnseen
+#End If
         ReportUnhandled
         EndProgram 1
     End If

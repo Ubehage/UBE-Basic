@@ -1,0 +1,120 @@
+> break Asked 26
+> start $prog
+  [breakpoint] Asked.Main, line 26
+> tip n
+    n = 5 : Long
+> tip list(2)
+    list(2) = 22 : Long
+> tip s.Plain
+    s.Plain = 7 : Long
+> tip name
+    name = "Ube" : String
+> tip c.Count
+    c.Count = 1 : LongLong
+> tip s.Coded
+  <code would have to run>
+> tip s
+  + s =  : Sleeper/Sleeper
+> tip v
+  + v =  : Variant/Sleeper
+> tip v + 1
+  <code would have to run>
+> tip -v
+  <code would have to run>
+> tip Not v
+  <code would have to run>
+> tip Counted
+  <code would have to run>
+> tip Counted()
+  <code would have to run>
+> tip s.Act
+  <code would have to run>
+> tip c("first")
+  <code would have to run>
+> tip never.Plain
+  <Object variable or With block variable not set>
+> tip Lazy.Plain
+  <code would have to run>
+> tip Lazy Is Nothing
+  <code would have to run>
+> tip New Sleeper
+  <New is not known here>
+> tip Len(name)
+  <code would have to run>
+> tip Asked.Counted
+  <code would have to run>
+> tip Err.Number
+    Err.Number = 0 : Long
+> tip Main
+  <code would have to run>
+> value Count
+    Count = 0 : Long
+> value Counted
+    Counted = 1 : Long
+> value Counted
+    Counted = 1 : Long
+> value s.Coded
+    s.Coded = 11 : Long
+> value Count
+    Count = 11 : Long
+> value Endless
+  <took longer than 1 second and was broken off>
+> value Stubborn
+  <took longer than 1 second and was broken off>
+> value Locked
+  <took longer than 1 second and was broken off>
+> value Count
+    Count = 1011 : Long
+> stack
+  Asked | Main | 26
+> locals
+  + Asked =  : Asked
+  + s =  : Sleeper/Sleeper
+    never = Nothing : Sleeper
+    n = 5 : Long
+  + list =  : Long(1 to 3)
+    name = "Ube" : String
+    c =  : Collection/Collection
+  + v =  : Variant/Sleeper
+    t =  : Thread/Thread
+> watch n
+  number 1
+> watch Quick()
+  number 2
+> watch Endless()
+  number 3
+> watch Quick() + 1
+  number 4
+> watch Locked()
+  number 5
+> watches
+  1 | 0 | * | * | n | 5 | Long | 0
+  2 | 0 | * | * | Quick() | 42 | Long | 0
+  3 | 0 | * | * | Endless() | <took longer than 3 seconds and was broken off> |  | 0
+  4 | 0 | * | * | Quick() + 1 | 43 | Long | 0
+  5 | 0 | * | * | Locked() | <took longer than 3 seconds and was broken off> |  | 0
+> watches
+  1 | 0 | * | * | n | 5 | Long | 0
+  2 | 0 | * | * | Quick() | 42 | Long | 0
+  3 | 0 | * | * | Endless() | <took longer than 3 seconds and was broken off> |  | 0
+  4 | 0 | * | * | Quick() + 1 | 43 | Long | 0
+  5 | 0 | * | * | Locked() | <took longer than 3 seconds and was broken off> |  | 0
+> do Count = 0
+> watches
+  1 | 0 | * | * | n | 5 | Long | 0
+  2 | 0 | * | * | Quick() | 42 | Long | 0
+  3 | 0 | * | * | Endless() | <took longer than 3 seconds and was broken off> |  | 0
+  4 | 0 | * | * | Quick() + 1 | 43 | Long | 0
+  5 | 0 | * | * | Locked() | <took longer than 3 seconds and was broken off> |  | 0
+> value Asleep
+  (the value is there; it stands at Asked.Main, line 26)
+> value Asleep
+  <took longer than 1 second and was broken off>
+> value n
+    n = 5 : Long
+> clearall
+> go
+  Debug.Print: here
+  Debug.Print:  0  5 Ube 1  7 
+  Debug.Print: over
+  [ended] exit code 0

@@ -19,6 +19,19 @@ Public Root As FormItem             ' the form
 Public Back As String               ' the Attribute lines
 Public LineEnd As String
 
+' An item and those on it know each other: without this they would stay in memory for ever.
+Private Sub Class_Terminate()
+    If Not Root Is Nothing Then LetGo Root
+End Sub
+
+' (one that stands in another tree now knows that one)
+Private Sub LetGo(ByVal It As FormItem)
+    Dim c As FormItem
+    For Each c In It.Kids
+        If c.Parent Is It Then LetGo c: Set c.Parent = Nothing
+    Next
+End Sub
+
 ' "" or why the head cannot be shown in the designer.
 Public Function Take(ByVal Head As String) As String
     Dim a As Long, e As Long, n As Long, s As String, w As String, at As FormItem, it As FormItem, block As String, blockName As String, depth As Long, inFront As Boolean, p As Long, no As Long

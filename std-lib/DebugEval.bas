@@ -116,6 +116,13 @@ Private Const PL_GLOBAL As Long = 8          ' a procedure of std-lib's (Load)
 Private Const TB_ERRBYTES As Long = 48       ' the program's Err is there in the thread block (Runtime),
 Private Const TB_ERL As Long = 44            ' and Erl
 Public PerThread DebugErr As LongLong        ' the Err of the program, put aside while the debugger works something out
+Private PerThread Free As Boolean            ' what is asked may run no code (NeedsCode): a tip, and the first look at a watch
+Public Const NEEDS_CODE As Long = 1001       ' the error then
+
+' Here something of the program would run, or an object would be made.
+Private Sub NeedsCode()
+    If Free Then Err.Raise NEEDS_CODE, , "code would have to run"
+End Sub
 
 ' ---------------------------------------------------------------- reading
 
@@ -257,6 +264,7 @@ End Function
 
 Private Sub Compute(ByVal Op As String, A As Variant, B As Variant)
     Dim c As Variant
+    If Op <> "is" Then If IsObject(A) Or IsObject(B) Then NeedsCode
     Select Case Op
     Case "imp": c = A Imp B
     Case "eqv": c = A Eqv B
@@ -302,13 +310,15 @@ Private Sub Operand(R As Reader, ByVal Out As LongLong)
         NextWord R
         Select Case w
         Case "(": Expr R, 0, VarPtr(v): Need R, ")"
-        Case "-": Expr R, 13, VarPtr(v): v = -v
+        Case "-": Expr R, 13, VarPtr(v): If IsObject(v) Then NeedsCode
+            v = -v
         Case "+": Expr R, 13, VarPtr(v)
         Case Else: Syntax "an expression cannot start with " & w
         End Select
     Case TK_NAME
         Select Case w
-        Case "not": NextWord R: Expr R, 6, VarPtr(v): v = Not v
+        Case "not": NextWord R: Expr R, 6, VarPtr(v): If IsObject(v) Then NeedsCode
+            v = Not v
         Case "true": v = True: NextWord R
         Case "false": v = False: NextWord R
         Case "nothing": Set v = Nothing: NextWord R
@@ -371,6 +381,7 @@ End Function
 ' New Class: Out (which holds nothing) gets the object.
 Private Sub MakeNew(R As Reader, ByVal Out As LongLong)
     Dim low As String, m As LongLong, maker As LongLong, o As LongLong
+    NeedsCode
     low = ClassWord(R)
     m = ModuleNamed(low)
     If m <> 0 Then
@@ -409,6 +420,7 @@ Private Function TypeOfIs(R As Reader) As Boolean
     o = MemLongLong(VarPtr(v) + 8)
     If o = 0 Then RaiseNumber 91
     If low = "object" Then TypeOfIs = True: Exit Function
+    If ObjForeign(o) Then NeedsCode
     m = ModuleNamed(low)
     If m <> 0 Then
         If MemLongLong(m + DM_CLASS) = 0 Then Err.Raise 13, , low & " is not a class"
@@ -489,7 +501,7 @@ End Sub
 Private Sub MadeNow(P As Place)
     If P.Maker = 0 Or P.Kind <> PL_VARIABLE Then Exit Sub
     If (P.Ref.Word And &H3FFF) <> VT_OBJECT Then Exit Sub
-    If MemLongLong(P.Ref.Value) = 0 Then ObjDefault P.Maker, P.Ref.Value, 0
+    If MemLongLong(P.Ref.Value) = 0 Then NeedsCode: ObjDefault P.Maker, P.Ref.Value, 0
 End Sub
 
 ' .Name or !Name: P becomes what the With block around the frame's statement holds.
@@ -675,7 +687,7 @@ End Function
 
 ' The object at At of a predeclared class; Maker makes it when there is none yet.
 Private Sub OwnObject(P As Place, ByVal At As LongLong, ByVal Maker As LongLong)
-    If MemLongLong(At) = 0 Then ObjDefault Maker, At, 0
+    If MemLongLong(At) = 0 Then NeedsCode: ObjDefault Maker, At, 0
     HoldObject P, MemLongLong(At)
     P.Kind = PL_VALUE
 End Sub
@@ -766,6 +778,7 @@ Private Sub Member(P As Place, ByVal Low As String)
     P.IsLoose = True
     P.Obj = o
     P.Name = Low
+    P.Entry = 0
     m = ClassOf(o)
     If m <> 0 Then
         e = VarOfModule(m, Low)
@@ -791,6 +804,7 @@ End Sub
 Private Sub CallIt(P As Place, ByVal Kind As Long, ByVal Args As LongLong, ByVal N As Long, ByVal Out As LongLong)
     Dim r As LongLong, texts() As String
     If P.Kind = PL_FUNCTION And P.Name = "err" And N = 0 Then P.Kind = PL_ERR: P.Name = "number"
+    If Free Then If Not IsPlain(P, Kind, N) Then NeedsCode
     Select Case P.Kind
     Case PL_ERR
         MemCopy ThreadBlock, DebugErr, TB_ERRBYTES
@@ -820,6 +834,16 @@ Private Sub CallIt(P As Place, ByVal Kind As Long, ByVal Args As LongLong, ByVal
         Syntax "a module is no value"
     End Select
 End Sub
+
+' P can be read without any code of the program, as VB6's tips do: something of Err, a constant, or a property of an object of the library (Text1.Text).
+Private Function IsPlain(P As Place, ByVal Kind As Long, ByVal N As Long) As Boolean
+    If Kind <> LK_READ Or N > 0 Then Exit Function
+    Select Case P.Kind
+    Case PL_ERR: IsPlain = (InStr("|number|description|source|lastdllerror|helpfile|helpcontext|", "|" & P.Name & "|") > 0)
+    Case PL_MEMBER: IsPlain = LateIsPlain(P.Obj, P.Name)
+    Case PL_FUNCTION: IsPlain = (InStr("|erl|vbcr|vblf|vbcrlf|vbtab|vbnullstring|vbnullchar|", "|" & P.Name & "|") > 0)
+    End Select
+End Function
 
 ' VarPtr, StrPtr and ObjPtr of the argument at Args.
 Private Sub AddressOf1(ByVal Low As String, ByVal Args As LongLong, ByVal N As Long, ByVal Out As LongLong)
@@ -940,6 +964,7 @@ End Function
 
 ' The value of the default member of the object in the Variant at V.
 Private Sub ReadDefault(ByVal V As LongLong, ByVal Out As LongLong)
+    NeedsCode
     If DefaultCopied(VarObject(V)) Then LateOrCopy VarObject(V), "", "", LK_READ, 0, 0, Out Else VarDefault V, Out
 End Sub
 
@@ -962,6 +987,7 @@ Private Sub Element(P As Place, ByVal Args As LongLong, ByVal N As Long)
         Exit Sub
     End If
     If (MemInteger(v) And &H3FFF) >= VT_ARRAY And MemLongLong(v + 8) = 0 Then RaiseNumber 9
+    If (MemInteger(v) And &H3FFF) = VT_OBJECT Then NeedsCode
     If (MemInteger(v) And &H3FFF) = VT_OBJECT Then If DefaultCopied(VarObject(v)) Then LateOrCopy VarObject(v), "", "", LK_READ, Args, N, VarPtr(x): Keep P, VarPtr(x): Exit Sub
     r = VarElemRefAny(v, N, VarPtr(list), VarPtr(t), VarPtr(x))
     If r = VarPtr(x) Then Keep P, VarPtr(x): Exit Sub
@@ -1353,12 +1379,13 @@ Public Function EvalLocals(ByVal F As LongLong) As String
     BackErr VarPtr(er), was
 End Function
 
-' The rows inside what Text means, from number From on.
-Public Function EvalOpen(ByVal F As LongLong, ByVal Text As String, ByVal From As LongLong) As String
+' The rows inside what Text means, from number From on. IsFree: no code runs for it.
+Public Function EvalOpen(ByVal F As LongLong, ByVal Text As String, ByVal From As LongLong, ByVal IsFree As Boolean) As String
     Dim r As Reader, p As Place, e As ErrBox, v As LongLong, b As Box, t As Long, m As LongLong, k As LongLong, o As LongLong, x As Variant, base As LongLong, was As LongLong
     was = PutErr(VarPtr(e))
     DebugQuiet = DebugQuiet + 1
     On Error GoTo Failed
+    Free = IsFree
     r.Text = Text: r.At = 1: r.Frame = F
     NextWord r
     EvalOpen = "rows"
@@ -1399,6 +1426,7 @@ Public Function EvalOpen(ByVal F As LongLong, ByVal Text As String, ByVal From A
         EvalOpen = EvalOpen & Elements(p, MemLongLong(v + 8), Text, From, F)
     End If
 Done:
+    Free = False
     LetGo p
     DebugQuiet = DebugQuiet - 1
     BackErr VarPtr(e), was
@@ -1452,14 +1480,16 @@ Private Function ValueRow(ByVal F As LongLong, ByVal Text As String, ByVal Name 
     ValueRow = Row(Name, VarPtr(v), dt, Text)
 End Function
 
-' "row" and the row of a watch or of what the mouse points at, or "error", number, text.
-Public Function EvalValue(ByVal F As LongLong, ByVal Text As String) As String
+' "row" and the row of a watch or of what the mouse points at, or "error", number, text. IsFree: no code runs for it.
+Public Function EvalValue(ByVal F As LongLong, ByVal Text As String, ByVal IsFree As Boolean) As String
     Dim e As ErrBox, was As LongLong
     was = PutErr(VarPtr(e))
     DebugQuiet = DebugQuiet + 1
     On Error GoTo Failed
+    Free = IsFree
     EvalValue = "row" & vbLf & ValueRow(F, Text, Text)
 Done:
+    Free = False
     DebugQuiet = DebugQuiet - 1
     BackErr VarPtr(e), was
     Exit Function

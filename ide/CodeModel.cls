@@ -124,6 +124,16 @@ Public Property Set Compiled(ByVal NewOne As Compilation)
     Next
 End Property
 
+' The project was closed: only the names of the library stay.
+Public Sub Forget()
+    Set c = Nothing
+    Set mText = Nothing
+    mM = -1: mFor = ""
+    Set Names = New NameBook: Set Names.Under = mLibrary
+    Set Shared1 = New NameBook: Set Shared1.Under = mLibrary
+    Set mFresh = New NameBook
+End Sub
+
 ' A check begins, with the texts as they are now.
 Public Sub CheckBegins()
     Set mFresh = New NameBook
@@ -161,15 +171,15 @@ Public Sub Stand(ByVal Doc As ModuleDoc, ByVal Line As Long, Optional ByVal Othe
     mAt = Line
     mNotLocal = False
     mPath = FullPath("", Doc.PlaceForCompiler)
-    f = LCase$(mPath)
+    f = FileKey(mPath)
     ' (a copy of procedures of the library is compiled as a part of the library's module)
-    If Doc.CopyOf <> "" And Not Doc.Project Is Nothing Then own = LCase$(FullPath("", OriginalOf(Doc))) Else own = f
+    If Doc.CopyOf <> "" And Not Doc.Project Is Nothing Then own = FileKey(FullPath("", OriginalOf(Doc))) Else own = f
     If f <> mFor Then
         mFor = f
         mForM = -1
         If Not c Is Nothing Then
             For k = 0 To c.ModuleCount - 1
-                If c.Module(k).ComKind = 0 And InStr(c.Module(k).ModuleName, "@") = 0 Then If LCase$(FullPath("", c.Module(k).FileName)) = own Then mForM = k: Exit For
+                If c.Module(k).ComKind = 0 And InStr(c.Module(k).ModuleName, "@") = 0 Then If FileKey(FullPath("", c.Module(k).FileName)) = own Then mForM = k: Exit For
             Next
         End If
     End If

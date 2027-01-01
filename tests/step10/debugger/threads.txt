@@ -8,7 +8,7 @@ stack
 clearall
 over
 stack
-runto Threads 19
+runto Threads 20
 ? Ready > 0
 threads
 otherstack

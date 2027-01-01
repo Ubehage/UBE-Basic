@@ -24,6 +24,7 @@ Private mParts As Collection             ' RunPart: the components of the group 
 Private mMade As Collection              ' components of the last run, which serve again when they have not changed
 Private mNow As RunPart                  ' the one that the compiler works for
 Private mSaid As String                  ' what it said of those before
+Private mStamp As String                 ' what it makes mNow of (RunPart.StampNow)
 Private mFile As String                  ' the program for debugging
 Private mGone As Collection              ' files and folders of runs that are over, to be deleted
 Private mStarts As Boolean               ' the compiler works for a start, not for Make
@@ -70,6 +71,11 @@ End Property
 
 Public Property Get Project() As ProjectDoc
     Set Project = mProject
+End Property
+
+' The compiler works for Make: it has the texts as they were, and they can change meanwhile.
+Public Property Get IsMaking() As Boolean
+    IsMaking = (mJob.Runs And Not mStarts And Not mPatching)
 End Property
 
 ' ---------------------------------------------------------------- compiling
@@ -128,11 +134,12 @@ Private Sub AddPart(ByVal Project As ProjectDoc)
     If Not Project Is mProject Then r.KnownAs = ComponentFile(Project)
     folder = Project.Folder
     If Not CanWrite(folder) Then folder = StateFolder()
-    If PathSeparator() = "/" Then
-        r.File = JoinPath(folder, Project.Name & ".debug" & IIf(r.KnownAs = "", "", ".so"))
-    Else
-        r.File = JoinPath(folder, Project.Name & ".debug" & IIf(r.KnownAs = "", ".exe", Right$(r.KnownAs, 4)))
-    End If
+    For k = 1 To 99
+        r.File = JoinPath(folder, Project.Name & ".debug" & IIf(k = 1, "", CStr(k)))
+        If PathSeparator() = "/" Then r.File = r.File & IIf(r.KnownAs = "", "", ".so") Else r.File = r.File & IIf(r.KnownAs = "", ".exe", Right$(r.KnownAs, 4))
+        ' (two IDEs with the same project)
+        If Not IsMadeByOther(r.File) Then Exit For
+    Next
     r.Edit = NewEditFolder(mParts.Count + 1)
     NoteMade r.File, False
     mParts.Add r
@@ -194,11 +201,14 @@ Private Sub LetPartsGo()
 End Sub
 
 Private Sub BeginPart(ByVal Index As Long)
-    Dim problem As String
+    Dim problem As String, before As String, k As Long
     Do While mParts(Index).Stamp <> ""
         Index = Index + 1
     Loop
     Set mNow = mParts(Index)
+    For k = 1 To Index - 1: before = before & mParts(k).Row(False) & mParts(k).Stamp: Next
+    mStamp = mNow.StampNow(before)
+    mNow.Hold
     problem = mJob.Begin(Work, mNow.Project, mNow.File, PathSeparator() = "/", "-edit """ & mNow.Edit & """", , , PartRows(False))
     If problem <> "" Then LetPartsGo: MsgBox problem, vbExclamation, IDE_NAME: Exit Sub
     MainWindow.StateChanged
@@ -264,18 +274,17 @@ Public Sub CancelMake()
 End Sub
 
 Private Sub Made(ByVal Said As String, ByVal Code As Long)
-    Dim n As Long, k As Long, args As String, before As String
+    Dim n As Long, k As Long, args As String
     mSaid = mSaid & Said
     If mStarts And Code = 0 Then
         NoteMade mNow.File, True
         If Not mNow Is mParts(mParts.Count) Then
             For k = 1 To mParts.Count
                 If mParts(k) Is mNow Then
-                    mNow.Stamp = mNow.StampNow(before)
+                    mNow.Stamp = mStamp
                     BeginPart k + 1
                     Exit Sub
                 End If
-                before = before & mParts(k).Row(False) & mParts(k).Stamp
             Next
         End If
     End If
@@ -293,7 +302,8 @@ Private Sub Made(ByVal Said As String, ByVal Code As Long)
         MainWindow.Say "Made " & mOutput & " in " & Format$(Timer - mBegan, "0.0") & " s."
         Exit Sub
     End If
-    KeepAll
+    For k = 1 To mParts.Count: mParts(k).KeepHeld: Next
+    SetBreakpoints
     ProgramIsOn = True
     mBug.Components = PartRows(True)
     mBug.ErrorTrapping = OptTrap
@@ -310,16 +320,18 @@ Private Sub Made(ByVal Said As String, ByVal Code As Long)
     MainWindow.StateChanged
 End Sub
 
-' The program has the texts as they are now; its breakpoints are where the marks are.
-Private Sub KeepAll()
-    Dim d As ModuleDoc, k As Long, r As RunPart
+' The program's breakpoints are where the marks are, as far as it has those lines.
+Private Sub SetBreakpoints()
+    Dim d As ModuleDoc, k As Long, r As RunPart, there As Long
     mBug.ClearBreakpoints
     For Each r In mParts
-        r.Keep
         For Each d In r.Project.Docs
             If Not d.Buffer Is Nothing Then
                 For k = 0 To d.Buffer.Count - 1
-                    If (d.Buffer.Mark(k) And 2) <> 0 Then mBug.SetBreakpoint d.Name, d.Buffer.FileLine(k), True, FileFor(d)
+                    If (d.Buffer.Mark(k) And 2) <> 0 Then
+                        there = d.Buffer.LineThere(k)
+                        If there > 0 Then mBug.SetBreakpoint d.Name, there, True, FileFor(d)
+                    End If
                 Next
             End If
         Next
@@ -396,6 +408,7 @@ Private Function Waits(ByVal How As String, ByVal Doc As ModuleDoc, ByVal Line A
     mTrying = (at = "" And mNow.KnownAs <> "")
     If mTrying Then at = "4294967296"
     If mNow.Ahead Is Nothing Then
+        mNow.Hold
         problem = mJob.Begin(Work, mNow.Project, mNow.File, PathSeparator() = "/", PatchOptions(mNow, at), , mNow.Moves, PartRows(False))
         If problem <> "" Then MsgBox problem, vbExclamation, IDE_NAME: Exit Function
         BeginOthers
@@ -426,6 +439,7 @@ Private Sub BeginOthers()
                 If at <> "" Then
                     Set r.Ahead = New MakeJob
                     r.Ahead.Purpose = "make" & k
+                    r.Hold
                     ' (if it cannot be started, that is said when its turn comes)
                     If r.Ahead.Begin(Work, r.Project, r.File, PathSeparator() = "/", PatchOptions(r, at), , r.Moves, PartRows(False)) <> "" Then Set r.Ahead = Nothing
                 End If
@@ -452,6 +466,7 @@ Private Sub Patched(ByVal Said As String, ByVal Code As Long)
     If mTrying And Code = 0 Then
         mTrying = False
         mFresh = NewEditFolder(mParts.Count + 1)
+        mNow.Hold
         why = mJob.Begin(Work, mNow.Project, mNow.File, PathSeparator() = "/", "-edit """ & mFresh & """", , , PartRows(False))
         If why = "" Then Exit Sub
     ElseIf mFresh <> "" Then
@@ -501,12 +516,12 @@ Private Sub Patched(ByVal Said As String, ByVal Code As Long)
         Case Else: ShowPlace: Exit Sub
         End Select
     End If
-    mNow.Keep
+    If why = "" Then mNow.KeepHeld
     mNow.Stamp = ""
     ' (another component, or the program, may have changes too)
     began = mBegan
     If Waits(mThen, mThenDoc, mThenLine, mThenText) Then mBegan = began: Exit Sub
-    KeepAll
+    SetBreakpoints
     Select Case mThen
     Case "runto": RunTo mThenDoc, mThenLine
     Case "setnext": SetNext mThenDoc, mThenLine
@@ -696,6 +711,8 @@ Private Sub mBug_Stopped(ByVal Reason As String)
     If Abs(Timer - mStarted) < 5 Then MainWindow.StayUp
     MainWindow.StateChanged
     ShowPlace
+    ' (in a long stack another call may have been looked at, far below)
+    If MainWindow.CallList.Count > 0 Then MainWindow.CallList.Chosen = 0
     Select Case Reason
     Case "error"
         MainWindow.Say "Run-time error " & mBug.ErrorNumber & ": " & mBug.ErrorText
@@ -712,10 +729,22 @@ End Sub
 Private Sub mBug_Resumed()
     MainWindow.LeaveBreak
     MainWindow.StateChanged
+    If mBug.IsOwing Then MainWindow.Say "A value takes long: the program runs until it is there. End ends the program."
 End Sub
 
 Private Sub mBug_Printed(ByVal Text As String)
     MainWindow.PrintImmediate Text, False
+End Sub
+
+' A value of Watches is there that was worked out while the user went on.
+Private Sub mBug_Known()
+    If State = dskBreak Then FillWatches
+End Sub
+
+Private Sub mBug_ValueCame()
+    MainWindow.StateChanged
+    MainWindow.Say "Break mode."
+    ShowPlace
 End Sub
 
 Private Sub mBug_Answered(ByVal Text As String)
@@ -742,7 +771,7 @@ End Sub
 
 ' Shows the statement that runs next, or the call in the chosen procedure of the stack, and all panes.
 Public Sub ShowPlace()
-    Dim w() As String, rows() As String, d As ModuleDoc
+    Dim w() As String, rows() As String, d As ModuleDoc, k As Long
     If State <> dskBreak Then Exit Sub
     FillPanes
     If mFrame = 0 Then
@@ -750,7 +779,10 @@ Public Sub ShowPlace()
         MainWindow.ShowRunning d, mBug.Line, True
     Else
         rows = Split(mBug.CallFiles, vbLf)
-        w = Split(rows(mFrame) & String$(5, vbTab), vbTab)
+        For k = 0 To UBound(rows)
+            w = Split(rows(k) & String$(5, vbTab), vbTab)
+            If w(1) <> "" And FrameOf(w, k) = mFrame Then Exit For
+        Next
         Set d = DocOf(w(0), w(4))
         MainWindow.ShowRunning d, Val(w(2)), False
     End If
@@ -762,14 +794,29 @@ Public Sub FillPanes()
     FillWatches
 End Sub
 
+' The number of the call in row K of Debugger.CallFiles: after those that are left out a row says it itself.
+Private Function FrameOf(W() As String, ByVal K As Long) As Long
+    If W(5) <> "" Then FrameOf = Val(W(5)) Else FrameOf = K
+End Function
+
+' The row for the calls that are left out. (Nothing happens when it is clicked.)
+Private Function LeftOut(W() As String) As String
+    LeftOut = "(" & W(3) & " more calls)" & vbTab
+End Function
+
 Private Sub FillCalls()
-    Dim rows() As String, w() As String, k As Long, t() As String, j As Long, v() As String, p As ListPane
+    Dim rows() As String, w() As String, k As Long, n As Long, t() As String, j As Long, v() As String, p As ListPane
     Set p = MainWindow.CallList
     p.BeginRows
     rows = Split(mBug.CallFiles, vbLf)
     For k = 0 To UBound(rows)
         w = Split(rows(k) & String$(5, vbTab), vbTab)
-        If w(1) <> "" Then p.AddRow w(0) & "." & w(1) & vbTab & LineShown(w(0), Val(w(2)), w(4)), 0, 0, IIf(k = mFrame, "arrow", " "), "f" & k
+        If w(1) <> "" Then
+            n = FrameOf(w, k)
+            p.AddRow w(0) & "." & w(1) & vbTab & LineShown(w(0), Val(w(2)), w(4)), 0, 0, IIf(n = mFrame, "arrow", " "), "f" & n
+        ElseIf Val(w(3)) > 0 Then
+            p.AddRow LeftOut(w), 0, 0, " ", ""
+        End If
     Next
     ' the other threads
     t = Split(mBug.Threads, vbLf)
@@ -783,7 +830,11 @@ Private Sub FillCalls()
                 If IsOpen("thread " & v(0)) Then
                     For j = 0 To UBound(rows)
                         w = Split(rows(j) & String$(5, vbTab), vbTab)
-                        If w(1) <> "" Then p.AddRow w(0) & "." & w(1) & vbTab & LineShown(w(0), Val(w(2)), w(4)), 1, 0, "", "x" & v(0) & "." & j
+                        If w(1) <> "" Then
+                            p.AddRow w(0) & "." & w(1) & vbTab & LineShown(w(0), Val(w(2)), w(4)), 1, 0, "", "x" & v(0) & "." & j
+                        ElseIf Val(w(3)) > 0 Then
+                            p.AddRow LeftOut(w), 1, 0, "", ""
+                        End If
                     Next
                 End If
             End If
@@ -950,7 +1001,8 @@ End Sub
 Public Function ValueTip(ByVal Expression As String) As String
     Dim r As String, w() As String
     If State <> dskBreak Or Expression = "" Then Exit Function
-    r = mBug.Value(Expression, mFrame)
+    If mBug.IsAsking Then Exit Function
+    r = mBug.Value(Expression, mFrame, True)
     If r = "" Or Left$(r, 1) = "<" Then Exit Function
     w = Split(r & vbTab, vbTab)
     ValueTip = Expression & " = " & mBug.Plain(w(1))
@@ -983,6 +1035,16 @@ Public Sub RemoveWatch(ByVal Key As String)
     If Left$(Key, 1) <> "w" Then Exit Sub
     If Not MayWatch() Then Exit Sub
     mBug.RemoveWatch Val(Mid$(Key, 2))
+    FillWatches
+End Sub
+
+' The project was closed.
+Public Sub ForgetWatches()
+    Dim rows() As String, k As Long
+    rows = Split(mBug.Watches(), vbLf)
+    For k = 0 To UBound(rows)
+        If rows(k) <> "" Then mBug.RemoveWatch Val(rows(k))
+    Next
     FillWatches
 End Sub
 

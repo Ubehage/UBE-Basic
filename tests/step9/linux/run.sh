@@ -2,6 +2,8 @@
 # The programs of the first list only have hidden forms and run at the same time; those of the second one move the mouse and press keys: hands off
 # (about ten minutes). Then compare.sh tells the differences from Windows.
 cd "$(dirname "$0")"
+# (a key held by a test must not repeat by itself when the PC stands still for half a second)
+command -v xset > /dev/null && { xset r off; trap 'xset r on' EXIT; }
 hidden="M135Life M136Draw M138Pict M139Boxes M140Frx M141Fonts M144ControlArrays M145FrxLists M146Lists M152Bars"
 seen="FormUse MdiUse M142Seen M147Seen M148Keys M149Menus MenuEnd Activate M150Mdi M151Drag M153OleDrag RightToLeft Texts"
 all=${*:-$hidden $seen}

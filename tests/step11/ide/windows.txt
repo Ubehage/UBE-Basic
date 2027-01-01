@@ -5,8 +5,9 @@ wait 1500
 click 200 259
 key F9
 wait 500
+look 8 702 480 17
 key F5
-wait 35000
+rests 5000
 == tip
 click 104 155
 wait 2500
@@ -70,8 +71,9 @@ key A-f
 wait 700
 click 100 279
 wait 2500
+look 8 702 480 17
 key ENTER
-wait 25000
+rests 5000
 == leave
 key A-q
 wait 2000

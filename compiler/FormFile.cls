@@ -654,6 +654,22 @@ Private Sub ReadToolbox(ByVal Value As String)
     If mDataCount > p Then mToolData = p
 End Sub
 
+' The file File beside the form, which has the value of the property Name, is in mFrxBytes. False: it is missing or cannot be read (another program has it), and that is said.
+Private Function HasPieces(ByVal File As String, ByVal Name As String) As Boolean
+    HasPieces = True
+    If mFrx = File And File <> "" Then Exit Function
+    HasPieces = False
+    If Not FileExists(PieceAt(mFolder & File)) Then Bad "the file " & File & " is missing (" & Name & " is in it)": Exit Function
+    mFrx = ""
+    On Error GoTo Unread
+    mFrxSize = ReadBytesFile(PieceAt(mFolder & File), mFrxBytes)
+    mFrx = File
+    HasPieces = True
+    Exit Function
+Unread:
+    Bad "the file " & File & " cannot be read (" & Name & " is in it): " & Err.Description
+End Function
+
 ' The names of a UserControl's property pages: how many, then each with its length in two bytes and a zero at its end.
 Private Sub ReadPages(ByVal Value As String)
     Dim p As Long, q As Long, f As String, at As Long, n As Long, i As Long, k As Long, size As Long, s As String, ch As Long
@@ -661,8 +677,7 @@ Private Sub ReadPages(ByVal Value As String)
     If q < 2 Or Left$(Value, 1) <> """" Then Exit Sub
     f = Mid$(Value, 2, q - 2)
     If PathSeparator() = "/" Then f = Replace(f, "\", "/")
-    If Not FileExists(PieceAt(mFolder & f)) Then Bad "the file " & f & " is missing (PropertyPages is in it)": Exit Sub
-    If mFrx <> f Then mFrxSize = ReadBytesFile(PieceAt(mFolder & f), mFrxBytes): mFrx = f
+    If Not HasPieces(f, "PropertyPages") Then Exit Sub
     at = Val("&H" & Trim$(Mid$(Value, q + 2)) & "&")
     n = FrxNumber(at, 4)
     p = at + 4
@@ -845,11 +860,7 @@ Private Function FrxValue(ByVal Name As String, ByVal Value As String) As String
     If s = "" Or Len(s) > 8 Then Bad "expected ""File.frx"":Place after " & Name & " =": Exit Function
     at = Val("&H" & s & "&")
     If PathSeparator() = "/" Then f = Replace(f, "\", "/")
-    If mFrx <> f Or f = "" Then
-        If Not FileExists(PieceAt(mFolder & f)) Then Bad "the file " & f & " is missing (" & Name & " is in it)": Exit Function
-        mFrxSize = ReadBytesFile(PieceAt(mFolder & f), mFrxBytes)
-        mFrx = f
-    End If
+    If Not HasPieces(f, Name) Then Exit Function
     If isText Then
         n = FrxNumber(at, 4)
         FrxValue = FrxText(Name, f, at + 4, n, True)

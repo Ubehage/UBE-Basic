@@ -33,12 +33,15 @@ The `Attribute` lines of members (`Attribute Value.VB_Description = ...`) are no
 follow (`TextBuffer.Notes`) and go with it: when lines are moved, cut, copied, pasted inside the IDE, undone and saved. When a member gets another name, its lines get it
 too. Such lines in a text that comes from elsewhere are hidden the moment they are pasted. `HidesNotes` switches all this on; it is off for a text that is no module.
 
-All changes go through `TextBuffer.Change` (a range of text replaced by another), which is also what undo and redo repeat. Marks (bookmarks,
-breakpoints) belong to the line and move with it.
+All changes go through `TextBuffer.Change` (a range of text replaced by another), which is also what undo and redo repeat.
 
-**Never lose work.** Saving writes a new file beside the old one, reads it back, and only then puts it in its place. Every few seconds the texts that are not saved go to
-the recovery folder (`IdeFiles.StateFolder`), with a list of what they belong to; a proper end removes them. If a start finds
-the list of an IDE that is gone, it offers the texts.
+**Every line has a number** (`LineId`), which it keeps for as long as the text is open: when it is edited, when lines come or go above it, when it is cut and pasted elsewhere, and
+when Undo takes it away or brings it back (each step remembers the numbers of its lines). A line that a change cuts in two goes on where its text is; a block that is replaced by one
+of as many lines (a comment, an indent) keeps its lines one by one; what is pasted a second time is new. `LineOf` says where a number is now. Marks (bookmarks, breakpoints) belong to
+the number, also while the line is away.
+
+**Three texts** of a module are told apart: the one in the editor; the one on the disk, as the IDE read or wrote it last (`DiskFile`, "Files that other programs change"); and the one
+that the running program has (`Hold` when the compiler begins, `KeepHeld` when its work is used: what was typed meanwhile is a change that the program does not have).
 
 ## The editor
 
@@ -46,6 +49,22 @@ the list of an IDE that is gone, it offers the texts.
 tips (all drawn by itself, so the keyboard stays where it is). `CodeText` splits a line into pieces for the colours and tidies a line when the
 cursor leaves it: keywords and known names get their case, operators their blanks. Tidying never touches texts, comments and the indentation,
 and keeps blanks that align `As` and comments.
+
+### The code overview
+
+At the right of the text stands the whole module in small, two pixels for a line. `Overview.cls` makes the picture in memory and has the sums for the
+mouse, without a window, so `tests/step11/ide/Core` can look at every pixel; `CodeMap.ctl` is its window in `CodeBox`, and `CodeBox.DrawMap` tells it at
+the end of each `Draw` what the editor shows.
+
+- **Places.** A long text goes through it in step: at the first line both are at the top, at the last line both are at the end (`FirstFor`), and
+  `Pulled` is the way back, so that the mark stays under the mouse. Its width is a seventh of the editor, at most 110 units; below 48 there is none.
+- **Speed.** What was drawn of a line is kept in a slot (colour and strength of each pixel) that goes with the line, until `TextBuffer.Changed` says
+  that the line is another one. A key costs the drawing of one line, scrolling that of the lines that come in. Then the picture is put together and
+  compared with the one that is shown, and only the rows that differ go to the screen, through `[@LivePicture]`.
+- **Marks.** The part that the editor shows; the cursor's line, the selection (so also what Find has found), lines with mistakes, breakpoints,
+  bookmarks, the running statement and the call that is shown. Each has a colour of the theme. The band of a mistake is faint, so that the code can be seen
+  through many of them; the square at its right end is not.
+- The Immediate window and Compare have none. View, Code Overview and the same box in Options switch it (setting `Overview`).
 
 ### The capitals of names
 
@@ -125,6 +144,17 @@ The compiler, the checker, the recovery and the debugger go on working with the 
 - `ControlBook` says what the classes have: properties with kind, default and the names of their values, taken from what VB6's own files and windows show.
 - `FormBin` holds the pieces of the `.frx` (`.ctx`, `.pgx`, `.dox`). A new piece gets a place behind the last one and nothing is taken away while the form is open, so a head that Undo brings back
   finds its pictures. Saving puts the pieces together anew in the order of the head, as VB6 does. F5 and the recovery get the same from the unsaved text.
+  - **A piece that is lost** (the file is missing, or was cut: `EndOf` says where a piece ends) has no bytes. `ModuleDoc.DesignFault` names each one for the user when the form is shown, and says
+    that saving makes the loss final. It is told with the name that the form has then, and a file that is there by then is not called missing. What is saved does not name it any more (`Designer.DropLost`): the form and the file beside it always fit (the owner's rule). A form that was never drawn, or
+    has no change, keeps its names and its file.
+  - As long as it is not saved, the compiler and the recovery get the lost names as they are, and the other pieces in a file of another name (`KeptName`), so that no new piece stands where a lost
+    one is looked for. After a save the file of the old name has other pieces: then a lost name is written as one that no file has (`FormBin.Replaced`).
+  - **Parts come into a form in two ways only: it is opened from the disk, or the user sets them.** Nothing is taken from a file that comes back into a form with changes: no check can tell the
+    right file from an older one or another form's (tried twice, given up). A recovered form keeps as lost what was lost (`PiecesFor` with `IsKept`, `LoadFrom`).
+  - Each file that lacks something is watched under the name in the form's lines, also a foreign one (`"Old.frx":0000` after the form was renamed or copied; `FormBin.Watch`, `IsBack`).
+    When it is there again or is another one, that is a change by another program: a form without changes is opened again; for one with changes the user loads it from the disk and gives them
+    up, or keeps them, and the question says what the next save then writes over or drops (`OutsideSays`: it names that file and says what each button does). Before a save there is Cancel too, which writes nothing; `Save` itself refuses
+    what was not asked. A foreign file is never written. What this IDE has written itself is never such a file, for no form (`IdeFiles.NoteOwn`).
 - `Designer` is a form that is being changed: the tree, the selection, the changes for Undo (the heads before them), and all commands (align, size, copy, rename ...). It has no window, so
   the tests use it as the windows do.
 
@@ -256,6 +286,17 @@ lines elsewhere. Save As moves the lines when it changes the kind of file.
 `ListPane`s for the project, the properties, errors, locals, watches and the call stack. The Immediate window is a `CodeBox` too. Colours come
 from `Theme`.
 
+Without a project there is nothing to edit, so nothing is shown that looks as if it could be: each half has a `Bare` (an empty area in the colour of the
+bars) in the place of its editor and its tabs while it has no view, and when both are empty they are one area. `HasView` and `DocNow` say what there is;
+`CanDo` asks them, so the menus, the toolbar and the keys follow. With a project but without a view `DocNow` is the module chosen in the Project window,
+as in VB6.
+
+The IDE starts with the dialog New Project, as VB6 does: after the question about the texts of an IDE that is gone, and not when a file was named or
+restored. "Don't show this dialog in the future" and Options, When UBE Starts are VB6's one setting (Prompt for Project or Create Default Project).
+
+A closed project must be let go of by hand: a project and its modules, and a form's item and the items on it, hold each other, and the counting of
+references never ends such a ring. `Session.LetGo` and `FormTree.LetGo` cut them.
+
 Behind the window:
 
 - `Session` holds the open projects (`ProjectDoc`) with their modules (`ModuleDoc`, whose text is a `TextBuffer`), and the group. A project or module
@@ -304,9 +345,15 @@ The IDE is built with the manifest that UBE gives every program: Windows, and on
 
 ## Nothing is lost
 
-- A file is saved to a new file beside it first, which then takes its place.
-- Every four seconds the texts that are not saved are written to a folder of the user's settings. When the IDE starts and finds some there, it asks
-  whether to open them. Saving or a normal end removes them.
+- A file is saved to a new file beside it first, which is read back and then takes its place. A form and the file with its pictures are both written beside first (`SavePair`); when one
+  cannot take its place, the other is put back. When a save fails, also a Save As, the text, its path and its project are as before (`ModuleDoc.Save`, `ProjectDoc.SaveAs`).
+  Save As does not take the file of another open module or project.
+- **Recovery.** Every four seconds the texts that are not saved go into a folder of this IDE among the user's settings (`Session.KeepTexts`). Each round writes files with new names
+  (`<round>-<n>.txt`), then the list takes the place of the one before in one step, then the files of the round before go. So at every moment there is a list with all its files;
+  a round that cannot be written removes what it wrote, is told in the status line, and is tried again. When the IDE starts and finds the list of one that is gone, it asks whether to
+  open the texts; what can be read is opened also when a project's file is gone or does not have the module any more, and the texts are kept by this IDE before the old folder goes.
+  The last folder that was restored or refused stays as `discarded`. Saving everything or a normal end removes the folder, the list first.
+- `tests/step11/ide/Safety.ube` ends a process at every one of these steps and looks at what is found afterwards.
 - When the IDE is ended by force, the program that runs, the live controls and a compile (with LLVM's tools) end with it. What they left on the disk is
   removed when the IDE starts the next time (`IdeFiles.SweepLeftovers`, `DebugPort.PortSweep`): only folders and files whose name has the number of
   a process that no longer runs, never the texts that were not saved.
@@ -316,10 +363,60 @@ The IDE is built with the manifest that UBE gives every program: Windows, and on
 - Lines with a yes or no (Unattended, ThreadPerObject, RequireLicenseKey) are read as the compiler reads them (`ManifestPlan.IsYes`) and are written only when the user changes them.
 - Every event of the windows has a guard: an error in the IDE itself goes to `Oops`, which keeps the texts, says once what happened, and goes on.
 
+### Files that other programs change
+
+The IDE knows what it has read or written last of each file (`DiskFile`): a form's file, the one with its pictures, the project's file, the group's. It looks for other ones when its
+window comes to the front (`IsInFront`; time and length first, the bytes only when those are others), and, by the bytes, before F5, a step, Make and every save.
+
+- A module or project that is not changed here is read again, without a question. Only the lines that differ change, so breakpoints, bookmarks and the cursor stay with their lines;
+  Undo brings the module from before back. A project file read again keeps the open texts; a module that it does not have any more, but that is not saved, stays in the project.
+- **A module is one state**: text with its line ends and encoding, head, designer with its own steps, and the bytes of the file beside it, which are held as they were read or saved (`mBin`).
+  Undo and Redo over a file read again exchange all of it at once (`TextBuffer.TakeAgain` and `WholeAsked`, `ModuleDoc.FileState`), in the code and, when the form has no step of its own left,
+  in the form. Save writes a file beside the form that is not the one that belongs to the head.
+- **A file that is not whole** (`IsBroken`) is never taken: empty, or its text ends in the head, or the head or its name is gone that the one here has, or a form names a piece that the file
+  beside it does not have with all its bytes. Each kind of piece tells its length in its own way (`FormBin.EndOf`); one of an unknown kind is compared with the pieces from before: what is
+  there is the beginning of a longer one (`IsStump`). A piece that was not whole before either does not count, or the form could never be read again. Opening a form whose file is missing or
+  not whole says so in a box, with the properties that lack something. Somebody is writing it just now, so it is looked at for half a second; then the user is told. What is here stays and counts as not saved; when
+  the file is whole again and nothing was changed here, it is read without a question. The same for a project file without its `Type=`, or one that ends within a line of the one here.
+  (A file cut in its code cannot be told from one that was shortened: it is read, and Undo brings the whole one back.)
+- One that is changed here too asks: load it from the disk and give up the changes, or keep them. Kept ones are not saved, and the next save writes them.
+- A file that is gone: its text stays and counts as not saved.
+- A file that cannot be read now may have been changed: `Save` does not write over it, and says so (`DiskFile.IsUnread`). One that the user may not write is refused on both systems; on Linux
+  `rename` alone would replace it (`IdeFiles.MustBeWritable`).
+- `Save` itself refuses to write over a change that nobody was asked about, and to write a form, class or control that has lost its head.
+- While a program is stopped, a text that was read again is a change of code like any other.
+
+The compiler gets the text of every open module (`Session.TextsFor`, `Checker.PutTextsOf`), so that it works on what the editor shows; when they cannot be written, it does not start.
+Names of files are compared with `FileKey`: capitals make a difference on Linux, on Windows not.
+
+**Two IDEs with the same project** see each other's saves in this way. Their programs for debugging have different names (`<Name>.debug`, `<Name>.debug2`), and the programs that show
+live controls are named after the process that made them; any complete one that fits is used by both, and each deletes its own.
+
 ## The stopped program and the focus
 
 A program that is stopped takes no messages. The IDE must therefore never wait for one of its windows. When it stops, the program allows the debugger to
 come to the front (`SysDebugYield`), and `AppActivate` joins the input of another program only when that one answers.
+
+### A long call stack
+
+The Call Stack pane has what the debugger's `stack` gives (`../compiler/DESIGN.md`, "The debugger"): of more than 1,000 calls the newest 1,000, the row "(84318 more calls)",
+and the newest call of each other procedure. The rows are looked up by the number of the call, not by their place in the list (`RunDesk.FrameOf`); the row of those that are left
+out does nothing. What asks which procedures run (`RunningIn`) is right with it, as each of them is there. After a stop the list begins with the newest call again.
+
+### Questions to the stopped program
+
+Every value that a window shows comes from one place, `Debugger.Ask`, with a limit (`compiler/DESIGN.md` "The conversation").
+
+| What | What it may do | How long |
+|---|---|---|
+| The tip at the mouse | nothing of the program runs: no Sub, Function or Property with code, no default member, no object of `As New`. Such an expression has no tip. It goes when the mouse leaves the word | |
+| Locals | the same: an object is shown closed | |
+| Watches | run code, as in VB6. While a value is worked out its row shows `...`, and the IDE goes on | 3 seconds |
+| Quick Watch, an object that is opened | run code; the IDE waits | 1 second |
+| The Immediate window | everything | no limit: after 0.3 seconds the program counts as running |
+
+What takes longer is broken off and its row says so; the program stands where it stood. When it cannot be broken off (it waits in the system, for example for a message box), the
+program counts as running until the value comes, and the status line says that; End ends it.
 
 ## Changing code in break mode (stages 1 to 5 are built)
 
@@ -334,9 +431,10 @@ What cannot be taken over safely asks, as VB6: "This action will reset your proj
 
 F5 compiles with `-edit` into the folder `edit-<process>-<n>` beside the other work folders; it goes when the program has ended, and `SweepLeftovers` removes one that was left.
 
-- **What the program has.** `TextBuffer.Keep` remembers the text that was compiled, and each line knows which of its lines it was. `IsOther`: the text is another now. `Moves`: how the
-  lines moved, for `-moved`. `LineShown` and `LineThere` turn a line of the program into one of the editor and back: the running line, the call stack and new breakpoints use them.
-  Lines that were cut and put elsewhere, or came back with Undo, are found by their text.
+- **What the program has.** `TextBuffer.Hold` takes a picture of the text when the compiler begins, and `KeepHeld` says that the program has it. `IsOther`: the text is another now. `Moves`:
+  how the lines moved, for `-moved`. `LineShown` and `LineThere` turn a line of the program into one of the editor and back, by the numbers of the lines: the running line, the call
+  stack and new breakpoints use them. All modules of a project that is started are opened for that.
+- **Make** works on the texts as they were when it was chosen; typing meanwhile does not disturb it. Typing while F5 or a patch is compiled cancels that.
 - **Typing** needs no question, also while the program runs: the change waits until it is stopped and goes on.
 - **Going on** (F5, F8, Shift+F8, step out, Run To Cursor, Set Next Statement): when a text is another, `RunDesk.Waits` starts the compiler with `-patch` as F5 does, in the background,
   and carries out the command when the patch is in. Ctrl+Break cancels, the program stays stopped. Mistakes are listed and the program stays stopped.
@@ -559,3 +657,109 @@ a change cannot be proved safe.
    variable or constant, an Enum's value, a changed parameter list of a procedure that is not running (its callers are made anew). Recommended: ask only when data or running calls would
    break. Example: adding `Public Sub Trace(s As String)` while stopped just works. The other way is to ask exactly where VB6 does.
 2. *A changed declaration in a running procedure.* VB6 asks for each. Recommended: take new and removed locals, ask only for a changed type.
+
+## Compared with VB6's IDE
+
+Audit of 2026-12-31, on the build of round 30, in "UBE Build W11" and "UBE Build Mint"; the context menus by mouse and Ctrl+F2 only on Mint. Nothing of what is missing has been built yet. *Seen*: tried and looked at in this audit or in the picture scripts of `tests/step11`. *Source*: known from the code, not tried in this audit.
+VB6's side is taken from its menus, its key lists and Microsoft's documentation of the same editor in VBA; VB6 itself was not opened for it.
+Rows that say *missing* are to be built in the order of the list below the tables, which is a proposal.
+
+### Menus
+
+| VB6 | UBE | Notes |
+|-----|-----|-----|
+| File: New, Open, Add, Remove, Save, Save As of project and module, four recent projects, Exit | seen | Close Project (Close Project Group) is ours: it asks as Open does, and leaves the work area empty |
+| Make | seen | also "Make for the Other System" |
+| Make Project Group | missing | |
+| Print, Print Setup | missing | |
+| New Project | different, seen | five kinds in a list. No Data Project, IIS, DHTML, Addin and no wizards: they need Microsoft's own parts |
+| Open Project: Existing, Recent | different, seen | the system's dialog; the recent ones are in the menu |
+| Save Selection, Save Change Script | left out | data tools |
+| Edit: Undo to Outdent, Insert File | seen | Insert File: source |
+| List Properties/Methods, Quick Info, Parameter Info, Complete Word | seen | Quick Info and Complete Word: source. Complete Word and Ctrl+J in one list |
+| List Constants (Ctrl+Shift+J) and the list after `=` | missing | |
+| Bookmarks | seen | in the menu itself, not in a submenu |
+| Paste Link, Remove, Table, Refresh | left out | DDE links are set in Properties; the others are data tools |
+| View: Code, Object, Definition, Last Position, Immediate, Locals, Watch, Call Stack, Project, Properties, Toolbox | seen | Call Stack is a pane, not a dialog |
+| Object Browser (F2) | missing | |
+| Form Layout Window | missing | |
+| Property Pages (Shift+F4) | missing | the pages open from `(Custom)` in Properties |
+| Color Palette | missing | the colours are in Properties |
+| Toolbars | different | one toolbar with the commands of Standard, and the main ones of Debug and Edit |
+| Data View, Table, Zoom, Show Panes, Visual Component Manager | left out | data tools and Microsoft's repository |
+| Project: Add Form to Add User Document, Add File, Remove, Properties | seen | |
+| "Add Form" with templates and a tab Existing | missing | UBE adds an empty one at once |
+| References | missing | a `Reference=` line must be typed into the file |
+| Components (Ctrl+T) | missing | an `Object=` line must be typed into the file |
+| Data Report, Data Environment, WebClass, DHTML Page, More ActiveX Designers | left out | Microsoft's own designers |
+| Format | menu seen, commands in `tests/step11/designer` | "Tab Order" is UBE's |
+| Debug, Run | seen | Quick Watch is a question, not VB6's dialog. Add Watch has a check box for "all procedures" where VB6 has lists of procedures and modules |
+| Start With Full Compile | left out | the IDE always compiles everything (owner) |
+| Tools: Add Procedure, Procedure Attributes, Menu Editor, Options | seen | Add Procedure has no Event and no "All Local variables as Statics" |
+| Publish, SourceSafe | left out | Microsoft's own services |
+| Add-Ins, Add-In Manager | missing | a question for the owner |
+| (not in VB6) View: Code Overview | seen | on at first |
+| Window: Split, Close, Next | seen | Split is side by side, not above and below; no list of the open windows |
+| Tile, Cascade, Arrange Icons | left out | the modules are tabs |
+| Help: Contents, Index, Search | missing | the help is not opened from the IDE |
+| About | seen | without a version number |
+
+### Keys and context menus
+
+| VB6 | UBE | Notes |
+|-----|-----|-----|
+| F1 on a word, F2, Ctrl+P, Ctrl+T, Ctrl+Shift+J | missing | nothing happens |
+| F6 to the other half | missing | |
+| Ctrl+F2 to the list of objects | missing | |
+| Shift+F10 | different | in the code the menu comes at the mouse, not at the cursor; on a form and in the Project window none comes |
+| Context menus of code, form, Project window, Watches | seen | also Errors and the tabs. Watches: source |
+| Context menus of Toolbox, Properties, Immediate, Locals, toolbar | missing | |
+| Ctrl+Y, Tab and Shift+Tab on a block, Ctrl+Z | seen | |
+| Ctrl+Up and Down, Insert, drag of text | source | |
+
+### Editor, windows, dialogs
+
+| VB6 | UBE | Notes |
+|-----|-----|-----|
+| the list after a dot | seen, one fault | after `Me.` in a form the library's inner procedures are offered too (`AddArray`, `ArrowsMove`) |
+| Find and Replace | seen | the last texts are not kept in a list |
+| Procedure View, Full Module View | missing | always the full module |
+| zoom (Ctrl and the wheel) | missing | not in VB6; every editor of today has it |
+| Options, Editor and Editor Format | different, seen | one page. Missing: Auto Indent, Drag-and-Drop, Full Module View, Procedure Separator, the colours, Margin Indicator Bar |
+| Options, General | seen | missing: Show ToolTips, Collapse Proj. Hides Windows |
+| Options, Docking and Advanced | left out | the panes have fixed places, there is one window |
+| Options, Environment | different, seen | missing: Show Templates For, Templates Directory |
+| start dialog | seen | New only; missing: its tabs Existing and Recent |
+| Project Properties, General and Make | seen | |
+| Project Properties, Compile, Component, Debugging | missing | the compiler reads some of their lines |
+| Project window | seen | without the buttons View Code, View Object, Toggle Folders |
+| Properties | seen | with the description below |
+| Toolbox | seen | without tabs of the user's own |
+| Menu Editor, group projects | seen | |
+| command line | a project: seen | missing: /run, /runexit, /make, /out, /outdir, /cmd, /d. `ubec` does what /make, /outdir and /d do |
+
+### The order of building
+
+1. The fault after `Me.`; List Constants and the list after `=`.
+2. Components and References.
+3. Object Browser.
+4. Help: the menu, and F1 on a word.
+5. Keys and context menus; zoom.
+6. Options: the rest of Editor, Editor Format with the colours, General; Procedure View.
+7. Quick Watch, Add Watch, Add Procedure, About and the list in Find as in VB6.
+8. New Project and "Add Form" with templates; the start dialog.
+9. Print.
+10. Project Properties: Compile, Component, Debugging.
+11. Toolbox tabs, the buttons of the Project window, the list of windows, Split above and below.
+12. Make Project Group, the command line, Form Layout, Property Pages, Color Palette.
+
+The fault after `Me.` comes from `ClassMembers` in `CodeModel.cls`: it asks whether the form is a library module, not whether the module of the member's own procedure is one.
+A `Friend` procedure whose `ProcModule` is a library module should be left out. This is read in the source; the correction is not made or tested.
+
+### Questions for the owner
+
+- **Add-Ins:** VB6's add-ins are 32-bit COM programs and cannot load. Recommended: wait, and design our own later.
+- **Moving and docking the panes:** recommended: keep the fixed places.
+- **VB6's four toolbars:** recommended: keep the one.
+- **The page Compile:** which optimising choices UBE-Basic offers must be decided first.
+- **Beyond VB6:** folding of code, a list of all uses of a name, renaming everywhere. Not planned without the owner's word.

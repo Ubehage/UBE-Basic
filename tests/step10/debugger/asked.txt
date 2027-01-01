@@ -1,0 +1,55 @@
+# Asked: a tip runs no code; a value that does not come is broken off, and the program stands where it stood
+break Asked 26
+start $prog
+# ---- tips
+tip n
+tip list(2)
+tip s.Plain
+tip name
+tip c.Count
+tip s.Coded
+tip s
+tip v
+tip v + 1
+tip -v
+tip Not v
+tip Counted
+tip Counted()
+tip s.Act
+tip c("first")
+tip never.Plain
+tip Lazy.Plain
+tip Lazy Is Nothing
+tip New Sleeper
+tip Len(name)
+tip Asked.Counted
+tip Err.Number
+tip Main
+value Count
+# ---- values that need code
+value Counted
+value Counted
+value s.Coded
+value Count
+value Endless
+value Stubborn
+value Locked
+value Count
+stack
+locals
+# ---- watches: those that are quick are there, the others say so
+watch n
+watch Quick()
+watch Endless()
+watch Quick() + 1
+watch Locked()
+watches
+watches
+do Count = 0
+watches
+# ---- where no statement comes
+value Asleep
+value Asleep
+value n
+clearall
+go

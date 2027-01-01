@@ -19,6 +19,8 @@ Private mDocs As Collection         ' ModuleDoc
 Private mCounts() As Boolean        ' LastKey: the lines that count,
 Private mTop As Long                ' where the sections begin (or the end),
 Private mOwn As Long                ' and where a new line of the section [UBE] goes; -1: there is no such section
+Private mDisk As DiskFile           ' what the IDE has read or written last
+Private mKept As String             ' KeepWhole: the text here; "": no
 
 ' UBE's own keys, that VB6 does not know; and VB6's in the order in which it writes them, as far as the IDE changes them.
 Private Const OWN_KEYS As String = "|console|bare|address|library|librarycopy|visualstyles|manifest|executionlevel|uiaccess|dpiawareness|gdiscaling|longpathaware|activecodepage|heaptype|" & _
@@ -30,6 +32,7 @@ Private Const VB_ORDER As String = "|type|reference|object|form|module|class|use
 Private Sub Class_Initialize()
     Set mLines = New TextBuffer
     Set mDocs = New Collection
+    Set mDisk = New DiskFile
 End Sub
 
 Public Property Get Docs() As Collection
@@ -43,9 +46,10 @@ End Property
 
 ' "" or what is wrong. Modules whose file is missing are listed in Missing.
 Public Function Load(ByVal File As String, ByRef Missing As String) As String
-    Dim enc As Long, text As String
+    Dim enc As Long, text As String, b() As Byte, n As Long
     On Error GoTo Failed
-    text = LoadText(File, enc)
+    n = mDisk.Load(File, b)
+    text = DecodeText(b, n, enc)
     mLines.Take text
     mLines.Encoding = enc
     Path = File
@@ -56,15 +60,90 @@ Failed:
     Load = File & ": " & Err.Description
 End Function
 
-' As Load, with the text that an IDE that is gone had (Text; "": what the file has).
-Public Function Recover(ByVal File As String, ByVal InFolder As String, ByVal Text As String, ByRef Missing As String) As String
-    If Text = "" Then Recover = Load(File, Missing): Exit Function
+' As Load, with the text that an IDE that is gone had, and what it knew of the file.
+Public Sub Recover(ByVal File As String, ByVal InFolder As String, ByVal Text As String, ByVal DiskState As String, ByRef Missing As String)
     mLines.Take Text
     Path = File
     Folder = InFolder
+    mDisk.Print1 = DiskState
     ReadModules Missing
     Dirty = True
+End Sub
+
+Public Property Get DiskState() As String
+    DiskState = mDisk.Print1
+End Property
+
+' Somebody else has changed the file since the IDE has read or written it.
+Public Function IsOutside(ByVal Fully As Boolean) As Boolean
+    If Path <> "" Then IsOutside = mDisk.IsOther(Path, Fully)
 End Function
+
+' Takes the project as its file has it now. The modules that it still has stay open; one that it does not have any more stays in the project when it is not
+' saved. "" or why not.
+Public Function ReadAgain(ByRef Missing As String) As String
+    Dim old As Collection, was As ModuleDoc, d As ModuleDoc, k As Long, j As Long, found As Collection
+    Set old = mDocs
+    ReadAgain = Load(Path, Missing)
+    If ReadAgain <> "" Then Set mDocs = old: Exit Function
+    Dirty = False
+    Set found = New Collection
+    For Each d In mDocs
+        For k = 1 To old.Count
+            Set was = old(k)
+            If was.Kind = d.Kind And was.CopyOf = d.CopyOf And FileKey(was.Path) = FileKey(d.Path) Then
+                was.Written = d.Written: was.Path = d.Path
+                If Not d.HasForm Then was.Name = d.Name
+                Set d = was
+                old.Remove k
+                Exit For
+            End If
+        Next
+        found.Add d
+    Next
+    Set mDocs = found
+    For Each was In old
+        If was.Dirty Then AddDoc was
+    Next
+End Function
+
+' The file on the disk is empty or has lost its Type=, or it ends within a line of what is here, also half a second later: somebody is just writing it, or was
+' interrupted.
+Public Function IsBroken() As Boolean
+    Dim enc As Long, k As Long, t As String, mine As String
+    On Error GoTo Busy
+    mine = FileText()
+    For k = 1 To 6
+        If k > 1 Then mDisk.Rest
+        t = LoadText(Path, enc)
+        If InStr(1, vbLf & mine, vbLf & "Type=", vbTextCompare) = 0 Or InStr(1, vbLf & t, vbLf & "Type=", vbTextCompare) > 0 Then
+            If t = "" Or Len(t) >= Len(mine) Then Exit Function
+            If Left$(mine, Len(t)) <> t Or Right$(t, 1) = vbLf Or Mid$(mine, Len(t) + 1, 1) = vbCr Or Mid$(mine, Len(t) + 1, 1) = vbLf Then Exit Function
+        End If
+    Next
+    IsBroken = True
+Busy:
+End Function
+
+' What is here stays, for the file is broken. Nothing was unsaved: a whole file that comes later is read without a question.
+Public Sub KeepWhole()
+    Dim isOnly As Boolean
+    isOnly = Not Dirty Or IsOnlyKept
+    KeepMine
+    If isOnly Then mKept = FileText()
+End Sub
+
+' It counts as not saved only because of KeepWhole.
+Public Property Get IsOnlyKept() As Boolean
+    If Dirty And mKept <> "" Then IsOnlyKept = (mKept = FileText())
+End Property
+
+' The user keeps the project that is here, or its file is gone.
+Public Sub KeepMine()
+    mDisk.See Path
+    Dirty = True
+    mKept = ""
+End Sub
 
 ' A new project: Kind is the Type= of the project file.
 Public Sub Make(ByVal Kind As String, ByVal Name As String, ByVal InFolder As String, ByVal Console As Boolean)
@@ -338,10 +417,10 @@ Public Sub DocMoved(ByVal Doc As ModuleDoc, ByVal NewName As String, ByVal NewPa
     If k >= 0 Then If mLines.Item(k) <> LineOf(Doc) And (Doc.Kind = "module" Or Doc.Kind = "class" Or InStr(mLines.Item(k), Doc.Written) = 0) Then mLines.Change k, 0, k, Len(mLines.Item(k)), LineOf(Doc): Dirty = True
 End Sub
 
-' Saved as another file: the paths of the modules start there.
+' (of SaveAs: the paths of the modules start there)
 Public Sub Move(ByVal NewPath As String)
     Dim d As ModuleDoc, k As Long, at As Collection, n As Long
-    If LCase$(FolderPart(NewPath)) <> LCase$(Folder) Then
+    If FileKey(FolderPart(NewPath)) <> FileKey(Folder) Then
         Set at = New Collection
         For Each d In mDocs
             at.Add FindLine(d)
@@ -363,9 +442,35 @@ Public Function FileText() As String
     FileText = mLines.Whole()
 End Function
 
+' "" or why it could not be; then everything is as it was. A file that somebody else has changed, and the user has not seen that, is not written over.
 Public Function Save() As String
-    Dim enc As Long
+    If IsOutside(True) Then Save = Path & " was changed by another program meanwhile and is not written over.": Exit Function
+    If mDisk.IsUnread Then Save = Path & UNREAD_FILE: Exit Function
+    Save = Write1()
+End Function
+
+Private Function Write1() As String
+    Dim enc As Long, b() As Byte, n As Long
+    On Error GoTo Failed
     enc = mLines.Encoding
-    Save = SaveText(Path, FileText(), enc)
-    If Save = "" Then mLines.Encoding = enc: Dirty = False
+    n = EncodeText(FileText(), enc, b)
+    Write1 = SaveBytes(Path, b, n)
+    If Write1 = "" Then mLines.Encoding = enc: Dirty = False: mDisk.Has b, n
+    Exit Function
+Failed:
+    Write1 = Path & " could not be saved: " & Err.Description
+End Function
+
+Public Function SaveAs(ByVal NewPath As String) As String
+    Dim text As String, oldPath As String, oldFolder As String, wasDirty As Boolean, written() As String, k As Long, enc As Long
+    text = mLines.Whole(): enc = mLines.Encoding
+    oldPath = Path: oldFolder = Folder: wasDirty = Dirty
+    ReDim written(0 To mDocs.Count)
+    For k = 1 To mDocs.Count: written(k) = mDocs(k).Written: Next
+    Move NewPath
+    SaveAs = Write1()
+    If SaveAs = "" Then Exit Function
+    mLines.Take text: mLines.Encoding = enc
+    Path = oldPath: Folder = oldFolder: Dirty = wasDirty
+    For k = 1 To mDocs.Count: mDocs(k).Written = written(k): Next
 End Function

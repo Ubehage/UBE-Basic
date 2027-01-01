@@ -1,0 +1,6 @@
+Type=Exe
+Form=FTurns.frm
+Module=Turns; Turns.bas
+Startup="Sub Main"
+Name="Turns"
+Console=Yes

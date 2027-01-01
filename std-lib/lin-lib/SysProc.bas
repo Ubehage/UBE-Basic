@@ -11,6 +11,7 @@ Public WatchProc As LongLong      ' and what serves it (SysEvents)
 
 Private Declare Function CWrite Lib "libc.so.6" Alias "write" (ByVal Fd As Long, ByVal Buffer As LongPtr, ByVal Count As LongPtr) As LongPtr
 Private Declare Function readlink Lib "libc.so.6" (ByVal Path As LongPtr, ByVal Buffer As LongPtr, ByVal Size As LongPtr) As LongPtr
+Private Declare Function getpid Lib "libc.so.6" () As Long
 Private Declare Function getauxval Lib "libc.so.6" (ByVal Which As LongLong) As LongLong
 Private Declare Function getuid Lib "libc.so.6" () As Long
 Private Declare Function CStat Lib "libc.so.6" Alias "lstat" (ByVal Path As LongPtr, ByVal Buffer As LongPtr) As Long
@@ -73,6 +74,10 @@ Public Function SysExePath() As String
     MemFree b
     ' the file was deleted or replaced while the program runs
     If Right$(SysExePath, 10) = " (deleted)" Then SysExePath = Left$(SysExePath, Len(SysExePath) - 10)
+End Function
+
+Public Function SysProcessId() As Long
+    SysProcessId = getpid()
 End Function
 
 ' Where the program is in memory: its header, which its table of parts (AT_PHDR) follows.

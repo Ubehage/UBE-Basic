@@ -75,8 +75,9 @@ slide 1022 300 900 300 9
 pointer arrow Properties, over the right border
 == start
 move 754 300
+look 8 702 480 17
 click 272 66
-wait 24000
+rests 5000
 pointer arrow the caption or the inside of the program's form
 move 700 66
 pointer arrow the toolbar beside the program's form

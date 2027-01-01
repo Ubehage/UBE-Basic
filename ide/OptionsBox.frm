@@ -2,19 +2,19 @@ VERSION 5.00
 Begin VB.Form OptionsBox
    BorderStyle     =   3  'Fixed Dialog
    Caption         =   "Options"
-   ClientHeight    =   7320
+   ClientHeight    =   7290
    ClientLeft      =   45
    ClientTop       =   435
    ClientWidth     =   6450
    MaxButton       =   0   'False
    MinButton       =   0   'False
-   ScaleHeight     =   7320
+   ScaleHeight     =   7290
    ScaleWidth      =   6450
    ShowInTaskbar   =   0   'False
    StartUpPosition =   1  'CenterOwner
    Begin VB.Frame Frame1
       Caption         =   "Code"
-      Height          =   2580
+      Height          =   1950
       Left            =   180
       TabIndex        =   0
       Top             =   120
@@ -41,60 +41,68 @@ Begin VB.Form OptionsBox
          Left            =   180
          TabIndex        =   3
          Top             =   930
-         Width           =   5760
+         Width           =   3000
       End
       Begin VB.CheckBox Params
          Caption         =   "Auto &Quick Info"
          Height          =   270
-         Left            =   180
+         Left            =   3570
          TabIndex        =   4
-         Top             =   1260
-         Width           =   5760
+         Top             =   930
+         Width           =   2400
       End
       Begin VB.CheckBox Tips
          Caption         =   "Auto Data &Tips"
          Height          =   270
          Left            =   180
          TabIndex        =   5
-         Top             =   1590
-         Width           =   5760
+         Top             =   1260
+         Width           =   3000
+      End
+      Begin VB.CheckBox Overviews
+         Caption         =   "Code O&verview"
+         Height          =   270
+         Left            =   3570
+         TabIndex        =   6
+         Top             =   1260
+         Width           =   2400
       End
       Begin VB.CheckBox Numbers
          Caption         =   "Line &Numbers"
          Height          =   270
          Left            =   180
-         TabIndex        =   6
-         Top             =   1920
+         TabIndex        =   7
+         Top             =   1590
          Width           =   3000
       End
       Begin VB.Label Label1
          Caption         =   "Tab &Width:"
          Height          =   240
          Left            =   3570
-         TabIndex        =   7
-         Top             =   1950
+         TabIndex        =   8
+         Top             =   1620
          Width           =   1140
       End
       Begin VB.TextBox TabText
          Height          =   345
          Left            =   4770
-         TabIndex        =   8
-         Top             =   1890
+         TabIndex        =   9
+         Top             =   1560
          Width           =   750
       End
    End
    Begin VB.Frame Frame2
       Caption         =   "Looks"
-      Height          =   840
+      Height          =   780
       Left            =   180
-      TabIndex        =   9
-      Top             =   2820
+      TabIndex        =   10
+      Top             =   2190
       Width           =   6090
       Begin VB.CheckBox DarkLooks
          Caption         =   "&Dark Colours"
          Height          =   270
          Left            =   180
-         TabIndex        =   10
+         TabIndex        =   11
          Top             =   360
          Width           =   1800
       End
@@ -102,21 +110,21 @@ Begin VB.Form OptionsBox
          Caption         =   "&Font:"
          Height          =   240
          Left            =   2070
-         TabIndex        =   11
+         TabIndex        =   12
          Top             =   375
          Width           =   600
       End
       Begin VB.ComboBox FaceList
          Left            =   2700
          Style           =   2  'Dropdown List
-         TabIndex        =   12
+         TabIndex        =   13
          Top             =   315
          Width           =   2250
       End
       Begin VB.TextBox PointText
          Height          =   345
          Left            =   5070
-         TabIndex        =   13
+         TabIndex        =   14
          Top             =   315
          Width           =   750
       End
@@ -125,15 +133,15 @@ Begin VB.Form OptionsBox
       Caption         =   "Error Trapping"
       Height          =   1380
       Left            =   180
-      TabIndex        =   14
-      Top             =   3750
+      TabIndex        =   15
+      Top             =   3060
       Width           =   2940
       Begin VB.OptionButton TrapOf
          Caption         =   "Break on All &Errors"
          Height          =   270
          Index           =   1
          Left            =   180
-         TabIndex        =   15
+         TabIndex        =   16
          Top             =   270
          Width           =   2550
       End
@@ -142,7 +150,7 @@ Begin VB.Form OptionsBox
          Height          =   270
          Index           =   2
          Left            =   180
-         TabIndex        =   16
+         TabIndex        =   17
          Top             =   600
          Width           =   2550
       End
@@ -151,7 +159,7 @@ Begin VB.Form OptionsBox
          Height          =   270
          Index           =   0
          Left            =   180
-         TabIndex        =   17
+         TabIndex        =   18
          Top             =   930
          Width           =   2670
       End
@@ -160,15 +168,15 @@ Begin VB.Form OptionsBox
       Caption         =   "When a Program Starts"
       Height          =   1380
       Left            =   3330
-      TabIndex        =   18
-      Top             =   3750
+      TabIndex        =   19
+      Top             =   3060
       Width           =   2940
       Begin VB.OptionButton SaveOf
          Caption         =   "D&on't Save Changes"
          Height          =   270
          Index           =   0
          Left            =   180
-         TabIndex        =   19
+         TabIndex        =   20
          Top             =   270
          Width           =   2550
       End
@@ -177,7 +185,7 @@ Begin VB.Form OptionsBox
          Height          =   270
          Index           =   1
          Left            =   180
-         TabIndex        =   20
+         TabIndex        =   21
          Top             =   600
          Width           =   2550
       End
@@ -186,7 +194,7 @@ Begin VB.Form OptionsBox
          Height          =   270
          Index           =   2
          Left            =   180
-         TabIndex        =   21
+         TabIndex        =   22
          Top             =   930
          Width           =   2550
       End
@@ -195,14 +203,14 @@ Begin VB.Form OptionsBox
       Caption         =   "Form Grid (twips)"
       Height          =   1230
       Left            =   180
-      TabIndex        =   22
-      Top             =   5250
+      TabIndex        =   23
+      Top             =   4560
       Width           =   6090
       Begin VB.CheckBox GridSeen
          Caption         =   "Sho&w Grid"
          Height          =   270
          Left            =   180
-         TabIndex        =   23
+         TabIndex        =   24
          Top             =   360
          Width           =   2400
       End
@@ -210,7 +218,7 @@ Begin VB.Form OptionsBox
          Caption         =   "Ali&gn Controls to Grid"
          Height          =   270
          Left            =   3000
-         TabIndex        =   24
+         TabIndex        =   25
          Top             =   360
          Width           =   2900
       End
@@ -218,14 +226,14 @@ Begin VB.Form OptionsBox
          Caption         =   "W&idth:"
          Height          =   240
          Left            =   180
-         TabIndex        =   25
+         TabIndex        =   26
          Top             =   795
          Width           =   690
       End
       Begin VB.TextBox GridWide
          Height          =   345
          Left            =   900
-         TabIndex        =   26
+         TabIndex        =   27
          Top             =   735
          Width           =   720
       End
@@ -233,16 +241,42 @@ Begin VB.Form OptionsBox
          Caption         =   "&Height:"
          Height          =   240
          Left            =   3000
-         TabIndex        =   27
+         TabIndex        =   28
          Top             =   795
          Width           =   780
       End
       Begin VB.TextBox GridHigh
          Height          =   345
          Left            =   3840
-         TabIndex        =   28
+         TabIndex        =   29
          Top             =   735
          Width           =   720
+      End
+   End
+   Begin VB.Frame Frame6
+      Caption         =   "When UBE Starts"
+      Height          =   720
+      Left            =   180
+      TabIndex        =   30
+      Top             =   5880
+      Width           =   6090
+      Begin VB.OptionButton StartOf
+         Caption         =   "Pro&mpt for Project"
+         Height          =   270
+         Index           =   0
+         Left            =   180
+         TabIndex        =   31
+         Top             =   330
+         Width           =   2550
+      End
+      Begin VB.OptionButton StartOf
+         Caption         =   "Create Default Pro&ject"
+         Height          =   270
+         Index           =   1
+         Left            =   3000
+         TabIndex        =   32
+         Top             =   330
+         Width           =   2900
       End
    End
    Begin VB.CommandButton TakeIt
@@ -250,8 +284,8 @@ Begin VB.Form OptionsBox
       Default         =   -1  'True
       Height          =   390
       Left            =   3390
-      TabIndex        =   29
-      Top             =   6720
+      TabIndex        =   33
+      Top             =   6780
       Width           =   1380
    End
    Begin VB.CommandButton LeaveIt
@@ -259,8 +293,8 @@ Begin VB.Form OptionsBox
       Caption         =   "Cancel"
       Height          =   390
       Left            =   4890
-      TabIndex        =   30
-      Top             =   6720
+      TabIndex        =   34
+      Top             =   6780
       Width           =   1380
    End
 End
@@ -279,7 +313,7 @@ Public Function Ask() As Boolean
     mTaken = False                            ' (a form keeps its variables when it is unloaded)
     Dress Me
     SyntaxBox.Value = Abs(OptSyntaxBox): NeedDeclare.Value = Abs(OptDeclare): Members.Value = Abs(OptMembers): Params.Value = Abs(OptParams)
-    Tips.Value = Abs(OptTips): Numbers.Value = Abs(OptNumbers): DarkLooks.Value = Abs(OptDark)
+    Tips.Value = Abs(OptTips): Numbers.Value = Abs(OptNumbers): DarkLooks.Value = Abs(OptDark): Overviews.Value = Abs(OptMap)
     GridSeen.Value = Abs(OptGrid): GridUsed.Value = Abs(OptAlign): GridWide.Text = CStr(OptGridX): GridHigh.Text = CStr(OptGridY)
     TabText.Text = CStr(OptTab): PointText.Text = CStr(OptPoints)
     For k = 0 To Screen.FontCount - 1
@@ -288,10 +322,11 @@ Public Function Ask() As Boolean
     If FaceList.ListIndex < 0 Then FaceList.AddItem OptFace: FaceList.ListIndex = FaceList.NewIndex
     TrapOf(Array(0, 2, 1)(OptTrap)).Value = True
     SaveOf(OptSaveFirst).Value = True
+    StartOf(IIf(OptPrompt, 0, 1)).Value = True
     Show vbModal, MainWindow
     If Not mTaken Then Exit Function
     OptSyntaxBox = SyntaxBox.Value = vbChecked: OptDeclare = NeedDeclare.Value = vbChecked: OptMembers = Members.Value = vbChecked: OptParams = Params.Value = vbChecked
-    OptTips = Tips.Value = vbChecked: OptNumbers = Numbers.Value = vbChecked: OptDark = DarkLooks.Value = vbChecked
+    OptTips = Tips.Value = vbChecked: OptNumbers = Numbers.Value = vbChecked: OptDark = DarkLooks.Value = vbChecked: OptMap = Overviews.Value = vbChecked
     If Val(TabText.Text) >= 1 And Val(TabText.Text) <= 32 Then OptTab = Val(TabText.Text)
     If Val(Replace(PointText.Text, ",", ".")) >= 5 And Val(Replace(PointText.Text, ",", ".")) <= 48 Then OptPoints = Val(Replace(PointText.Text, ",", "."))
     OptGrid = GridSeen.Value = vbChecked: OptAlign = GridUsed.Value = vbChecked
@@ -300,6 +335,7 @@ Public Function Ask() As Boolean
     OptFace = FaceList.Text
     OptTrap = IIf(TrapOf(1).Value, dbgAllErrors, IIf(TrapOf(2).Value, dbgInClassModule, dbgUnhandledErrors))
     OptSaveFirst = IIf(SaveOf(1).Value, 1, IIf(SaveOf(2).Value, 2, 0))
+    OptPrompt = StartOf(0).Value
     Ask = True
 End Function
 

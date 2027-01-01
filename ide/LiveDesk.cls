@@ -94,16 +94,34 @@ Private Function FolderOf() As String
     FolderOf = JoinPath(StateFolder(), "live")
 End Function
 
+' (Several IDEs may have the same project open. Each makes files of its own, <project>-<stamp><level>-<process>, and a file gets that name when it is complete:
+' so any that fits serves.)
 Private Sub MakeIt()
-    Dim s As String, f As String
+    Dim s As String, f As String, exe As String
     f = FolderOf()
     If Not FolderExists(f) Then MakeFolder f
-    mFile = JoinPath(f, mProject.Name & "-" & mStamp & mLevel & IIf(PathSeparator() = "\", ".exe", ""))
-    If FileExists(mFile) Then StartIt: Exit Sub
+    exe = IIf(PathSeparator() = "\", ".exe", "")
+    s = Dir$(JoinPath(f, mProject.Name & "-" & mStamp & mLevel & "-*"))
+    If s <> "" Then mFile = JoinPath(f, s): StartIt: Exit Sub
+    mFile = JoinPath(f, mProject.Name & "-" & mStamp & mLevel & "-" & ProcessNow() & exe)
     mJob.Purpose = "live"
-    s = mJob.Begin(Work, mProject, mFile, PathSeparator() = "/", "-live", TextFor(mLevel))
+    s = mJob.Begin(Work, mProject, NewFile(), PathSeparator() = "/", "-live", TextFor(mLevel))
     If s <> "" Then mTriedStamp = mStamp: RaiseEvent Said("The controls are shown as boxes: " & s) Else RaiseEvent Said("Making the controls of " & mProject.Name & " ready...")
 End Sub
+
+Private Function NewFile() As String
+    NewFile = JoinPath(FolderOf(), "new-" & FilePart(mFile))
+End Function
+
+' (ProcessId is that of the program here)
+Private Function ProcessNow() As Long
+    ProcessNow = IdeFiles.ProcessOfIde()
+End Function
+
+' The process that has made a file of the folder.
+Private Function MakerOf(ByVal File As String) As Long
+    MakerOf = Val(Mid$(File, InStrRev(File, "-") + 1))
+End Function
 
 ' The project's file: 0 all of it; 1 without its forms, which may be half written; 2 only the libraries.
 Private Function TextFor(ByVal Level As Long) As String
@@ -152,7 +170,15 @@ End Sub
 
 Private Sub Made(ByVal Text As String, ByVal Code As Long)
     Dim w() As String, k As Long
-    If Code = 0 Then mProblem = IIf(mLevel = 0, "", mProblem): StartIt: Exit Sub
+    If Code = 0 Then
+        mProblem = IIf(mLevel = 0, "", mProblem)
+        On Error Resume Next
+        If FileExists(mFile) Then Kill mFile
+        Name NewFile() As mFile
+        On Error GoTo 0
+        StartIt
+        Exit Sub
+    End If
     If mLevel = 0 Then
         w = Split(Replace(Text, vbCrLf, vbLf), vbLf)
         mProblem = "the compiler ended with the code " & Code
@@ -192,14 +218,16 @@ Private Sub StartIt()
     Else
         RaiseEvent Said(mNote)
     End If
-    ' the ones that came before it
+    ' the ones that came before it, but for those of an IDE that is there too
     Set names = New Collection
     On Error Resume Next
-    f = Dir$(JoinPath(FolderOf(), mProject.Name & "-*"))
-    Do While f <> ""
-        If f <> FilePart(mFile) Then names.Add f
-        f = Dir$()
-    Loop
+    For Each n In Array("", "new-")
+        f = Dir$(JoinPath(FolderOf(), n & mProject.Name & "-*"))
+        Do While f <> ""
+            If f <> FilePart(mFile) Then If MakerOf(f) = ProcessNow() Or Not IsProcessThere(MakerOf(f)) Then names.Add f
+            f = Dir$()
+        Loop
+    Next
     For Each n In names: Kill JoinPath(FolderOf(), n): Next
     On Error GoTo 0
     RaiseEvent Ready

@@ -11,6 +11,14 @@
 <section id="overview">
 <p>The <strong>IDE</strong> (integrated development environment) combines an editor, a form designer, the compiler and the debugger in one program. Its layout, menus and keys follow those of Visual Basic 6. The lesson <a href="../learn/install.html#ide">Install UBE</a> describes how to start it and run a project. This page describes the features that VB6 does not have, or that work differently.</p>
 </section>
+<section id="start"><h2>Starting, opening and closing projects</h2>
+<p>If the IDE is started without a file name, it displays the New Project dialog box. Cancel leaves the work area empty: there is no editor until a project is opened (Ctrl+O) or created (Ctrl+N), and the commands that require a project are dimmed.</p>
+<ul>
+<li>To start without this dialog box, select "Don't show this dialog in the future" in it. The IDE then creates a Standard EXE project at each start. Tools &gt; Options &gt; When UBE Starts contains the same setting: Prompt for Project or Create Default Project.</li>
+<li>If the IDE was terminated before changes were saved, it first offers to restore them.</li>
+<li>File &gt; Close Project closes the project, and asks whether to save changed files. If a <a href="#groups">project group</a> is open, the command is called Close Project Group and closes all of its projects. It is not available while the program is running or stopped.</li>
+</ul>
+</section>
 <section id="properties"><h2>Project properties</h2>
 <p>Project &gt; Properties contains the settings of the project on the pages General and Make. The IDE writes them as <a href="../tables/project-lines.html">lines in the project file</a>. Settings marked with "UBE" do not exist in VB6. In a <code>.vbp</code> file, they are written in the section <code>[UBE]</code>, so that VB6 can still open the project.</p>
 <h3 id="license-key">Require License Key</h3>
@@ -43,6 +51,14 @@
 </ul>
 <p>The files with copied procedures are listed under "Library Copies" in the project list, and are saved with the project. The IDE writes the lines <code>LibraryCopy=</code> and <code>Library=</code>, which are described in <a href="../compiler/changing-library.html">Changing the standard library</a>.</p>
 <p>If a new version of UBE-Basic contains a changed version of a copied procedure, the IDE reports this when it opens the project. Project &gt; Compare with the Library displays both versions side by side, with the different lines highlighted. There you can keep your copy, or delete it and use the procedure of the library again.</p>
+</section>
+<section id="overview-bar"><h2>Code overview</h2>
+<p>The code overview to the right of the text displays the whole module in small, in the colors of the editor. The part that is visible in the editor is highlighted. If the module is longer than the window, the overview scrolls with the text.</p>
+<ul>
+<li>Click a place in the overview to display it in the editor. Drag the highlighted part, or turn the mouse wheel over the overview, to scroll.</li>
+<li>The overview also marks the line of the cursor, the selected text, lines with errors, <a href="../compiler/debugger.html">breakpoints</a>, bookmarks and the statement that is executed next. Text that Find has found is selected, and is therefore marked too.</li>
+<li>View &gt; Code Overview turns it off and on. Tools &gt; Options contains the same setting. In a narrow editor, the overview is narrower, or is not displayed.</li>
+</ul>
 </section>
 <section id="names"><h2>Capitalization of names</h2>
 <p>When the cursor leaves a line, the IDE gives each name in it the capitalization of its declaration, as in VB6. This applies to variables, constants, procedures, controls, members after a period and event procedures: <code>form_click</code> becomes <code>Form_Click</code>.</p>

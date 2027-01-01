@@ -5,8 +5,9 @@ wait 1500
 click 200 247
 key F9
 wait 500
+look 55 738 560 18
 key F5
-wait 45000
+rests 5000
 == tip
 click 103 156
 wait 2000

@@ -44,6 +44,7 @@ Class=ManifestPlan; ..\..\..\ide\ManifestPlan.cls
 Class=NameBook; ..\..\..\ide\NameBook.cls
 Class=ProjectDoc; ..\..\..\ide\ProjectDoc.cls
 Class=TextBuffer; ..\..\..\ide\TextBuffer.cls
+Class=DiskFile; ..\..\..\ide\DiskFile.cls
 Module=Manifests; Manifests.bas
 Startup="Sub Main"
 Name="Manifests"

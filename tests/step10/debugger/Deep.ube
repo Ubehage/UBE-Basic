@@ -1,0 +1,5 @@
+Type=Exe
+Module=Deep; Deep.bas
+Startup="Sub Main"
+Name="Deep"
+Console=Yes

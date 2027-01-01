@@ -1,0 +1,27 @@
+== open
+wait 2500
+== click
+click 700 350
+wait 700
+== pull
+drag 700 350 700 200
+wait 700
+== wheel
+wheel 700 350 -3
+wait 500
+== marks
+key C-HOME
+wait 300
+key PGDN PGDN PGDN PGDN PGDN
+key DOWN DOWN DOWN DOWN
+key HOME
+key S-DOWN S-DOWN S-DOWN S-DOWN S-DOWN S-DOWN
+wait 500
+== split
+key A-v
+key s
+wait 1500
+== off
+key A-v
+key v
+wait 700
