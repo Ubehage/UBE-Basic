@@ -46,7 +46,7 @@
 </ul>
 </section>
 <section id="forms"><h2>Forms</h2>
-<p>In an ActiveX EXE, only one thread at a time can have forms. While a form is loaded on one thread, loading a form on another thread raises error 5. When the last form is unloaded, another thread can load one. In VB6, forms can be loaded on every thread at the same time. In a program that is not a component, every thread can use forms; see <a href="../threads/forms.html">Forms and threads</a>.</p>
+<p>Each thread can load its own forms, as in VB6, and receives their events. The name of a form, such as <code>Form1</code>, refers to a separate instance on each thread, and <code>Forms</code> and <code>Screen.ActiveForm</code> include only the forms of the thread. A thread can use a form of another thread if it receives a reference to it. See <a href="../threads/forms.html">Forms and threads</a>.</p>
 </section>
 <section id="linux"><h2>Linux</h2>
 <p>On Linux, an ActiveX EXE is an ordinary program that does not provide objects to other programs. The lines therefore do not create any threads, but the variables are separate for each thread there too, if the program starts threads with <code>CallNew</code>.</p>

@@ -1,0 +1,5 @@
+Type=Exe
+Module=ApartMain; ApartMain.bas
+Startup="Sub Main"
+Name="Apart"
+Console=Yes

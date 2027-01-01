@@ -35,6 +35,7 @@ Private Sub Locks()
     On Error GoTo Failed
     Set o = FAbroad.Many1.Object
     Say "late"
+    Check "the control runs on its own thread", o.ThreadNow <> App.ThreadID, True
     SyncLock mGate
         o.Value = 5
     End SyncLock
@@ -112,20 +113,24 @@ Failed:
     If InStr(Command$, "registered") > 0 Then Check "Typed", Err.Number & " " & Err.Description, "" Else Check "not registered", Err.Number, 430: Say Err.Description
 End Sub
 
-Public Sub Work()
+Public Sub Holds()
     FAbroad.Show
+End Sub
+
+Public Sub Work()
     Locks
     Many_
     TypedOnes
     Unload FAbroad
 End Sub
 
-' Abroad main: the windows are the first thread's, which is in DoEvents; else the library's thread has them and the first one waits. registered: UbeMany.ocx is.
+' Abroad main: the form is the first thread's, which is in DoEvents; else another thread has it and the first one waits. registered: UbeMany.ocx is.
 Sub Main()
-    Dim t As Thread, w As Single
+    Dim t As Thread, w As Single, h As Thread
     Open "Abroad.txt" For Output As #1
     Close #1
-    If InStr(Command$, "main") > 0 Then w = 1: Load FAbroad: Unload FAbroad      ' (it has had a form: they come back to it)
+    If InStr(Command$, "main") > 0 Then w = 1: FAbroad.Show Else Set h = CallNew Holds
+    Do While Forms.Count = 0: Loop
     Set t = CallNew Work
     If w > 0 Then
         Do While t.Running: DoEvents: Loop

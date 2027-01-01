@@ -26,6 +26,9 @@ Public Const CROSS_WAIT As Long = 4       ' the home waits
 Public Const CROSS_TELLS As Long = 5      ' the window At is ADO's for its events: 1
 Public Const CROSS_NOW As Long = 7        ' what ADO has to tell this thread is told now; the Boolean at At is True meanwhile
 Public Const CROSS_BACK As Long = 6       ' as CROSS_RETURN, but there is no result
+Public Const CROSS_BASE As Long = 8       ' this thread has just told COM of itself
+Public Const CROSS_CHAIN As Long = 9      ' what this thread does now belongs to the chain of COM's calls whose 16 bytes are written to At
+Public Const CROSS_LENT As Long = 10      ' 1: and this is it, and another thread began it
 Public Const CROSS_VALUE As Long = 0      ' (added together)
 Public Const CROSS_VARIANT As Long = 1
 Public Const CROSS_REF As Long = 2
@@ -70,6 +73,7 @@ Private Const WORD_BLOCK As Long = 24     ' LongLong: the thread block of who wa
 Private Const WORD_LEVEL As Long = 32
 
 Private PerFormThread mWords As LongLong
+Private mAnyDoor As LongLong             ' one of them
 Private PerFormThread mJobs As LongLong   ' the printers in whose document this thread is: blocks with the next one and the object
 Private PerFormThread mHeld As LongLong   ' the calls to them that came in from others: they go back when the document is ended
 Public JobEnd As LongLong                 ' PrintData.JobsEnd: ends the document of the printer at its argument
@@ -102,7 +106,7 @@ Public Function CarryOwner(ByVal Door As LongLong) As LongLong
     Dim was As LongLong, k As Long
     If HomeNumber = 0 Then
         mDoor = Door
-        GuiBlock = ThreadBlock
+        mAnyDoor = Door
         k = ComCall(Door, -1, DOOR_OPEN, 0)
         was = AtomicExchange(mCalls, NONE)
         SysLockEnter mGate
@@ -278,7 +282,9 @@ Private Function SendTo(ByVal Proc As LongLong, ByVal Frame As LongLong, ByVal D
         If ended And Door <> 0 Then SendTo = 1: ErrSet 364, "", "Object was unloaded"
         Exit Function
     End If
-    If CrossProc <> 0 Then If Shape <> 0 Then r(CR_SHAPE \ 8) = Shape: If ComCall(CrossProc, -1, CROSS_SEND, Shape, Frame, p + CR_CROSS) <> 0 Then SendTo = 1: ErrSet 430, "", "": Exit Function
+    r(CR_SHAPE \ 8) = Shape                   ' (also while nobody uses COM: the member may be the first to do it)
+    If CrossProc <> 0 And Shape <> 0 Then If ComCall(CrossProc, -1, CROSS_SEND, Shape, Frame, p + CR_CROSS) <> 0 Then SendTo = 1: ErrSet 430, "", "": Exit Function
+    ComHome
     MemLongLong(p + CR_PROC) = Proc
     MemLongLong(p + CR_FRAME) = Frame
     MemLongLong(p + CR_BLOCK) = ThreadBlock
@@ -313,7 +319,7 @@ Private Function SendTo(ByVal Proc As LongLong, ByVal Frame As LongLong, ByVal D
         SendTo = BOUNCED
     End If
     k = 0
-    If r(CR_SHAPE \ 8) <> 0 Then
+    If Shape <> 0 And CrossProc <> 0 Then
         If SendTo = BOUNCED Then k = ComCall(CrossProc, -1, CROSS_TAKE, Shape, Frame, p + CR_CROSS)
         k = ComCall(CrossProc, -1, CROSS_HAVE, Shape, Frame, p + CR_CROSS)
     End If
@@ -593,7 +599,7 @@ Private Sub DoCall(ByVal P As LongLong)
     MemLongLong(P + CR_OUTER) = mNow
     mNow = P
     k = 0
-    If MemLongLong(P + CR_SHAPE) <> 0 Then k = ComCall(CrossProc, -1, CROSS_TAKE, MemLongLong(P + CR_SHAPE), MemLongLong(P + CR_FRAME), P + CR_CROSS)
+    If MemLongLong(P + CR_SHAPE) <> 0 And CrossProc <> 0 Then k = ComCall(CrossProc, -1, CROSS_TAKE, MemLongLong(P + CR_SHAPE), MemLongLong(P + CR_FRAME), P + CR_CROSS)
     If k = 0 Then
         If BeforeCall <> 0 Then k = ComCall(BeforeCall, -1)
         status = ComCall(MemLongLong(P + CR_PROC), -1, ThreadBlock, MemLongLong(P + CR_FRAME))
@@ -601,7 +607,7 @@ Private Sub DoCall(ByVal P As LongLong)
         status = 1
         ErrSet 430, "", ""
     End If
-    If MemLongLong(P + CR_SHAPE) <> 0 Then
+    If MemLongLong(P + CR_SHAPE) <> 0 And CrossProc <> 0 Then
         k = ComCall(CrossProc, -1, IIf(status = 0, CROSS_RETURN, CROSS_BACK), MemLongLong(P + CR_SHAPE), MemLongLong(P + CR_FRAME), P + CR_CROSS)
         If k <> 0 And status = 0 Then status = 1: ErrSet 430, "", ""
     End If
@@ -628,7 +634,7 @@ Public Sub CarryForDebugger()
     SeeCalls
     p = mWaiting
     Do While p <> 0
-        If DebugAsks(MemLong(p + CR_THREAD)) Then Exit Do
+        If DebugAsks(MemLongLong(p + CR_BLOCK)) Then Exit Do
         last = p
         p = MemLongLong(p + CR_NEXT)
     Loop
@@ -673,8 +679,10 @@ End Sub
 
 ' Waits while the Long at Address is Value; Milliseconds -1: as long as it takes, True when it changed. A home draws its windows and does what others ask meanwhile.
 ' Clicks, keys and timers stay in the queue (owner's choice; with DOOR_NEXT they would come through).
+' A thread that uses COM is a home too: its objects are called by others while it waits.
 Public Function WaitWhile(ByVal Address As LongLong, ByVal Value As Long, ByVal Milliseconds As Long) As Boolean
     Dim last As LongLong, remain As Long, k As Long, was As LongLong
+    ComHome
     If HomeNumber = 0 Then WaitWhile = SysWaitWhile(Address, Value, Milliseconds): Exit Function
     remain = -1
     If Milliseconds > 0 Then last = SysMilliseconds() + Milliseconds
@@ -694,6 +702,12 @@ Public Function WaitWhile(ByVal Address As LongLong, ByVal Value As Long, ByVal 
     k = AtomicAdd(mEnlisted, -1)
     was = AtomicExchange(mAwaits, was)
 End Function
+
+Private Sub ComHome()
+    Dim n As LongLong
+    If HomeNumber <> 0 Or CrossProc = 0 Or mAnyDoor = 0 Then Exit Sub
+    If (MemLong(ThreadBlock + TB_COM) And 1) <> 0 Then n = CarryOwner(mAnyDoor)
+End Sub
 
 ' The Long at Address has changed: who waits for that looks again, all of them or one of those that have no windows, and all that have.
 Public Sub WakeAll(ByVal Address As LongLong)
@@ -724,8 +738,8 @@ Public Function CarryLevel() As LongLong
 End Function
 
 ' The lock that thread Number has taken, while it was in the middle of the call Level itself, counts as this one's: that thread waits for what runs here now, or for
-' what that runs for. It cannot go on before, so the two are never in it at once.
-Public Function CarryLent(ByVal Number As Long, ByVal Level As LongLong) As Boolean
+' what that runs for. It cannot go on before, so the two are never in it at once. Chain: where the record of the lock has what CarryChain wrote.
+Public Function CarryLent(ByVal Number As Long, ByVal Level As LongLong, ByVal Chain As LongLong) As Boolean
     Dim w As LongLong
     If Number = 0 Then Exit Function
     If mNow <> 0 Then If Behind(mNow, Number, Level) Then CarryLent = True: Exit Function
@@ -735,7 +749,17 @@ Public Function CarryLent(ByVal Number As Long, ByVal Level As LongLong) As Bool
         If InUse(MemLongLong(w + WORD_FORM)) Then If Waits(MemLongLong(w + WORD_BLOCK), MemLongLong(w + WORD_LEVEL), Number, Level) Then CarryLent = True: Exit Function
         w = MemLongLong(w + WORD_NEXT)
     Loop
+    ' (or it waits for a call of COM's, to a control of another thread for instance, which ended up here)
+    If CrossProc <> 0 Then If (MemLong(ThreadBlock + TB_COM) And 1) <> 0 And MemLongLong(Chain) <> 0 Then CarryLent = ComCall(CrossProc, -1, CROSS_LENT, 0, Chain, 0) <> 0
 End Function
+
+' For the record of a lock that this thread takes: COM's own number for the chain of calls that it is in, the same on all threads which the chain has come to;
+' 0 without COM.
+Public Sub CarryChain(ByVal Chain As LongLong)
+    Dim k As Long
+    MemLongLong(Chain) = 0
+    If CrossProc <> 0 Then If (MemLong(ThreadBlock + TB_COM) And 1) <> 0 Then k = ComCall(CrossProc, -1, CROSS_CHAIN, 0, Chain, 0)
+End Sub
 
 ' The thread with that block, which was in the middle of the call Under when it began to wait for this one, is thread Number and has the lock from before, or waits for
 ' one of which that holds.

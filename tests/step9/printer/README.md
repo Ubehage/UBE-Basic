@@ -8,7 +8,7 @@ All of it prints: run it in the virtual machine "UBE Build W11" only, never on a
 | `m155-expected.txt`, `m155-no-printer-expected.txt` | what the measuring program m155 made by UBE writes, with the printer "UBE test" and without any |
 | `PrintHidden.vbp` | `hidden.pdf` and `shown.pdf` must look the same: `PrintForm` of a form that is not shown, and of the same form shown |
 | `TwoPrinters.bas` | two printers with a document each at the same time; needs a second printer "UBE second" with the port `C:\ubetest\second.pdf` |
-| `PrintThreads.bas` | one document of 20 threads, in a program without a form: page 1 `Page of a thread`, printed while Main computes; page 2 twenty whole rows, each letter over its box. `PrintThreads.txt`: `printers True, page 1`, `page 2, rows 20`, `done`. On Linux (`../linux/printer`) also with `DISPLAY` taken away |
+| `PrintThreads.bas` | a document belongs to one thread: a page printed while Main computes, twelve documents of two pages by six threads at once without a lock (each page has rows of one letter in one color), one that is thrown away, one of Main's. `PrintThreads.txt`: `printers True, page 1`, `after the thread page 0`, `documents 12, mixed 0`, `documents 14, mixed 0`, `done`. On Linux (`../linux/printer`) also with `DISPLAY` taken away |
 
 `TwoPrinters`: `two-printers-expected.txt`. The default printer in it may be either: Windows makes the one used last the default.
 The pages (PDF) were looked at beside VB6's on 2026-12-28.

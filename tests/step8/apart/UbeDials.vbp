@@ -1,0 +1,10 @@
+Type=Control
+UserControl=Dial.ctl
+Module=DialData; DialData.bas
+Startup="Sub Main"
+ExeName32="UbeDials.ocx"
+Name="UbeDials"
+Description="UBE test control with variables for each thread"
+MajorVer=1
+MinorVer=0
+RevisionVer=0

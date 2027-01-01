@@ -1,0 +1,45 @@
+> break ApartMain 10
+> break Tally 13
+> start $prog
+  [breakpoint] Tally.Add, line 13
+> stack
+  Tally | Add | 13
+  ApartMain | Main | 8
+> ? gCount; calls
+  =  0  1 
+> change part/Tally.cls 13     gCount = gCount + N * 10
+> patchof part/Tally.cls $make $herepart/DebugApart.ube part.x -library $lib -edit ep
+  changed
+> go
+  [breakpoint] ApartMain.Main, line 10
+> go
+  [breakpoint] Tally.Add, line 13
+> stack
+  Tally | Add | 13
+  ApartMain | Other | 18
+> ? gCount; gMains; calls
+  =  0  1  1 
+> over
+  [step] Tally.Add, line 14
+> ? gCount
+  =  20 
+> clear Tally 13
+> change part/Tally.cls 13     gCount = gCount + N * 100: gName = "changed"
+> patchof part/Tally.cls $make $herepart/DebugApart.ube part.x -library $lib -edit ep
+  changed
+> break Tally 17
+> go
+  [breakpoint] Tally.Count, line 17
+> ? gCount; gName
+  =  320 changed
+> go
+  Debug.Print: other 320 
+  [breakpoint] Tally.Count, line 17
+> ? gCount; gName
+  =  150 changed
+> change part/TallyData.bas 4 Public gCount As Long, gMains As Long, gName As String, gNew As Long
+> patchof part/TallyData.bas $make $herepart/DebugApart.ube part.x -library $lib -edit ep
+  ubec: the running program cannot be changed: its PerThread variables have changed
+> go
+  Debug.Print: main 150 
+  [ended] exit code 0

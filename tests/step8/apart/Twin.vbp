@@ -1,0 +1,13 @@
+Type=OleExe
+Object={00000000-0000-0000-0000-000000000000}#1.0#0; UbeDials.ocx
+Module=TwinMain; TwinMain.bas
+Form=FTwin.frm
+Class=TwinPart; TwinPart.cls
+Startup="Sub Main"
+Name="UbeTwin"
+Description="Windows on several threads with a control of an OCX, for tests of UBE itself"
+ExeName32="Twin.exe"
+MajorVer=1
+MinorVer=0
+ThreadPerObject=-1
+MaxNumberOfThreads=1

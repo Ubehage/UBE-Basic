@@ -63,7 +63,7 @@ Private Sub Form_Terminate()</code></pre>
 <p>If a form stays open because of <code>Cancel</code>, no error is raised in the code that tried to close it.</p>
 <p><code>End</code> terminates the program without these events.</p>
 <p>If the user signs out while a <a href="../reference/msgbox.html">MsgBox</a> or <a href="../reference/inputbox.html">InputBox</a> is open and no form sets <code>Cancel</code>, the program terminates after the <code>Unload</code> events. The procedure that opened the box is not continued.</p>
-<p>On Linux, a program that receives <code>SIGTERM</code> or <code>SIGHUP</code> closes its forms in the same way. If no form sets <code>Cancel</code>, the program ends normally. The system ends it if its forms cannot be asked within 2 seconds because their thread is computing or waiting, or if it is still running 2 seconds after its forms were closed. The exit code in the shell is then 143 for <code>SIGTERM</code> and 129 for <code>SIGHUP</code>.</p>
+<p>On Linux, a program that receives <code>SIGTERM</code> or <code>SIGHUP</code> closes its forms in the same way. If no form sets <code>Cancel</code>, the program ends normally. If several threads have forms, each thread is asked about its own. The system ends the program if its forms cannot be asked within 2 seconds because their thread is computing, or if it is still running 2 seconds after its forms were closed. The exit code in the shell is then 143 for <code>SIGTERM</code> and 129 for <code>SIGHUP</code>.</p>
 </section>
 <section id="details"><h2>Details</h2>
 <ul>

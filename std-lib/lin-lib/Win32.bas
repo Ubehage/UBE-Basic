@@ -1048,6 +1048,10 @@ Public Function GetSysColorBrush(ByVal nIndex As Long) As LongPtr
     GetSysColorBrush = Gdi.GetSysColorBrush(nIndex)
 End Function
 
+' (only for the small icon of a class of windows, which has no use here)
+Public Function LoadImageW(ByVal hInst As LongPtr, ByVal name As LongPtr, ByVal uType As Long, ByVal cx As Long, ByVal cy As Long, ByVal fuLoad As Long) As LongPtr
+End Function
+
 Public Function LoadIconW(ByVal hInstance As LongPtr, ByVal lpIconName As LongPtr) As LongPtr
     LoadIconW = Gdi.LoadIconW(hInstance, lpIconName)
 End Function

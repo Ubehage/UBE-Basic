@@ -941,9 +941,9 @@ Private Function ComponentEntry(ByVal t As TextBuilder, ByVal Late As Boolean) A
         If c.Module(mi).ComRoot Then Exit For
     Next
     startSym = SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ServerStart")))
-    blockSym = SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "CallbackBlock")))
+    blockSym = SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", IIfS(c.OwnPerThread, "ServerBlock", "CallbackBlock"))))
     t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ServerStart"))
-    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "CallbackBlock"))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", IIfS(c.OwnPerThread, "ServerBlock", "CallbackBlock")))
     t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ForeignEnd"))
     If Not c.TargetLinux Then t.AppendLine DeclareOf(c.NeedRuntime("SysWin", "SysHeapGone"))
     t.AppendLine DeclareOf(c.FindProcQualified(mi, "@ready", mi))
@@ -12846,6 +12846,7 @@ Private Function ProjectValue(ByVal Name As String, ByRef Ty As Long) As String
     Case "projectcomponent": ProjectValue = IIfS(c.IsComponent, "1", "0"): Exit Function
     Case "projectconsole": ProjectValue = IIfS(c.ConsoleProgram, "1", "0"): Exit Function
     Case "projectthreadbytes": ProjectValue = CStr(c.ThreadBytes): Exit Function
+    Case "projectownthreadbytes": ProjectValue = CStr(c.OwnThreadBytes): Exit Function
     Case "projectclasses"
         ' the classes CreateObject finds by name (GenerateEntry)
         If InStr(mDeclared, "|ube.classes|") = 0 Then

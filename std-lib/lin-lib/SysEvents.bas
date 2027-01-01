@@ -54,6 +54,10 @@ Private mEndAsked As Long                           ' how many threads have not 
 Private mEndStays As Long                           ' 1: one of them said Cancel
 Private PerThread mEndSeen As Long                  ' the last mEndTurn that this thread answered
 
+' (each thread has its own table of windows)
+Public Function SysWindowElsewhere(ByVal hWnd As LongLong) As Boolean
+End Function
+
 ' ---------------------------------------------------------------- the watching
 
 ' Begins to watch for this thread. Gives what WatchWake needs, 0 when that is not possible.

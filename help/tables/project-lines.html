@@ -46,6 +46,7 @@
 <tr><td><code>Unattended=1</code></td><td>The program displays no message boxes and writes their text to the system log instead. For programs that run without a user.</td><td>0: message boxes are displayed</td></tr>
 <tr><td><code>ThreadPerObject=-1</code></td><td>An ActiveX EXE creates each requested object on a new thread. See <a href="../forms/exe-threads.html">Threads in an ActiveX EXE</a>.</td><td>0</td></tr>
 <tr><td><code>MaxNumberOfThreads=4</code></td><td>An ActiveX EXE creates the requested objects on up to 4 threads in turn. Has no effect if <code>ThreadPerObject</code> is -1.</td><td>1: all objects on one thread</td></tr>
+<tr><td><code>ThreadingModel=0</code></td><td>All threads of the calling program share the module-level variables of an ActiveX DLL or OCX. With 1, each thread has its own copy. See <a href="../forms/component-projects.html">DLLs, servers and OCX controls</a>.</td><td>1</td></tr>
 </table>
 <p>The values of <code>Unattended</code>, <code>ThreadPerObject</code> and <code>RequireLicenseKey</code> can also be written as <code>Yes</code> and <code>No</code>, or <code>True</code> and <code>False</code>.</p>
 <h2 id="manifest">Manifest</h2>

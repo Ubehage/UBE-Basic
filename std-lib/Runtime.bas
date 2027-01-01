@@ -276,7 +276,6 @@ Public FontGate As LongLong      ' in such a program: one thread makes the handl
 Public MakeInside As LongLong    ' as FilesAtEnd: loads the form of the control whose address is its first argument (ObjInside)
 Public FormMessage As LongLong   ' what DoEvents gives each message to, once there are forms
 Public SessionOver As Boolean    ' the system ended the session (or a signal the program) and the forms are unloaded: see BoxOver
-Public PerFormThread GuiBlock As LongLong       ' the thread block of the home of the windows, 0 while there is none (Carry)
 Public PerFormThread VisibleForms As Long
 Public ShownForms As Long               ' those of all threads, in a program that has several
 Public ComAtEnd As LongLong      ' as FilesAtEnd: the program leaves COM, once it used it
@@ -1654,8 +1653,24 @@ Public Function CallbackBlock() As LongLong
         If tb = 0 Then SysExit 1
         MemLong(tb + TB_FOREIGN) = 1
         SysTlsSet tb
+        If ProjectHomes Then
+            If ServeThread <> 0 Then ObjDefault ServeThread, 0, 0
+        End If
     End If
     CallbackBlock = tb
+End Function
+
+' The same for the functions of a library that the system calls (CodeGen.ComponentEntry): no code of the library runs for that, so its Main has time.
+Public Function ServerBlock() As LongLong
+    Dim tb As LongLong
+    tb = SysTlsGet()
+    If tb = 0 Then
+        tb = ThreadBlockNew()
+        If tb = 0 Then SysExit 1
+        MemLong(tb + TB_FOREIGN) = 1
+        SysTlsSet tb
+    End If
+    ServerBlock = tb
 End Function
 
 ' A thread ends whose slot holds a block: frees it when CallbackBlock made it (UBE's own threads empty
@@ -1663,6 +1678,14 @@ End Function
 Public Sub ForeignEnd()
     Dim k As Long
     If MemLong(ThreadBlock + TB_FOREIGN) <> 1 Then Exit Sub
+    If ProjectHomes Then
+        ' (the library leaves memory: what the threads have goes with its heap)
+        If ServeInstance <> 0 And ServeThread = 0 Then Exit Sub
+        ' (what ends now may call thunks, which look for the block)
+        SysTlsSet ThreadBlock
+        If ServeThread <> 0 Then ObjDefault ServeThread, 1, 0
+        SysTlsSet 0
+    End If
     k = ProjectThreadEnd      ' frees what the PerThread variables hold
     ThreadBlockFree ThreadBlock
 End Sub
@@ -1671,6 +1694,12 @@ End Sub
 Public Sub ThreadVarsDone()
     Dim k As Long
     k = ProjectThreadEnd
+End Sub
+
+' The same, and the program's own are as in a new thread: this one may come back (SysServe.HereEnd).
+Public Sub ThreadVarsNew()
+    ThreadVarsDone
+    If ProjectOwnThreadBytes > 0 Then MemZero ThreadBlock + TB_SIZE, ProjectOwnThreadBytes
 End Sub
 
 ' After Main: an unhandled error is reported and ends the program; after a normal end the program runs on while a form

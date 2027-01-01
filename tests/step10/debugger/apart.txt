@@ -1,0 +1,25 @@
+# A DLL made with -debug where each thread has its own module variables (ThreadingModel=1): they are seen and set as the stopped thread has them
+break TallyData 7
+break Tally 13
+start $prog
+stack
+over
+? gMains
+go
+? gCount; gMains; gName; calls
+stack
+do gName = "first"
+go
+? gCount; gMains; gName
+clear TallyData 7
+go
+? gCount; gMains; gName; calls
+stack
+do gCount = 100
+over
+? gCount
+go
+? gCount; calls
+go
+? gCount; gMains; gName; calls
+go

@@ -312,6 +312,7 @@ Private Function Await(ByVal L As DdeLink) As Long
     Dim began As LongLong, left1 As LongLong, msg(0 To 5) As LongLong, k As Long
     began = SysMilliseconds()
     Do While L.Answer = 0
+        If ProjectCarried Then CarryServe                                   ' (the partner may be another thread of this program, which needs this one)
         If L.Talk = 0 Then Await = 292: Exit Function
         If Win32.IsWindow(L.Partner) = 0 Then
             Win32.DestroyWindow L.Talk

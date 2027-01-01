@@ -990,7 +990,7 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     comp.IsComponent = Proj.Component
     comp.IsLive = mLive
     comp.OutOfProcess = Proj.OutOfProcess
-    comp.OwnPerThread = (Proj.ServerThreads <> 0 And Not mLive)
+    comp.OwnPerThread = (Proj.ThreadsApart And Not mLive)
     comp.Bare = mBare
     comp.Efi = mBare And Not Linux
     comp.CheckOnly = mCheck

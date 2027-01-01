@@ -22,6 +22,7 @@ Public Bare As Boolean                 ' a program without an operating system (
 Public Efi As Boolean                  ' or a UEFI program (Bare too)
 Public MainHasAsm As Boolean           ' its Main has an Asm block
 Public ThreadBytes As Long             ' the size of all PerThread variables
+Public OwnThreadBytes As Long          ' where each thread has all of the program's: the size of those, which come first
 Public HasLocks As Boolean             ' LookForLocks
 Public HasThreads As Boolean           ' LookForLocks: the program starts threads
 Public HadAbilities As String          ' of a patch: what the program that runs was made for
@@ -33,7 +34,7 @@ Public ComLevel As Long                ' LookForCom: 0 the program has nothing t
                                        ' program; 2 other programs may call its objects too
 Public NeedsCom As Boolean             ' something that was made gets or asks objects as COM has them (CodeGen.NeedCom)
 Public ComAtStart As Boolean           ' LookForCom: what the program declares may need COM, which is made ready before Main
-Public OwnPerThread As Boolean         ' each thread has its own copy of all the program's module variables (ProjectFile.ServerThreads)
+Public OwnPerThread As Boolean         ' each thread has its own copy of all the program's module variables (ProjectFile.ThreadsApart)
 Public OutOfProcess As Boolean         ' (IsComponent too) it is a program of its own, not a library
 Public IsLive As Boolean               ' it shows its controls to the IDE's designer (Driver, -live)
 Public IsComponent As Boolean          ' a library is made, whose Public classes others use (ComServer)
@@ -2496,7 +2497,7 @@ End Property
 
 ' PerThread variables have their place in the thread's block, after what Runtime keeps there (vb6-lang/03-threads.md "PerThread").
 Public Sub PlaceThreadVars(ByVal Diag As Diagnostics)
-    Dim i As Long, off As Long, sz As Long, al As Long, mm As SourceModule, n As Long
+    Dim i As Long, off As Long, sz As Long, al As Long, mm As SourceModule, n As Long, part As Long, places As Boolean
     ReDim mVarThreadAt(0 To mVarCount): ReDim mVarThreadSize(0 To mVarCount)
     If OwnPerThread Then
         ' (Static locals and the objects of predeclared classes too)
@@ -2505,16 +2506,22 @@ Public Sub PlaceThreadVars(ByVal Diag As Diagnostics)
             If Not mm.IsLibrary And Not VarIsConst(i) Then mm.Flags(mVarNode(i)) = mm.Flags(mVarNode(i)) Or DF_PERTHREAD
         Next
     End If
+    ' (where each thread has all of the program's those are together, in front: SysServe.HereEnd)
+    For part = IIf(OwnPerThread, 0, 1) To 1
     For i = 0 To mVarCount - 1
         Set mm = mMod(mVarModule(i))
         n = mVarNode(i)
         If ManyHomes Then If (mm.Flags(n) And DF_FORMTHREAD) <> 0 Then mm.Flags(n) = mm.Flags(n) Or DF_PERTHREAD
-        If (mm.Flags(n) And DF_PERTHREAD) <> 0 Then
+        places = (mm.Flags(n) And DF_PERTHREAD) <> 0
+        If OwnPerThread Then If mm.IsLibrary <> (part = 1) Then places = False
+        If places Then
             TypeLayout mm.TypeId(n), sz, al, Diag
             If al < 8 Then al = 8               ' (as the other module variables)
             If Not PlaceNext(off, sz, al) Then Diag.Add mm.FileName, mm.NodeLine(n), "the PerThread variables take more than 2 GB": Exit Sub
             mVarThreadAt(i) = off - sz: mVarThreadSize(i) = sz
         End If
+    Next
+    If part = 0 Then OwnThreadBytes = off
     Next
     If Not PlaceNext(off, 0, 8) Then Exit Sub
     ThreadBytes = off
@@ -2618,10 +2625,11 @@ Public Sub TakeCom()
     LooksAtStart = mLooks
 End Sub
 
-' Uses of windows by other threads than theirs are carried (std-lib's Carry). Not yet in libraries (ActiveX DLL and OCX) and in what the IDE runs at design time.
+' Uses of windows by other threads than theirs are carried (std-lib's Carry). Of libraries (ActiveX DLL and OCX) only in those where each thread of
+' the host has its own windows and that start threads themselves; not yet in what the IDE runs at design time.
 ' (LookForLocks is before the layout of the classes, which depends on it.)
 Public Property Get Carries() As Boolean
-    Carries = HasThreads And Not (IsLive Or Bare Or (IsComponent And Not OutOfProcess))
+    Carries = HasThreads And Not (IsLive Or Bare Or (IsComponent And Not OutOfProcess And Not OwnPerThread))
 End Property
 
 ' Where an object of class M has the number of its thread (Carry.CarryHome), 0: none.

@@ -15,6 +15,7 @@ Private Const LK_OWNER As Long = 4         ' Long: the number of the thread that
 Private Const LK_DEPTH As Long = 8         ' LongLong: how many times it does
 Private Const LK_NEXT As Long = 16         ' LongLong: the next free record's number, while this one is free
 Private Const LK_LEVEL As Long = 24        ' LongLong: the call for another thread that its holder was in the middle of when it took it (Carry.CarryLevel), 0: none
+Private Const LK_CHAIN As Long = 32        ' 16 bytes: the chain of COM's calls that it was in then (Carry.CarryChain)
 Private Const LK_SIZE As Long = 64
 
 Private TableLock As LongLong              ' guards what follows
@@ -100,7 +101,7 @@ Public Function ObjLockEnter(ByVal P As LongLong, ByVal Milliseconds As Long) As
         Exit Function
     End If
     If ProjectCarried Then
-        If CarryLent(MemLong(r + LK_OWNER), MemLongLong(r + LK_LEVEL)) Then
+        If CarryLent(MemLong(r + LK_OWNER), MemLongLong(r + LK_LEVEL), r + LK_CHAIN) Then
             MemLongLong(r + LK_DEPTH) = MemLongLong(r + LK_DEPTH) + 1
             ObjLockEnter = True
             Exit Function
@@ -128,7 +129,10 @@ Public Function ObjLockEnter(ByVal P As LongLong, ByVal Milliseconds As Long) As
             Loop
         End If
     End If
-    If ProjectCarried Then MemLongLong(r + LK_LEVEL) = CarryLevel()
+    If ProjectCarried Then
+        MemLongLong(r + LK_LEVEL) = CarryLevel()
+        CarryChain r + LK_CHAIN
+    End If
     MemLong(r + LK_OWNER) = mine
     MemLongLong(r + LK_DEPTH) = 1
     ObjLockEnter = True
@@ -143,7 +147,7 @@ Public Function ObjLockLeave(ByVal P As LongLong) As Boolean
     If ProjectCarried Then
         If n = 0 Then Exit Function
         r = RecordOf(n)
-        If mine = 0 Or MemLong(r + LK_OWNER) <> mine Then If Not CarryLent(MemLong(r + LK_OWNER), MemLongLong(r + LK_LEVEL)) Then Exit Function
+        If mine = 0 Or MemLong(r + LK_OWNER) <> mine Then If Not CarryLent(MemLong(r + LK_OWNER), MemLongLong(r + LK_LEVEL), r + LK_CHAIN) Then Exit Function
     Else
         If n = 0 Or mine = 0 Then Exit Function
         r = RecordOf(n)

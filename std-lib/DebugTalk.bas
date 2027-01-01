@@ -131,9 +131,11 @@ Private Map As LongLong
 Private TalkLock As LongLong
 Private Owner As Long                        ' the thread that has the lock, and how often
 Private Held As Long
-Private Acting As Long                       ' the thread that the home of the windows works for now (DebugLend), 0: none
-Private ActWas As Long                       ' not 0: that thread has the lock, and the home uses it in its place; how often that thread has it
-Private ActHeld As Long
+Private OwnerBlock As LongLong               ' its block
+Private PerFormThread Acting As LongLong         ' the block of the thread that this one works for now (DebugLend), 0: none
+Private PerFormThread ActWas As Long             ' not 0: that thread has the lock, and this one uses it in its place; its block, and how often that thread has it
+Private PerFormThread ActBlock As LongLong
+Private PerFormThread ActHeld As Long
 Private Halted As Long                       ' a thread is stopped
 Private SendLock As LongLong
 Private StepThread As Long
@@ -171,7 +173,7 @@ Public Sub DebugEnter(ByVal F As LongLong)
     End If
 End Sub
 
-' The home of the windows works for the thread of Block, number Id, which waits (Carry): what it calls is called by that thread's statement. Kept: four
+' This thread works for the thread of Block, number Id, which waits (Carry): what it calls is called by that thread's statement. Kept: four
 ' LongLongs for DebugTakeBack.
 Public Sub DebugLend(ByVal Block As LongLong, ByVal Id As Long, ByVal Kept As LongLong)
     Dim t As LongLong
@@ -179,14 +181,14 @@ Public Sub DebugLend(ByVal Block As LongLong, ByVal Id As Long, ByVal Kept As Lo
     MemLongLong(Kept + 8) = DebugQuiet
     MemLongLong(Kept + 16) = Id
     MemLongLong(Kept + 24) = Acting
-    Acting = Id
+    Acting = Block
     t = MemLongLong(Block + (VarPtr(Top) - ThreadBlock))
     If t <> 0 Then
         If Top = 0 Then ListIn
         Top = t
     End If
     If DebugIsQuiet(Block) Then DebugQuiet = DebugQuiet + 1
-    ' (a step into the statement goes on here; one that the home does itself, over its DoEvents, does not end in what it does for another)
+    ' (a step into the statement goes on here; one that this thread does itself, over its DoEvents, does not end in what it does for another)
     If StepMode <> 0 Then
         If StepThread = Id Then
             StepThread = SysThreadId()
@@ -214,9 +216,15 @@ Public Function DebugIsQuiet(ByVal Block As LongLong) As Boolean
     DebugIsQuiet = (MemLong(Block + (VarPtr(DebugQuiet) - ThreadBlock)) <> 0)
 End Function
 
-' Thread Id is the one that has stopped, or looks whether it should.
-Public Function DebugAsks(ByVal Id As Long) As Boolean
-    DebugAsks = (Id = Owner)
+' The thread of Block is the one that has stopped, or looks whether it should, or it works for that one.
+Public Function DebugAsks(ByVal Block As LongLong) As Boolean
+    Dim b As LongLong, k As Long
+    b = Block
+    For k = 1 To 100
+        If b = 0 Then Exit Function
+        If b = AtomicAdd(OwnerBlock, 0) Then DebugAsks = True: Exit Function
+        b = MemLongLong(b + (VarPtr(Acting) - ThreadBlock))
+    Next
 End Function
 
 ' This thread among those that have procedures, and no longer.
@@ -419,12 +427,16 @@ Private Sub Enter()
     If Owner = id Then Held = Held + 1: Exit Sub
     If ProjectCarried Then
         ' (a breakpoint in what the Immediate window has called: that thread waits for this one)
-        If Acting <> 0 And Owner = Acting And GuiBlock = ThreadBlock Then
-            ActWas = Owner
-            ActHeld = Held
-            Owner = id
-            Held = Held + 1
-            Exit Sub
+        If Acting <> 0 Then
+            If DebugAsks(Acting) Then
+                ActWas = Owner
+                ActBlock = OwnerBlock
+                ActHeld = Held
+                Owner = id
+                OwnerBlock = ThreadBlock
+                Held = Held + 1
+                Exit Sub
+            End If
         End If
     End If
     Do While Halted <> 0
@@ -432,8 +444,8 @@ Private Sub Enter()
         SysDebugWait
     Loop
     If ProjectCarried Then
-        ' (the home must not wait in the lock: a thread that stops now keeps it, and asks for the windows)
-        If GuiBlock = ThreadBlock Then
+        ' (who has forms must not wait in the lock: a thread that stops now keeps it, and asks for them)
+        If HomeNumber <> 0 Then
             Do Until SysLockTry(TalkLock)
                 CarryForDebugger
                 SysDebugWait
@@ -445,14 +457,16 @@ Private Sub Enter()
         SysLockEnter TalkLock
     End If
     Owner = id
+    If ProjectCarried Then OwnerBlock = ThreadBlock
     Held = 1
 End Sub
 
 Private Sub Leave()
     Held = Held - 1
-    If ProjectCarried Then If ActWas <> 0 And Held = ActHeld Then Owner = ActWas: ActWas = 0
+    If ProjectCarried Then If ActWas <> 0 And Held = ActHeld Then Owner = ActWas: OwnerBlock = ActBlock: ActWas = 0
     If Held > 0 Then Exit Sub
     Owner = 0
+    OwnerBlock = 0
     SysLockLeave TalkLock
 End Sub
 

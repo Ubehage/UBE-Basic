@@ -34,7 +34,7 @@ ExeName32="MyProgram.exe"</code></pre>
 <p>Any event can occur during <code>DoEvents</code>: the user can click the same button again, or close the form. Disable the button during the operation, and check that the form is still loaded before you use it, because using a control of an unloaded form loads the form again.</p>
 </section>
 <section id="threads"><h2>Forms and threads</h2>
-<p>All forms belong to one thread, normally the thread that runs <code>Main</code>, and their event procedures run there. Other <a href="../threads/index.html">threads</a> can nevertheless load, show, read and change forms and controls: their calls are transferred to the forms' thread.</p>
+<p>A form belongs to the thread that loads it, normally the thread that runs <code>Main</code>, and its event procedures run there. Other <a href="../threads/index.html">threads</a> can load forms of their own, and can show, read and change the forms and controls of every thread: these calls are transferred to the thread of the form.</p>
 <p>Perform long operations on another thread, so that the windows continue to respond. The thread can write its progress directly into a control. See <a href="../threads/forms.html">Forms and threads</a>.</p>
 </section>
 <section id="start"><h2>Executing code after the window appears</h2>

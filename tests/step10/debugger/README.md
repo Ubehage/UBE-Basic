@@ -24,6 +24,7 @@ here is a script, the `.out` beside it is what must be printed. The programs are
 | `heldlong.txt` | HeldCall | after a stop of 25 seconds with a waiting call that call is done, and the thread of the form gets its messages. The fault it is for (each round of the wait posted a message, until the queue was full) shows with `sleep 240000` |
 | `heldlock.txt` | HeldLock | what the Immediate window calls is in a loop, or wants a lock that a held thread has: the program counts as running after a moment, Break stops it, End ends it |
 | `carried.txt` | Carried | a thread uses the form of Main's thread: the event that it causes stands above it on the call stack; steps, questions and a breakpoint in it, also from the Immediate window |
+| `apart.txt` | Apart, `part/DebugApart` | a DLL in a program with two threads: each has its own module variables, seen and set as the stopped thread has them |
 | `parts.txt` | Parts, `part/DebugPart` | a DLL made with `-debug`: one call stack over both, steps into and out of it, events; a form with a Timer |
 | `idle.txt` | Idle | Break while the program waits for an event |
 | `names.txt` | Names | several statements on one line, `New`, `TypeOf`, `As New` variables, `.Name` and `!Name` in With blocks, Declares |
@@ -58,7 +59,7 @@ eight threads use a new variable of the same objects. `objects-form.txt` (Forms,
     ubec folder/part/DebugPart.ube part/DebugPart.dll -library std-lib -edit ep
     ubec folder/Halves.ube Halves.com -library std-lib -edit e
 
-(and the DLL is copied beside the program; on Linux it is `part/DebugPart.so`).
+(and the DLL is copied beside the program; on Linux it is `part/DebugPart.so`). `apartedit.txt` does the same with Apart and `part/DebugApart.ube`, while two threads use the DLL.
 
 When `DebugScript` is ended by force, at a break or not, the program that it started must end too.
 

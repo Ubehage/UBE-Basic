@@ -55,6 +55,7 @@ Private Declare Function RegSetValueExW Lib "advapi32" (ByVal hKey As LongPtr, B
 Private Declare Function RegCloseKey Lib "advapi32" (ByVal hKey As LongPtr) As Long
 Private Declare Function RegGetValueW Lib "advapi32" (ByVal hkey As LongPtr, ByVal lpSubKey As LongPtr, ByVal lpValue As LongPtr, ByVal dwFlags As Long, _
     ByVal pdwType As LongPtr, ByVal pvData As LongPtr, ByVal pcbData As LongPtr) As Long
+Private Declare Function RegDeleteKeyValueW Lib "advapi32" (ByVal hKey As LongPtr, ByVal lpSubKey As LongPtr, ByVal lpValueName As LongPtr) As Long
 Private Declare Function RegDeleteTreeW Lib "advapi32" (ByVal hKey As LongPtr, ByVal lpSubKey As LongPtr) As Long
 Private Declare Function UnregisterClassW Lib "user32" (ByVal lpClassName As LongPtr, ByVal hInstance As LongPtr) As Long
 Private Declare Function FormatMessageW Lib "kernel32" (ByVal dwFlags As Long, ByVal lpSource As LongPtr, ByVal dwMessageId As Long, _
@@ -187,7 +188,10 @@ Public Sub OleStart()
     End If
     If ThreadsUsed = 0 Then ThreadsUsed = 1: hr = CoIncrementMTAUsage(VarPtr(cookie))
     ProxiesReady False
-    If ProjectCarried Then CrossProc = AddressOf CrossObjects
+    If ProjectCarried Then
+        CrossProc = AddressOf CrossObjects
+        hr = CrossObjects(CROSS_BASE, 0, 0, 0)
+    End If
 End Sub
 
 ' At the end of the program (Runtime.ComAtEnd holds its address): the first thread leaves COM, which lets go what the program still
@@ -521,7 +525,7 @@ End Sub
 ' The class Name ("library.class") with the CLSID Id into the registry (Wanted 1) or out of it; Lib: the GUID of its library. OneUser 1: only
 ' for the user. Lib1 "": it is not in the library. An error of Windows, 0: none.
 Public Function OleRegisterClass(ByVal Name As String, ByVal Id As String, ByVal Lib1 As String, ByVal Wanted As Long, ByVal OneUser As Long) As Long
-    Dim hr As Long, root As LongLong, top As String
+    Dim hr As Long, root As LongLong, top As String, rc As Long
     ' (not HKEY_CLASSES_ROOT: where the user has a class of the name already, that writes to the user's part)
     top = "Software\Classes\"
     If OneUser <> 0 Then root = HKEY_CURRENT_USER Else root = HKEY_LOCAL_MACHINE
@@ -542,7 +546,12 @@ Public Function OleRegisterClass(ByVal Name As String, ByVal Id As String, ByVal
         PutKey root, Id & "\LocalServer32", "", """" & SysExePath() & """", hr
     Else
         PutKey root, Id & "\InprocServer32", "", SysExePath(), hr
-        PutKey root, Id & "\InprocServer32", "ThreadingModel", "Apartment", hr
+        If ProjectHomes Then
+            PutKey root, Id & "\InprocServer32", "ThreadingModel", "Apartment", hr
+        Else
+            ' (all threads share its variables: COM makes its objects on the program's first thread, and carries the calls of others there)
+            rc = RegDeleteKeyValueW(root, StrPtr(Id & "\InprocServer32"), StrPtr("ThreadingModel"))
+        End If
     End If
     If hr <> 0 Then OleRegisterClass = SELFREG_E_CLASS
 End Function

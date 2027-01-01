@@ -1,0 +1,5 @@
+Type=Exe
+Module=MEnds; MEnds.bas
+Form=FEnds.frm
+Startup="Sub Main"
+Name="Ends"

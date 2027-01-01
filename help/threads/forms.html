@@ -6,54 +6,67 @@
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../threads/index.html">Threads</a></p>
 <header class="page-head"><h1>Forms and threads</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
-<p class="lede">Load, show and change forms and controls from every thread.</p>
+<p class="lede">Load forms on every thread, and use the forms of other threads.</p>
 <!-- body -->
 <section id="overview">
-<p>Every thread can load, show, read and change <a href="../forms/form.html">forms</a> and controls, and use <a href="../reference/app.html"><code>App</code></a>, <a href="../forms/screen.html"><code>Screen</code></a>, <a href="../forms/printer.html"><code>Printer</code></a> and the <a href="../forms/forms-collection.html"><code>Forms</code></a> collection. A thread that performs a long calculation can therefore write its progress directly into a label.</p>
-<p>All forms of a program belong to one thread, the <strong>forms' thread</strong>. It owns the windows and runs the event procedures. If another thread uses a form or a control, the library transfers the call to the forms' thread and the caller waits for its completion. The statements are the same on every thread.</p>
+<p>Every thread can load its own <a href="../forms/form.html">forms</a>, and receives their events. Every thread can also show, read and change the forms and controls of the other threads, and use <a href="../reference/app.html"><code>App</code></a>, <a href="../forms/screen.html"><code>Screen</code></a>, <a href="../forms/printer.html"><code>Printer</code></a> and the <a href="../forms/forms-collection.html"><code>Forms</code></a> collection.</p>
+<p>A form belongs to the thread that loads it. That thread owns the window and runs the event procedures. If another thread uses the form or one of its controls, the library transfers the call to the thread of the form, and the caller waits for its completion. The statements are the same on every thread.</p>
 <pre class="plain"><code>Sub Work()                                  ' started with CallNew Work()
     Dim i As Long
     For i = 1 To 100
         DoOnePart i
         FMain.lblDone.Caption = i &amp; " %"     ' the form of Main
     Next i
+End Sub
+
+Sub Editor()                                ' started with CallNew Editor()
+    Dim Window As FEditor
+    Set Window = New FEditor
+    Window.Show                             ' a form of this thread
 End Sub</code></pre>
-<p>This page applies to programs. For ActiveX DLLs, OCXs and ActiveX EXEs, see <a href="#components">Components</a>.</p>
 </section>
-<section id="owner"><h2>The forms' thread</h2>
-<table>
-<tr><th>First form loaded by</th><th>Forms' thread</th></tr>
-<tr><td>The thread that runs <code>Main</code></td><td>That thread. The event procedures run there, as in a program with one thread.</td></tr>
-<tr><td>Another thread</td><td>A separate thread, which the library starts. The windows respond even if <code>Main</code> and the thread that loaded the form are both calculating. If <code>Main</code> has had forms before and is executing <a href="../reference/doevents.html"><code>DoEvents</code></a>, its thread becomes the forms' thread again.</td></tr>
-</table>
+<section id="owner"><h2>The thread of a form</h2>
 <ul>
-<li>All later forms belong to the same thread, whichever thread loads them. When the last form has been unloaded, the next form that is loaded determines the forms' thread again.</li>
-<li>To be sure that the event procedures run on the thread of <code>Main</code>, show the first form in <code>Main</code>.</li>
-<li>If the forms' thread performs a long operation without <code>DoEvents</code>, the windows do not respond, and every thread that uses a form waits until the operation has ended. Move long operations to another thread.</li>
+<li>A form belongs to the thread that loads it, with <code>Load</code>, <code>Show</code> or the first use of a property or control. The thread that only creates the object with <code>New</code> is not relevant.</li>
+<li>The name of a form, such as <code>FMain</code>, refers to one object in the whole program. All threads that use this name use the same window. For a window of its own, a thread creates a new instance: <code>Set Window = New FMain</code>.</li>
+<li>After <code>Unload</code>, the form belongs to no thread. The next thread that loads it receives its events from then on.</li>
+<li>A thread processes the events of its forms in <a href="../reference/doevents.html"><code>DoEvents</code></a>, during <code>Show vbModal</code> and <code>MsgBox</code>, and after its procedure has ended. It continues to exist until all forms that it has loaded are unloaded, including hidden ones. <a href="../reference/thread.html"><code>Wait</code></a> and the end of the program wait for this.</li>
+<li>If a thread performs a long operation without <code>DoEvents</code>, its own forms do not respond, and every thread that uses them waits until the operation has ended. The forms of the other threads are not affected.</li>
+<li>An MDI child form belongs to the thread of its MDI form, whichever thread loads it.</li>
 </ul>
+<p>To keep the windows responsive during a long calculation, either calculate on a thread without forms, or show the windows on a thread of their own.</p>
 </section>
 <section id="where"><h2>Which code runs on which thread</h2>
+<p>Code runs on the thread that calls it. Event procedures run on the thread of the form.</p>
 <table>
 <tr><th>Code</th><th>Thread</th></tr>
-<tr><td>Properties and methods of forms and controls, <code>Load</code>, <code>Unload</code>, drawing methods, <code>Screen</code>, <code>Printer</code></td><td>The forms' thread. The caller waits, and receives return values, <a href="../reference/byval-byref.html"><code>ByRef</code></a> results and errors as usual.</td></tr>
-<tr><td>Event procedures of forms and controls</td><td>The forms' thread, also if another thread causes the event. A thread that assigns <code>Text1.Text</code> waits until <code>Text1_Change</code> has ended, and a thread that loads a form waits until <code>Form_Load</code> has ended.</td></tr>
-<tr><td>Procedures, properties and variables that you declare in a form</td><td>The thread that calls them, as in every class. Only their access to controls is transferred.</td></tr>
-<tr><td><code>App</code></td><td>The calling thread. There is one <code>App</code> object for the whole program; <code>App.ThreadID</code> returns the ID of the calling thread.</td></tr>
+<tr><td>Properties and methods of forms and controls, <code>Load</code>, <code>Unload</code>, drawing methods</td><td>The thread of the form. The caller waits, and receives return values, <a href="../reference/byval-byref.html"><code>ByRef</code></a> results and errors as usual.</td></tr>
+<tr><td>Event procedures of forms and controls</td><td>The thread of the form, also if another thread causes the event. A thread that assigns <code>Text1.Text</code> waits until <code>Text1_Change</code> has ended.</td></tr>
+<tr><td>Procedures, properties and variables that you declare in a form or a <code>UserControl</code></td><td>The thread that calls them, as in every class. Only their access to controls is transferred.</td></tr>
+<tr><td><a href="../reference/raiseevent.html"><code>RaiseEvent</code></a> in a form or a <code>UserControl</code></td><td>The handlers run on the thread of the form. <code>RaiseEvent</code> waits until they have ended; changes of <code>ByRef</code> arguments are returned.</td></tr>
+<tr><td>Members of an ActiveX control from an OCX</td><td>The thread of the form, including the procedures that are written in the control.</td></tr>
+<tr><td><code>App</code>, <code>Screen</code>, <code>Clipboard</code></td><td>The calling thread. There is one object of each for the whole program. <code>App.ThreadID</code> returns the ID of the calling thread; <code>Screen.ActiveForm</code> and <code>Forms</code> include the forms of all threads.</td></tr>
 </table>
 <p>Event procedures and other threads run at the same time. Variables that both use need the same protection as in every program with threads; see <a href="../threads/sharing.html">Sharing data between threads</a>.</p>
 </section>
 <section id="wait"><h2>Waiting, locks and DoEvents</h2>
-<h3 id="blocked">While the forms' thread waits</h3>
-<p>The forms' thread may wait for another thread that uses a form. This does not cause a deadlock: during <a href="../reference/thread.html"><code>Wait</code></a>, <a href="../reference/synclock.html"><code>SyncLock</code></a> and <a href="../reference/mutex.html"><code>Mutex.Enter</code></a>, the forms' thread continues to execute the calls of other threads and to redraw the windows. Mouse clicks, keystrokes and timer events remain in the queue until the wait has ended, so that no other event procedure starts in the middle of the waiting one. To let the user operate the window during a long wait, wait in a loop:</p>
+<h3 id="blocked">While the thread of a form waits</h3>
+<p>Two threads can use each other's forms at the same time. This does not cause a deadlock: during <a href="../reference/thread.html"><code>Wait</code></a>, <a href="../reference/synclock.html"><code>SyncLock</code></a>, <a href="../reference/mutex.html"><code>Mutex.Enter</code></a> and a transferred call, a thread continues to execute the calls of other threads and to redraw its windows. Mouse clicks, keystrokes and timer events of its forms remain in the queue until the wait has ended, so that no other event procedure starts in the middle of the waiting one. To let the user operate the window during a long wait, wait in a loop:</p>
 <pre class="plain"><code>Do Until Job.Wait(20)
     DoEvents
 Loop</code></pre>
 <h3 id="locks">Locks and event procedures</h3>
-<p>If a thread holds a lock and causes an event, the event procedure can enter the same lock, because the thread is waiting for this procedure. Its locks are transferred to the forms' thread for the duration of the call.</p>
-<h3 id="doevents">DoEvents on another thread</h3>
-<p>On a thread that is not the forms' thread, <code>DoEvents</code> returns the number of visible forms and yields the processor, but does not process the events of the windows. Only the forms' thread can do that. A worker thread does not need <code>DoEvents</code> to keep the windows responsive.</p>
+<p>If a thread holds a lock and causes an event on another thread, the event procedure can enter the same lock, because the holder is waiting for this procedure. No other code can enter it.</p>
+<p>A deadlock is possible only if two threads enter two locks in a different order; see <a href="../threads/sharing.html">Sharing data between threads</a>.</p>
+<h3 id="doevents">DoEvents</h3>
+<p><code>DoEvents</code> processes the events of the forms that belong to the calling thread. It returns the number of visible forms of all threads. On a thread without forms, it yields the processor.</p>
 <h3 id="modal">Modal forms</h3>
-<p><code>Show vbModal</code> suspends only the thread that calls it. As in every program, the user cannot operate the other forms until the modal form is closed; other threads can continue to change them.</p>
+<p><code>Show vbModal</code> suspends the thread that calls it. The user cannot operate the other forms of the thread to which the modal form belongs; the forms of other threads remain available. If an owner form is specified, as in <code>FDialog.Show vbModal, FMain</code>, this form is also blocked if it belongs to another thread.</p>
+<p>A thread can also show the loaded form of another thread as modal. The dialog then blocks the forms of its own thread, and the caller waits until it is closed or hidden. Error 401 is raised only if a modal form of the same thread is open.</p>
+<h3 id="drag">Drag and drop</h3>
+<p>The manual and automatic dragging of controls (<code>Drag</code>, <code>DragDrop</code>) works between the forms of one thread. OLE drag and drop (<code>OLEDrag</code>, <code>OLEDragDrop</code>) works between all forms and other programs.</p>
+<h3 id="records">Controls that show the same records</h3>
+<p>Controls on forms of several threads can have the same ADO recordset as their <code>DataSource</code>. If another thread moves the recordset, the controls show the new record when their thread processes events or when one of them is used. A value that was changed in a control is then written to the record that has been left.</p>
 </section>
 <section id="together"><h2>Statements that belong together</h2>
 <p>Each single property or method call is executed as a whole. Between two calls, another thread can use the same form. If several statements depend on each other, protect them with <code>SyncLock</code> in every thread that executes them:</p>
@@ -61,9 +74,10 @@ Loop</code></pre>
 <li>setting <code>CurrentX</code>, <code>CurrentY</code>, <code>ForeColor</code> or <code>Font</code> and then calling <code>Print</code> or <code>Line</code>;</li>
 <li>setting <code>SelStart</code> and then <code>SelText</code>;</li>
 <li>reading a value and writing a new one, as in <code>Label1.Caption = Label1.Caption + 1</code>;</li>
-<li>printing a page with <code>Printer</code>.</li>
+<li>setting the font or orientation of <code>Printer</code> before the first output of a document.</li>
 </ul>
-<p>In this program, four threads each write a row of numbers on one form. The position and the color are properties of the form, which all threads share. Without the lock, numbers would appear in the wrong rows and colors.</p>
+<p>A printed document belongs to one thread: from the first output to <code>EndDoc</code> or <code>KillDoc</code>, other threads that use <a href="../forms/printer.html"><code>Printer</code></a> wait. Pages of different threads are therefore never mixed, but several threads cannot print one document together. If the thread ends without <code>EndDoc</code>, its document is printed.</p>
+<p>In this program, four threads each write a row of numbers on one form. The position and the color are properties of the form, which the threads share. Without the lock, numbers would appear in the wrong rows and colors.</p>
 <p class="file-name">FRows.frm</p>
 <pre data-example="rows" data-file="FRows.frm" data-window><code>VERSION 5.00
 Begin VB.Form FRows
@@ -108,10 +122,12 @@ End Sub</code></pre>
 </section>
 <section id="closing"><h2>Closing a form while threads use it</h2>
 <ul>
-<li>The user can close a form at any time. If a thread then uses a control of the form through the form's name, the form is loaded again, invisibly, and keeps the program running. End the threads before the form is unloaded: signal them in <code>Form_Unload</code> and wait for them there, as in the <a href="#example">example</a>. The form is still loaded in this event, so the last calls of the threads are executed normally.</li>
+<li>The user can close a form at any time. A thread that then uses the form through its name, even only to read <code>FMain.Caption</code>, loads the form again, invisibly. The form then belongs to this thread and keeps it running. End the threads before the form is unloaded: signal them in <code>Form_Unload</code> and wait for them there, as in the <a href="#example">example</a>. The form is still loaded in this event, so the last calls of the threads are executed normally.</li>
+<li>To determine whether a form is loaded without loading it, search the <a href="../forms/forms-collection.html"><code>Forms</code></a> collection.</li>
 <li>If another thread closes a form between two steps of a statement such as <code>FMain.Gauge1.Value = 5</code>, error 364 (Object was unloaded) can be raised.</li>
-<li>When <code>Main</code> has ended and the last form is unloaded, the program waits until all threads have ended. A thread can also load a new form then.</li>
+<li>When <code>Main</code> has ended and its last form is unloaded, the program waits until all threads have ended, and with them their forms.</li>
 <li><a href="../reference/end.html"><code>End</code></a> on any thread terminates the program immediately.</li>
+<li>When the user ends the Windows session or the program receives <code>SIGTERM</code> on Linux, <code>Form_QueryUnload</code> is executed for the forms of all threads, each on its own thread. If one of them cancels, the program continues.</li>
 </ul>
 </section>
 <section id="errors"><h2>Errors</h2>
@@ -120,15 +136,14 @@ End Sub</code></pre>
 <tr><td>The error of a property or method, such as 380 (Invalid property value)</td><td>On the thread that executes the statement, where <a href="../reference/on-error.html"><code>On Error</code></a> handles it. If it is not handled, it ends this thread and is raised by <code>Wait</code>. See <a href="../threads/starting.html#errors">Errors in a thread</a>.</td></tr>
 <tr><td>An unhandled error in an event procedure</td><td>As in every program: a message box, and the program terminates. This also applies if another thread has caused the event.</td></tr>
 <tr><td>364 (Object was unloaded)</td><td>The form was closed by another thread during the statement.</td></tr>
-<tr><td>430 (Class doesn't support Automation)</td><td>Windows only. The statement passes an object of a COM component to a form or control, or receives one from it, and the object cannot be used on another thread because its type library is not registered. The property or method is not called. Execute the statement on the forms' thread, for example in an event procedure.</td></tr>
+<tr><td>430 (Class doesn't support Automation)</td><td>Windows only. The statement passes an object of a COM component to a form or control, or receives one from it, and the object cannot be used on another thread because its type library is not registered. The property or method is not called. Execute the statement on the thread of the form, for example in an event procedure.</td></tr>
 </table>
 </section>
 <section id="speed"><h2>Speed</h2>
-<p>A transferred call takes longer than a direct one: about 80 microseconds on Windows and 10 on Linux, measured in virtual machines. <code>FMain.lblDone.Caption = ...</code> consists of two calls. This is not noticeable for a progress display that changes several times per second. Do not update a control in every iteration of a fast loop: update it after every thousandth iteration, or collect the results and display them together.</p>
-<p>The forms' thread itself, and programs that start no thread, are not affected.</p>
+<p>A thread uses its own forms at the same speed as a program with one thread. A transferred call takes longer: about 40 microseconds on Windows and 20 to 50 on Linux, measured in virtual machines. <code>FMain.lblDone.Caption = ...</code> consists of two calls. This is not noticeable for a progress display that changes several times per second. Do not update a control of another thread in every iteration of a fast loop: update it after every thousandth iteration, or collect the results and display them together.</p>
 </section>
-<section id="components"><h2>Components</h2>
-<p>In an ActiveX DLL, OCX or ActiveX EXE, calls are not transferred. Only one thread at a time can have forms there: loading a form on another thread raises error 5 (Invalid procedure call or argument) as long as a form is loaded. See <a href="../forms/exe-threads.html#forms">Threads in an ActiveX EXE</a>.</p>
+<section id="components"><h2>Components and threads with their own variables</h2>
+<p>In an ActiveX EXE with <code>ThreadPerObject</code> or <code>MaxNumberOfThreads</code>, and in an ActiveX DLL or OCX that several threads use, each thread has its own copy of the module-level variables. The name of a form is such a variable: each thread has its own <code>Form1</code> there, its own <code>Forms</code> collection, and its own <code>Screen.ActiveForm</code>. See <a href="../forms/exe-threads.html#forms">Threads in an ActiveX EXE</a>.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>The Start button searches for prime numbers on a separate thread. The thread writes its progress into a label and enables the buttons when it has finished. The window can be moved, and the search can be stopped at any time.</p>
@@ -215,7 +230,7 @@ End Sub</code></pre>
 <p><code>Form_Unload</code> signals the thread to end and waits for it. During the wait, the thread can still set the caption and the buttons. The procedure <code>Search</code> is part of the form, but runs on the thread that <code>CallNew</code> has started.</p>
 </section>
 <section id="vb6"><h2>Differences from VB6</h2>
-<p>VB6 creates threads only for the objects of ActiveX components. Each thread has its own forms and its own <code>App</code> object there, a form of one thread cannot be used directly by another, and MDI forms are not available. In UBE-Basic, all threads of a program share the forms and the <code>App</code> object, and MDI forms can be used.</p>
+<p>VB6 creates threads only for the objects of ActiveX components. Each thread has its own forms and its own <code>App</code> object there, a form of one thread cannot be used directly by another, and MDI forms are not available. In UBE-Basic, each thread of a program can have forms too, all threads can use all forms and share the <code>App</code> object, and MDI forms can be used.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../threads/starting.html">Starting threads and waiting for them</a><a href="../threads/sharing.html">Sharing data between threads</a><a href="../forms/startup.html">Showing the first form</a><a href="../reference/doevents.html">DoEvents</a></div></section>
 <!-- /body -->

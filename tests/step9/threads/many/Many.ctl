@@ -28,6 +28,10 @@ Public Property Let Value(ByVal NewValue As Long)
     RaiseEvent Changed(NewValue)
 End Property
 
+Public Property Get ThreadNow() As Long
+    ThreadNow = App.ThreadID
+End Property
+
 ' The same token each time.
 Public Function Bell() As Token
     If mBell Is Nothing Then Set mBell = Made(60)

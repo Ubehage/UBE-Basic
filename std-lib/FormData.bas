@@ -138,6 +138,8 @@ Public Function FormDoor(ByVal What As Long, ByVal Milliseconds As Long) As Long
     If ProjectHomes Then If mThread = 0 Then mThread = SysThreadId()
     If MainWindow = 0 Then
         If What = DOOR_WAIT Or What = DOOR_NEXT Then
+            ' (calls of COM for this thread's objects come as messages)
+            If CrossProc <> 0 Then If (MemLong(ThreadBlock + TB_COM) And 1) <> 0 Then GuiStart: Exit Function
             SysWaitWhile VarPtr(mRung), 0, Milliseconds
             If AtomicExchange(mRung, 0) <> 0 Then CarryServe
             Exit Function
@@ -273,6 +275,11 @@ Private Sub MakeClass(ByVal Name As String, ByVal Style As Long, ByVal Cursor As
     wc(4) = ProgramIcon()
     wc(5) = Win32.LoadCursorW(0, Cursor)
     wc(8) = StrPtr(Name)
+    If ProjectHomes Then
+        ' (Windows makes a class's small icon when a window first needs it, one too many when two threads show their first at once, and never frees that: so it gets a shared one)
+        wc(9) = Win32.LoadImageW(SysInstance(), 1, 1, Win32.GetSystemMetrics(49), Win32.GetSystemMetrics(50), &H8000&)
+        If wc(9) = 0 Then wc(9) = Win32.LoadImageW(0, 32512, 1, Win32.GetSystemMetrics(49), Win32.GetSystemMetrics(50), &H8000&)
+    End If
     Win32.RegisterClassExW VarPtr(wc(0))
 End Sub
 
@@ -419,6 +426,7 @@ Public Sub MarkWindow(ByVal hWnd As LongLong, ByVal Address As LongLong)
 End Sub
 
 Public Function VisualOf(ByVal hWnd As LongLong) As Visual
+    If ProjectCarried Then If SysWindowElsewhere(hWnd) Then Exit Function         ' (only what this thread may use as it is)
     Set VisualOf = VisualAt(Win32.GetPropW(hWnd, StrPtr(MARK)))
 End Function
 
@@ -928,6 +936,10 @@ End Function
 Public Function FormsRun(ByVal Block As LongLong, ByVal A As LongLong, ByVal B As LongLong) As Long
     If ProjectHomes Then
         If Block = -1 Then FormsRun = AtomicAdd(mAllCount, 0): Exit Function
+        If Block = -3 Then
+            If Not NoForms() Then UnloadAll
+            Exit Function
+        End If
         If Block = -2 And GuiThread <> 0 And NoForms() Then FormsRun = 1: Exit Function
     End If
     If Block = -1 Then FormsRun = Loaded.Count: Exit Function

@@ -15,7 +15,11 @@ Private PerFormThread mLoose() As LongLong      ' the DataSets that Look watches
 Private PerFormThread mLooseCount As Long
 
 Public Function FaceTable() As LongLong
-    If RsTable(0) = 0 Then FillTable
+    If ProjectCarried Then
+        If RsTable(90) = 0 Then FillTable                                       ' (the last one: another thread may be at it)
+    Else
+        If RsTable(0) = 0 Then FillTable
+    End If
     FaceTable = VarPtr(RsTable(0))
 End Function
 

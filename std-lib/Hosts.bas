@@ -20,6 +20,7 @@ Private FrameTable(0 To 14) As LongLong     ' 3: IOleInPlaceFrame
 Private AmbientTable(0 To 6) As LongLong    ' 4: IDispatch with the ambient properties
 Private BagTable(0 To 4) As LongLong
 Private TellTable(0 To 6) As LongLong
+Private PerFormThread mHere As Boolean      ' this thread is ready for them
 Public ShapeCode As Long                    ' the message with which a control tells the shape of its window
 
 ' TypeName of a control that the compiler did not know (Controls.Add): that of its class.
@@ -35,7 +36,13 @@ End Function
 ' From the first control on.
 Public Sub HostsReady()
     Dim t As LongLong, k As Long
-    If SiteTable(0) <> 0 Then Exit Sub
+    If ProjectCarried Then
+        ' (each thread tells OLE of itself; that two may write the same into the tables at once does no harm)
+        If mHere Then Exit Sub
+        mHere = True
+    Else
+        If SiteTable(0) <> 0 Then Exit Sub
+    End If
     ShapeCode = Win32.RegisterWindowMessageW(StrPtr("UbeShape"))
     OleWindows
     LooksReady

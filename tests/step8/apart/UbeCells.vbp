@@ -1,0 +1,14 @@
+Type=OleDll
+Class=Cell; Cell.cls
+Class=Keeper; Keeper.cls
+Module=CellData; CellData.bas
+Form=Plate.frm
+Startup="Sub Main"
+Name="UbeCells"
+Description="Threads of the host, for tests of UBE itself: UbeCells"
+ExeName32="UbeCells.dll"
+CondComp="Works = 1"
+MajorVer=1
+MinorVer=0
+ThreadPerObject=0
+MaxNumberOfThreads=1

@@ -1,0 +1,15 @@
+Type=OleDll
+Class=Cell; Cell.cls
+Class=Keeper; Keeper.cls
+Module=CellData; CellData.bas
+Form=Plate.frm
+Startup="Sub Main"
+Name="UbeQuiet"
+Description="Threads of the host, for tests of UBE itself: UbeQuiet"
+ExeName32="UbeQuiet.dll"
+CondComp="Works = 0"
+MajorVer=1
+MinorVer=0
+ThreadPerObject=0
+MaxNumberOfThreads=1
+ThreadingModel=1

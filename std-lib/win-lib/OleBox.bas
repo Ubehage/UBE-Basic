@@ -78,6 +78,7 @@ Private PlaceTable(0 To 14) As LongLong     ' 2: IOleInPlaceSite
 Private FrameTable(0 To 14) As LongLong     ' 3: IOleInPlaceFrame
 Private DataTable(0 To 11) As LongLong      ' IDataObject of what Copy puts on the clipboard
 Private StreamTable(0 To 1) As LongLong     ' OLESTREAMVTBL
+Private PerFormThread mHere As Boolean                    ' this thread is ready for them
 Private PerFormThread GuestBar As LongLong                ' the menu bar of MenuFrame while an object's menus are in it,
 Private PerFormThread GuestWindow As LongLong             ' the object's window, which gets the messages of those,
 Private PerFormThread GuestOwn As LongLong                ' the form's MenuBar,
@@ -87,7 +88,12 @@ Private PerFormThread IsGuest As Boolean                  ' and whether the menu
 Public Function BoxStart() As Boolean
     Dim k As Long, t As LongLong
     BoxStart = True
-    If SiteTable(0) <> 0 Then Exit Function
+    If ProjectCarried Then
+        If mHere Then Exit Function
+        mHere = True
+    Else
+        If SiteTable(0) <> 0 Then Exit Function
+    End If
     OleWindows
     For k = 0 To 3
         t = TableAt(k)

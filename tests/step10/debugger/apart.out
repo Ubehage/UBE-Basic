@@ -1,0 +1,48 @@
+> break TallyData 7
+> break Tally 13
+> start $prog
+  [breakpoint] TallyData.Main, line 7
+> stack
+  TallyData | Main | 7
+  ApartMain | Main | 7
+> over
+  [step] TallyData.Main, line 8
+> ? gMains
+  =  1 
+> go
+  [breakpoint] Tally.Add, line 13
+> ? gCount; gMains; gName; calls
+  =  0  1 none 1 
+> stack
+  Tally | Add | 13
+  ApartMain | Main | 8
+> do gName = "first"
+> go
+  [breakpoint] TallyData.Main, line 7
+> ? gCount; gMains; gName
+  =  0  0 
+> clear TallyData 7
+> go
+  [breakpoint] Tally.Add, line 13
+> ? gCount; gMains; gName; calls
+  =  0  1 none 1 
+> stack
+  Tally | Add | 13
+  ApartMain | Other | 18
+> do gCount = 100
+> over
+  [step] Tally.Add, line 14
+> ? gCount
+  =  102 
+> go
+  [breakpoint] Tally.Add, line 13
+> ? gCount; calls
+  =  102  2 
+> go
+  Debug.Print: other 105 
+  [breakpoint] Tally.Add, line 13
+> ? gCount; gMains; gName; calls
+  =  5  1 first 2 
+> go
+  Debug.Print: main 6 
+  [ended] exit code 0

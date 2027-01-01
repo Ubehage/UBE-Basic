@@ -1,0 +1,25 @@
+# The DLL of apart.txt, made with -edit, is changed while two threads use it: each keeps its own module variables. New ones need a new start
+break ApartMain 10
+break Tally 13
+start $prog
+stack
+? gCount; calls
+change part/Tally.cls 13     gCount = gCount + N * 10
+patchof part/Tally.cls $make $herepart/DebugApart.ube part.x -library $lib -edit ep
+go
+go
+stack
+? gCount; gMains; calls
+over
+? gCount
+clear Tally 13
+change part/Tally.cls 13     gCount = gCount + N * 100: gName = "changed"
+patchof part/Tally.cls $make $herepart/DebugApart.ube part.x -library $lib -edit ep
+break Tally 17
+go
+? gCount; gName
+go
+? gCount; gName
+change part/TallyData.bas 4 Public gCount As Long, gMains As Long, gName As String, gNew As Long
+patchof part/TallyData.bas $make $herepart/DebugApart.ube part.x -library $lib -edit ep
+go

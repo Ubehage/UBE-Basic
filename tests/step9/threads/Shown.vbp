@@ -1,0 +1,5 @@
+Type=Exe
+Module=MShown; MShown.bas
+Form=FShown.frm
+Startup="Sub Main"
+Name="Shown"

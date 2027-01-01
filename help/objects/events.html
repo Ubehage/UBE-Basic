@@ -128,7 +128,7 @@ End Sub</code></pre>
 <p>Events belong to the class that declares them; <code>Implements</code> does not include them. Assigning an object that only implements the class of the <code>WithEvents</code> variable raises error 459 (Object or class does not support the set of events).</p>
 </section>
 <section><h2 id="threads">Threads</h2>
-<p>Event procedures run on the thread that raises the event. If the source runs on a separate <a href="../threads/starting.html">thread</a>, so do the event procedures of its listeners. The event procedures of forms and controls are an exception: they always run on the <a href="../threads/forms.html#where">forms' thread</a>. Use <a href="../reference/synclock.html">SyncLock</a> to protect shared data.</p>
+<p>Event procedures run on the thread that raises the event. If the source runs on a separate <a href="../threads/starting.html">thread</a>, so do the event procedures of its listeners. The event procedures of forms and controls are an exception: they always run on the <a href="../threads/forms.html#where">thread that has loaded the form</a>. Use <a href="../reference/synclock.html">SyncLock</a> to protect shared data.</p>
 </section>
 <section><h2 id="com">Events of COM objects</h2>
 <p>If the project contains a <code>Reference=</code> line for the library of the object, a <code>WithEvents</code> variable of its class receives its events as with your own classes. See <a href="../objects/type-libraries.html">Type libraries</a>.</p>

@@ -30,8 +30,8 @@ Next</code></pre>
 <ul>
 <li>In a program without forms, the return value is 0. <code>DoEvents</code> can still be used in a loop that waits, because it yields the processor to other programs. The loop nevertheless uses processor time.</li>
 <li>As an alternative, run a long operation in a separate <a href="../threads/index.html">thread</a>, so that the windows remain responsive.</li>
-<li>Only the thread to which the forms belong processes the events of the windows. On another thread, <code>DoEvents</code> returns the number of visible forms and yields the processor. See <a href="../threads/forms.html#doevents">Forms and threads</a>.</li>
-<li>On the forms' thread, <code>DoEvents</code> also executes the calls of other threads that use forms or controls.</li>
+<li>Each thread processes the events of the forms that it has loaded. On a thread without forms, <code>DoEvents</code> yields the processor. The return value is the number of visible forms of all threads. See <a href="../threads/forms.html#doevents">Forms and threads</a>.</li>
+<li><code>DoEvents</code> also executes the calls of other threads that use forms or controls of this thread.</li>
 </ul>
 </section>
 <section id="example"><h2>Example</h2>

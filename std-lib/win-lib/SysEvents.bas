@@ -429,6 +429,11 @@ Private Sub FrontCame(ByVal Hook As LongPtr, ByVal EventNumber As Long, ByVal hW
     Announce IIf(mIsActive, TellActivated, TellDeactivated)
 End Sub
 
+' The window is not one of this thread's.
+Public Function SysWindowElsewhere(ByVal hWnd As LongLong) As Boolean
+    SysWindowElsewhere = GetWindowThreadProcessId(hWnd, 0) <> SysThreadId()
+End Function
+
 Private Function IsFront() As Boolean
     Dim id As Long
     GetWindowThreadProcessId GetForegroundWindow(), VarPtr(id)

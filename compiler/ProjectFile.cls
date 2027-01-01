@@ -21,6 +21,7 @@ Public OutOfProcess As Boolean   ' Type=OleExe: a program whose Public classes o
 Private mPerObject As Boolean     ' ThreadPerObject=, MaxNumberOfThreads= and Type=OleExe (ServerThreads)
 Private mMostThreads As Long
 Private mOleExe As Boolean
+Private mApartment As Boolean     ' not ThreadingModel=0 (ThreadsApart)
 Public Component As Boolean      ' Type=OleDll: a library whose Public classes others use
 Public OffersControls As Boolean ' Type=Control: such a library, whose Public UserControls others put on their forms (Component too)
 Public Licensed As Boolean       ' RequireLicenseKey=1 with Type=Control: whoever makes one of its controls needs the key
@@ -86,6 +87,7 @@ Private mOutFolder As String
 
 Private Sub Class_Initialize()
     VisualStyles = True
+    mApartment = True
     ReDim mModName(0 To 15): ReDim mModPath(0 To 15): ReDim mModLibrary(0 To 15): ReDim mModInternal(0 To 15)
     ReDim mModClass(0 To 15): ReDim mModForm(0 To 15): ReDim mModOuter(0 To 15): ReDim mModPage(0 To 15): ReDim mModDoc(0 To 15)
     ReDim mRef(0 To 15): ReDim mRefPlace(0 To 15)
@@ -258,6 +260,12 @@ Public Property Get ServerThreads() As Long
     If mPerObject Then ServerThreads = -1 Else ServerThreads = mMostThreads
 End Property
 
+' Each thread has its own copy of the module variables: such an ActiveX EXE, and a library (ActiveX DLL or control), unless it says ThreadingModel=0, which VB6 writes for
+' "Single Threaded".
+Public Property Get ThreadsApart() As Boolean
+    ThreadsApart = (ServerThreads <> 0) Or (mApartment And Component And Not OutOfProcess)
+End Property
+
 ' Title= HelpFile= Startup= ExeName32= Path32= Unattended= MajorVer= MinorVer= RevisionVer= Version...=
 ' Form=path, UserControl=path, PropertyPage=path, UserDocument=path (the name is in the file)   ResFile32="file.res" (of two such lines the last counts, as in VB6)
 ' Library=folder (UBE: the standard library for this project)
@@ -340,6 +348,8 @@ Private Function TakeLine(ByVal Path As String, ByVal Index As Long, ByVal Name 
         If Not IsLibrary Then If Val(Value) <> 0 Then mPerObject = True Else mPerObject = TakeYes(Path, Index, Name, Unquote(Value))
     Case "maxnumberofthreads"
         If Not IsLibrary Then If Val(Value) > 1 And Val(Value) <= 32767 Then mMostThreads = Val(Value) Else mMostThreads = 0
+    Case "threadingmodel"
+        If Not IsLibrary Then mApartment = (Val(Value) <> 0)
     Case "reference"
         If Not IsLibrary Then
             If RefCount > UBound(mRef) Then ReDim Preserve mRef(0 To RefCount * 2): ReDim Preserve mRefPlace(0 To RefCount * 2)

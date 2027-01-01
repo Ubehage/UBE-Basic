@@ -1,0 +1,8 @@
+Type=OleDll
+Module=TallyData; TallyData.bas
+Class=Tally; Tally.cls
+Startup="Sub Main"
+Name="DebugApart"
+Description="A part with variables per thread, for the debugger's tests"
+ExeName32="DebugApart.dll"
+ThreadingModel=1

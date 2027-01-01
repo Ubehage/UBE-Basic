@@ -76,6 +76,9 @@ Public Sub ServeReady(ByVal Make As LongPtr, ByVal Start As LongPtr, ByVal Halt 
     ServeAsk = AddressOf AskMore
     ServeStand = Stand
     ServeGone = AddressOf SourceGone
+    If ProjectHomes Then
+        If ServeInstance <> 0 Then HereReady Make
+    End If
     OleReady
 End Sub
 
@@ -184,12 +187,19 @@ Public Function ServeIdle() As Long
     If AtomicAdd(MemLongLong(ServeObjects), 0) <> 0 Or AtomicAdd(Held, 0) <> 0 Or StrayObjects <> 0 Then Exit Function
     If GuiAtEnd <> 0 Then If ComCall(GuiAtEnd, -1, 0, 0) <> 0 Then Exit Function
     If ThreadsRunning() Then Exit Function
+    If ProjectHomes Then
+        ' (another thread has variables, and what tells its end)
+        If Not HereAlone() Then Exit Function
+    End If
     OleForget
     ServeIdle = 0
 End Function
 
 ' The system takes the library out of memory (Ending 0), or the whole process ends.
 Public Sub ServeLeave(ByVal Ending As LongLong)
+    If ProjectHomes Then
+        If Ending = 0 Then ServeThread = 0 Else If HereEndsLate() Then HereEnd
+    End If
     If FilesAtEnd <> 0 Then ObjDefault FilesAtEnd, 0, 0
     OleLeave Ending
 End Sub
@@ -307,6 +317,9 @@ End Function
 
 ' Sub Main runs once, before the first object that others get. (It may itself ask for one.)
 Private Function RunMain() As Long
+    If ProjectHomes Then
+        If ServeInstance <> 0 Then RunMain = HereBegin(Maker): Exit Function
+    End If
     If ServeApart <> 0 Then
         If MainHere <> 0 Then Exit Function
         MainHere = 1

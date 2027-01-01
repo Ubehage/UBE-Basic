@@ -64,7 +64,7 @@
 </section>
 <section id="details"><h2>Details</h2>
 <ul>
-<li>All threads of the program share the <code>Printer</code> object. Statements that belong together, such as setting <code>CurrentX</code> and printing, need a <a href="../reference/synclock.html"><code>SyncLock</code></a>. See <a href="../threads/forms.html#together">Forms and threads</a>.</li>
+<li>All threads of the program share the <code>Printer</code> object. From the first output to <code>EndDoc</code> or <code>KillDoc</code>, the document belongs to one thread, and other threads that use <code>Printer</code> wait. Select the printer, font and orientation in the same <a href="../reference/synclock.html"><code>SyncLock</code></a> block as the output. If a thread ends without <code>EndDoc</code>, its document is printed. See <a href="../threads/forms.html#together">Forms and threads</a>.</li>
 <li>The first output starts the document. It does not have to be opened explicitly.</li>
 <li>If a document is still open when the program terminates, it is printed. It is also printed if another printer is assigned to <code>Printer</code> and no other reference to the previous one exists.</li>
 <li>The name of the document in the print queue is <a href="../reference/app.html">App.Title</a>.</li>

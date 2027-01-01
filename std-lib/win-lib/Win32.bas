@@ -107,6 +107,7 @@ Public Declare Function SystemParametersInfoW Lib "user32" (ByVal uiAction As Lo
 Public Declare Function SetProcessDPIAware Lib "user32" () As Long
 Public Declare Function LoadCursorW Lib "user32" (ByVal hInstance As LongPtr, ByVal lpCursorName As LongPtr) As LongPtr
 Public Declare Function SetCursor Lib "user32" (ByVal hCursor As LongPtr) As LongPtr
+Public Declare Function LoadImageW Lib "user32" (ByVal hInst As LongPtr, ByVal name As LongPtr, ByVal uType As Long, ByVal cx As Long, ByVal cy As Long, ByVal fuLoad As Long) As LongPtr
 Public Declare Function LoadIconW Lib "user32" (ByVal hInstance As LongPtr, ByVal lpIconName As LongPtr) As LongPtr
 Public Declare Function GetCursorPos Lib "user32" (ByVal lpPoint As LongPtr) As Long
 Public Declare Function ClientToScreen Lib "user32" (ByVal hWnd As LongPtr, ByVal lpPoint As LongPtr) As Long
