@@ -61,6 +61,7 @@ Friend Sub Build()
     If mAlign = 1 And OwnStyle = 0 Then gtk_widget_set_direction w, 2
     PutValue
     Listen w, "toggled", ObjPtr(Me), sgToggled
+    Listen w, "mnemonic-activate", ObjPtr(Me), sgMnemonic, 8
 End Sub
 
 Private Sub PutValue()
@@ -76,7 +77,11 @@ Private Sub PutValue()
 End Sub
 
 Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
-    If What <> sgToggled Then Signal = ControlSignal(What, A, B, C, X, Y): Exit Function
+    If What = sgMnemonic Then
+        If Not ByLetter(B <> 0) Then Exit Function
+    ElseIf What <> sgToggled Then
+        Signal = ControlSignal(What, A, B, C, X, Y): Exit Function
+    End If
     If mQuiet Then Exit Function
     If mValue = 0 Then mValue = 1 Else mValue = 0               ' (as in VB6 a grayed one is empty after a click)
     PutValue

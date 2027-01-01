@@ -68,7 +68,14 @@ End Sub
 Public Function CarryData(ByVal D As DataObject, ByVal Allowed As Long) As Long
     Dim data As LongLong
     data = NewData(D)
+#If GtkControls Then
+    Dim joined As Boolean
+    If GtkCarrying Then joined = GtkSys.JoinInput(True)
+#End If
     If DoDragDrop(data, VarPtr(mSourceFace), Allowed, VarPtr(CarryData)) <> &H40100 Then CarryData = 0       ' DRAGDROP_S_DROP
+#If GtkControls Then
+    If joined Then joined = GtkSys.JoinInput(False)
+#End If
     DataRelease data
 End Function
 

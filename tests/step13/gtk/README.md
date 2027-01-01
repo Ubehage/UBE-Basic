@@ -1,6 +1,6 @@
 # Controls drawn by GTK (`compiler/DESIGN.md`, "Controls drawn by GTK")
 
-Nineteen projects with `GtkControls=1`. Each needs GTK 4 at run time (on Windows its DLLs beside the program), and the keyboard and the mouse of the screen it is on: **run them
+Twenty-one projects with `GtkControls=1`. Each needs GTK 4 at run time (on Windows its DLLs beside the program), and the keyboard and the mouse of the screen it is on: **run them
 in a virtual machine only**, and start them so that their window comes to the front; else they write that the form is not the active window, and send no keys.
 Each writes a text file in the folder it is started in, the same on both systems. With an argument they stay open for a picture, which has to be looked at.
 
@@ -11,6 +11,7 @@ Each writes a text file in the folder it is started in, the same on both systems
 | `Bars.vbp` | Scroll bars, and the mouse on all of them: MouseDown, MouseUp, Click and DblClick, a dragged scroll bar | `bars.txt` = `expected-bars.txt` | `show` |
 | `Draws.vbp` | Picture box, image and drawing: places and scales, `Line`, `Circle`, `PSet`, `Point`, `Print`, `PaintPicture`, `AutoRedraw`, `Paint`, `Align`, `AutoSize`, `Stretch`, sizes in other scale modes, errors | `draws.txt` = `expected-draws.txt`; `drawstime.txt`: how long 20000 lines and 100 pictures took | `show` |
 | `Menus.vbp` | Menus by keys, shortcuts, control arrays, a menu bar that comes and goes, `PopupMenu`, errors | `menus.txt` = `expected-menus.txt` | `show`, `open`, `sub` (a menu in a menu), `popup` |
+| `Letters.vbp` | Alt with an underlined letter: the focus, Validate, the click of a button, a letter that two controls have | `letters.txt` = `expected-letters.txt` | `show` |
 | `Typing.vbp` | Keys on a form without a control for them, `Screen.ActiveForm` and `ActiveControl` also with a form of the other set, characters that KeyPress changes, `Screen.MousePointer` | `typing.txt` = `expected-typing.txt` | `show`; `wait` writes the keys that are typed by hand, for dead keys |
 | `Files.vbp` | Drive, folder and file lists, shape and line | `files.txt` = `expected-files.txt` | `show` |
 | `Bound.vbp` | Data binding, and dragging with `DragMode` 1 and with `Drag` | `bound.txt` = `expected-bound.txt` | `show` |
@@ -19,12 +20,15 @@ Each writes a text file in the folder it is started in, the same on both systems
 | `Many.vbp` | A form with every control opened and closed 200 times, controls and menus of control arrays that come and go 1000 times: memory and handles do not grow | `many.txt` = `expected-many.txt`; `manytime.txt`: the numbers | `show` |
 | `Waits.vbp` | The program waits with DoEvents in each event of the mouse and the keyboard, and in Scroll and Change of a scroll bar: the form goes on being drawn meanwhile | `waits.txt` = `expected-waits.txt` | `show` |
 | `Threads.vbp` | Forms used by several threads: Main's form by another one, six threads with forms of their own, locks and modal forms, a wait of Main in which its form is drawn but clicks and timers come later, what is chosen in an open menu or list during such a wait, four threads without a pause, a form after Main has ended. `Threads own`: a thread has the first form. `Threads repeat`: the locks 100 times (1.5 minutes). `Threads menus`: only the menus and lists. When it hangs, it says where and ends | `threads.txt` ends with `wrong 0` | `show`: the label counts, the list and the picture are filled |
+| `Owners.vbp` | Each form belongs to the thread that loads it: a worker's form while Main computes (keys, Click, timer), one form by its name for the whole program, a busy thread beside a free one, calls of members while GTK's event has no answer yet, two threads that use each other's forms in events, modal forms of two threads, `End` by either thread while the other calls GTK. It starts itself for the ways to end (1 minute). `Owners cost`: what calls of members take, `ownerscost.txt` | `owners.txt` ends with `wrong 0` | `show`: three forms of three threads, the second one's thread computes |
 | `Rests.vbp` | Main has used windows, has none left and computes: a worker's first form, one of GTK, does not wait for it. `MsgBox`, `InputBox` and `PopupMenu` whose form is closed meanwhile by a timer or a thread. It starts itself once for each of the 23 cases (1 minute) | `rests.txt` ends with `wrong 0` | `show`: a box of Main beside a worker's form |
 | `Changes.vbp` | Another theme, font and text scale while it runs, `Resize` by the user and by the program, `Show`, `MaxLength` with `MultiLine` | `changes.txt` = `expected-changes.txt` | `show`; `dark`: with GTK's dark theme |
 | `Moments.vbp` | What GTK or the window manager does a moment later: the place after a move, Click of a submenu, the keys after a menu was closed, the selected text on Linux | `moments.txt` = `expected-moments.txt` | `menu` |
 | `Inputs.vbp` | KeyPress and Change for what an input method gives: Chinese, emoji, a key while a text is composed, a character that is refused or changed, a paste | `inputs.txt` = `expected-inputs.txt` | `real` (Linux): Ctrl+Shift+U by real keys |
 | `Loops.vbp` | Both sets in one loop: a program without work takes no processor time; fast keys with Shift, `MsgBox` and a modal form of one set while the other works all the time | `loops.txt` = `expected-loops.txt` | `show` |
 | `Designer.vbp` | The pictures for the IDE's designer. It starts `LiveSet`, made from `LiveSet.vbp` **with `-live`**, which has to lie beside it: one picture for each change, none later, and the names that cannot be set | `designer.txt` = `expected-designer.txt` | `show` |
+
+`OnGtk.bas` is for the tests that ask GTK themselves: only GTK's own thread may call it, so GLib runs the question there. No test may write "GTK's thread did not end within 2 s": that is a fault.
 
 `Basics missing`, in a folder without GTK's DLLs, writes the error 53 that names the file that is not there: `gtk-4-1.dll`, or the first one that this needs in vain.
 On Linux `sh nogtk.sh ./Basics missing` runs it where GTK 4 is hidden from this one program (`libgtk-4.so.1`); nothing is changed outside it.

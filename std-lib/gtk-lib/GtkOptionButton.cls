@@ -46,6 +46,7 @@ Friend Sub Build()
     If mAlign = 1 And OwnStyle = 0 Then gtk_widget_set_direction w, 2
     If mOnNow Then TurnOn False
     Listen w, "toggled", ObjPtr(Me), sgToggled
+    Listen w, "mnemonic-activate", ObjPtr(Me), sgMnemonic, 8
 End Sub
 
 Private mPartner As LongLong
@@ -100,6 +101,10 @@ Private Sub TurnOn(ByVal Told As Boolean)
 End Sub
 
 Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
+    If What = sgMnemonic Then
+        If ByLetter(B <> 0) Then If Not mOnNow Then TurnOn True
+        Exit Function
+    End If
     If What <> sgToggled Then Signal = ControlSignal(What, A, B, C, X, Y): Exit Function
     Dim on_ As Long
     If mQuiet Then Exit Function

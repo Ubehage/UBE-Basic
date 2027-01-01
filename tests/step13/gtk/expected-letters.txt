@@ -1,0 +1,45 @@
+-- %p
+Text1 Validate
+Text1 LostFocus
+Command1 GotFocus
+Command1 Click
+the focus: Command1
+-- %c
+Text1 Validate
+Text1 LostFocus
+Check1 GotFocus
+Check1 Click 1
+the focus: Check1
+-- %o
+Text1 Validate
+Text1 LostFocus
+Option1 GotFocus
+Option1 Click
+the focus: Option1
+-- %o
+Text1 Validate
+Text1 LostFocus
+Option1 GotFocus
+the focus: Option1
+-- %l
+Text1 Validate
+Text1 LostFocus
+Text2 GotFocus
+the focus: Text2
+-- %f
+Text1 Validate
+Text1 LostFocus
+Text3 GotFocus
+the focus: Text3
+-- %s
+Text1 Validate
+Text1 LostFocus
+the focus: Same1
+-- %s
+the focus: Same2
+-- %p
+Text1 Validate
+the focus: Text1
+-- %p
+the focus: Text1
+-- the end

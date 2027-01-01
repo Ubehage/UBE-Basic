@@ -190,9 +190,11 @@ End Function
 ' whatever the two are, and also after a change; the size in twips stays.
 
 Public Function GtkDots() As Double
+    Dim d As Double                                          ' (set once: other threads read it too)
     If mDots = 0 Then
-        mDots = NumberSet("gtk-xft-dpi") / 1024
-        If mDots <= 0 Then mDots = 96                        ' (as GTK does when it has none)
+        d = NumberSet("gtk-xft-dpi") / 1024
+        If d <= 0 Then d = 96                        ' (as GTK does when it has none)
+        mDots = d
     End If
     GtkDots = mDots
 End Function

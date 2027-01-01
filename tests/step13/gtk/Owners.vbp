@@ -1,0 +1,8 @@
+Type=Exe
+Form=GOwn.frm
+Form=FPlain.frm
+Module=Owners; Owners.bas
+Module=OnGtk; OnGtk.bas
+Startup="Sub Main"
+Name="GtkOwners"
+GtkControls=1

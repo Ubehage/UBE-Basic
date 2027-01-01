@@ -32,6 +32,7 @@ Friend Sub Build()
     gtk_widget_set_receives_default w, 1
     PutWidget w, True
     Listen w, "clicked", ObjPtr(Me), sgClicked
+    Listen w, "mnemonic-activate", ObjPtr(Me), sgMnemonic, 8
 End Sub
 
 Friend Function BackParts() As String
@@ -47,7 +48,11 @@ Friend Property Get TakesEnter() As Boolean
 End Property
 
 Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
-    If What = sgClicked Then Press Else Signal = ControlSignal(What, A, B, C, X, Y)
+    Select Case What
+    Case sgClicked: Press
+    Case sgMnemonic: If ByLetter(B <> 0) Then Press
+    Case Else: Signal = ControlSignal(What, A, B, C, X, Y)
+    End Select
 End Function
 
 Friend Sub Press()

@@ -24,6 +24,8 @@ Private Declare Function g_setenv Lib "~glib" (ByVal name As LongPtr, ByVal valu
 Private Declare Function RevokeDragDrop Lib "ole32" (ByVal hWnd As LongPtr) As Long
 
 Private Const WM_SERVE As Long = 32845
+Private Declare Function AttachThreadInput Lib "user32" (ByVal idAttach As Long, ByVal idAttachTo As Long, ByVal fAttach As Long) As Long
+Private Declare Function GetWindowThreadProcessId Lib "user32" (ByVal hWnd As LongPtr, ByVal P As LongPtr) As Long
 Private mRing As LongLong                ' a hidden window of GTK's thread: it gets WM_SERVE in every loop that Windows runs there, also while the user moves a window
 Private mEvents() As LongLong            ' those that nobody waits for now
 Private mEventCount As Long
@@ -218,6 +220,12 @@ End Sub
 
 Private Function RingProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As LongPtr, ByVal L As LongPtr) As LongPtr
     If Msg = WM_SERVE Then GtkServe Else RingProc = DefWindowProcW(hWnd, Msg, W, L)
+End Function
+
+' OLE's drag wants the mouse, which a window of GTK's thread has: for as long as it lasts the two threads have one state of keys and mouse. (Not longer: in such a
+' pair a busy thread holds up what the user does to the other.)
+Public Function JoinInput(ByVal Joined As Boolean) As Boolean
+    JoinInput = AttachThreadInput(Win32.GetCurrentThreadId(), GetWindowThreadProcessId(mRing, 0), IIf(Joined, 1, 0)) <> 0
 End Function
 
 ' A call waits for GTK's thread.

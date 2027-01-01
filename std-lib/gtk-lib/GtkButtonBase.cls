@@ -53,6 +53,16 @@ Friend Function MakeLabel(ByVal XAlign As Single, Optional ByVal Button As LongL
     MakeLabel = mLabel
 End Function
 
+' Alt with its underlined letter: it gets the focus, when Validate of the control that has it agrees. True: it is clicked too; Shared: others have the same
+' letter, and they get only the focus, one after the other.
+Friend Function ByLetter(ByVal IsShared As Boolean) As Boolean
+    If Not IsOn Then Exit Function
+    If Not FormOf().MayLeave(Me) Then Exit Function
+    If Widget = 0 Then Exit Function
+    TakeFocus
+    ByLetter = Widget <> 0 And Not IsShared
+End Function
+
 ' What stands on a button with nothing but its caption, or with pictures too.
 Friend Function MakeFace(ByVal Button As LongLong) As LongLong
     If mStyle = 0 Then MakeFace = MakeLabel(0.5): Exit Function

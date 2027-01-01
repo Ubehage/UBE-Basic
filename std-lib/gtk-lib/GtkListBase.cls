@@ -139,7 +139,9 @@ End Property
 
 ' What makes the widgets of the rows, and fills them.
 Friend Function MakeRows() As LongLong
-    MakeRows = RowsFor(mModel, ObjPtr(Me), HasChecks, HasIcons, IIf(mColumns > 0, ColumnWide(), -1), mRows)
+    Dim wide As Long
+    If mColumns > 0 Then wide = ColumnWide() Else wide = -1
+    MakeRows = RowsFor(mModel, ObjPtr(Me), HasChecks, HasIcons, wide, mRows)
 End Function
 
 ' Its rows have pictures: which one (GtkPictures.ListIcon), and how far from the edge.

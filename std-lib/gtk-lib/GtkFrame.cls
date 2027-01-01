@@ -68,6 +68,11 @@ Friend Sub Build()
     PutText
 End Sub
 
+' Its letter is for the first control on it.
+Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
+    If What = sgMnemonic Then FormOf().FocusAfter Me Else Signal = ControlSignal(What, A, B, C, X, Y)
+End Function
+
 Friend Sub PlaceChanged()
     Dim c As GtkControl
     PutCell
@@ -83,7 +88,7 @@ End Sub
 Private Sub PutText()
     If mLine = 0 Then Exit Sub
     If mText <> "" And mBorder = 1 Then
-        If mLabel = 0 Then mLabel = gtk_label_new(0): gtk_frame_set_label_widget mLine, mLabel
+        If mLabel = 0 Then mLabel = gtk_label_new(0): gtk_frame_set_label_widget mLine, mLabel: Listen mLabel, "mnemonic-activate", ObjPtr(Me), sgMnemonic, 8
         gtk_label_set_text_with_mnemonic mLabel, U(Underlined(mText))
     End If
     If mLabel <> 0 Then gtk_widget_set_visible mLabel, IIf(mText = "", 0, 1)

@@ -1,0 +1,6 @@
+Type=Exe
+Form=GLetters.frm
+Module=Letters; Letters.bas
+Startup="Sub Main"
+Name="GtkLetters"
+GtkControls=1
