@@ -406,6 +406,8 @@ Public Function Save(Optional ByVal NewPath As String) As String
     If NewPath = "" Then
         If IsNew And FileExists(Path) Then Save = Path & " is there already: choose another name (Save As).": Exit Function
         If IsOutside(True) Then Save = Path & " was changed by another program meanwhile and is not written over.": Exit Function
+        If mDisk.IsUnread Then Save = Path & UNREAD_FILE: Exit Function
+        If mDiskBin.IsUnread Then Save = BinaryPath & UNREAD_FILE: Exit Function
     End If
     If Kind <> "module" And AttributeOf(Buffer.Head, "VB_Name") = "" And AttributeOf(mSavedHead, "VB_Name") <> "" Then
         Save = Path & " is not saved: its head (the controls and settings) is missing here.": Exit Function

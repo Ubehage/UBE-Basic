@@ -445,6 +445,7 @@ End Function
 ' "" or why it could not be; then everything is as it was. A file that somebody else has changed, and the user has not seen that, is not written over.
 Public Function Save() As String
     If IsOutside(True) Then Save = Path & " was changed by another program meanwhile and is not written over.": Exit Function
+    If mDisk.IsUnread Then Save = Path & UNREAD_FILE: Exit Function
     Save = Write1()
 End Function
 

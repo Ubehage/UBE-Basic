@@ -341,6 +341,8 @@ window comes to the front (`IsInFront`; time and length first, the bytes only wh
   (A file cut in its code cannot be told from one that was shortened: it is read, and Undo brings the whole one back.)
 - One that is changed here too asks: load it from the disk and give up the changes, or keep them. Kept ones are not saved, and the next save writes them.
 - A file that is gone: its text stays and counts as not saved.
+- A file that cannot be read now may have been changed: `Save` does not write over it, and says so (`DiskFile.IsUnread`). One that the user may not write is refused on both systems; on Linux
+  `rename` alone would replace it (`IdeFiles.MustBeWritable`).
 - `Save` itself refuses to write over a change that nobody was asked about, and to write a form, class or control that has lost its head.
 - While a program is stopped, a text that was read again is a change of code like any other.
 

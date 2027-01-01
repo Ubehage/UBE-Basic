@@ -10,6 +10,7 @@ Private Const NEW_ENDING As String = ".ube-new"
 Public Const ENC_ANSI As Long = 0
 Public Const ENC_UTF8 As Long = 1
 Public Const ENC_MARKED As Long = 2           ' UTF-8 with its mark at the start
+Public Const UNREAD_FILE As String = " cannot be read now. Another program may have changed it, so it is not written over."
 
 Public ProgramIsOn As Boolean                 ' a program that the IDE started runs or is stopped: a text read now is what it was made from
 
@@ -17,6 +18,7 @@ Public ProgramIsOn As Boolean                 ' a program that the IDE started r
 Private Declare Function CRename Lib "libc.so.6" Alias "rename" (ByVal OldPath As LongPtr, ByVal NewPath As LongPtr) As Long
 Private Declare Function CStat Lib "libc.so.6" Alias "stat" (ByVal Path As LongPtr, ByVal Buffer As LongPtr) As Long
 Private Declare Function CChmod Lib "libc.so.6" Alias "chmod" (ByVal Path As LongPtr, ByVal Mode As Long) As Long
+Private Declare Function CAccess Lib "libc.so.6" Alias "access" (ByVal Path As LongPtr, ByVal Mode As Long) As Long
 Private Declare Function CRealpath Lib "libc.so.6" Alias "realpath" (ByVal Path As LongPtr, ByVal Buffer As LongPtr) As LongPtr
 Private Declare Function CKill Lib "libc.so.6" Alias "kill" (ByVal Pid As Long, ByVal Signal As Long) As Long
 Private Declare Function XOpenDisplay Lib "libX11.so.6" (ByVal Name As LongPtr) As LongPtr
@@ -159,6 +161,7 @@ Public Function SaveBytes(ByVal Path As String, ByRef B() As Byte, ByVal N As Lo
     Dim target As String
     On Error GoTo Failed
     target = RealPath(Path)
+    MustBeWritable target
     PutBeside target, B, N
     If Not PutInPlace(target & NEW_ENDING, target) Then Err.Raise 75
     FileStep
@@ -176,9 +179,13 @@ Public Function SavePair(ByVal Path1 As String, ByRef B1() As Byte, ByVal N1 As 
     t1 = RealPath(Path1)
     hadOne = FileExists(t1)
     If hadOne Then wasSize = ReadBytesFile(t1, was)
-    PutBeside t1, B1, N1
+    MustBeWritable t1
     which = Path2
     t2 = RealPath(Path2)
+    MustBeWritable t2
+    which = Path1
+    PutBeside t1, B1, N1
+    which = Path2
     PutBeside t2, B2, N2
     which = Path1
     If Not PutInPlace(t1 & NEW_ENDING, t1) Then Err.Raise 75
@@ -243,6 +250,13 @@ Public Function CText(ByVal Text As String) As Byte()
     CText = b
 End Function
 
+' (rename asks only for the right to the folder: a file that the user may not write is refused here, as Windows does)
+Private Sub MustBeWritable(ByVal Path As String)
+    Dim a() As Byte
+    a = CText(Path)
+    If FileExists(Path) Then If CAccess(VarPtr(a(0)), 2) <> 0 Then Err.Raise 75
+End Sub
+
 Private Function PutInPlace(ByVal Beside As String, ByVal Path As String) As Boolean
     Dim a() As Byte, b() As Byte, st(0 To 63) As Long, rc As Long
     a = CText(Beside): b = CText(Path)
@@ -266,6 +280,9 @@ Public Function IsProcessThere(ByVal Id As Long) As Boolean
     IsProcessThere = (CKill(Id, 0) = 0)
 End Function
 #Else
+Private Sub MustBeWritable(ByVal Path As String)
+End Sub
+
 Private Function PutInPlace(ByVal Beside As String, ByVal Path As String) As Boolean
     If FileExists(Path) Then If ReplaceFileW(StrPtr(Path), StrPtr(Beside), 0, 3, 0, 0) <> 0 Then PutInPlace = True: Exit Function
     PutInPlace = (MoveFileExW(StrPtr(Beside), StrPtr(Path), 11) <> 0)          ' replace, copy allowed, write through

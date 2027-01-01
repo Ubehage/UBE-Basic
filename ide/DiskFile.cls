@@ -10,6 +10,7 @@ Attribute VB_Exposed = False
 ' What the IDE knows of one file on the disk: what it read or wrote there last (ide/DESIGN.md "Files that somebody else changes").
 Option Explicit
 
+Public IsUnread As Boolean         ' IsOther could not read the file: whether somebody has changed it is not known, so it must not be written over
 Private mPrint As String           ' length and check number of the bytes; "-": there was no file; "": nothing is known
 Private mStamp As String           ' the file had it when its bytes were looked at: as long as it has, they are not read again
 
@@ -49,6 +50,7 @@ End Sub
 ' The file is another one than the IDE has read or written last, or it is gone. Fully: its bytes are compared, also when its time and length are as before.
 Public Function IsOther(ByVal Path As String, ByVal Fully As Boolean) As Boolean
     Dim s As String, b() As Byte, n As Long
+    IsUnread = False
     If mPrint = "" Then Exit Function
     s = StampOf(Path)
     If s = "" Then IsOther = (mPrint <> "-"): Exit Function
@@ -57,7 +59,9 @@ Public Function IsOther(ByVal Path As String, ByVal Fully As Boolean) As Boolean
     On Error GoTo Busy
     n = ReadBytesFile(Path, b)
     If PrintOf(b, n) = mPrint Then mStamp = s Else IsOther = True
+    Exit Function
 Busy:
+    IsUnread = True
 End Function
 
 ' Somebody may be writing the file just now: a moment until it is looked at again.

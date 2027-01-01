@@ -9,6 +9,7 @@ Private mSteps As Long                ' -die: after how many steps with files th
 
 #If Linux Then
 Private Declare Function CSetEnv Lib "libc.so.6" Alias "setenv" (ByVal Name As LongPtr, ByVal Value As LongPtr, ByVal Over As Long) As Long
+Private Declare Function CChmod1 Lib "libc.so.6" Alias "chmod" (ByVal Path As LongPtr, ByVal Mode As Long) As Long
 Private Declare Function CKill1 Lib "libc.so.6" Alias "kill" (ByVal Pid As Long, ByVal Signal As Long) As Long
 #Else
 Private Declare Function SetEnvironmentVariableW Lib "kernel32" (ByVal Name As LongPtr, ByVal Value As LongPtr) As Long
@@ -57,6 +58,7 @@ Public Sub Main()
     OutsidePieces
     BrokenFiles
     UndoOverOutside
+    GuardedFiles
     FailedSaves
     Recovery
     OnlyCapitals
@@ -373,6 +375,59 @@ Private Sub OutsidePieces()
     WriteBytesFile d.BinaryPath, b, n
     Check "both", Look(s), "0 1 0"
     Check "Save refuses", InStr(d.Save(), "another program") > 0, True
+End Sub
+
+' A file that the user may not write (Mode 1), or that cannot be read now (2); 0: as usual.
+Private Sub Guard(ByVal File As String, ByVal Mode As Long)
+#If Linux Then
+    Dim a() As Byte, rc As Long
+    a = CText(JoinPath(mAt, File))
+    rc = CChmod1(VarPtr(a(0)), Array(&H1B4, &H124, 0)(Mode))
+#Else
+    Close #9
+    SetAttr JoinPath(mAt, File), IIf(Mode = 1, vbReadOnly, vbNormal)
+    If Mode = 2 Then Open JoinPath(mAt, File) For Binary Access Read Write Lock Read Write As #9
+#End If
+End Sub
+
+Private Sub GuardedFiles()
+    Dim s As Session, d As ModuleDoc, was() As String, k As Long, mode As Long, f As String, what As String, n As Long, r As String, other As String
+    For mode = 1 To 2
+        For k = 0 To 5
+            Set s = FourOpened(was)
+            f = FourFile(k): what = f & " guarded " & mode & " "
+            For n = 0 To 3
+                Set d = s.DocAt(JoinPath(mAt, FourFile(n)))
+                If d.HasForm Then If d.OpenDesign() = "" Then d.Design.RenameRoot "FMine"
+                d.Buffer.Change 0, 0, 0, 0, "' mine "
+            Next
+            s.Projects(1).PutSetting "Title", "mine", True
+            other = was(k)
+            ' (a change that the IDE cannot look at)
+            If mode = 2 And k < 4 Then other = other & "' theirs" & vbCrLf: PutBytes f, other
+            Guard f, mode
+            Check what & "looked at", Look(s), "0 0 0"
+            If k = 5 Then
+                r = s.Projects(1).Save(): n = s.Projects(1).Dirty
+            Else
+                Set d = s.DocAt(JoinPath(mAt, IIf(k = 4, "FLetters.frm", f)))
+                r = d.Save(): n = d.Dirty
+            End If
+            Check what & "Save says so", InStr(r, JoinPath(mAt, f) & IIf(mode = 1, " could not be saved", " cannot be read now")) > 0, True
+            Check what & "it is still not saved", n, -1
+            Guard f, 0
+            Check what & "the file is as it was", BytesOf(f) = other, True
+            If k = 3 Or k = 4 Then Check what & "and the one beside it", BytesOf(FourFile(7 - k)) = was(7 - k), True
+            Check what & "nothing is left", FileExists(JoinPath(mAt, f) & ".ube-new"), False
+            If mode = 2 And k < 4 Then
+                Check what & "then it is asked", Look(s), "0 1 0"
+            ElseIf k < 5 Then
+                Check what & "then it is saved", d.Save() & d.Dirty, "False"
+            Else
+                Check what & "then it is saved", s.Projects(1).Save() & s.Projects(1).Dirty, "False"
+            End If
+        Next
+    Next
 End Sub
 
 ' ---------------------------------------------------------------- saving that fails

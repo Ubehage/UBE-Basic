@@ -93,6 +93,8 @@ Public Function SaveGroup() As String
         s = s & IIf(d Is Startup, "StartupProject=", "Project=") & WrittenPath(FolderPart(GroupPath), d.Path) & vbCrLf
     Next
     n = EncodeText(s, enc, b)
+    ' (whether another program has changed it was asked before)
+    If Not GroupIsOutside Then If mDisk.IsUnread Then SaveGroup = GroupPath & UNREAD_FILE: Exit Function
     SaveGroup = SaveBytes(GroupPath, b, n)
     If SaveGroup = "" Then GroupDirty = False: mDisk.Has b, n
 End Function
