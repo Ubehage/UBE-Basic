@@ -3018,14 +3018,14 @@ End Sub
 ' Takes what other programs have changed on the disk, and asks about what is changed here too. Fully: the bytes are compared (before something is read or
 ' written); Only: this module alone. True: something here is another one now.
 Private Function LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc) As Boolean
-    Dim again As Collection, both As Collection, gone As Collection, broken As Collection, said As String, v As Object, d As ModuleDoc, h As Long, s As String, isBack As Boolean
+    Dim again As Collection, both As Collection, gone As Collection, broken As Collection, back As Collection, said As String, v As Object, d As ModuleDoc, h As Long, s As String, lacks As String
     If mLooking Then Exit Function
     mLooking = True
-    Set again = New Collection: Set both = New Collection: Set gone = New Collection: Set broken = New Collection
+    Set again = New Collection: Set both = New Collection: Set gone = New Collection: Set broken = New Collection: Set back = New Collection
     For h = 0 To 1
         If Not mShown(h) Is Nothing And Not mForm(h) Then mShown(h).CaretL = Code(h).CaretL: mShown(h).CaretC = Code(h).CaretC: mShown(h).TopLine = Code(h).TopLine
     Next
-    Work.LookOutside Fully, Only, again, both, gone, broken, said
+    Work.LookOutside Fully, Only, again, both, gone, broken, said, back
     s = ""
     For Each v In broken: s = s & v.Path & vbCrLf: Next
     If broken.Count > 0 Then
@@ -3043,13 +3043,21 @@ Private Function LookOutside(ByVal Fully As Boolean, ByVal Only As ModuleDoc) As
             If TypeOf v Is ProjectDoc Then s = v.ReadAgain(said) Else s = v.ReadAgain()
             If s = "" Then again.Add v Else said = said & s & vbCrLf
         Else
-            isBack = False
-            If TypeOf v Is ModuleDoc Then isBack = v.TakeLost()
-            v.KeepMine
-            If isBack Then ShowAgain v: mPropsLate = True: Say "The missing parts of " & v.Name & " were loaded; the changes made here are kept."
+            If TypeOf v Is ModuleDoc Then
+                If v.KeepDrawn() Then ShowTaken v
+                lacks = lacks & IIf(v.Untaken() = "", "", vbCrLf & vbCrLf) & v.Untaken()
+            Else
+                v.KeepMine
+            End If
             Edited1
         End If
     Next
+    For Each v In back
+        If v.TakeLost() Then ShowTaken v
+        lacks = lacks & IIf(v.Untaken() = "", "", vbCrLf & vbCrLf) & v.Untaken()
+    Next
+    ' (before a save SaveDoc asks: LossToTell)
+    If lacks <> "" And Not Fully Then MsgBox Mid$(lacks, 5), vbExclamation, IDE_NAME
     For Each v In gone
         Say v.Path & " is not on the disk any more. Its text is still here; Save writes it again."
         Edited1
@@ -3074,6 +3082,14 @@ Private Sub AllShown(ByVal Doc As ModuleDoc)
     ShowAgain Doc
     mListLate = True: mTabsLate = True: mPropsLate = True
     ShowCaption
+End Sub
+
+' What a form lacked has come back with its file.
+Private Sub ShowTaken(ByVal Doc As ModuleDoc)
+    ShowAgain Doc
+    mPropsLate = True
+    Say "Loaded from the file that is there again, for " & Doc.Name & ": " & Doc.TakenSays & ". The changes made here are kept."
+    Edited1
 End Sub
 
 ' The views of a module that was read again.
@@ -4085,10 +4101,12 @@ Private Function SaveDoc(ByVal Doc As ModuleDoc, ByVal AsAnother As Boolean) As 
         Exit Function
     End If
     was = s
-    s = Doc.LossToTell(was <> "")
+    ' (a file with lost parts may have come back this moment; LookOutside did not look for another name)
+    If Doc.TakeLost() Then ShowTaken Doc
+    s = Doc.LossToTell(was <> "", was)
     If s <> "" Then
         If MsgBox(s, vbExclamation + vbOKCancel + vbDefaultButton2, IDE_NAME) <> vbOK Then Exit Function
-        Doc.DesignFault = ""
+        Doc.LossAgreed
     End If
     enc = Doc.Buffer.Encoding
     s = Doc.Save(was)

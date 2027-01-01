@@ -132,9 +132,15 @@ The compiler, the checker, the recovery and the debugger go on working with the 
     that saving makes the loss final. What is saved does not name it any more (`Designer.DropLost`): the form and the file beside it always fit (the owner's rule). A form that was never drawn, or
     has no change, keeps its names and its file.
   - As long as it is not saved, the compiler and the recovery get the lost names as they are, and the other pieces in a file of another name (`KeptName`), so that no new piece stands where a lost
-    one is looked for. After a save the file of the old name has other pieces: then a lost name is written as one that no file has (`IsReplaced`).
-  - When the right file is put back while the form is open, it counts as a change by another program. A form with changes of its own is asked about; who keeps those gets the lost pieces all the
-    same (`TakeLost`), but only from a file that has all of them and everything that was whole before.
+    one is looked for. After a save the file of the old name has other pieces: then a lost name is written as one that no file has (`FormBin.Written`).
+  - **Every lost part knows the file that its line names**, also one of another name (`"Old.frx":0000` after the form was renamed or copied). `FormBin` watches those files. When the IDE
+    looks for changes of other programs, and right before every save, one that is there again is read (`ModuleDoc.TakeLost`, `FormBin.Look`), and each part that is surely in it is taken
+    (`Fits`): its own length leads to the place where the next one begins or to the end of the file, or the rest of the file is as it was, or it says itself that it is a picture. The places
+    come from the form on the disk, for a recovered form does not name all of them any more. A file of another name is only read, never written.
+  - What cannot be taken, and what the file has in another way than the form, is named in a message (`Untaken`). Such a file is not written over, and the parts are not given up, before the
+    user has said OK to that once: `SaveDoc` asks (`LossToTell`, `LossAgreed`), and `Save` itself refuses.
+  - The file beside the form counts as changed by another program too. A form without changes is read again; for one with changes the user is asked, and who keeps them gets the lost parts
+    all the same (`KeepDrawn`).
 - `Designer` is a form that is being changed: the tree, the selection, the changes for Undo (the heads before them), and all commands (align, size, copy, rename ...). It has no window, so
   the tests use it as the windows do.
 

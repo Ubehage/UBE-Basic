@@ -64,6 +64,7 @@ Public Sub Main()
     FormsCut
     LostParts
     LostBack
+    LostElsewhere
     LostForGood
     LostPicture
     UndoOverOutside
@@ -601,36 +602,139 @@ Private Sub LostParts()
     Check "a new list with numbers", d.Save() & PairFault("frm", "frx") & ShownOf(d, "L1", "List") & ShownOf(d, "L1", "ItemData") & ShownOf(d, "T1", "Text"), "a/b5/6"
 End Sub
 
-' A picture that goes far past the first 64 KB, the file away, a new text, saved; the old file put over that.
-' The right file is put back while the form has changes of its own, and the user keeps those: both are there then.
+' The file with the lost parts is put back while the form has changes of its own, and the user keeps those. What fits is taken, part by part; a file that did not give
+' everything is written over only when the user has agreed.
 Private Sub LostBack()
-    Dim whole As String, s As Session, d As ModuleDoc, cut As Variant, way As Long, what As String, a As Collection, b As Collection, g As Collection, k As Collection, said As String, own As String
-    For Each cut In Array(-1, 0, 20, 30)
-        For way = 0 To 3
-            what = "put back, " & cut & ", " & way & ": "
-            Set s = LossOpened("frm", "frx", cut, whole)
+    Dim whole As String, s As Session, d As ModuleDoc, cut As Variant, way As Long, what As String, was As String, own As String, frm As String, file As String, lacks As String, others As String, k As Long, e As Variant, i As Long, ask As String
+    For i = 0 To 1
+        For Each cut In Array(-1, 0, 20, 30)
+            For way = 0 To 7
+                what = "put back, " & i & ", " & cut & ", " & way & ": "
+                Set s = LossOpened(Array("frm", "ctl")(i), Array("frx", "ctx")(i), cut, whole)
+                e = Array("frm", "ctl")(i)
+                file = "P." & Array("frx", "ctx")(i)
+                Set d = s.DocAt(JoinPath(mAt, "P." & e))
+                own = ""
+                If way <> 1 Then Check what & "drawn", d.OpenDesign() & (d.DesignFault <> ""), "True"
+                If way = 1 Then
+                    Check what & "text", d.OpenText(), ""
+                    d.Buffer.Change 0, 0, 0, 0, "' mine" & vbCrLf
+                Else
+                    TypeText d, "T2", "Text", "new" & vbCrLf & "text": own = "new/text"
+                End If
+                lacks = "": others = ""
+                frm = BytesOf("P." & e)
+                Select Case way
+                Case 2: whole = Replace(whole, "1", "9", 1, 1): If cut > 0 Then others = "ItemData of L1"      ' other numbers of the same length
+                Case 3: whole = Left$(whole, Len(whole) - 3): lacks = "Text of T1"                             ' cut
+                Case 4: PutBytes "P." & e, Replace(frm, "3000", "3001")                                        ' the form is another one, its pieces are at the same places
+                Case 5: PutBytes "P." & e, Replace(frm, ":001A", ":001B"): lacks = "Text of T1"                ' they are not
+                Case 6: whole = "x" & whole: lacks = "Text of T1": others = IIf(cut > 0, "ItemData of L1", "") ' nothing is where it was
+                End Select
+                was = whole
+                PutBytes file, whole
+                ' (a whole form that names what it does not have is not loaded, and there is no question)
+                Check what & "asked", Look(s), IIf(way = 5 Or way = 6 And cut > 0, "0 0 0!", "0 1 0")
+                k = d.KeepDrawn()
+                ask = d.Untaken()
+                Check what & "named", (InStr(ask, "Text of T1") > 0) & (InStr(ask, "ItemData of L1") > 0), (lacks <> "") & (others <> "" Or way = 6)
+                If ask <> "" Then
+                    Check what & "not written over", (d.Save() <> "") & (BytesOf(file) = was) & d.Dirty, "TrueTrueTrue"
+                    Check what & "said before a save", InStr(d.LossToTell(False), ask) > 0, True
+                    If way = 3 Then
+                        ' the right one after all
+                        PutBytes file, was & "ext"
+                        Check what & "asked again", Look(s), "0 1 0"
+                        k = d.KeepDrawn()
+                        Check what & "nothing to say", d.LossToTell(False), "": lacks = ""
+                    End If
+                    d.LossAgreed
+                    Check what & "said once", d.LossToTell(False), ""
+                End If
+                Check what & "saved", d.Save() & d.DesignFault & PairFault(e, Right$(file, 3)) & d.OpenDesign() & ShownOf(d, "T2", "Text") & "|" & ShownOf(d, "T1", "Text"), own & "|" & IIf(lacks = "", "old/text", "")
+                If way <> 6 Then Check what & "the rest", ShownOf(d, "L1", "List") & ShownOf(d, "L1", "ItemData"), "red/green" & IIf(way = 2 And cut <= 0, "9/2", "1/2")
+                If mWrong > 30 Then Exit Sub
+            Next
+        Next
+    Next
+End Sub
+
+' The lines of a form name a file of another name (it was renamed or copied), which is missing or cut. It is read when it is there again, at the latest before a save, and never written.
+Private Sub LostElsewhere()
+    Dim whole As String, s As Session, d As ModuleDoc, cut As Variant, way As Long, what As String, b As Collection, missing As String, f As String, other As String, n As Collection, said As String, own As String, left1 As String
+    For Each cut In Array(-1, 20)
+        For way = 0 To 8
+            what = "elsewhere, " & cut & ", " & way & ": "
+            Set s = LossOpened("frm", "frx", -1, whole)
+            PutBytes "P.frm", Replace(BytesOf("P.frm"), """P.frx""", """Gammel.frx""")
+            If FileExists(JoinPath(mAt, "Gammel.frx")) Then Kill JoinPath(mAt, "Gammel.frx")
+            If cut > 0 Then PutBytes "Gammel.frx", Left$(whole, cut)
+            Set s = New Session
+            Check what & "opened", s.OpenFile(JoinPath(mAt, "L.ube"), missing), ""
             Set d = s.DocAt(JoinPath(mAt, "P.frm"))
-            own = ""
-            If way <> 1 Then Check what & "drawn", d.OpenDesign() & (d.DesignFault <> ""), "True"
-            If way = 1 Then
-                Check what & "text", d.OpenText(), ""
-                d.Buffer.Change 0, 0, 0, 0, "' mine" & vbCrLf
+            Check what & "drawn, and told", d.OpenDesign() & (InStr(d.DesignFault, "Gammel.frx") > 0) & (InStr(d.DesignFault, "Text of T1") > 0), "TrueTrue"
+            d.DesignFault = ""
+            own = "new/text": left1 = "old/text"
+            If way = 1 Then own = "" Else TypeText d, "T2", "Text", "new" & vbCrLf & "text"
+            other = whole
+            If way = 4 Then other = Left$(whole, 33): left1 = ""
+            If way = 8 Then
+                Check what & "kept", s.KeepTexts(640 + cut), ""
+                PutBytes "Gammel.frx", other
+                Set s = New Session
+                Check what & "restored", s.Restore(LastKept(f)), ""
+                s.PutAside f
+                Set d = s.DocAt(JoinPath(mAt, "P.frm"))
+                Check what & "drawn", d.OpenDesign(), ""
             Else
-                TypeText d, "T2", "Text", "new" & vbCrLf & "text": own = "new/text"
+                PutBytes "Gammel.frx", other
             End If
-            If way = 2 Then whole = Replace(whole, "1", "9", 1, 1)
-            PutBytes "P.frx", IIf(way = 3, Left$(whole, Len(whole) - 3), whole)
-            Set a = New Collection: Set b = New Collection: Set g = New Collection: Set k = New Collection
-            s.LookOutside True, Nothing, a, b, g, k, said
-            Check what & "asked", a.Count & b.Count & g.Count & said, "010"
-            If b.Count = 1 Then
-                said = d.TakeLost()
-                d.KeepMine
-                ' (20 and 45: what was whole is another one in the file of way 2)
-                If way < 2 Then Check what & "saved", d.Save() & d.DesignFault & PairFault("frm", "frx") & d.OpenDesign() & ShownOf(d, "T2", "Text") & ShownOf(d, "T1", "Text") & ShownOf(d, "L1", "List"), own & "old/textred/green"
-                If way = 3 Or way = 2 And cut > 0 Then Check what & "another file, or a part: nothing is taken", said, CStr(False)
+            Select Case way
+            Case 0, 1, 4        ' seen when the window comes to the front
+                Set b = New Collection: Set n = New Collection: said = ""
+                s.LookOutside False, Nothing, n, n, n, n, said, b
+                Check what & "seen", b.Count & n.Count & said, "10"
+                Check what & "taken", d.TakeLost() & (InStr(d.TakenSays, "Text of T1") > 0), "True" & (way <> 4)
+                Check what & "changed", d.Dirty, way <> 1
+                Check what & "shown", ShownOf(d, "T1", "Text"), left1
+                If way = 4 Then
+                    Check what & "named", InStr(d.Untaken(), "Text of T1") > 0 And InStr(d.Untaken(), "written over") = 0, True
+                    Check what & "not saved", (d.Save() <> "") & FileExists(JoinPath(mAt, "P.frx")), "TrueFalse"
+                    d.LossAgreed
+                End If
+            Case 2              ' asked before a save
+                Check what & "nothing to say", d.LossToTell(False), ""
+            Case 5, 6           ' another name for the form
+                Check what & "nothing to say", d.LossToTell(True, JoinPath(mAt, "Q.frm")), ""
+                If FileExists(JoinPath(mAt, "Q.frx")) Then Kill JoinPath(mAt, "Q.frx")
+                Check what & "saved as", d.Save(JoinPath(mAt, "Q.frm")), ""
+                PutBytes "P.frm", BytesOf("Q.frm"): PutBytes "P.frx", BytesOf("Q.frx")
+                PutBytes "P.frm", Replace(BytesOf("P.frm"), """Q.frx""", """P.frx""")
+            End Select
+            If way <> 5 And way <> 6 Then Check what & "saved", d.Save(), ""
+            Check what & "all is there", ShownOf(d, "T2", "Text") & "|" & ShownOf(d, "T1", "Text") & "|" & ShownOf(d, "L1", "List") & "|" & ShownOf(d, "L1", "ItemData"), own & "|" & left1 & "|red/green|1/2"
+            If way = 1 Then
+                Check what & "as it was", InStr(BytesOf("P.frm"), """Gammel.frx"":001A") > 0, True
+            Else
+                Check what & "the files fit", PairFault("frm", "frx"), ""
             End If
-            said = ""
+            Check what & "that file is not written", BytesOf("Gammel.frx") = other, True
+            If way = 7 Then
+                ' saved with the loss, undone, and then that file comes: it still has them
+                Set s = LossOpened("frm", "frx", -1, whole)
+                PutBytes "P.frm", Replace(BytesOf("P.frm"), """P.frx""", """Gammel.frx""")
+                Kill JoinPath(mAt, "Gammel.frx")
+                Set s = New Session
+                Check "opened", s.OpenFile(JoinPath(mAt, "L.ube"), missing), ""
+                Set d = s.DocAt(JoinPath(mAt, "P.frm"))
+                Check what & "drawn", d.OpenDesign(), ""
+                TypeText d, "T2", "Text", "new" & vbCrLf & "text"
+                Check what & "saved without them", d.Save() & PairFault("frm", "frx"), ""
+                d.Design.Undo
+                PutBytes "Gammel.frx", whole
+                Check what & "saved with them", d.Save() & PairFault("frm", "frx") & ShownOf(d, "T1", "Text") & ShownOf(d, "L1", "List"), "old/textred/green"
+            End If
+            If mWrong > 30 Then Exit Sub
         Next
     Next
 End Sub
