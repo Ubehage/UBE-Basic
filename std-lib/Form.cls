@@ -8,6 +8,7 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Attribute VB_Ext_KEY = "Fixed", "ControlBox HasDC MaxButton MDIChild MinButton Moveable NegotiateMenus ShowInTaskbar StartUpPosition WhatsThisButton WhatsThisHelp"
+Attribute VB_Ext_KEY = "Carried members", "ArrayList Block ShowHere ShowFor WindowOfTop"
 Attribute VB_Ext_KEY = "Unread", "ClientHeight ClientLeft ClientTop ClientWidth"
 ' VB6's Form (vb6-lang/20-forms.md). A form module extends it: the compiler writes @props and @make from the header of the .frm.
 Option Explicit
@@ -81,8 +82,6 @@ Private mSeenX As Long            ' the place at the last Move, in pixels
 Private mSeenY As Long
 Private mOwner As LongLong        ' the form that owns it
 Private mModal As Boolean
-Private mBlocks As Form           ' the form of another thread that waits while it is shown modally: its owner
-Private mBlocked As Long          ' how many modal forms of other threads this one waits for
 Private mModalWas As LongLong
 Private mOthers As LongLong       ' Runtime.OthersAtModal's
 Private mBackTo As LongLong       ' the window that was active before it was shown modally
@@ -435,7 +434,7 @@ Private Sub Reset()
     mStart = 0: mPlaced = False: mWinState = 0: mPreview = False: mClip = True: mSpares = True: mPalette = 0
     mTopic = OwnName: mLink = 0: mAskButton = False: mAskHelp = False
     mShown = False: mTold = False: mShowFirst = False: mHold = False: mSeen = False: mBusy = 0
-    mOwner = 0: mModal = False: mBlocked = 0: mFocused = 0
+    mOwner = 0: mModal = False: mFocused = 0
     Set mBoard = New Board
     mBoard.Start ObjPtr(Me)
     Set mIcon = Nothing
@@ -617,7 +616,7 @@ Friend Sub TearDown()
     Dim h As LongLong, c As Control, i As Long, back As LongLong, was As Boolean
     back = mBackTo
     EndModal
-    If mShown Then CountShown -1
+    If mShown Then VisibleForms = VisibleForms - 1: If ProjectCarried Then CountShown -1
     was = mShown
     mShown = False
     ForgetFocus ObjPtr(Me)
@@ -654,7 +653,10 @@ Friend Sub TearDown()
             Exit For
         End If
     Next
-    If ProjectCarried Then CarryFree ObjPtr(Me)
+    If ProjectCarried Then
+        StopsFor ObjPtr(Me), 0, False
+        CarryFree ObjPtr(Me)
+    End If
 End Sub
 
 ' ---------------------------------------------------------------- showing
@@ -667,7 +669,8 @@ Friend Sub ShowNow()
     If Not mPlaced And (mStart = 1 Or mStart = 2) Then PutInMiddle
     mPlaced = True
     mShown = True
-    CountShown 1
+    VisibleForms = VisibleForms + 1
+    If ProjectCarried Then CountShown 1
     how = 5                                                       ' SW_SHOW
     If mWinState = 1 And Win32.IsIconic(Handle) = 0 Then how = 2
     If mWinState = 2 And Win32.IsZoomed(Handle) = 0 Then how = 3
@@ -689,15 +692,15 @@ End Sub
 
 Private Sub CountShown(ByVal More As Long)
     Dim n As Long
-    VisibleForms = VisibleForms + More
-    If ProjectCarried Then n = AtomicAdd(ShownForms, More)
+    n = AtomicAdd(ShownForms, More)
 End Sub
 
 Private Sub HideNow()
     Dim back As LongLong
     If Not mShown Then Exit Sub
     mShown = False
-    CountShown -1
+    VisibleForms = VisibleForms - 1
+    If ProjectCarried Then CountShown -1
     back = mBackTo
     EndModal
     HideWindow
@@ -895,16 +898,16 @@ Private Sub DropIcons()
     mIconBig = 0: mIconSmall = 0
 End Sub
 
-' It waits for a modal form of another thread, or no longer.
-Friend Sub Block(ByVal Waits As Boolean)
-    If Waits Then mBlocked = mBlocked + 1 Else mBlocked = mBlocked - 1
+' It waits for the modal form at Modal, which another thread has, or no longer.
+Friend Sub Block(ByVal Modal As LongLong, ByVal Waits As Boolean)
+    StopsFor ObjPtr(Me), Modal, Waits
     EnabledChanged
 End Sub
 
 ' It waits for a modal form: the newest one of its thread blocks every other form, also an older modal one.
 Private Function Blocked() As Boolean
     Blocked = ModalForm <> 0 And ModalForm <> ObjPtr(Me)
-    If ProjectCarried Then If mBlocked > 0 Then Blocked = True
+    If ProjectCarried Then If Stopped(ObjPtr(Me)) Then Blocked = True
 End Function
 
 Friend Property Get ModalBefore() As LongLong
@@ -928,7 +931,7 @@ Private Sub StartModal()
 End Sub
 
 Private Sub EndModal()
-    Dim f As Form
+    Dim f As Form, n As LongLong
     mBackTo = 0
     If Not mModal Then Exit Sub
     mModal = False
@@ -947,9 +950,12 @@ Private Sub EndModal()
         f.EnabledChanged
     Next
     If ProjectCarried Then
-        If Not mBlocks Is Nothing Then
-            If mBlocks.IsLoaded Then mBlocks.Block False
-            Set mBlocks = Nothing
+        n = ModalStops(ObjPtr(Me), 0)
+        If n <> 0 Then
+            Set f = FormObject(n)
+            ObjRelease n
+            If f.IsLoaded Then f.Block ObjPtr(Me), False
+            Set f = Nothing
         End If
         WordDue ObjPtr(Me)
     End If
@@ -1989,7 +1995,10 @@ Private Sub ShowOn(ByVal isModal As Boolean, OwnerForm As Variant)
         ' (the owner cannot be used either, when it is another thread's)
         If Not f Is Nothing Then
             Set f = f.TopForm
-            If MemLongLong(ObjPtr(f) + OBJ_HOME) <> HomeNumber Then Set mBlocks = f: f.Block True
+            If MemLongLong(ObjPtr(f) + OBJ_HOME) <> HomeNumber Then
+                f.Block ObjPtr(Me), True
+                ModalStops ObjPtr(Me), ObjPtr(f)
+            End If
         End If
     End If
     If mShown Then ComeForward Else ShowNow

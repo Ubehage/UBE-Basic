@@ -1336,7 +1336,9 @@ leaves the form alive. Two threads that print at once give two jobs with whole p
 
 ### Speed
 
-A program with threads but without forms and controls has none of this: what it needs is known before the objects are laid out. `Set c = v` must not take a lock for an object that is no `UserControl`. Programs with one thread stay the same byte for byte.
+A program with threads but without forms and controls has none of this: what it needs is known before the objects are laid out. `Set c = v` must not take a lock for an object that is no `UserControl`. Programs with one thread stay the same byte for byte:
+what only programs with threads need stands in `If ProjectCarried` or `If ProjectHomes` in std-lib, its state in variables of `Carry` and not in fields of `Form`, and the Friend members for it are named in the class's note
+`"Carried members"`, so that other programs have no place for them in the tables of their forms.
 
 ### The debugger
 

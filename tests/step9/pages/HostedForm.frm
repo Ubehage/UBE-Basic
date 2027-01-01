@@ -79,6 +79,9 @@ Private Sub Driver_Timer()
     Select Case mStep
     Case 1
         s = Dial1.Notes
+#If Not Linux Then
+        MouseAt 540, 15, True                  ' (only the program in front may put the dialog in front, and the keys go there)
+#End If
         Opener.Enabled = True
     Case 2
         Check "it opens", Dial1.Notes & " " & mClosed, "Initialize Selection1 False"

@@ -26,16 +26,21 @@ Public Sub StopTimer(ByVal Id As Long)
 End Sub
 
 Private Sub TimerProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal Id As LongPtr, ByVal When As Long)
-    Dim c As Control, used(0 To 1) As LongLong, f As Form
+    Dim c As Control
     If Id < 1 Or Id > mCount Then Exit Sub
     Set c = ControlAt(mBox(Id))
     If ProjectCarried Then
-        If c Is Nothing Then Exit Sub
-        Set f = FormObject(c.FormAddress)
-        UseForm VarPtr(used(0)), ObjPtr(f.RealForm)
-        c.Tick
-        FormUsed VarPtr(used(0))
+        If Not c Is Nothing Then TickCarried c
     Else
         If Not c Is Nothing Then c.Tick
     End If
+End Sub
+
+' (the form stays this thread's until the event is over, also when it is unloaded in it)
+Private Sub TickCarried(ByVal C As Control)
+    Dim used(0 To 1) As LongLong, f As Form
+    Set f = FormObject(C.FormAddress)
+    UseForm VarPtr(used(0)), ObjPtr(f.RealForm)
+    C.Tick
+    FormUsed VarPtr(used(0))
 End Sub

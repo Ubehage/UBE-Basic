@@ -1,0 +1,7 @@
+Type=Exe
+Form=FOne.frm
+Form=FTwo.frm
+Module=Main; Main.bas
+Module=Tk; ..\Tk.bas
+Startup="Sub Main"
+Name="M4"

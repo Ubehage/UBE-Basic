@@ -1,0 +1,8 @@
+Type=Exe
+Form=FHome.frm
+Form=FAsk.frm
+Class=Key; Key.cls
+Module=Main; Main.bas
+Module=Tk; ..\Tk.bas
+Startup="Sub Main"
+Name="O2"

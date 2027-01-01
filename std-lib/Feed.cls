@@ -223,10 +223,18 @@ Failed:
     If Not b Is Nothing Then b.ShowMoved True, True, False
 End Function
 
+' Another thread has moved the records since they were shown.
+Private Function LeavingLate() As Boolean
+    MovedAway = True
+    LeavingLate = Leaving()
+    MovedAway = False
+End Function
+
 ' Another thread has moved the records already: what changed goes where they stood.
 Private Function LeftBefore() As Boolean
-    Dim o As Object
-    If Not Feeds.HasLeft(ObjPtr(Me), mSet) Then Exit Function
+    Dim o As Object, late As Boolean
+    late = MovedAway: MovedAway = False
+    If Not late Then If Not Feeds.HasLeft(ObjPtr(Me), mSet) Then Exit Function
     LeftBefore = True
     Set o = Feeds.StandIn(ObjPtr(Me), mSet)
     If o Is Nothing Then Exit Function
@@ -238,12 +246,26 @@ End Function
 Friend Sub CatchUp()
     If mBusy Or mSet Is Nothing Then Exit Sub
     If Not Feeds.HasLeft(ObjPtr(Me), mSet) Then Exit Sub
-    If Not Leaving() Then Forget                                            ' (a value that a field refused is lost: the move is done)
+    If Not LeavingLate() Then Forget                                        ' (a value that a field refused is lost: the move is done)
     Arrived True
 End Sub
 
 Friend Sub Arrived(ByVal All As Boolean)
     If mBusy Then Exit Sub
-    ShowAll Not All
-    If ProjectCarried Then Feeds.MarkNow ObjPtr(Me), mSet
+    If ProjectCarried Then
+        ShowNow All
+    Else
+        ShowAll Not All
+    End If
+End Sub
+
+' Another thread may move the records at any moment: where they stand is noted before they are shown, and they are shown again when they have moved meanwhile.
+Private Sub ShowNow(ByVal All As Boolean)
+    Dim n As Long
+    If ByMessage Then If Feeds.HasLeft(ObjPtr(Me), mSet) Then If Not LeavingLate() Then Forget
+    Do
+        Feeds.MarkNow ObjPtr(Me), mSet
+        ShowAll Not All
+        n = n + 1
+    Loop While n < 50 And Feeds.HasLeft(ObjPtr(Me), mSet)
 End Sub

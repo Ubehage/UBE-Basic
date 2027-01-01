@@ -1,0 +1,6 @@
+Type=Exe
+Form=FMain.frm
+Module=Main; Main.bas
+Module=Tk; ..\Tk.bas
+Startup="Sub Main"
+Name="M1"

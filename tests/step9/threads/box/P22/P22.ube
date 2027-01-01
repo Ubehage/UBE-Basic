@@ -1,0 +1,7 @@
+Type=Exe
+Class=Clock1; Clock1.cls
+Form=FMain.frm
+Module=Main; Main.bas
+Module=Tk; ..\Tk.bas
+Startup="Sub Main"
+Name="P22"

@@ -1,0 +1,7 @@
+Type=Exe
+Name="Boxed"
+UserControl=Bar.ctl
+Form=FMain.frm
+Module=Main; Main.bas
+Module=Tk; ..\Tk.bas
+Startup="Sub Main"

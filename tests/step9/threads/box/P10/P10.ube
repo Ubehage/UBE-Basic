@@ -1,0 +1,7 @@
+Type=Exe
+Form=FFrame.frm
+Form=FDoc.frm
+Module=Main; Main.bas
+Module=Tk; ..\Tk.bas
+Startup="Sub Main"
+Name="P10"

@@ -144,8 +144,12 @@ Private Function KeyFor(ByVal Display As Long, ByVal Name As String, Key() As By
     If path = "" Then path = Environ$("HOME") & "/.Xauthority"
     On Error GoTo Done
     If FileLen(path) = 0 Then Exit Function
-    f = FreeFile
-    Open path For Binary Access Read As #f
+    If ProjectHomes Then
+        f = FilesOpenNext(path, 32, 1)
+    Else
+        f = FreeFile
+        Open path For Binary Access Read As #f
+    End If
     ReDim b(0 To LOF(f) - 1)
     Get #f, , b
     Close #f

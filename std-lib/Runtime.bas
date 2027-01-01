@@ -1685,6 +1685,8 @@ Public Sub ForeignEnd()
         SysTlsSet ThreadBlock
         If ServeThread <> 0 Then ObjDefault ServeThread, 1, 0
         SysTlsSet 0
+        ' (the whole process ends, and no code of objects may run any more)
+        If ServeInstance <> 0 And ServeThread = 0 Then Exit Sub
     End If
     k = ProjectThreadEnd      ' frees what the PerThread variables hold
     ThreadBlockFree ThreadBlock

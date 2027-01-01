@@ -116,14 +116,16 @@ End Sub
 ' The loaded forms, in the order of loading, by number from 0.
 Public Property Get Forms() As Object
     Dim s As ObjectList
-    Set s = New ObjectList
     If ProjectCarried Then
         ' (of all threads, as they are at this moment; where each thread has all variables for itself, its own)
+        Set s = New ObjectList
         s.Start AllForms()
-    Else
-        If Loaded Is Nothing Then Set Loaded = New Collection
-        s.Start Loaded
+        Set Forms = s
+        Exit Property
     End If
+    If Loaded Is Nothing Then Set Loaded = New Collection
+    Set s = New ObjectList
+    s.Start Loaded
     Set Forms = s
 End Property
 

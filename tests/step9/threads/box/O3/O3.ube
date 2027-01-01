@@ -1,0 +1,8 @@
+Type=Exe
+Form=G1.frm
+Form=G2.frm
+Form=G3.frm
+Form=G4.frm
+Module=Main; Main.bas
+Startup="Sub Main"
+Name="O3"

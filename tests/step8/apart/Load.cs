@@ -6,6 +6,19 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 
+// Names by IDispatch alone. (C#'s own `dynamic` asks for the ITypeInfo too and shares one wrapper of it between all threads: with six apartments at once it fails now and then,
+// "System.__ComObject cannot be converted to ITypeInfo", and the object is never let go.)
+class Late : System.Dynamic.DynamicObject
+{
+    readonly object o;
+    public Late(object o) { this.o = o; }
+    object Do(string name, System.Reflection.BindingFlags how, object[] a) { return o.GetType().InvokeMember(name, how, null, o, a); }
+    public object Call(string name) { return Do(name, System.Reflection.BindingFlags.InvokeMethod, null); }
+    public override bool TryInvokeMember(System.Dynamic.InvokeMemberBinder b, object[] a, out object r) { r = Do(b.Name, System.Reflection.BindingFlags.InvokeMethod, a); return true; }
+    public override bool TryGetMember(System.Dynamic.GetMemberBinder b, out object r) { r = Do(b.Name, System.Reflection.BindingFlags.GetProperty, null); return true; }
+    public override bool TrySetMember(System.Dynamic.SetMemberBinder b, object v) { Do(b.Name, System.Reflection.BindingFlags.SetProperty, new object[] { v }); return true; }
+}
+
 static class Load
 {
     [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern IntPtr LoadLibraryW(string name);
@@ -55,7 +68,7 @@ static class Load
     // Without forms on a thread that did not enter COM: a window needs an apartment of its own, so the library makes one, and .NET then has the calls done elsewhere.
     static void Use(object o, int k, IntPtr told, bool leaves, int own, bool forms = true)
     {
-        dynamic c = o; IntPtr room = Marshal.AllocHGlobal(64);
+        dynamic c = new Late(o); IntPtr room = Marshal.AllocHGlobal(64);
         for (int i = 0; i < k + 1; i++) c.Bump();
         Expect("text " + k, c.Text, "main,two");
         c.Text = "t" + k;
@@ -112,7 +125,7 @@ static class Load
                             Ended("apartment", told[k], k, id[k]);
                             // it comes back: all is new
                             CoInitializeEx(IntPtr.Zero, 2);
-                            o = New(lib + ".Cell"); dynamic c = o;
+                            o = New(lib + ".Cell"); dynamic c = new Late(o);
                             Expect("again " + k, c.Bump() + "/" + c.Counts() + "/" + c.Mains + "/" + c.Text, "1/1/1/main,two");
                             Marshal.FinalReleaseComObject(o);
                             LeaveCom();
@@ -132,7 +145,7 @@ static class Load
             if (round % 5 == 4) Console.WriteLine(lib + " " + (round + 1) + ": " + (GetGuiResources(Process.GetCurrentProcess().Handle, 0) + GetGuiResources(Process.GetCurrentProcess().Handle, 1)) + " handles");
             // (its module variables hold objects, so it stays in memory; Free lets that go)
             Expect("held", can(), 1);
-            ((dynamic)(m = New(lib + ".Cell"))).Free(); Marshal.FinalReleaseComObject(m);
+            new Late(m = New(lib + ".Cell")).Call("Free"); Marshal.FinalReleaseComObject(m);
             GC.Collect(); GC.WaitForPendingFinalizers();
             Expect("can unload", can(), 0);
             if (can() != 0) return;
@@ -154,7 +167,7 @@ static class Load
                     id[k] = GetCurrentThreadId();
                     object o = Activator.CreateInstance(Type.GetTypeFromProgID(lib + ".Cell", true));
                     if (k < 4) Use(o, k, told[k], k == 2, id[k]);
-                    else { dynamic c = o; Expect("not the caller's thread", (int)c.Thread != id[k], true); Expect("Main there", (int)c.MainThread == (int)c.Thread, true); Interlocked.Add(ref mta, (int)c.Bump()); }
+                    else { dynamic c = new Late(o); Expect("not the caller's thread", (int)c.Thread != id[k], true); Expect("Main there", (int)c.MainThread == (int)c.Thread, true); Interlocked.Add(ref mta, (int)c.Bump()); }
                     Marshal.FinalReleaseComObject(o);
                 }
                 catch (Exception e) { Interlocked.Increment(ref bad); Console.WriteLine("WRONG " + k + " " + e.Message); }

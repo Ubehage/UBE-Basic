@@ -65,13 +65,13 @@ Sub Main()
     Open "Ends.txt" For Output As #1
     Close #1
     CallNew Has("first", 1)
-    CallNew Has("second", IIf(Command$ = "stays", 2, IIf(Command$ = "busy", 3, 1)))
+    CallNew Has("second", IIf(Trim$(Command$) = "stays", 2, IIf(Trim$(Command$) = "busy", 3, 1)))
     Has "main", 1
     Do While AtomicAdd(mThere, 0) < 3: DoEvents: Loop
     Say "three threads have a form each"
     TheSystemEnds
     t = Timer
-    Do While Timer - t < 2 Or (Command$ <> "stays" And Timer - t < 20): DoEvents: Loop
+    Do While Timer - t < 2 Or (Trim$(Command$) <> "stays" And Timer - t < 20): DoEvents: Loop
     Say "the program is still there, with forms: " & Forms.Count
     Do While Forms.Count > 0: Unload Forms(0): Loop
     Say "end"

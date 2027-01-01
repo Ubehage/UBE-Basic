@@ -7,6 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "Carried members", "FrameReady"
 ' A form whose .frm says MDIChild: its window stands in the MDI form of the project (vb6-lang/20-forms.md "MDI"). For a program it is a Form.
 Option Explicit
 Inherits Form

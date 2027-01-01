@@ -445,8 +445,12 @@ End Sub
 Public Sub ReadWhole(ByVal FileName As String, Bytes() As Byte)
     Dim f As Integer, n As LongLong
     If Dir$(FileName, vbHidden Or vbSystem Or vbReadOnly) = "" Then Err.Raise 53, , "File not found: '" & FileName & "'"
-    f = FreeFile
-    Open FileName For Binary Access Read As #f
+    If ProjectHomes Then
+        f = FilesOpenNext(FileName, 32, 1)
+    Else
+        f = FreeFile
+        Open FileName For Binary Access Read As #f
+    End If
     n = LOF(f)
     If n > 0 Then
         ReDim Bytes(0 To n - 1)
@@ -459,10 +463,16 @@ End Sub
 
 Public Sub WriteWhole(ByVal FileName As String, Bytes() As Byte)
     Dim f As Integer
-    f = FreeFile
-    Open FileName For Output As #f                        ' (it starts empty)
-    Close #f
-    Open FileName For Binary Access Write As #f
+    If ProjectHomes Then
+        f = FilesOpenNext(FileName, 2, 0)                 ' (it starts empty)
+        Close #f
+        f = FilesOpenNext(FileName, 32, 2)
+    Else
+        f = FreeFile
+        Open FileName For Output As #f
+        Close #f
+        Open FileName For Binary Access Write As #f
+    End If
     Put #f, , Bytes
     Close #f
 End Sub

@@ -3717,8 +3717,9 @@ Private Sub BuildClass(ByVal M As Long, ByVal Diag As Diagnostics)
                 End If
             ElseIf (mm.Flags(n) And PF_FRIEND) <> 0 And (mm.IsLibrary Or Left$(mm.Text(n), 1) = "@") And (mClassExtended(M) Or mClassBase(M) >= 0) _
                 And Left$(mm.Text(n), 1) <> "$" Then
-                ' a Friend member that other classes of std-lib may replace
+                ' a Friend member that other classes of std-lib may replace (note "Carried members": only a program where threads use each other's forms has it)
                 pi = FindProcKind(mm.Text(n), M, ProcKindOf(mm, n))
+                If mm.IsLibrary And Not Carries Then If InStr(" " & LCase$(mm.NoteOf("", "carried members")) & " ", " " & LCase$(mm.Text(n)) & " ") > 0 Then pi = -1
                 If pi >= 0 Then
                     If mProcNode(pi) = n Then AddMember M, n, pi, True, Diag
                 End If

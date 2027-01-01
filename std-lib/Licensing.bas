@@ -42,8 +42,13 @@ Private Function KeyHere() As String
     On Error GoTo None
     name = SysExePath()
     name = Left$(name, InStrRev(name, ".")) & "vbl"
-    f = FreeFile                                   ' (there is none: error 53)
-    Open name For Input As #f
+    ' (there is none: error 53)
+    If ProjectHomes Then
+        f = FilesOpenNext(name, 1, 0)
+    Else
+        f = FreeFile
+        Open name For Input As #f
+    End If
     Do Until EOF(f)
         Line Input #f, line
         k = InStr(1, line, "\Licenses\" & mId & " =", vbTextCompare)

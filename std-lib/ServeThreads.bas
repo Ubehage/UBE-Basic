@@ -15,11 +15,17 @@ Public Sub HereReady(ByVal Maker As LongLong)
     ServeThread = AddressOf HereTold
 End Sub
 
-' (ServeThread) What 0: a thread calls the library that never did before; 1: it ends; 2: it leaves COM (SysHere).
+' (ServeThread) What 0: a thread calls the library that never did before; 1: it ends (with the whole process: ServeThread is 0 then); 2: it leaves COM (SysHere).
 Public Function HereTold(ByVal Block As LongLong, ByVal What As LongLong, ByVal B As LongLong) As Long
     Dim hr As Long
     On Error Resume Next
-    If What = 0 Then hr = HereBegin(mMaker) Else If What = 2 Or HereMayEnd() Then HereEnd
+    If What = 0 Then
+        hr = HereBegin(mMaker)
+    ElseIf What = 2 Or HereMayEnd() Then
+        HereEnd
+    Else
+        ServeThread = 0
+    End If
 End Function
 
 ' This thread is about to run code of the library: Sub Main comes first. The result is the error of that.

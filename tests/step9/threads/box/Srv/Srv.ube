@@ -1,0 +1,7 @@
+Type=OleExe
+Name="Srv"
+ThreadPerObject=-1
+Class=Job; Job.cls
+Form=FSrv.frm
+Module=Shared; Shared.bas
+Startup="Sub Main"

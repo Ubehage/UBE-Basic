@@ -10,6 +10,7 @@ Private Const E_NOINTERFACE As Long = &H80004002
 Private PerFormThread mKept() As LongLong       ' the Feeds of ADO Recordsets, by address: controls that show the same one share it
 Private PerFormThread mKeptCount As Long
 Private PerFormThread mMarks() As Variant       ' where each stood when it was shown last (its Bookmark): only in a program with threads
+Public PerFormThread MovedAway As Boolean       ' Feed.LeavingLate
 Private PerFormThread mMarkRoom As Long
 Private mSinkTable(0 To 6) As LongLong
 

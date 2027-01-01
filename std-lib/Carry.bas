@@ -83,6 +83,8 @@ Private PerFormThread mWaiting As LongLong              ' the calls that it has 
 Private PerFormThread mDoor As LongLong
 Private PerFormThread mNow As LongLong    ' the call that this thread is in the middle of, 0: none
 Private PerFormThread mUses As LongLong   ' the forms that code of the library is busy with on this thread's stack (UseForm)
+Private PerFormThread mStops As LongLong  ' the forms of this thread that wait for modal ones of others: blocks with the next one, the form, the modal one
+Private PerFormThread mStopsOf As LongLong                ' this thread's modal forms that forms of others wait for: the next one, the modal one, the form (counted)
 Public PerFormThread CarryTurn As LongLong              ' the home is in DoEvents, which serves until then (SysMilliseconds); 0: it is not
 Private PerFormThread mAwaits As LongLong ' the address that this home waits at (WaitWhile)
 Private mEnlisted As Long                 ' how many homes do
@@ -270,13 +272,15 @@ End Function
 
 ' The member is done by the home with the number Owner.
 Private Function SendTo(ByVal Proc As LongLong, ByVal Frame As LongLong, ByVal Door As LongLong, ByVal Shape As LongLong, ByVal Slot As LongLong, ByVal Owner As LongLong) As Long
-    Dim r(0 To CR_TOP) As LongLong, p As LongLong, b As LongLong, last As LongLong, k As Long, goes As Boolean, ended As Boolean
+    Dim r(0 To CR_TOP) As LongLong, p As LongLong, b As LongLong, last As LongLong, k As Long, goes As Boolean, ended As Boolean, moved As Boolean
     p = VarPtr(r(0))
     SysLockEnter mGate
     b = BlockOf(Owner)
     ended = (b = 0)
+    moved = (MemLongLong(Slot) <> Owner)
     If b <> 0 Then goes = (Door <> 0 Or MemLong(VarPtr(mOpen) + b - ThreadBlock) <> 0)
     SysLockLeave mGate
+    If moved Then SendTo = BOUNCED: Exit Function           ' (its thread gave it up since, and may have ended)
     If Not goes Then
         SendTo = -1
         If ended And Door <> 0 Then SendTo = 1: ErrSet 364, "", "Object was unloaded"
@@ -372,6 +376,58 @@ Public Sub CarryFree(ByVal Root As LongLong)
     SysLockLeave mGate
     SendBack
 End Sub
+
+' ---- a modal form whose owner belongs to another thread
+
+' On the thread of Form: it waits for Modal, or no longer (0: for none).
+Public Sub StopsFor(ByVal Form As LongLong, ByVal Modal As LongLong, ByVal Waits As Boolean)
+    If Waits Then
+        PairAdd mStops, Form, Modal
+    Else
+        Do While PairTake(mStops, Form, Modal) <> 0
+        Loop
+    End If
+End Sub
+
+Public Function Stopped(ByVal Form As LongLong) As Boolean
+    Dim p As LongLong
+    p = mStops
+    Do While p <> 0
+        If MemLongLong(p + 8) = Form Then Stopped = True: Exit Function
+        p = MemLongLong(p)
+    Loop
+End Function
+
+' On the thread of Modal: Form waits for it. 0: it does so no more; the result is the form that did, with the reference.
+Public Function ModalStops(ByVal Modal As LongLong, ByVal Form As LongLong) As LongLong
+    If Form = 0 Then ModalStops = PairTake(mStopsOf, Modal, 0): Exit Function
+    ObjAddRef Form
+    PairAdd mStopsOf, Modal, Form
+End Function
+
+Private Sub PairAdd(First As LongLong, ByVal A As LongLong, ByVal B As LongLong)
+    Dim p As LongLong
+    p = MemAlloc(24)
+    MemLongLong(p) = First
+    MemLongLong(p + 8) = A
+    MemLongLong(p + 16) = B
+    First = p
+End Sub
+
+' Takes a pair of A out, the one with B or (0) any, and tells its B.
+Private Function PairTake(First As LongLong, ByVal A As LongLong, ByVal B As LongLong) As LongLong
+    Dim p As LongLong, before As LongLong
+    p = First
+    Do While p <> 0
+        If MemLongLong(p + 8) = A Then If B = 0 Or MemLongLong(p + 16) = B Then Exit Do
+        before = p
+        p = MemLongLong(p)
+    Loop
+    If p = 0 Then Exit Function
+    PairTake = MemLongLong(p + 16)
+    If before = 0 Then First = MemLongLong(p) Else MemLongLong(before) = MemLongLong(p)
+    MemFree p
+End Function
 
 ' ---- documents of a printer. From the first output to EndDoc or KillDoc it is the printer of one thread; what others want of it waits until then.
 

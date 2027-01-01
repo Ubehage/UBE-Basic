@@ -71,11 +71,11 @@ Sub Main()
         mRecords.Update
     Next
     mRecords.MoveFirst
-    If Command$ = "main" Then Has 0 Else CallNew Has(0)
+    If Trim$(Command$) = "main" Then Has 0 Else CallNew Has(0)
     CallNew Has(1)
     Do While AtomicAdd(mThere, 0) < 2: DoEvents: Loop
     Set t = CallNew Work()
-    If Command$ = "main" Then
+    If Trim$(Command$) = "main" Then
         Do While t.Running: DoEvents: Loop
     End If
     t.Wait

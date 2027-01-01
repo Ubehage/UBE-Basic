@@ -208,6 +208,26 @@ Public Sub FilesOpen(ByVal Path As String, ByVal Mode As Long, ByVal Access As L
     FileDone f, e
 End Sub
 
+' For the library itself, in a program with threads: opens Path under a number that is free and gives the number. (Between FreeFile and Open another thread could
+' take it.) Access as in FilesOpen.
+Public Function FilesOpenNext(ByVal Path As String, ByVal Mode As Long, ByVal Access As Long) As Long
+    Dim n As Long, f As LongLong, full As String, e As Long
+    If Path = "" Then RaiseNumber 75
+    If HasWildcard(Path) Then RaiseNumber 52
+    full = SysFullPath(Path)
+    If full = "" Then RaiseNumber 76
+    If Ansi = 0 Then AnsiStart
+    Do
+        n = FilesFree(1)
+        f = BlockOf(n)
+        If MemLong(f + F_MODE) = 0 Then Exit Do
+        Leave f
+    Loop
+    e = OpenIn(f, full, Mode, Access, 0, -1)
+    FileDone f, e
+    FilesOpenNext = n
+End Function
+
 Private Sub AnsiStart()
     Dim t As LongLong
     t = MemAlloc(512)
