@@ -161,6 +161,16 @@ Friend Property Get IsEmpty() As Boolean
     IsEmpty = mKind <= 0
 End Property
 
+#If GtkControls Then
+' The pixel of a pointer that points; of an icon the middle.
+Friend Sub HotSpot(ByRef X As Long, ByRef Y As Long)
+    X = mPixW \ 2: Y = mPixH \ 2
+    If mFileSize < 22 Then Exit Sub
+    If mFile(2) = 2 Then X = MemInteger(VarPtr(mFile(10))): Y = MemInteger(VarPtr(mFile(12)))
+    If X >= mPixW Or Y >= mPixH Or X < 0 Or Y < 0 Then X = 0: Y = 0
+End Sub
+#End If
+
 ' The icon of its file nearest to a size, for the corner of a window or the like: the caller gives it back with DestroyIcon.
 Friend Function IconOf(ByVal Size As Long) As LongLong
     Dim s As Long

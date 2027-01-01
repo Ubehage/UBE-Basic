@@ -1,0 +1,8 @@
+Type=Exe
+Form=GMain.frm
+Form=GAsk.frm
+Form=FOwn.frm
+Module=Basics; Basics.bas
+Startup="Sub Main"
+Name="Basics"
+GtkControls=1

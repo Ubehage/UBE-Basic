@@ -1,0 +1,9 @@
+Type=Exe
+Form=GBound.frm
+Module=Bound; Bound.bas
+Class=People; ..\..\step9\data\People.cls
+Class=Rows; ..\..\step9\data\Rows.cls
+Class=Cell; ..\..\step9\data\Cell.cls
+Startup="Sub Main"
+Name="Bound"
+GtkControls=1

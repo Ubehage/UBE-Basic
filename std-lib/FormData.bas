@@ -1117,6 +1117,9 @@ Public Sub FocusCame(ByVal hWnd As LongLong)
         mFocusForm = ObjPtr(f.RealForm())
         If ProjectCarried Then i = AtomicExchange(mFront, mFocusForm)
     End If
+#If GtkControls Then
+    If Not f Is Nothing Then GtkLeft
+#End If
     If mMoveCount > UBound(mMoves) Then ReDim Preserve mMoves(0 To mMoveCount * 2)
     mMoves(mMoveCount) = hWnd
     mMoveCount = mMoveCount + 1

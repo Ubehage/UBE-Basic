@@ -1,0 +1,6 @@
+Type=Exe
+Form=GLists.frm
+Module=Lists; Lists.bas
+Startup="Sub Main"
+Name="Lists"
+GtkControls=1

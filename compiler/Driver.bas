@@ -571,6 +571,11 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Else
         msg = proj.Load(libRoot & PathSeparator() & "win-lib" & PathSeparator() & "WinLib.ube", True)
     End If
+    If msg = "" And proj.GtkControls Then
+        If mBare Then Say "ubec: error: a program without an operating system has no GTK (GtkControls=1)": Compile = 2: Exit Function
+        msg = proj.Load(libRoot & PathSeparator() & "gtk-lib" & PathSeparator() & IIf(Linux, "GtkLinux.ube", "GtkWindows.ube"), True)
+        If msg = "" Then msg = proj.Load(libRoot & PathSeparator() & "gtk-lib" & PathSeparator() & "GtkLib.ube", True)
+    End If
     If msg <> "" Then Say "ubec: error: " & msg & mLibFrom: Compile = 2: Exit Function
 
     ' ---- compiler constants: std-lib sees the predefined ones; the program also its CondComp and -d
@@ -578,6 +583,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Dim libConsts As CondTable, userConsts As CondTable
     Set libConsts = PredefinedConsts(Linux)
     If Debugging Then libConsts.SetConst "DebugBuild", CK_BOOLEAN, -1, ""          ' (only std-lib sees it)
+    If proj.GtkControls Then libConsts.SetConst "GtkControls", CK_BOOLEAN, -1, ""
     If mEdit <> "" Then libConsts.SetConst "EditBuild", CK_BOOLEAN, -1, ""
     If mBare Then Set userConsts = BareConsts() Else Set userConsts = PredefinedConsts(Linux)
     msg = userConsts.AddList(proj.CondComp)
@@ -744,6 +750,8 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             If comp.DebugBuild Then late = late & "*|"          ' the debugger may ask for every member
             ' (other programs may call every member of the program's objects; the designer those of its controls)
             If comp.ComLevel = 2 Or mLive Then late = late & "@|"
+            ' (the designer gives the controls that GTK draws the values of the form's file by name: GtkSpot.cls)
+            If mLive And proj.GtkControls Then late = late & "*|"
             ' (and its ActiveX controls ask their place on the form, and the form, by name)
             If hosts Then late = late & IIf(AnyControl(late), HostNames(), asks)
             names = late & classes
@@ -1296,6 +1304,7 @@ Private Function ParseOne(ByVal Proj As ProjectFile, ByVal i As Long, ByVal Diag
     If Proj.ModForm(i) Then
         Set ff = New FormFile
         ff.OwnControls = Proj.ControlNames
+        ff.HasGtk = Proj.GtkControls
         ff.OwnPages = Proj.PageNames
         ff.IsControl = Proj.ModOuter(i + 1)
         ff.IsPage = Proj.ModPage(i)

@@ -63,6 +63,24 @@ Friend Sub GivenAgain(ByVal Member As String)
     ShowNow
 End Sub
 
+#If GtkControls Then
+' (GtkBinding has them for the controls of GTK.)
+Friend Sub PutValue(ByVal Control As LongLong, ByVal NewValue As Variant)
+    VisualAt(Control).BoundValue = NewValue
+End Sub
+
+Friend Function ValueNow(ByVal Control As LongLong) As Variant
+    ValueNow = VisualAt(Control).BoundValue
+End Function
+
+Friend Function ControlNow(ByVal Control As LongLong) As Object
+    Set ControlNow = VisualAt(Control)
+End Function
+
+Private Function Target() As Object
+    If mThing Is Nothing Then Set Target = ControlNow(mOwner) Else Set Target = mThing
+End Function
+#Else
 Private Function Owner() As Visual
     Set Owner = VisualAt(mOwner)
 End Function
@@ -70,6 +88,7 @@ End Function
 Private Function Target() As Object
     If mThing Is Nothing Then Set Target = Owner() Else Set Target = mThing
 End Function
+#End If
 
 ' There is a property that can show something.
 Private Function IsReady() As Boolean
@@ -225,7 +244,11 @@ Known:
     If Not mThing Is Nothing Then
         Feeds.PutInto mThing, mName, v
     ElseIf mName = "" Then
+#If GtkControls Then
+        PutValue mOwner, v
+#Else
         Owner.BoundValue = v
+#End If
     Else
         Feeds.PutInside mOwner, mName, v
     End If
@@ -252,7 +275,11 @@ Friend Sub WriteRecord()
     If Not mThing Is Nothing Then
         v = CallByName(mThing, mName, vbGet)
     ElseIf mName = "" Then
+#If GtkControls Then
+        v = ValueNow(mOwner)
+#Else
         v = Owner.BoundValue
+#End If
     Else
         v = Feeds.InsideValue(mOwner, mName)
     End If

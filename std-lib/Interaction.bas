@@ -104,6 +104,9 @@ End Sub
 Public Function DoEvents() As Integer
     If ProjectCarried Then CarryEvents Else SysDoEvents
     If FormMessage <> 0 Then ObjDefault FormMessage, 0, 0
+#If GtkControls Then
+    GtkTurn
+#End If
     If ProjectLanes Then
         DoEvents = VisibleForms
     ElseIf ProjectCarried Then

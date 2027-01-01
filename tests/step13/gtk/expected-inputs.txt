@@ -1,0 +1,67 @@
+-- Text1
+Text1 KeyPress 20013
+Text1 Change 20013
+Text1 KeyPress 25991
+Text1 Change 20013 25991
+Text1 KeyPress -10179
+Text1 KeyPress -8704
+Text1 Change 20013 25991 55357 56832
+Text1 KeyPress 97
+Text1 Change 20013 25991 55357 56832 97
+Text1 KeyPress 120
+Text1 KeyPress 98
+Text1 Change 20013 25991 55357 56832 97 98
+Text1 KeyPress 113
+Text1 Change 20013 26085 97 98
+Text1 KeyPress 22
+Text1 Change 112 112 97 98
+then 112 112 97 98, at 2
+-- Text2
+Text2 KeyPress 20013
+Text2 Change 20013
+Text2 KeyPress 25991
+Text2 Change 20013 25991
+Text2 KeyPress -10179
+Text2 KeyPress -8704
+Text2 Change 20013 25991 55357 56832
+Text2 KeyPress 97
+Text2 Change 20013 25991 55357 56832 97
+Text2 KeyPress 120
+Text2 KeyPress 98
+Text2 Change 20013 25991 55357 56832 97 98
+Text2 KeyPress 113
+Text2 Change 20013 13 10 97 98
+Text2 KeyPress 22
+Text2 Change 112 112 97 98
+then 112 112 97 98, at 2
+-- Combo1
+Combo1 KeyPress 20013
+Combo1 Change 20013
+Combo1 KeyPress 25991
+Combo1 Change 20013 25991
+Combo1 KeyPress -10179
+Combo1 KeyPress -8704
+Combo1 Change 20013 25991 55357 56832
+Combo1 KeyPress 97
+Combo1 Change 20013 25991 55357 56832 97
+Combo1 KeyPress 120
+Combo1 KeyPress 98
+Combo1 Change 20013 25991 55357 56832 97 98
+Combo1 KeyPress 113
+Combo1 Change 20013 26085 97 98
+Combo1 KeyPress 22
+Combo1 Change 112 112 97 98
+then 112 112 97 98, at 2
+-- the form sees them first
+Text1 Change 
+GInput KeyPress 20013
+Text1 KeyPress 20013
+Text1 Change 20013
+-- Enter belongs to the input method
+Text1 KeyDown 229
+Command1 Click
+-- a locked one has no input method, but its keys come
+True
+Text1 KeyPress 97
+Text1 KeyPress 98
+Text1 Change 20013 98

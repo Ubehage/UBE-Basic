@@ -1,0 +1,8 @@
+both forms are shown: the processor rests
+fast keys, the form of GTK works: all 6 texts right
+the same in a loop with DoEvents: all 6 texts right
+MsgBox, Tab and Enter: 7 7 7 7
+and again: 7 7
+fast keys in the form of GTK, the other one works: all 6 texts right
+a modal form of GTK: the processor rests
+the end

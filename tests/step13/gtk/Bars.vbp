@@ -1,0 +1,6 @@
+Type=Exe
+Form=GBars.frm
+Module=Bars; Bars.bas
+Startup="Sub Main"
+Name="Bars"
+GtkControls=1

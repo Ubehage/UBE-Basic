@@ -1,0 +1,8 @@
+Type=Exe
+Form=GChange.frm
+Form=GNext.frm
+Form=FBeside.frm
+Module=Changes; Changes.bas
+Startup="Sub Main"
+Name="Changes"
+GtkControls=1

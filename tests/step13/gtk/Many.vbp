@@ -1,0 +1,6 @@
+Type=Exe
+Module=Many; Many.bas
+Form=GMany.frm
+Startup="Sub Main"
+Name="Many"
+GtkControls=1

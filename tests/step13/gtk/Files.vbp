@@ -1,0 +1,6 @@
+Type=Exe
+Form=GFiles.frm
+Module=Files; Files.bas
+Startup="Sub Main"
+Name="Files"
+GtkControls=1

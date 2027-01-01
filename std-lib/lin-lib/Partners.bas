@@ -102,3 +102,15 @@ Public Function PartnersHold(ByVal Block As LongLong, ByVal A As LongLong, ByVal
         p = NextPartner(p)
     Loop
 End Function
+
+' A second one of this component, which is served beside its own connection: GTK (gtk-lib/GtkSysLin.bas).
+Public Sub JoinGuest(ByVal Proc As LongLong)
+    Dim own As LongLong
+    own = mMine
+    JoinPartners Proc
+    mMine = own
+End Sub
+
+Public Function OwnPartner() As LongLong
+    OwnPartner = mMine
+End Function

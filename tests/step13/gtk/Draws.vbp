@@ -1,0 +1,6 @@
+Type=Exe
+Form=GDraws.frm
+Module=Draws; Draws.bas
+Startup="Sub Main"
+Name="Draws"
+GtkControls=1

@@ -54,6 +54,15 @@ Private Sub ListFonts()
 End Sub
 
 ' The program's form that is active or was so last, and its control with the focus; Nothing when there is none.
+#If GtkControls Then
+Public Property Get ActiveForm() As Object
+    Set ActiveForm = GtkOrOther(FormWithFocus())
+End Property
+
+Public Property Get ActiveControl() As Object
+    Set ActiveControl = GtkOrOtherControl(FormWithFocus())
+End Property
+#Else
 Public Property Get ActiveForm() As Form
     Set ActiveForm = FormWithFocus()
 End Property
@@ -65,6 +74,7 @@ Public Property Get ActiveControl() As Control
     If f Is Nothing Then Exit Property
     If f.WindowState <> vbMinimized Then Set ActiveControl = f.ActiveControl
 End Property
+#End If
 
 Public Property Get MousePointer() As Integer
     MousePointer = ScreenPointer
@@ -74,6 +84,9 @@ Public Property Let MousePointer(ByVal NewPointer As Integer)
     If (NewPointer < 0 Or NewPointer > 15) And NewPointer <> 99 Then RaiseNumber 380
     ScreenPointer = NewPointer
     If ProjectCarried Then ScreenPointed Else ShowPointer
+#If GtkControls Then
+    GtkPointers
+#End If
 End Property
 
 Public Property Get MouseIcon() As StdPicture
@@ -90,6 +103,9 @@ Public Property Set MouseIcon(ByVal NewIcon As StdPicture)
     If ProjectCarried Then PutScreenIcon IconOrNone(NewIcon): ScreenPointed: Exit Property
     Set ScreenIcon = IconOrNone(NewIcon)
     ShowPointer
+#If GtkControls Then
+    GtkPointers
+#End If
 End Property
 
 Public Property Let MouseIcon(ByVal NewIcon As StdPicture)

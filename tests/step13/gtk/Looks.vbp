@@ -1,0 +1,7 @@
+Type=Exe
+Module=Looks; Looks.bas
+Form=FLooks.frm
+Module=DebugPort; ..\..\..\debugger\DebugPort.bas
+Class=LiveLink; ..\..\..\ide\LiveLink.cls
+Startup="Sub Main"
+Name="Looks"

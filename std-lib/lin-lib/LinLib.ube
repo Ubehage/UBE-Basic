@@ -212,3 +212,5 @@ Internal=XPointers
 Internal=InputMethods
 Module=SysLinks; SysLinks.bas
 Internal=SysLinks
+Module=GtkPlace; GtkPlace.bas
+Internal=GtkPlace

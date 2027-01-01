@@ -1,0 +1,287 @@
+-- text with events
+Source OLEStartDrag
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+Target OLEDragDrop 3 00 at 300,150:Gr<252>n <1046>
+Source OLEGiveFeedback 0 3
+Source OLECompleteDrag 3
+-- a copy, promised text
+Source OLEStartDrag
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+Source OLESetData 1
+Target OLEDragDrop 3 00 at 300,150:late
+Source OLEGiveFeedback 0 1
+Source OLECompleteDrag 1
+-- files
+Source OLEStartDrag
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+Target OLEDragDrop 3 00 at 300,150: [/a b/c.txt] [/d.txt]
+Source OLEGiveFeedback 0 1
+Source OLECompleteDrag 1
+-- a picture
+Source OLEStartDrag
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+Target OLEDragDrop 3 00 at 300,150: a picture
+Source OLEGiveFeedback 0 1
+Source OLECompleteDrag 1
+-- not wanted
+Source OLEStartDrag
+Source OLEGiveFeedback 0
+Source OLECompleteDrag 0
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150) (1:10)
+-- Esc
+Source OLEStartDrag
+Source OLEGiveFeedback 0 3
+Source OLECompleteDrag 0
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150) (1:10)
+-- to the form
+Source OLEStartDrag
+Form OLEDragOver Grün Ж
+Source OLEGiveFeedback 0
+Source OLECompleteDrag 0
+-- a button that is dragged
+Source OLEStartDrag
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+Target OLEDragDrop 3 00 at 300,150:Gr<252>n <1046>
+Command1 OLECompleteDrag 3
+-- and pressed
+Command1 Click
+-- text to the other box
+Text2 Change [one ]
+Text1 Change [two three]
+Text1 OLECompleteDrag 2
+two three/one /0 4
+Text1 Change [one two three]
+-- text with Ctrl
+Text2 Change [one one ]
+Text1 OLECompleteDrag 1
+one two three/one one 
+Text2 Change []
+-- MaxLength
+Text2 Change [on]
+Text1 Change [two three]
+Text1 OLECompleteDrag 2
+Text1 Change [one two three]
+-- to its own end
+Text1 Change [two threeone ]
+Text1 OLECompleteDrag 2
+9 4
+Text1 Change [one two three]
+-- on itself
+Text1 OLECompleteDrag 0
+-- a click on the selection
+Text1 MouseDown
+Text1 MouseUp
+Text1 Click
+True 0
+Text2 Change [a line|another line]
+Text1 Change []
+-- from the lines
+Text1 Change [a line]
+Text2 Change [|another line]
+Text2 OLECompleteDrag 2
+|another line
+-- an item
+List1 Click 0
+-- from the ComboBox
+Text1 Change [a linecombo text]
+Combo1 Change []
+Combo1 OLECompleteDrag 2
+
+-- picture to picture
+Pic2 Change 1
+Pic1 Change 0
+Pic1 OLECompleteDrag 2
+Text2 Change [one two three]
+-- disabled: on the form
+Form OLEDragOver one 
+Text2 OLECompleteDrag 0
+Combo1 Change [combo text]
+---- a form of the other set in this program
+Pic1 Change 1
+Text2 Change []
+Pic2 Change 0
+Pic2 Change 0
+-- to it: text with events
+Source OLEStartDrag
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+Target OLEDragDrop 3 00 at 300,150:Gr<252>n <1046>
+Source OLEGiveFeedback 0 3
+Source OLECompleteDrag 3
+-- to it: files
+Source OLEStartDrag
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+Target OLEDragDrop 3 00 at 300,150: [/a b/c.txt] [/d.txt]
+Source OLEGiveFeedback 0 3
+Source OLECompleteDrag 3
+-- to it: promised text
+Source OLEStartDrag
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+Source OLESetData 1
+Target OLEDragDrop 3 00 at 300,150:late
+Source OLEGiveFeedback 0 3
+Source OLECompleteDrag 3
+-- to it: an item
+Text2 Change [Item 1]
+List1 OLECompleteDrag 1
+-- to it: a picture
+Pic2 Change 1
+Pic1 OLECompleteDrag 1
+Text1 Change [one two three]
+-- text to it
+Text2 Change [Item 1one ]
+Text1 Change [two three]
+Text1 OLECompleteDrag 2
+two three
+Pic1 Change 1
+Pic2 Change 0
+Text2 Change []
+Pic2 Change 0
+-- from it: text with events
+Source OLEStartDrag
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+Target OLEDragDrop 3 00 at 300,150:Gr<252>n <1046>
+Source OLEGiveFeedback 0 3
+Source OLECompleteDrag 3
+-- from it: files
+Source OLEStartDrag
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+Target OLEDragDrop 3 00 at 300,150: [/a b/c.txt] [/d.txt]
+Source OLEGiveFeedback 0 3
+Source OLECompleteDrag 3
+-- from it: promised text
+Source OLEStartDrag
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+Source OLESetData 1
+Target OLEDragDrop 3 00 at 300,150:late
+Source OLEGiveFeedback 0 3
+Source OLECompleteDrag 3
+-- from it: an item
+List1 Click 0
+-- from it: a picture
+Pic2 Change 1
+Pic1 OLECompleteDrag 1
+-- text from it
+Text2 Change [one ]
+Text1 Change [two three]
+Text1 OLECompleteDrag 2
+two three
+---- another program: own
+Pic1 Change 1
+Text2 Change []
+Pic2 Change 0
+Pic2 Change 0
+-- to it: text with events
+Source OLEStartDrag
+Source OLEGiveFeedback 0 3
+Source OLECompleteDrag 3
+   other: Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+   other: Target OLEDragDrop 3 00 at 300,150:Gr<252>n <1046>
+-- to it: files
+Source OLEStartDrag
+Source OLEGiveFeedback 0 3
+Source OLECompleteDrag 3
+   other: Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+   other: Target OLEDragDrop 3 00 at 300,150: [/a b/c.txt] [/d.txt]
+-- to it: promised text
+Source OLEStartDrag
+Source OLESetData 1
+Source OLEGiveFeedback 0 3
+Source OLECompleteDrag 3
+   other: Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+   other: Target OLEDragDrop 3 00 at 300,150:late
+-- to it: an item
+List1 OLECompleteDrag 1
+   other: Text2 Change [Item 1]
+-- to it: a picture
+Pic1 OLECompleteDrag 1
+   other: Pic2 Change 1
+Text1 Change [one two three]
+-- text to it
+Text1 Change [two three]
+Text1 OLECompleteDrag 2
+   other: Text2 Change [Item 1one ]
+two three
+-- from it: text with events
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+Target OLEDragDrop 3 00 at 300,150:Gr<252>n <1046>
+   other: Source OLEStartDrag
+   other: Source OLEGiveFeedback 0 3
+   other: Source OLECompleteDrag 3
+-- from it: files
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+Target OLEDragDrop 3 00 at 300,150: [/a b/c.txt] [/d.txt]
+   other: Source OLEStartDrag
+   other: Source OLEGiveFeedback 0 3
+   other: Source OLECompleteDrag 3
+-- from it: promised text
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+Target OLEDragDrop 3 00 at 300,150:late
+   other: Source OLEStartDrag
+   other: Source OLESetData 1
+   other: Source OLEGiveFeedback 0 3
+   other: Source OLECompleteDrag 3
+-- from it: an item
+   other: List1 Click 0
+-- from it: a picture
+Pic2 Change 1
+   other: Pic1 OLECompleteDrag 1
+---- another program: gtk
+Pic1 Change 1
+Pic2 Change 0
+Pic2 Change 0
+-- to it: text with events
+Source OLEStartDrag
+Source OLEGiveFeedback 0 3
+Source OLECompleteDrag 3
+   other: Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+   other: Target OLEDragDrop 3 00 at 300,150:Gr<252>n <1046>
+-- to it: files
+Source OLEStartDrag
+Source OLEGiveFeedback 0 3
+Source OLECompleteDrag 3
+   other: Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+   other: Target OLEDragDrop 3 00 at 300,150: [/a b/c.txt] [/d.txt]
+-- to it: promised text
+Source OLEStartDrag
+Source OLESetData 1
+Source OLEGiveFeedback 0 3
+Source OLECompleteDrag 3
+   other: Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+   other: Target OLEDragDrop 3 00 at 300,150:late
+-- to it: an item
+List1 OLECompleteDrag 1
+   other: Text2 Change [Item 1]
+-- to it: a picture
+Pic1 OLECompleteDrag 1
+   other: Pic2 Change 1
+Text1 Change [one two three]
+-- text to it
+Text1 Change [two three]
+Text1 OLECompleteDrag 2
+   other: Text2 Change [Item 1one ]
+two three
+-- from it: text with events
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+Target OLEDragDrop 3 00 at 300,150:Gr<252>n <1046>
+   other: Source OLEStartDrag
+   other: Source OLEGiveFeedback 0 3
+   other: Source OLECompleteDrag 3
+-- from it: files
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+Target OLEDragDrop 3 00 at 300,150: [/a b/c.txt] [/d.txt]
+   other: Source OLEStartDrag
+   other: Source OLEGiveFeedback 0 3
+   other: Source OLECompleteDrag 3
+-- from it: promised text
+Target OLEDragOver (0:10 3 at 270,150) (2:10 3 at 300,150)
+Target OLEDragDrop 3 00 at 300,150:late
+   other: Source OLEStartDrag
+   other: Source OLESetData 1
+   other: Source OLEGiveFeedback 0 3
+   other: Source OLECompleteDrag 3
+-- from it: an item
+   other: List1 Click 0
+-- from it: a picture
+Pic2 Change 1
+   other: Pic1 OLECompleteDrag 1
+Forms 0

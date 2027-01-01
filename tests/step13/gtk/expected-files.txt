@@ -1,0 +1,49 @@
+-- at the start
+True True True
+True -1 True *.*
+-- Path
+Dir1 Change gtkfiles
+File1 PathChange 3
+3 -1 gtkfiles gtkfiles/Beta
+one.txt
+three.dat
+two.txt
+File1 PatternChange *.txt 2
+File1 PatternChange *.* 3
+-- keys
+Dir1 Click 0
+Dir1 Click 2
+Dir1 Click 1
+-- the mouse
+Dir1 Click 0
+Dir1 Change gtkfiles/Alpha
+File1 PathChange 1
+gtkfiles/Alpha 1 1
+Dir1 Change gtkfiles
+File1 PathChange 3
+3 -1
+File1 MouseDown 1 -1
+File1 Click one.txt
+File1 MouseUp 1 0
+File1 MouseDown 1 0
+File1 Click one.txt
+File1 MouseUp 1 0
+File1 DblClick one.txt
+File1 MouseUp 1 0
+0 True False
+GFiles MouseDown 1
+-- by code
+File1 PathChange 1
+File1 PatternChange *.txt 1
+File1 Click deep.txt
+3 3120 340 True 6
+2 300
+Shape: 380 Invalid property value
+BorderWidth: 380 Invalid property value
+DrawMode: 380 Invalid property value
+Path: 76 Path not found
+Drive: 380 Invalid property value
+Pattern: 380 Invalid property value
+ListIndex: 380 Invalid property value
+FileName: 53 File not found
+Forms 0

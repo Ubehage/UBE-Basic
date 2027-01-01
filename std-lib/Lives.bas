@@ -12,7 +12,11 @@ Private mBack As LongLong           ' and the answers go here (a pipe of Windows
 Private mWaiting As Collection      ' what the IDE said and is not done yet: PropertyBags
 Private mNewest() As Long           ' for each control how many sizes were asked for; a question has its number in IsFor
 Private mLock As Mutex
+#If GtkControls Then
+Private mSpots() As Spot            ' by their numbers
+#Else
 Private mSpots() As LiveSpot        ' by their numbers
+#End If
 Private mLast As Long
 Private mHost As LiveSpot           ' the form that they all stand on
 Private mLooked As Double           ' when the pictures were last looked at
@@ -23,14 +27,22 @@ Private mUsed As LongLong           ' so far;
 Private mTaken(0 To 1) As Boolean   ' the IDE has not looked at all of it yet
 Private mOut As String              ' answers that are not sent yet
 Private mOutCount As Long
+#If GtkControls Then
+Private mOwed(0 To 23) As Spot      ' made or sized, but not answered yet,
+#Else
 Private mOwed(0 To 23) As LiveSpot  ' made or sized, but not answered yet,
+#End If
 Private mOwedFor(0 To 23) As String ' for this;
 Private mOwedCount As Long          ' as long as there are any, the form that they stand on is not drawn (WM_SETREDRAW), which is much quicker
 Private mFreeX As Long              ' where the next control goes on that form: in rows
 Private mFreeY As Long
 Private mRowHigh As Long
 Private mIsQuiet As Boolean
+#If GtkControls Then
+Private mPaged As Spot              ' whose property pages are open
+#Else
 Private mPaged As LiveSpot          ' whose property pages are open
+#End If
 Private mSkipped As Long            ' questions that get no answer of their own
 Private mSheetDc As LongLong        ' the bitmap that windows are drawn on,
 Private mSheet As LongLong
@@ -168,7 +180,11 @@ Private Sub Pump()
 End Sub
 
 ' The answer for S comes together with others.
+#If GtkControls Then
+Private Sub Owe(ByVal S As Spot, ByVal What As String)
+#Else
 Private Sub Owe(ByVal S As LiveSpot, ByVal What As String)
+#End If
     Set mOwed(mOwedCount) = S
     mOwedFor(mOwedCount) = What
     mOwedCount = mOwedCount + 1
@@ -212,7 +228,11 @@ Public Sub SpotPlace(ByVal Wide As Long, ByVal High As Long, ByRef X As Long, By
 End Sub
 
 Private Sub Drop(ByVal Id As Long)
+#If GtkControls Then
+    Dim s As Spot
+#Else
     Dim s As LiveSpot
+#End If
     If Id < 1 Or Id > mLast Then Exit Sub
     Set s = mSpots(Id)
     Set mSpots(Id) = Nothing
@@ -222,7 +242,11 @@ Private Sub Drop(ByVal Id As Long)
 End Sub
 
 Private Sub LiveDo(ByVal Q As PropertyBag)
+#If GtkControls Then
+    Dim what As String, s As Spot, id As Long, v As Variant
+#Else
     Dim what As String, s As LiveSpot, id As Long, v As Variant
+#End If
     On Error GoTo Failed
     what = Q.ReadProperty("do")
     id = Q.ReadProperty("id", 0)
@@ -237,7 +261,11 @@ Private Sub LiveDo(ByVal Q As PropertyBag)
         Drop id
         If id > UBound(mSpots) Then ReDim Preserve mSpots(0 To 2 * id)
         If id > mLast Then mLast = id
+#If GtkControls Then
+        If LCase$(Left$(Q.ReadProperty("class", ""), 6)) = "vb.gtk" Then Set s = New GtkSpot Else Set s = New FormSpot
+#Else
         Set s = New LiveSpot
+#End If
         Set mSpots(id) = s
         s.Start mHost.Handle, id, Q
         Owe s, what
@@ -259,7 +287,11 @@ Private Sub LiveDo(ByVal Q As PropertyBag)
         s.Renamed Q.ReadProperty("name"), Q.ReadProperty("index", -1)
         Answer s, what, True
     Case "set"
+#If GtkControls Then
+        If Q.Raw("value", v) Then s.Put Q.ReadProperty("name"), v
+#Else
         If Q.Raw("value", v) Then CallByName s.Box, Q.ReadProperty("name"), IIf(IsObject(v), VbSet, VbLet), v
+#End If
         Answer s, what, True
     Case "pages"
         PagesPlace(0) = Q.ReadProperty("x1"): PagesPlace(1) = Q.ReadProperty("y1"): PagesPlace(2) = Q.ReadProperty("x2"): PagesPlace(3) = Q.ReadProperty("y2")
@@ -268,7 +300,11 @@ Private Sub LiveDo(ByVal Q As PropertyBag)
         LiveApplied = AddressOf PagesApplied
         [@DarkPages] Q.ReadProperty("dark", "")
         If PagesDress <> 0 Then Styles.DarkProcess True
+#If GtkControls Then
+        s.OpenPages Q.ReadProperty("owner", 0)
+#Else
         s.Box.PagesOver Q.ReadProperty("owner", 0)
+#End If
         If PagesDress <> 0 Then Styles.DarkProcess False
         LiveApplied = 0
         Set mPaged = Nothing
@@ -357,14 +393,23 @@ Private Function RoomFor(ByVal N As LongLong) As LongLong
 End Function
 
 ' The control's picture, if it is another one, and its size when it chose that; with Values also its values and what it writes of itself.
+#If GtkControls Then
+Private Sub Answer(ByVal S As Spot, ByVal What As String, ByVal Values As Boolean)
+#Else
 Private Sub Answer(ByVal S As LiveSpot, ByVal What As String, ByVal Values As Boolean)
+#End If
     Dim a As PropertyBag, b() As Byte, n As Variant, v As Variant, own As LiveBag, isIt As Boolean, at As LongLong
     Set a = New PropertyBag
     a.WriteProperty "do", What
     a.WriteProperty "id", S.Id
     isIt = S.SizedItself()
     If isIt Or What = "new" Then a.WriteProperty "w", S.Wide: a.WriteProperty "h", S.High
+#If GtkControls Then
+    If S.IsClear Then a.WriteProperty "clear", True
+    If What = "new" And S.Refused <> "" Then a.WriteProperty "refused", S.Refused
+#Else
     If S.Box.SeesThrough Then a.WriteProperty "clear", True
+#End If
     If S.IsSeen Then
         If S.NewLook(b) Then
             at = RoomFor(UBound(b) + 1)
@@ -387,13 +432,21 @@ Private Sub Answer(ByVal S As LiveSpot, ByVal What As String, ByVal Values As Bo
         For Each n In Split(S.Watched, "|")
             Err.Clear
             v = Empty
+#If GtkControls Then
+            GetValue S.Held, n, v
+#Else
             GetValue S.Box, n, v
+#End If
             If Err.Number = 0 Then a.WriteProperty "p:" & n, v
         Next
         On Error GoTo Failed
         Set own = New LiveBag
         own.Start a
+#If GtkControls Then
+        S.WriteOwn own
+#Else
         S.Box.WriteInto own
+#End If
         a.WriteProperty "names", own.Names
     End If
     Send a
