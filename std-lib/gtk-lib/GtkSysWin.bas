@@ -360,18 +360,32 @@ Private Sub Keep(ByVal Msg As LongLong)
             If mKept(at) = MemLongLong(Msg) And mKept(at + 1) = MemLong(Msg + 8) And mKept(at + 2) = MemLongLong(Msg + 16) Then Exit Sub
         Next
     End If
+    If MemLong(Msg + 8) = 15 Then i = KeepPaint(Msg): If i = 0 Then Exit Sub
     at = mKeptCount * KEEPS
     If at > UBound(mKept) Then ReDim Preserve mKept(0 To 2 * at - 1)
     mKept(at) = MemLongLong(Msg): mKept(at + 1) = MemLong(Msg + 8)
     mKept(at + 2) = MemLongLong(Msg + 16): mKept(at + 3) = MemLongLong(Msg + 24)
-    If mKept(at + 1) = 15 Then                                ' WM_PAINT comes until the window has nothing to be drawn: what that is, is kept too
-        mKept(at + 2) = Win32.CreateRectRgn(0, 0, 0, 0)
-        i = GetUpdateRgn(mKept(at), mKept(at + 2), 0)
-        i = ValidateRect(mKept(at), 0)
-    End If
     GetKeyboardState VarPtr(mKept(at + 4))
     mKeptCount = mKeptCount + 1
 End Sub
+
+' WM_PAINT comes until the window has nothing to be drawn: what that is, is kept instead of W. 0: there was nothing, or nothing more.
+Private Function KeepPaint(ByVal Msg As LongLong) As Long
+    Dim h As LongLong, g As LongLong, i As Long
+    h = MemLongLong(Msg)
+    g = Win32.CreateRectRgn(0, 0, 0, 0)
+    KeepPaint = GetUpdateRgn(h, g, 0) > 1                                     ' NULLREGION
+    If KeepPaint <> 0 Then
+        MemLongLong(Msg + 16) = g
+        ValidateRect h, 0
+        Exit Function
+    End If
+    Win32.DeleteObject g
+    For i = 0 To mKeptCount - 1                                               ' (the frame, or a window that asked for the message itself)
+        If mKept(i * KEEPS) = h And mKept(i * KEEPS + 1) = 15 Then DefWindowProcW h, 15, 0, 0: Exit Function
+    Next
+    Deliver Msg
+End Function
 
 Private Sub GiveKept(ByVal From As LongLong)
     Dim m(0 To 5) As LongLong, keys(0 To 31) As LongLong, k As Long
