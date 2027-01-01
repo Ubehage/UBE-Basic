@@ -46,6 +46,10 @@ End Sub
 Friend Property Get TakesTab() As Boolean
 End Property
 
+Friend Property Get ListRank() As Long
+    ListRank = 2
+End Property
+
 Friend Property Get MayStandFree() As Boolean
     MayStandFree = True
 End Property

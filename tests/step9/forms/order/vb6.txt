@@ -1,0 +1,184 @@
+loaded each: Text1 Timer1 Frame1 FCommand FText FLabel FShape Combo1 Combo2 Combo3 Drive1 Command1(0) Picture1 PCheck PImage List1 Label1 Image1 Shape1 Label3(0) Label3(1) Line1 mnuA mnuB
+loaded index: Text1 Timer1 Frame1 FCommand FText FLabel FShape Combo1 Combo2 Combo3 Drive1 Command1 Picture1 PCheck PImage List1 Label1 Image1 Shape1 Label3 Label3 Line1 mnuA mnuB
+after ZOrder each: Text1 Timer1 Frame1 FCommand FText FLabel FShape Combo1 Combo2 Combo3 Drive1 Command1(0) Picture1 PCheck PImage List1 Label1 Image1 Shape1 Label3(0) Label3(1) Line1 mnuA mnuB
+after ZOrder index: Text1 Timer1 Frame1 FCommand FText FLabel FShape Combo1 Combo2 Combo3 Drive1 Command1 Picture1 PCheck PImage List1 Label1 Image1 Shape1 Label3 Label3 Line1 mnuA mnuB
+load: 0 
+after Load each: Text1 Timer1 Frame1 FCommand FText FLabel FShape Combo1 Combo2 Combo3 Drive1 Command1(0) Picture1 PCheck PImage List1 Label1 Image1 Shape1 Label3(0) Label3(1) Line1 mnuA mnuB Label3(2) Command1(1)
+after Load index: Text1 Timer1 Frame1 FCommand FText FLabel FShape Combo1 Combo2 Combo3 Drive1 Command1 Picture1 PCheck PImage List1 Label1 Image1 Shape1 Label3 Label3 Line1 mnuA mnuB Label3 Command1
+add: 0 
+after Add each: Text1 Timer1 Frame1 FCommand FText FLabel FShape Combo1 Combo2 Combo3 Drive1 Command1(0) Picture1 PCheck PImage List1 Label1 Image1 Shape1 Label3(0) Label3(1) Line1 mnuA mnuB Label3(2) Command1(1) NewLabel NewText NewImage NewTimer
+after Add index: Text1 Timer1 Frame1 FCommand FText FLabel FShape Combo1 Combo2 Combo3 Drive1 Command1 Picture1 PCheck PImage List1 Label1 Image1 Shape1 Label3 Label3 Line1 mnuA mnuB Label3 Command1 NewLabel NewText NewImage NewTimer
+container: 0 
+after Container each: Text1 Timer1 Frame1 FCommand FText FLabel FShape Combo1 Combo2 Combo3 Drive1 Command1(0) Picture1 PCheck PImage List1 Label1 Image1 Shape1 Label3(0) Label3(1) Line1 mnuA mnuB Label3(2) Command1(1) NewLabel NewText NewImage NewTimer
+after Container index: Text1 Timer1 Frame1 FCommand FText FLabel FShape Combo1 Combo2 Combo3 Drive1 Command1 Picture1 PCheck PImage List1 Label1 Image1 Shape1 Label3 Label3 Line1 mnuA mnuB Label3 Command1 NewLabel NewText NewImage NewTimer
+after Unload each: Text1 Timer1 Frame1 FCommand FText FLabel FShape Combo1 Combo2 Combo3 Drive1 Command1(0) Picture1 PCheck PImage List1 Label1 Image1 Shape1 Label3(0) Label3(1) Line1 mnuA mnuB Command1(1) NewLabel NewImage NewTimer
+after Unload index: Text1 Timer1 Frame1 FCommand FText FLabel FShape Combo1 Combo2 Combo3 Drive1 Command1 Picture1 PCheck PImage List1 Label1 Image1 Shape1 Label3 Label3 Line1 mnuA mnuB Command1 NewLabel NewImage NewTimer
+Combo1 Move l t: 0 
+    30 45 1215
+Combo1 Move l t w: 0 
+    60 75 900
+Combo1 Move own height: 383 'Height' property is read-only
+    60 75 900
+Combo1 Move other height: 383 'Height' property is read-only
+    60 75 900
+Combo1 Move height -15: 383 'Height' property is read-only
+    60 75 900
+Combo1 Move width -15 and height: 383 'Height' property is read-only
+    60 75 900
+Combo1 Move width -15: 5 Invalid procedure call or argument
+    60 75 900
+Combo1 Move left and height: 448 Named argument not found
+    60 75 900
+Combo1 late Move height: 383 'Height' property is read-only
+    60 75 900
+Combo1 late Move: 0 
+    210 225 1500
+Combo1 Move named height: 448 Named argument not found
+    210 225 1500
+Combo1 CallByName Move: 383 Set not supported (read-only property)
+    210 225 1500
+Combo1 Move height x: 13 Type mismatch
+    210 225 1500
+Combo1 Move width x: 13 Type mismatch
+    210 225 1500
+Combo1 Move left x: 13 Type mismatch
+    210 225 1500
+Combo1 own Height: 383 'Height' property is read-only
+    210 225 1500
+Combo1 Width 1500: 0 
+    the height is the same
+Combo1 Width 600: 0 
+    the height is the same
+Combo1 Width 390: 0 
+    the height is the same
+Combo1 Width 100: 0 
+    the height is the same
+Combo1 Width 15: 0 
+    the height is the same
+Combo1 Width 7: 0 
+    the height is the same
+Combo1 Width 1: 0 
+    the height is the same
+Combo1 Width 0: 0 
+    the height is the same
+Combo1 Width 600: 0 
+    the height is the same
+Combo1 Width 0: 0 
+    the height is the same
+Combo1 Move width 0: 0 
+    the height is the same
+Combo1 Move width 1200: 0 
+    300 300 1200, the height is the same
+Combo3 Move l t: 0 
+    30 45 1215
+Combo3 Move l t w: 0 
+    60 75 900
+Combo3 Move own height: 383 'Height' property is read-only
+    60 75 900
+Combo3 Move other height: 383 'Height' property is read-only
+    60 75 900
+Combo3 Move height -15: 383 'Height' property is read-only
+    60 75 900
+Combo3 Move width -15 and height: 383 'Height' property is read-only
+    60 75 900
+Combo3 Move width -15: 5 Invalid procedure call or argument
+    60 75 900
+Combo3 Move left and height: 448 Named argument not found
+    60 75 900
+Combo3 late Move height: 383 'Height' property is read-only
+    60 75 900
+Combo3 late Move: 0 
+    210 225 1500
+Combo3 Move named height: 448 Named argument not found
+    210 225 1500
+Combo3 CallByName Move: 383 Set not supported (read-only property)
+    210 225 1500
+Combo3 Move height x: 13 Type mismatch
+    210 225 1500
+Combo3 Move width x: 13 Type mismatch
+    210 225 1500
+Combo3 Move left x: 13 Type mismatch
+    210 225 1500
+Combo3 own Height: 383 'Height' property is read-only
+    210 225 1500
+Combo3 Width 1500: 0 
+    the height is the same
+Combo3 Width 600: 0 
+    the height is the same
+Combo3 Width 390: 0 
+    the height is the same
+Combo3 Width 100: 0 
+    the height is the same
+Combo3 Width 15: 0 
+    the height is the same
+Combo3 Width 7: 0 
+    the height is the same
+Combo3 Width 1: 0 
+    the height is the same
+Combo3 Width 0: 0 
+    the height is the same
+Combo3 Width 600: 0 
+    the height is the same
+Combo3 Width 0: 0 
+    the height is the same
+Combo3 Move width 0: 0 
+    the height is the same
+Combo3 Move width 1200: 0 
+    300 300 1200, the height is the same
+Drive1 Move l t: 0 
+    30 45 1215
+Drive1 Move l t w: 0 
+    60 75 900
+Drive1 Move own height: 383 'Height' property is read-only
+    60 75 900
+Drive1 Move other height: 383 'Height' property is read-only
+    60 75 900
+Drive1 Move height -15: 383 'Height' property is read-only
+    60 75 900
+Drive1 Move width -15 and height: 383 'Height' property is read-only
+    60 75 900
+Drive1 Move width -15: 5 Invalid procedure call or argument
+    60 75 900
+Drive1 Move left and height: 448 Named argument not found
+    60 75 900
+Drive1 late Move height: 383 'Height' property is read-only
+    60 75 900
+Drive1 late Move: 0 
+    210 225 1500
+Drive1 Move named height: 448 Named argument not found
+    210 225 1500
+Drive1 CallByName Move: 383 Set not supported (read-only property)
+    210 225 1500
+Drive1 Move height x: 13 Type mismatch
+    210 225 1500
+Drive1 Move width x: 13 Type mismatch
+    210 225 1500
+Drive1 Move left x: 13 Type mismatch
+    210 225 1500
+Drive1 own Height: 383 'Height' property is read-only
+    210 225 1500
+Drive1 Width 1500: 0 
+    the height is the same
+Drive1 Width 600: 0 
+    the height is the same
+Drive1 Width 390: 0 
+    the height is the same
+Drive1 Width 100: 0 
+    the height is the same
+Drive1 Width 15: 0 
+    the height is the same
+Drive1 Width 7: 0 
+    the height is the same
+Drive1 Width 1: 0 
+    the height is the same
+Drive1 Width 0: 0 
+    the height is the same
+Drive1 Width 600: 0 
+    the height is the same
+Drive1 Width 0: 0 
+    the height is the same
+Drive1 Move width 0: 0 
+    the height is the same
+Drive1 Move width 1200: 0 
+    300 300 1200, the height is the same
+end

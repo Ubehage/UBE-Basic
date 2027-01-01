@@ -76,7 +76,7 @@
 <h3>Keyboard</h3>
 <p>F4 or Alt+Down opens the list. The arrow keys select the next or previous item, even if the list is closed. If the list is open, Enter and Esc close it, and do not activate the default or cancel button of the form. In style 2, typing a letter selects the next item that begins with it.</p>
 <h3>Size</h3>
-<p>In styles 0 and 2, the font determines the <code>Height</code>, so only the width can be set. Setting <code>Height</code> at run time raises error 383. In style 1, <code>Height</code> includes the list. The open list displays up to eight items without scrolling.</p>
+<p>In styles 0 and 2, the font determines the <code>Height</code>, so only the width can be set. Setting <code>Height</code> at run time raises error 383, and so does <code>Move</code> with a <code>height</code>; the control is then not moved. In style 1, <code>Height</code> includes the list. The open list displays up to eight items without scrolling.</p>
 <h3>Mouse events</h3>
 <p>As in VB6, there are no <code>MouseDown</code>, <code>MouseMove</code> and <code>MouseUp</code> events.</p>
 <h3>Data binding</h3>

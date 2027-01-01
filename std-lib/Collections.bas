@@ -600,18 +600,24 @@ Failed:
     RaisePending
 End Sub
 
-' The same without a key and a place (Item: the address of a Variant): the item goes at the end.
-Public Sub CollPut(ByVal C As LongLong, ByVal Item As LongLong)
-    Dim n As LongLong, prv As LongLong
+' The same without a key and a place (Item: the address of a Variant): the item goes before the one with the number Before, or (0) at the end.
+Public Sub CollPut(ByVal C As LongLong, ByVal Item As LongLong, ByVal Before As LongLong)
+    Dim n As LongLong, prv As LongLong, nxt As LongLong
     On Error GoTo Failed
     n = NodeNew(C)
     VarCopy n, Item
-    PlaceNode C, n, MemLongLong(C + C_COUNT)
-    prv = MemLongLong(C + C_LAST)
-    MemLongLong(n + N_NEXT) = 0
+    If Before > 0 Then
+        nxt = NodeAt(C, Before - 1)
+        prv = MemLongLong(nxt + N_PREV)
+        PlaceNode C, n, Before - 1
+    Else
+        prv = MemLongLong(C + C_LAST)
+        PlaceNode C, n, MemLongLong(C + C_COUNT)
+    End If
+    MemLongLong(n + N_NEXT) = nxt
     MemLongLong(n + N_PREV) = prv
     If prv = 0 Then MemLongLong(C + C_FIRST) = n Else MemLongLong(prv + N_NEXT) = n
-    MemLongLong(C + C_LAST) = n
+    If nxt = 0 Then MemLongLong(C + C_LAST) = n Else MemLongLong(nxt + N_PREV) = n
     Exit Sub
 Failed:
     If n <> 0 Then NodeFree C, n

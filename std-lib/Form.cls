@@ -977,14 +977,27 @@ End Property
 
 ' ---------------------------------------------------------------- the controls
 
+' Made with the form, they stand as in VB6: in each container first those with a window, each followed by what is on it, then those without one, then menus.
 Friend Sub AddControl(ByVal Box As Control)
-    Dim c As Control
+    Dim c As Control, i As Long, at As Long, past As Boolean, box_ As LongLong
     If ProjectCarried Then MemLongLong(ObjPtr(Box) + OBJ_HOME) = HomeNumber
     If Box.TakesTab Then mMade = mMade + 1
+    box_ = Box.BoxAddress
+    past = (mState <> 1 Or box_ = ObjPtr(Me))
     For Each c In mList
+        i = i + 1
         If c Is Box Then Exit Sub
+        If mState = 1 And at = 0 Then
+            If Not past Then
+                past = (ObjPtr(c) = box_)
+            ElseIf c.BoxAddress = box_ Then
+                If c.ListRank > Box.ListRank Then at = i
+            ElseIf box_ <> ObjPtr(Me) Then
+                If Not c.StandsIn(box_) Then at = i
+            End If
+        End If
     Next
-    mList.Put Box
+    mList.Put Box, at
 End Sub
 
 ' A control turned out to need no TabIndex.

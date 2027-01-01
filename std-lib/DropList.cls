@@ -102,6 +102,8 @@ Friend Sub PlaceChanged()
     row = Win32.CallWindowProcW(NativeProc, Handle, &H154, 0, 0)
     If mKind <> 1 Then
         PutWindow h + 8 * row + 2
+        ReadSize h
+        Exit Sub
     Else
         ' the list under the text has whole items
         n = ToPixels(TwipsHeight)

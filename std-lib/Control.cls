@@ -387,11 +387,12 @@ Friend Sub Unhook()
     If NativeProc <> 0 Then Win32.SetWindowLongPtrW Handle, -4, NativeProc
 End Sub
 
-' Windows chose another size (whole items of a list).
-Friend Sub ReadSize()
+' Windows chose another size (whole items of a list). Closed: the height of a list that drops, in pixels; a narrow one tells that of its open list.
+Friend Sub ReadSize(Optional ByVal Closed As Long)
     Dim r(0 To 3) As Long
     If Handle = 0 Then Exit Sub
     Win32.GetWindowRect Handle, VarPtr(r(0))
+    If r(2) <= r(0) And Closed > 0 Then r(3) = r(1) + Closed
     If r(2) - r(0) <> ToPixels(mW) Then mW = ToTwips(r(2) - r(0))
     If r(3) - r(1) <> ToPixels(mH) Then mH = ToTwips(r(3) - r(1))
 End Sub
@@ -617,6 +618,20 @@ Friend Function Around() As Scales
     Set Around = VisualAt(mBox).Units
 End Function
 
+' Where it stands in Controls among those on the same container (Form.AddControl): 0 it has a window or is never seen, 1 it has none, 2 a menu.
+Friend Property Get ListRank() As Long
+End Property
+
+' It is on Box, or on something that is.
+Friend Function StandsIn(ByVal Box As LongLong) As Boolean
+    Dim at As LongLong
+    at = mBox
+    Do Until at = mForm Or at = Box
+        at = ControlAt(at).BoxAddress
+    Loop
+    StandsIn = (at = Box)
+End Function
+
 ' Its height is what its font makes it.
 Friend Property Get FixedHeight() As Boolean
 End Property
@@ -838,9 +853,18 @@ Public Property Let Height(ByVal NewHeight As Single)
 End Property
 
 Public Sub Move(ByVal Left As Single, Optional Top As Variant, Optional Width As Variant, Optional Height As Variant)
-    Dim s As Scales, x As Long, y As Long, w As Long, h As Long
+    Dim s As Scales, x As Long, y As Long, w As Long, h As Long, n As Single
     Ready
     Set s = Around
+    If FixedHeight Then
+        If Not IsMissing(Height) Then
+            ' (error 13 comes before this one)
+            If Not IsMissing(Top) Then n = CSng(Top)
+            If Not IsMissing(Width) Then n = CSng(Width)
+            n = CSng(Height)
+            FormError 383, "Height"
+        End If
+    End If
     x = s.TwipsX(Left): y = mY: w = mW: h = mH
     If Not IsMissing(Top) Then y = s.TwipsY(CSng(Top))
     If Not IsMissing(Width) Then w = s.TwipsWide(MoveSize(Width))
