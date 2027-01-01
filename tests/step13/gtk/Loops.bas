@@ -30,8 +30,9 @@ Public Function Cpu() As Double
 #End If
 End Function
 
+' (A caret that blinks has frames to be drawn: 3 to 5 of 100 in a virtual machine. A loop that asks again and again takes 100.)
 Public Sub Rest(ByVal What As String, ByVal Took As Double, ByVal Of As Double)
-    Say What & ": " & IIf(Took < Of * 0.05, "the processor rests", "WRONG, it took " & Format$(Took, "0") & " ms of " & Of)
+    Say What & ": " & IIf(Took < Of * 0.1, "the processor rests", "WRONG, it took " & Format$(Took, "0") & " ms of " & Of)
 End Sub
 
 Sub Main()
