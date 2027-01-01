@@ -78,6 +78,10 @@
 <tr><td>Controls and the Clipboard use the code page of the computer</td><td>They use Unicode, so text can contain every language</td><td><a href="../language/unicode.html">Unicode</a></td></tr>
 <tr><td><code>LoadPicture</code> does not support PNG files</td><td>PNG files are supported</td><td><a href="../forms/loadpicture.html">LoadPicture</a></td></tr>
 <tr><td>No events for the mouse wheel</td><td><code>MouseWheel</code>, <code>MouseTilt</code>, and events for touch input, input methods and windows</td><td><a href="../forms/system-events.html">Events beyond VB6</a></td></tr>
+<tr><td>A control cannot be smaller than a fixed size, for example 150 x 285 twips for a TextBox</td><td><code>Width</code> and <code>Height</code> can be 0</td><td><a href="../forms/position.html">Position and size</a></td></tr>
+<tr><td><code>Move</code> with a height raises error 383 for a ComboBox with the style 1 - Simple Combo, although <code>Height</code> can be set</td><td><code>Move</code> accepts the height</td><td><a href="../forms/combobox.html">ComboBox</a></td></tr>
+<tr><td>If a CheckBox is disabled or hidden in its <code>Click</code> event, the event occurs a second time</td><td>The event occurs once</td><td><a href="../forms/checkbox.html">CheckBox</a></td></tr>
+<tr><td><code>Unload</code> of a form raises error 365 in the <code>Click</code> event of a ComboBox</td><td>The form is unloaded</td><td><a href="../forms/unload.html">Unload</a></td></tr>
 <tr><td>The <code>Shortcut</code> of a menu item can be set only in the form file</td><td>It can also be read and set at run time</td><td><a href="../forms/menu.html">Menu</a></td></tr>
 <tr><td><code>ZOrder 1</code> has no effect for the active form if it is already behind the other forms</td><td>The form in front becomes the active one</td><td><a href="../forms/refresh-zorder.html#form-order">ZOrder</a></td></tr>
 <tr><td>In the IDE, a new Public procedure or member of a class, or a new local variable in a running procedure, requires a restart</td><td>The program goes on with the change</td><td><a href="../compiler/change-code.html">Changing code in break mode</a></td></tr>
