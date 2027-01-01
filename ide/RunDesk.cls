@@ -37,6 +37,7 @@ Private mEnding As Boolean               ' End was chosen: its exit code says no
 Private mFrame As Long                   ' the procedure of the call stack that Locals shows
 Private mOpened As String                ' the variables that are open: vbLf, expression, vbLf ...
 Private mBegan As Double
+Private mPrograms As Long                ' counts the programs, and the changes that they took
 Private mStarted As Double               ' when the program was started
 Private mFresh As String                 ' a changed component that the program has not loaded: it is made anew, with this folder
 Private mTrying As Boolean               ' before that: whether the programs that use it could go on with it
@@ -236,6 +237,7 @@ Public Sub Make(ByVal Project As ProjectDoc, ByVal Output As String, ByVal ForLi
     mSaid = ""
     mOutput = Output
     mBegan = Timer
+    NotePlaces mProject
     problem = mJob.Begin(Work, mProject, Output, ForLinux, "")
     If problem <> "" Then MsgBox problem, vbExclamation, IDE_NAME: Exit Sub
     MainWindow.StateChanged
@@ -302,7 +304,11 @@ Private Sub Made(ByVal Said As String, ByVal Code As Long)
         MainWindow.Say "Made " & mOutput & " in " & Format$(Timer - mBegan, "0.0") & " s."
         Exit Sub
     End If
-    For k = 1 To mParts.Count: mParts(k).KeepHeld: Next
+    mPrograms = mPrograms + 1
+    For k = 1 To mParts.Count
+        mParts(k).DeclaresFile = JoinPath(JoinPath(mParts(k).Edit, "0"), "declares.txt")
+        mParts(k).KeepHeld
+    Next
     SetBreakpoints
     ProgramIsOn = True
     mBug.Components = PartRows(True)
@@ -367,6 +373,24 @@ End Function
 Public Function IsOf(ByVal Doc As ModuleDoc) As Boolean
     If mBug.State = dbgNotRunning Or Doc Is Nothing Then Exit Function
     IsOf = Not PartOf(Doc.Project) Is Nothing
+End Function
+
+' What the program that is on has of the declarations of Project, for the check (Checker.CheckBegin); "": none is on, or it is not made of it.
+Public Function DeclaresOf(ByVal Project As ProjectDoc) As String
+    Dim r As RunPart
+    If mBug.State = dbgNotRunning Then Exit Function
+    Set r = PartOf(Project)
+    If Not r Is Nothing Then DeclaresOf = r.Declares
+End Function
+
+' Another number when the program has other declarations than before.
+Public Property Get ProgramNo() As Long
+    ProgramNo = mPrograms
+End Property
+
+' A procedure ("module.name" in small letters) is on a call stack.
+Public Function IsRunning(ByVal Doc As ModuleDoc, ByVal Procedure As String) As Boolean
+    IsRunning = InStr(RunningIn(Doc), "|" & Mid$(Procedure, InStr(Procedure, ".") + 1) & "|") > 0
 End Function
 
 ' There is code that the program does not have.
@@ -470,7 +494,13 @@ Private Sub Patched(ByVal Said As String, ByVal Code As Long)
         why = mJob.Begin(Work, mNow.Project, mNow.File, PathSeparator() = "/", "-edit """ & mFresh & """", , , PartRows(False))
         If why = "" Then Exit Sub
     ElseIf mFresh <> "" Then
-        If Code = 0 Then mGone.Add mNow.Edit: mNow.Edit = mFresh Else mGone.Add mFresh
+        If Code = 0 Then
+            mGone.Add mNow.Edit
+            mNow.Edit = mFresh
+            mNow.DeclaresFile = JoinPath(JoinPath(mFresh, "0"), "declares.txt")
+        Else
+            mGone.Add mFresh
+        End If
         mFresh = ""
     End If
     mTrying = False
@@ -482,7 +512,10 @@ Private Sub Patched(ByVal Said As String, ByVal Code As Long)
         p = InStr(rows(k), NOT_SO)
         If p > 0 Then why = Mid$(rows(k), p + Len(NOT_SO))
         If Code = 0 And Left$(rows(k), 6) = "patch " And rows(k) <> "patch none" Then
-            If BasesOf(mNow, source) <> "" Then why = mBug.ApplyPatch(Mid$(rows(k), 7), source)
+            If BasesOf(mNow, source) <> "" Then
+                why = mBug.ApplyPatch(Mid$(rows(k), 7), source)
+                If why = "" Then mNow.DeclaresFile = JoinPath(FolderPart(Mid$(rows(k), 7)), "declares.txt")
+            End If
         End If
     Next
     If Code <> 0 Then StopOthers
@@ -516,7 +549,7 @@ Private Sub Patched(ByVal Said As String, ByVal Code As Long)
         Case Else: ShowPlace: Exit Sub
         End Select
     End If
-    If why = "" Then mNow.KeepHeld
+    If why = "" Then mNow.KeepHeld: mPrograms = mPrograms + 1
     mNow.Stamp = ""
     ' (another component, or the program, may have changes too)
     began = mBegan
@@ -531,7 +564,7 @@ Private Sub Patched(ByVal Said As String, ByVal Code As Long)
 End Sub
 
 ' The procedures of a module that are on a call stack: |name|name|, in small letters.
-Public Function RunningIn(ByVal Doc As ModuleDoc) As String
+Private Function RunningIn(ByVal Doc As ModuleDoc) As String
     Dim t() As String, rows() As String, w() As String, k As Long, j As Long
     If State <> dskBreak Then Exit Function
     t = Split(mBug.Threads, vbLf)

@@ -40,6 +40,24 @@ cuts off or deletes, Undo and Redo over a file that was read again with Save aft
 files that may not be written or cannot be read, saves that fail, and the recovery: a process of its own is ended at every step at which a file is written, renamed or deleted, and each time one whole round of the texts must be found.
 It opens and closes a project with a large module 24 times: the memory must not grow. It ends with `... good, 0 wrong` (Linux has some more, for two files whose names differ in capitals).
 
+`Judge.ube` is a console program that tests which changed declarations a stopped program can take (`compiler/ChangeJudge.bas`), and how long the comparison takes with
+5,000 variables and 19,000 lines:
+
+    ubec tests/step11/ide/Judge.ube Judge.com
+    Judge.com
+
+Each of its cases reads the whole library, so it takes several minutes.
+
+`desk/Desk.ube` (Linux: `DeskLinux.ube`) is a console program that runs the IDE's own RunDesk, without a window, with a small program that stands at a `Stop`. In each round it
+changes the program's text at random (statements, procedures, variables, constants, a procedure cut and put in elsewhere, Undo, declarations that need a restart, which are taken back)
+and goes on. Then the breakpoint must have gone with its line, the program must stand where the editor shows it, and it must print what a program prints that is made afresh of the same
+text. It is its own compiler, so on Windows its name must end in `.exe`:
+
+    ubec tests/step11/ide/desk/Desk.ube Desk.exe
+    Desk.exe <folder for its files> [rounds] [seed]
+
+Both end with `... good, 0 wrong`.
+
 `Drive.ube` makes a small program that works the IDE with the mouse and keys, for the tests in the virtual machines. It reads lines such as `click 100 200`,
 `type Dim a As Long`, `key C-S-F8`, `move X Y`, `drag X1 Y1 X2 Y2`, `wheel X Y -3`, `wait 500`. A wait of a fixed length is only for what is over at once.
 For a compile the scripts remember the status line (`look X Y W H`) before the key that starts it, and then wait until it has changed and stood still for

@@ -80,7 +80,6 @@ Private mAL As Long, mAC As Long           ' the other end of what is selected
 Private mWish As Long                      ' the place in pixels that Up and Down keep, -1: none
 Private mTop As Long                       ' the first line that is seen
 Private mLeft As Long                      ' in pixels
-Private mEditSteps As Long              ' the buffer's StepsDone before those changes
 Private mFirstEdit As Long, mLastEdit As Long      ' the lines changed since the last LinesDone, -1: none
 Private mSettling As Boolean
 Private mOver As Boolean                   ' Insert: letters replace letters
@@ -96,8 +95,8 @@ Private mPressX As Long, mPressY As Long, mMouseX As Long, mMouseY As Long
 Private mDropL As Long, mDropC As Long
 Private mWordL As Long, mWordA As Long, mWordB As Long, mByWord As Boolean
 
-Private mRunLine As Long, mCallLine As Long
-Private mWrongs As Long, mWrongL() As Long, mWrongC() As Long, mWrongN() As Long, mWrongText() As String
+Private mRunLine As Long, mCallLine As Long, mRunId As Long, mCallId As Long      ' the lines, and their numbers (TextBuffer.LineId)
+Private mWrongs As Long, mWrongL() As Long, mWrongId() As Long, mWrongC() As Long, mWrongN() As Long, mWrongText() As String
 
 Private mPurpose As Long                   ' of the open list, 0: none
 Private mItems() As String, mKinds() As Long, mItemCount As Long, mChosen As Long, mListTop As Long
@@ -449,8 +448,10 @@ Private Sub DrawBars()
     If mFlat.Needed Then Fill mFlat.ThumbAt, y + Dp(3), mFlat.ThumbAt + mFlat.ThumbSize, mHigh - Dp(3), IIf(mPress = 3, cSoft, cThumb)
     ' where the mistakes are
     For k = 0 To mWrongs - 1
-        m = mHeadHigh + CLng(CDbl(mUpright.Length) * mWrongL(k) / Most(mUpright.Total, 1))
-        Fill mWide - Dp(4), m, mWide, m + Dp(2), cWrong
+        If mWrongL(k) >= 0 Then
+            m = mHeadHigh + CLng(CDbl(mUpright.Length) * mWrongL(k) / Most(mUpright.Total, 1))
+            Fill mWide - Dp(4), m, mWide, m + Dp(2), cWrong
+        End If
     Next
 End Sub
 
@@ -569,6 +570,7 @@ End Property
 Public Sub SetRunning(ByVal RunLine As Long, ByVal CallLine As Long)
     If mRunLine = RunLine And mCallLine = CallLine Then Exit Sub
     mRunLine = RunLine: mCallLine = CallLine
+    mRunId = mBuffer.LineId(RunLine): mCallId = mBuffer.LineId(CallLine)
     Draw
 End Sub
 
@@ -578,11 +580,11 @@ End Sub
 
 ' A mistake: Size letters from column C on are underlined. (Draw shows it.)
 Public Sub AddWrong(ByVal L As Long, ByVal C As Long, ByVal Size As Long, ByVal Message As String)
-    If mWrongs = 0 Then ReDim mWrongL(0 To 63): ReDim mWrongC(0 To 63): ReDim mWrongN(0 To 63): ReDim mWrongText(0 To 63)
+    If mWrongs = 0 Then ReDim mWrongL(0 To 63): ReDim mWrongId(0 To 63): ReDim mWrongC(0 To 63): ReDim mWrongN(0 To 63): ReDim mWrongText(0 To 63)
     If mWrongs > UBound(mWrongL) Then
-        ReDim Preserve mWrongL(0 To 2 * mWrongs): ReDim Preserve mWrongC(0 To 2 * mWrongs): ReDim Preserve mWrongN(0 To 2 * mWrongs): ReDim Preserve mWrongText(0 To 2 * mWrongs)
+        ReDim Preserve mWrongL(0 To 2 * mWrongs): ReDim Preserve mWrongId(0 To 2 * mWrongs): ReDim Preserve mWrongC(0 To 2 * mWrongs): ReDim Preserve mWrongN(0 To 2 * mWrongs): ReDim Preserve mWrongText(0 To 2 * mWrongs)
     End If
-    mWrongL(mWrongs) = L: mWrongC(mWrongs) = C: mWrongN(mWrongs) = Size: mWrongText(mWrongs) = Message
+    mWrongL(mWrongs) = L: mWrongId(mWrongs) = mBuffer.LineId(L): mWrongC(mWrongs) = C: mWrongN(mWrongs) = Size: mWrongText(mWrongs) = Message
     mWrongs = mWrongs + 1
 End Sub
 
@@ -600,6 +602,10 @@ Public Sub Looks()
     Measure
     Draw
 End Sub
+
+Public Property Get HasCaret() As Boolean
+    HasCaret = mHasFocus
+End Property
 
 Public Property Get CaretL() As Long
     CaretL = mL
@@ -839,13 +845,15 @@ End Property
 
 Private Sub mBuffer_Changed(ByVal First As Long, ByVal Removed As Long, ByVal Added As Long)
     Dim k As Long, shift As Long
+    If Added > 1 Or Removed > 1 Then
+        For k = 0 To mWrongs - 1
+            mWrongL(k) = mBuffer.LineOf(mWrongId(k))
+        Next
+        If mRunLine >= 0 Then mRunLine = mBuffer.LineOf(mRunId)
+        If mCallLine >= 0 Then mCallLine = mBuffer.LineOf(mCallId)
+    End If
     shift = Added - Removed
     If shift <> 0 Then
-        For k = 0 To mWrongs - 1
-            If mWrongL(k) >= First + Removed Then mWrongL(k) = mWrongL(k) + shift
-        Next
-        If mRunLine >= First + Removed Then mRunLine = mRunLine + shift
-        If mCallLine >= First + Removed Then mCallLine = mCallLine + shift
         If mFirstEdit >= 0 And mLastEdit >= First + Removed Then
             mLastEdit = mLastEdit + shift
             If mFirstEdit >= First + Removed Then mFirstEdit = mFirstEdit + shift
@@ -865,7 +873,6 @@ Private Sub mBuffer_Changed(ByVal First As Long, ByVal Removed As Long, ByVal Ad
         Draw
     ElseIf mFirstEdit < 0 Then
         mFirstEdit = First: mLastEdit = First + Added - 1
-        mEditSteps = mBuffer.StepsDone - 1
     Else
         mFirstEdit = Least(mFirstEdit, First): mLastEdit = Most(mLastEdit, First + Added - 1)
     End If
@@ -912,7 +919,6 @@ Private Sub Settle()
             If mL > a Then RaiseEvent LinesDone(a, mL - 1)
             If mL < b Then RaiseEvent LinesDone(mL + 1, b)
             mFirstEdit = mL: mLastEdit = mL
-            mEditSteps = mBuffer.StepsDone
         Else
             RaiseEvent LinesDone(a, b)
         End If
@@ -925,15 +931,6 @@ Private Sub Settle()
     Measure
     Draw
     RaiseEvent CaretMoved
-End Sub
-
-' In LinesDone: takes back what was changed in those lines.
-Public Sub TakeBack()
-    Dim l As Long, c As Long
-    If mBuffer.StepsDone <= mEditSteps Then Exit Sub
-    mBuffer.UndoTo mEditSteps, l, c
-    mL = l: mC = c: mAL = l: mAC = c
-    Inside mL, mC: Inside mAL, mAC
 End Sub
 
 ' The text was taken from the disk again: nothing in it was typed here.

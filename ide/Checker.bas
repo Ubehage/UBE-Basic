@@ -20,20 +20,24 @@ Private mSaid As String
 Private mPieces() As String           ' what the files with pieces have: the number of the pieces and the module's path
 Private mHasPieces As Boolean
 Private mFor As Long                  ' the number that CheckBegin got
+Private mHad As String                ' the declarations that the program has that is on, and what it cannot take of those of the text (ChangeJudge)
+Private mProblems As String
 Private mParts As Collection          ' the rows of the components of the group that are described, by the project's file,
 Private mMadeFrom As Collection       ' and what they were described from
 Private mDescribed As Long            ' the files that were written for it
 Private mTodo() As ToDescribe         ' for the thread
 Private mTodoCount As Long
 
-' Starts a check of the project; Mark comes back with the answer. False: one is still at work.
-Public Function CheckBegin(ByVal Project As ProjectDoc, ByVal Mark As Long) As Boolean
+' Starts a check of the project; Mark comes back with the answer. Had: RunDesk.DeclaresOf. False: one is still at work.
+Public Function CheckBegin(ByVal Project As ProjectDoc, ByVal Mark As Long, ByVal Had As String) As Boolean
     Dim n As Long
     If Not mWork Is Nothing Then Exit Function
     ForgetTexts
     If Not mHasPieces Then ReDim mPieces(0 To 15): mHasPieces = True
     mFile = Project.PlaceForCompiler
     PutTextsOf Project, n
+    NotePlaces Project, True
+    mHad = Had
     Prepare Project, n
     mLinux = (PathSeparator() = "/")
     mFor = Mark
@@ -127,19 +131,32 @@ Public Sub CheckNow()
     Next
     PutParts rows
     mSaid = Analyse(mFile, mLinux, 4, mFound)
+    mProblems = ""
+    If mHad <> "" Then mProblems = ChangeProblems(mHad, DeclarationsOf(mFound), InStr(mSaid, ": error: ") = 0)
+End Sub
+
+' The lines of the modules of Project are at these places now: the messages that come name them so.
+Public Sub NotePlaces(ByVal Project As ProjectDoc, Optional ByVal IsCheck As Boolean)
+    Dim d As ModuleDoc, p As LinePlaces
+    For Each d In Project.Docs
+        If d.Buffer Is Nothing Then Set p = Nothing Else Set p = d.Buffer.Places()
+        If IsCheck Then Set d.CheckPlaces = p Else Set d.MadePlaces = p
+    Next
 End Sub
 
 Public Property Get CheckRuns() As Boolean
     CheckRuns = Not mWork Is Nothing
 End Property
 
-' True once when a check is done: its messages (a line for each), its mark, and what the names mean (Nothing when it did not come so far).
-Public Function CheckDone(ByRef Said As String, ByRef Mark As Long, ByRef Found As Compilation) As Boolean
+' True once when a check is done: its messages (a line for each), its mark, what the names mean (Nothing when it did not come so far), and what the program
+' that is on cannot take (ChangeJudge.ChangeProblems).
+Public Function CheckDone(ByRef Said As String, ByRef Mark As Long, ByRef Found As Compilation, ByRef Problems As String) As Boolean
     If mWork Is Nothing Then Exit Function
     If mWork.Running Then Exit Function
     Set mWork = Nothing
     TakeDescribed
-    Said = mSaid: Mark = mFor
+    Said = mSaid: Mark = mFor: Problems = mProblems
+    mHad = "": mProblems = ""
     Set Found = mFound
     Set mFound = Nothing
     CheckDone = True

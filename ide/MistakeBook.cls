@@ -20,8 +20,9 @@ Private Type Mistake
     File As String                 ' the name that is shown
     Owner As String                ' the project it was compiled or checked for
     InFile As Long                 ' the line as the compiler counts; for a file that no editor has
-    Trail As LineTrail             ' where it is now, in the editor's text
-    Place As Long
+    InText As TextBuffer            ' the editor's text, and the number of the line in it (TextBuffer.LineId)
+    LineId As Long
+    Seen As Long                   ' HasMoved: where it was the last time
     IsNew As Boolean               ' of the newest compilation and, as far as known, still true
     IsLive As Boolean              ' of the check
 End Type
@@ -33,7 +34,6 @@ Private mNextCount As Long
 Private mIsCheck As Boolean
 Private mOwner As String
 Private mBatch As Long             ' the first row of the newest compilation
-Private mTrails As Collection
 Private mLastId As Long
 
 Private Sub Class_Initialize()
@@ -44,7 +44,6 @@ End Sub
 Public Sub Clear()
     ReDim mRow(0 To 31): ReDim mNext(0 To 31)
     mCount = 0: mNextCount = 0: mBatch = 0
-    Set mTrails = New Collection
 End Sub
 
 ' ---------------------------------------------------------------- what comes
@@ -56,13 +55,13 @@ Public Sub Begin(ByVal IsCheck As Boolean, ByVal Owner As String)
     mNextCount = 0
 End Sub
 
-' Line: in the text Buffer, from 0; without a buffer InFile counts.
-Public Sub Add(ByVal Kind As Long, ByVal Text As String, ByVal Path As String, ByVal File As String, ByVal InFile As Long, ByVal Buffer As TextBuffer, ByVal Line As Long)
+' LineId: in the text Buffer; without a buffer InFile counts.
+Public Sub Add(ByVal Kind As Long, ByVal Text As String, ByVal Path As String, ByVal File As String, ByVal InFile As Long, ByVal Buffer As TextBuffer, ByVal LineId As Long)
     If mNextCount > UBound(mNext) Then ReDim Preserve mNext(0 To 2 * mNextCount)
     With mNext(mNextCount)
         .Kind = Kind: .Text = Text: .Path = Path: .File = File: .InFile = InFile: .Owner = mOwner
-        Set .Trail = Nothing
-        If Not Buffer Is Nothing Then Set .Trail = TrailOf(Buffer): .Place = .Trail.Add(Line)
+        Set .InText = Buffer: .LineId = LineId
+        If Not Buffer Is Nothing Then .Seen = Buffer.LineNear(LineId)
     End With
     mNextCount = mNextCount + 1
 End Sub
@@ -141,17 +140,16 @@ End Function
 Private Function IsSame(ByRef A As Mistake, ByRef B As Mistake) As Boolean
     If A.Kind <> B.Kind Then Exit Function
     If A.Text <> B.Text Or A.Path <> B.Path Then Exit Function
-    If A.Trail Is Nothing Or B.Trail Is Nothing Then
+    If A.InText Is Nothing Or B.InText Is Nothing Then
         IsSame = (A.InFile = B.InFile)
     Else
-        IsSame = (A.Trail.LineNow(A.Place) = B.Trail.LineNow(B.Place))
+        IsSame = (A.InText Is B.InText And A.InText.LineNear(A.LineId) = A.InText.LineNear(B.LineId))
     End If
 End Function
 
 Private Sub PutPlace(ByRef Row As Mistake, ByRef From As Mistake)
-    If Not Row.Trail Is Nothing Then Row.Trail.Drop Row.Place
-    Set Row.Trail = From.Trail
-    Row.Place = From.Place
+    Set Row.InText = From.InText
+    Row.LineId = From.LineId
     Row.InFile = From.InFile
 End Sub
 
@@ -170,7 +168,7 @@ Private Sub DropLive()
     Do While mCount > 0
         If Not mRow(mCount - 1).IsLive Then Exit Do
         mCount = mCount - 1
-        LetGo mRow(mCount)
+        Set mRow(mCount).InText = Nothing
     Loop
 End Sub
 
@@ -179,39 +177,15 @@ Private Sub DropOldest()
     ' (of one compilation with more than that the first ones are worth more)
     Do While mCount - mBatch > Limit
         mCount = mCount - 1
-        LetGo mRow(mCount)
+        Set mRow(mCount).InText = Nothing
     Loop
     n = mCount - Limit
     If n <= 0 Then Exit Sub
-    For k = 0 To n - 1: LetGo mRow(k): Next
     For k = n To mCount - 1: mRow(k - n) = mRow(k): Next
-    For k = mCount - n To mCount - 1: Set mRow(k).Trail = Nothing: Next
+    For k = mCount - n To mCount - 1: Set mRow(k).InText = Nothing: Next
     mCount = mCount - n
     mBatch = mBatch - n
 End Sub
-
-Private Sub LetGo(ByRef Row As Mistake)
-    Dim k As Long
-    If Row.Trail Is Nothing Then Exit Sub
-    Row.Trail.Drop Row.Place
-    If Row.Trail.Used = 0 Then
-        For k = 1 To mTrails.Count
-            If mTrails(k) Is Row.Trail Then mTrails.Remove k: Exit For
-        Next
-    End If
-    Set Row.Trail = Nothing
-End Sub
-
-Private Function TrailOf(ByVal Buffer As TextBuffer) As LineTrail
-    Dim t As LineTrail
-    For Each t In mTrails
-        If t.Buffer Is Buffer Then Set TrailOf = t: Exit Function
-    Next
-    Set t = New LineTrail
-    Set t.Buffer = Buffer
-    mTrails.Add t
-    Set TrailOf = t
-End Function
 
 ' ---------------------------------------------------------------- what is there
 
@@ -270,17 +244,20 @@ End Property
 
 ' From 0, as the text is now; -1: no editor has it.
 Public Property Get LineNow(ByVal Index As Long) As Long
-    If mRow(Index).Trail Is Nothing Then LineNow = -1 Else LineNow = mRow(Index).Trail.LineNow(mRow(Index).Place)
+    If mRow(Index).InText Is Nothing Then LineNow = -1 Else LineNow = mRow(Index).InText.LineNear(mRow(Index).LineId)
 End Property
 
 Public Property Get Buffer(ByVal Index As Long) As TextBuffer
-    If Not mRow(Index).Trail Is Nothing Then Set Buffer = mRow(Index).Trail.Buffer
+    Set Buffer = mRow(Index).InText
 End Property
 
 ' True once after lines have moved.
 Public Function HasMoved() As Boolean
-    Dim t As LineTrail
-    For Each t In mTrails
-        If t.HasMoved() Then HasMoved = True
+    Dim k As Long, l As Long
+    For k = 0 To mCount - 1
+        If Not mRow(k).InText Is Nothing Then
+            l = mRow(k).InText.LineNear(mRow(k).LineId)
+            If l <> mRow(k).Seen Then mRow(k).Seen = l: HasMoved = True
+        End If
     Next
 End Function

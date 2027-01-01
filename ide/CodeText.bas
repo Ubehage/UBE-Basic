@@ -496,6 +496,20 @@ Public Function StartWords(ByVal Text As String, ByVal HowMany As Long) As Strin
     Next
 End Function
 
+' A line with those that it goes on in, on one line; Past: the last of them. Kept: of the text that the program has.
+Public Function Joined(ByVal Buffer As TextBuffer, ByVal L As Long, ByVal Kept As Boolean, ByRef Past As Long) As String
+    Dim n As Long
+    n = IIf(Kept, Buffer.KeptCount, Buffer.Count)
+    If Kept Then Joined = Buffer.KeptItem(L) Else Joined = Buffer.Item(L)
+    Past = L
+    Do While GoesOn(Joined) And Past < n - 1
+        Past = Past + 1
+        Joined = RTrim$(Joined)
+        Joined = Left$(Joined, Len(Joined) - 1)
+        If Kept Then Joined = Joined & Trim$(Buffer.KeptItem(Past)) Else Joined = Joined & Trim$(Buffer.Item(Past))
+    Loop
+End Function
+
 ' The line begins a procedure: its kind in small letters (sub, function, property get ...), and its name.
 Public Function ProcStart(ByVal Text As String, Optional ByRef Name As String) As String
     Dim low As String, w() As String

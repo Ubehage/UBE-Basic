@@ -4,22 +4,22 @@
 > change Blocks.bas 8 Public Gate As Long: Private PerThread mNew As Long
 > change Blocks.bas 16         Count k: mNew = mNew + k: Debug.Print "new"; mNew
 > patch $make $hereBlocks.ube $prog -library $lib -edit e
-  ubec: the running program cannot be changed: its PerThread variables have changed
+  ubec: the running program cannot be changed: the PerThread variable mNew is new
 > change Blocks.bas 8 Public Gate As Long: Private PerThread mNew As String
 > change Blocks.bas 16         Count k: mNew = mNew & k: Debug.Print "new " & mNew
 > patch $make $hereBlocks.ube $prog -library $lib -edit e
-  ubec: the running program cannot be changed: its PerThread variables have changed
+  ubec: the running program cannot be changed: the PerThread variable mNew is new
 > change Blocks.bas 8 Public Gate As Long: Private PerThread mNew As Collection
 > change Blocks.bas 16         Count k: Set mNew = New Collection: Debug.Print "new"; mNew.Count
 > patch $make $hereBlocks.ube $prog -library $lib -edit e
-  ubec: the running program cannot be changed: its PerThread variables have changed
+  ubec: the running program cannot be changed: the PerThread variable mNew is new
 > change Blocks.bas 8 Public Gate As Long: Private PerThread mNew() As Long
 > change Blocks.bas 16         Count k: ReDim mNew(0 To k): Debug.Print "new"; UBound(mNew)
 > patch $make $hereBlocks.ube $prog -library $lib -edit e
-  ubec: the running program cannot be changed: its PerThread variables have changed
+  ubec: the running program cannot be changed: the PerThread variable mNew is new
 > change Blocks.bas 16         Count k
 > patch $make $hereBlocks.ube $prog -library $lib -edit e
-  ubec: the running program cannot be changed: its PerThread variables have changed
+  ubec: the running program cannot be changed: the PerThread variable mNew is new
 > change Blocks.bas 8 Public Gate As Long
 > change Blocks.bas 7 Private PerThread mLast As Double
 > patch $make $hereBlocks.ube $prog -library $lib -edit e
@@ -42,7 +42,7 @@
 > change Blocks.bas 31     Debug.Print mName; mSum; mPair(1); mText
 > change Blocks.bas 37     mText = mText & "."
 > patch $make $hereBlocks.ube $prog -library $lib -edit e
-  ubec: the running program cannot be changed: its PerThread variables have changed
+  ubec: the running program cannot be changed: the PerThread variable mText is new
 > change Blocks.bas 7 Private PerThread mLast As LongLong
 > change Blocks.bas 13     mLast = 1000
 > change Blocks.bas 17         Debug.Print mName; k; mPair(1); mLast

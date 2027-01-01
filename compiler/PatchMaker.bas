@@ -982,7 +982,7 @@ Private Sub WriteOver(ByVal O As Long, ByVal D As Long)
     plain = Written(s, f)
     If mFiles(f).Moves = "" Then mDefs(D).WhyNot = plain & " is running": Exit Sub
     ReadMoves mFiles(f).Moves, moves
-    If ParamsOf(O) <> ParamsOf(D) Then mDefs(D).WhyNot = "the parameters of " & plain & " have changed, and it is running": Exit Sub
+    If ParamsOf(O) <> ParamsOf(D) Then mDefs(D).WhyNot = "the declaration of " & plain & " has changed, and it is running": Exit Sub
     ReadProc O, p(0)
     ReadProc D, p(1)
     ' which statement that begins a loop or a block is which
