@@ -70,6 +70,7 @@ End Function
 ' Site is what the form sees of it, Window what it stands on. Initialize runs.
 Friend Sub Start(ByVal Site As LongLong, ByVal Window As LongLong)
     mSite = Site
+    If ProjectCarried Then CarryIn ObjPtr(Me), Site
     mParent = Window
     LoadInside
 End Sub
@@ -83,6 +84,7 @@ End Sub
 ' And they are gone.
 Friend Sub Part()
     mOuter = 0
+    If ProjectCarried Then CarryIn ObjPtr(Me), 0
 End Sub
 
 Friend Property Get CarriedBy() As Form

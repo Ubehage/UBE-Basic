@@ -43,7 +43,7 @@ Private IsTidying As Boolean                        ' a thread waits to take the
 ' The connection for the keys. Error 5 without an X server.
 Public Function SysKeyLayout() As LongLong
     XLib.XInitThreads
-    SysKeyLayout = XLib.XOpenDisplay(0)
+    If ProjectCarried Then SysKeyLayout = XLib.XOpened() Else SysKeyLayout = XLib.XOpenDisplay(0)
     If SysKeyLayout = 0 Then Err.Raise 5, , "No connection to the X server (DISPLAY)"
     XLib.XSetErrorHandler AddressOf Failed
 End Function
@@ -53,7 +53,7 @@ Private Function Failed(ByVal Dpy As LongPtr, ByVal Ev As LongPtr) As Long
 End Function
 
 Public Sub SysKeyDone(ByVal Layout As LongLong)
-    XCloseDisplay Layout
+    If ProjectCarried Then XLib.XClosed Layout Else XCloseDisplay Layout
 End Sub
 
 ' The language of the user's texts, as "da_DK.UTF-8".
@@ -146,6 +146,9 @@ Public Sub SysSendKeys(ByRef Q As KeyList)
     ' first the key codes, as spare keys may have to get characters
     ReDim codes(0 To Q.Count - 1)
     SysLockEnter Lock
+#If LockCheck Then
+    LockOuter
+#End If
     On Error GoTo Wrong
     LentAt = SysMilliseconds()
     For i = 0 To Q.Count - 1
@@ -255,13 +258,20 @@ Private Sub WaitAndEmpty(ByVal Time As Long)
     Dim wait As LongLong, d As LongLong, c As Long, k As LongLong, none As LongLong
     Do
         SysLockEnter Lock
+#If LockCheck Then
+        LockOuter
+#End If
         wait = LentAt + Time - SysMilliseconds()
         If wait <= 0 Or Not IsTidying Then Exit Do
         SysLockLeave Lock
         k = 0
         SysWaitWhile VarPtr(k), 0, wait
     Loop
-    If IsTidying Then d = XLib.XOpenDisplay(0)
+    If ProjectCarried Then
+        If IsTidying Then d = XLib.XOpened()
+    Else
+        If IsTidying Then d = XLib.XOpenDisplay(0)
+    End If
     For c = FIRST_CODE To 255
         If Lent(c) <> 0 Then
             ' (unless the keyboard was set anew meanwhile)
@@ -269,7 +279,11 @@ Private Sub WaitAndEmpty(ByVal Time As Long)
             Lent(c) = 0
         End If
     Next
-    If d <> 0 Then XCloseDisplay d
+    If ProjectCarried Then
+        If d <> 0 Then XLib.XClosed d
+    Else
+        If d <> 0 Then XCloseDisplay d
+    End If
     IsTidying = False
     SysLockLeave Lock
 End Sub

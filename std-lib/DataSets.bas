@@ -16,7 +16,7 @@ Private PerFormThread mLooseCount As Long
 
 Public Function FaceTable() As LongLong
     If ProjectCarried Then
-        If RsTable(90) = 0 Then FillTable                                       ' (the last one: another thread may be at it)
+        If AtomicAdd(RsTable(90), 0^) = 0 Then FillTable                         ' (the last one: another thread may be at it)
     Else
         If RsTable(0) = 0 Then FillTable
     End If
@@ -205,7 +205,8 @@ Private Sub FillTable()
     RsTable(76) = AddressOf Rs76: RsTable(77) = AddressOf Rs77: RsTable(78) = AddressOf Rs78: RsTable(79) = AddressOf Rs79
     RsTable(80) = AddressOf Rs80: RsTable(81) = AddressOf Rs81: RsTable(82) = AddressOf Rs82: RsTable(83) = AddressOf Rs83
     RsTable(84) = AddressOf Rs84: RsTable(85) = AddressOf Rs85: RsTable(86) = AddressOf Rs86: RsTable(87) = AddressOf Rs87
-    RsTable(88) = AddressOf Rs88: RsTable(89) = AddressOf Rs89: RsTable(90) = AddressOf Rs90
+    RsTable(88) = AddressOf Rs88: RsTable(89) = AddressOf Rs89
+    If ProjectCarried Then AtomicExchange RsTable(90), AddressOf Rs90 Else RsTable(90) = AddressOf Rs90
 End Sub
 
 Public Function Rs3(ByVal This As LongLong, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong) As Long

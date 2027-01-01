@@ -22,8 +22,15 @@ Public DotsFd As Long            ' and XPointers'
 
 Private Sub Class_Terminate()
     XServer.TopsGone Dpy
-    If Im <> 0 Then XCloseIM Im
-    XCloseDisplay Dpy
+    If ProjectCarried Then
+        XLib.XTurn True
+        If Im <> 0 Then XCloseIM Im
+        XCloseDisplay Dpy
+        XLib.XTurn False
+    Else
+        If Im <> 0 Then XCloseIM Im
+        XCloseDisplay Dpy
+    End If
     WakerGone WakeFd
     CClose WakeFd
     If TouchFd <> 0 Then CClose TouchFd - 1

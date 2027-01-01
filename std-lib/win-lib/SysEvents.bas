@@ -241,6 +241,7 @@ End Function
 Private Function WatchProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As LongPtr, ByVal L As LongPtr) As LongPtr
     Dim cancel As Boolean, s As String
     If mWindow = 0 Then WatchProc = Win32.DefWindowProcW(hWnd, Msg, W, L): Exit Function
+    If Msg = 16 Then Exit Function                 ' WM_CLOSE, sent to every window of a program that is to end: this one stays until then
     Select Case Msg
     Case WM_WAKE
         StopIfIdle
@@ -249,7 +250,11 @@ Private Function WatchProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As 
         If Not cancel Then WatchProc = 1
     Case 22                                        ' WM_ENDSESSION: a program without forms ends here, as with End
         If [@Handled]("SysInfo", "SessionEnding") Then
-            If W <> 0 Then If NoForms() Then Runtime.EventEnd 0
+            If ProjectCarried Then
+                If W <> 0 Then If NoneLoaded() Then Runtime.EventEnd 0
+            Else
+                If W <> 0 Then If NoForms() Then Runtime.EventEnd 0
+            End If
         End If
     Case 21                                        ' WM_SYSCOLORCHANGE
         Announce TellSysColors

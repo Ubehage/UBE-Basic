@@ -30,6 +30,7 @@ Public Sub TipMouse(ByVal hWnd As LongLong, ByVal Box As LongLong, ByVal Text As
         If mText <> "" Then Tell 1075                                 ' TTM_DELTOOLW
         mWnd = hWnd: mBox = Box: mText = Text
         If Text = "" Then Exit Sub
+        If mTip <> 0 Then If Win32.IsWindow(mTip) = 0 Then mTip = 0          ' (WM_CLOSE, sent to every window of the program)
         If mTip = 0 Then
             ' WS_EX_TOPMOST; WS_POPUP, TTS_ALWAYSTIP, TTS_NOPREFIX
             mTip = Win32.CreateWindowExW(8, StrPtr(Win32.TipClass()), 0, &H80000003, 0, 0, 0, 0, MainWindow, 0, SysInstance(), 0)

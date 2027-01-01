@@ -116,6 +116,9 @@ Public Function FileEnter(ByVal Number As Long, ByVal Modes As Long) As LongLong
     f = Blocks(Number)
     If f = 0 Then RaiseNumber 52
     SysLockEnterAt f + F_LOCK
+#If LockCheck Then
+    LockOuter
+#End If
     If MemLong(f + F_MODE) = 0 Then FileDone f, 52
     If Modes <> 0 Then
         If (MemLong(f + F_MODE) And Modes) = 0 Then FileDone f, 54
@@ -141,6 +144,9 @@ Private Function BlockOf(ByVal Number As Long) As LongLong
         SysFree fresh
     End If
     SysLockEnterAt f + F_LOCK
+#If LockCheck Then
+    LockOuter
+#End If
     BlockOf = f
 End Function
 
@@ -323,6 +329,9 @@ Public Sub FilesClose(ByVal Number As Long)
     f = Blocks(Number)
     If f = 0 Then Exit Sub
     SysLockEnterAt f + F_LOCK
+#If LockCheck Then
+    LockOuter
+#End If
     If MemLong(f + F_MODE) <> 0 Then e = CloseIn(f, False)
     FileDone f, e
 End Sub
@@ -345,6 +354,9 @@ Private Function EveryFile(ByVal What As Long) As Long
         End If
         If f <> 0 Then
             SysLockEnterAt f + F_LOCK
+#If LockCheck Then
+            LockOuter
+#End If
             e = 0
             If MemLong(f + F_MODE) <> 0 Then
                 If What = 0 Then e = Flushed(f) Else e = CloseIn(f, What = 2)
@@ -369,6 +381,9 @@ Public Sub FilesFlush(ByVal Number As Long)
     f = Blocks(Number)
     If f = 0 Then Exit Sub
     SysLockEnterAt f + F_LOCK
+#If LockCheck Then
+    LockOuter
+#End If
     If MemLong(f + F_MODE) <> 0 Then e = Flushed(f)
     FileDone f, e
 End Sub

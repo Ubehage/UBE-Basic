@@ -37,6 +37,9 @@ Private mGiven() As Entry         ' messages for windows of other threads, until
 Private mGivenCount As Long
 Private mWakers() As Long         ' mWakeFd of every thread that has windows
 Private mWakerCount As Long
+Private mGivenNo() As LongLong    ' in a program with several such threads: the number of each message in mGiven,
+Private mGivenLast As LongLong    ' the last number,
+Private mLooked() As LongLong     ' and up to which one each of mWakers has looked
 Private PerThread mWakeFd As Long
 Private PerThread mTexts(0 To 255) As String
 Private PerThread mTextTurn As Long
@@ -70,7 +73,9 @@ Private PerThread mAwayHeld As Long         ' and so many buttons went down ther
 Private PerThread mMouseIn As Boolean       ' the mouse is over a window of the program
 Public PerThread MouseCheck As Boolean     ' a window was shown, hidden, moved ..., or the capture ended: another one may be below the mouse,
 Private PerThread mCheckAt As LongLong      ' which RestingMouse tells at this time (0: since the last message)
-Private PerThread mFocusMoved As Boolean    ' X told of the focus
+Private PerThread mFocusMoved As Boolean    ' X told of the focus,
+Private PerFormThread mFocusTurn As Long    ' after which keys and clicks,
+Private PerFormThread mTurn As Long         ' and the last number of those
 Private PerThread mAwaySince As LongLong    ' since when another program has had it, as far as is known; 0: it has not
 Private PerThread mHover As LongLong        ' the window that wants to know when the mouse rests, and the place since when
 Private PerThread mHoverTime As Long
@@ -96,6 +101,10 @@ Public Sub StartEvents()
         If mEndFds(i) = 0 Then mEndFds(i) = mWakeFd: Exit For
     Next
     If mWakerCount = 0 Then ReDim mWakers(0 To 7) Else If mWakerCount > UBound(mWakers) Then ReDim Preserve mWakers(0 To mWakerCount * 2)
+    If ProjectHomes Then
+        If mWakerCount = 0 Then ReDim mLooked(0 To 7) Else If mWakerCount > UBound(mLooked) Then ReDim Preserve mLooked(0 To UBound(mWakers))
+        mLooked(mWakerCount) = mGivenLast
+    End If
     mWakers(mWakerCount) = mWakeFd
     mWakerCount = mWakerCount + 1
     SysLockLeave mLock
@@ -247,13 +256,22 @@ Private Sub AskEnd()
         p = NextPartner(p)
     Loop
     TellTops 22, 1, 0                                                     ' WM_ENDSESSION
-    SysEndIn mSignal, END_WAIT
-    If ProjectCarried Then AskHomes AddressOf HomeEnds, 22
+    If ProjectCarried Then
+        ' (the other threads unload theirs meanwhile; what they do still has its time)
+        If Not CarryAtEnd() Then SysEndIn mSignal, END_WAIT
+    Else
+        SysEndIn mSignal, END_WAIT
+    End If
+End Sub
+
+' (Win32.EndWindows)
+Public Sub EndHome(ByVal What As LongLong)
+    If What = 0 Then TellTops 22, 1, 0 Else SysEndIn mSignal, END_WAIT
 End Sub
 
 ' (Carry.AskHomes) The top windows of this thread get the message at Frame + 8.
 Private Function HomeEnds(ByVal Block As LongLong, ByVal Frame As LongLong) As Long
-    If MemLongLong(Frame + 8) = 22 Then TellTops 22, 1, 0: Exit Function
+    ' (it has come to it: its events have all the time that they need, and the next one has to come to it again)
     SysEndIn 0, 0
     If Dpy <> 0 Then If Not TellTops(17, mSignal, 0) Then MemLongLong(Frame + 16) = 0
     SysEndIn mSignal, END_WAIT
@@ -302,6 +320,12 @@ Private Sub Append(Q() As Entry, ByRef First As Long, ByRef Last As Long, E As E
         End If
     End If
     Q(Last) = E
+    If ProjectHomes Then
+        If E.Msg >= 256 And E.Msg <= 526 Then
+            mTurn = mTurn + 1
+            If E.Raw Then Q(Last).Text = mTurn Else Q(Last).Stroke = mTurn
+        End If
+    End If
     Last = Last + 1
 End Sub
 
@@ -330,6 +354,11 @@ End Sub
 ' The window is none of this thread's: every other thread that has windows is woken, and the one that has this one takes the message.
 Private Function PostAway(E As Entry) As Boolean
     Dim i As Long, one As LongLong
+#If LockCheck Then
+    ' (A ring comes under Carry's lock. This one is below it: nothing but memory is used under it.)
+    Dim was As LongLong
+    was = LocksAside()
+#End If
     one = 1
     SysLockEnter mLock
     For i = 0 To mWakerCount - 1
@@ -337,6 +366,11 @@ Private Function PostAway(E As Entry) As Boolean
     Next
     If PostAway Then
         If mGivenCount = 0 Then ReDim mGiven(0 To 15) Else If mGivenCount > UBound(mGiven) Then ReDim Preserve mGiven(0 To mGivenCount * 2)
+        If ProjectHomes Then
+            If mGivenCount = 0 Then ReDim mGivenNo(0 To 15) Else If mGivenCount > UBound(mGivenNo) Then ReDim Preserve mGivenNo(0 To UBound(mGiven))
+            mGivenLast = mGivenLast + 1
+            mGivenNo(mGivenCount) = mGivenLast
+        End If
         mGiven(mGivenCount) = E
         mGivenCount = mGivenCount + 1
         For i = 0 To mWakerCount - 1
@@ -344,23 +378,46 @@ Private Function PostAway(E As Entry) As Boolean
         Next
     End If
     SysLockLeave mLock
+#If LockCheck Then
+    LocksBack was
+#End If
 End Function
 
-' Takes what other threads posted to windows of this one. (What nobody took in 10 seconds was for a window that is gone.)
+' Takes what other threads posted to windows of this one. What no thread took that has windows was for a window that is gone: in a program with several such threads that
+' is known once each has looked, however long one of them computes; in others nobody took it in 10 seconds.
 Private Sub Claim()
-    Dim i As Long, k As Long, now As Long
-    now = Clock()
-    SysLockEnter mLock
-    For i = 0 To mGivenCount - 1
-        If Not WinOf(mGiven(i).hWnd) Is Nothing Then
-            Append mPosted, mPostFirst, mPostEnd, mGiven(i)
-        ElseIf Abs(CLngLng(now) - mGiven(i).When) < 10000 Then
-            If k < i Then mGiven(k) = mGiven(i)
-            k = k + 1
-        End If
-    Next
-    mGivenCount = k
-    SysLockLeave mLock
+    Dim i As Long, k As Long, now As Long, seen As LongLong
+    If ProjectHomes Then
+        SysLockEnter mLock
+        seen = mGivenLast
+        For i = 0 To mWakerCount - 1
+            If mWakers(i) = mWakeFd Then mLooked(i) = mGivenLast
+            If mLooked(i) < seen Then seen = mLooked(i)
+        Next
+        For i = 0 To mGivenCount - 1
+            If Not WinOf(mGiven(i).hWnd) Is Nothing Then
+                Append mPosted, mPostFirst, mPostEnd, mGiven(i)
+            ElseIf mGivenNo(i) > seen Then
+                If k < i Then mGiven(k) = mGiven(i): mGivenNo(k) = mGivenNo(i)
+                k = k + 1
+            End If
+        Next
+        mGivenCount = k
+        SysLockLeave mLock
+    Else
+        now = Clock()
+        SysLockEnter mLock
+        For i = 0 To mGivenCount - 1
+            If Not WinOf(mGiven(i).hWnd) Is Nothing Then
+                Append mPosted, mPostFirst, mPostEnd, mGiven(i)
+            ElseIf Abs(CLngLng(now) - mGiven(i).When) < 10000 Then
+                If k < i Then mGiven(k) = mGiven(i)
+                k = k + 1
+            End If
+        Next
+        mGivenCount = k
+        SysLockLeave mLock
+    End If
 End Sub
 
 ' A thread that had windows ends (XEnd.cls).
@@ -369,13 +426,34 @@ Public Sub WakerGone(ByVal Fd As Long)
     LeavePartners
     SysLockEnter mLock
     For i = 0 To mWakerCount - 1
-        If mWakers(i) = Fd Then mWakerCount = mWakerCount - 1: mWakers(i) = mWakers(mWakerCount): Exit For
+        If mWakers(i) = Fd Then
+            mWakerCount = mWakerCount - 1
+            mWakers(i) = mWakers(mWakerCount)
+            If ProjectHomes Then mLooked(i) = mLooked(mWakerCount)
+            Exit For
+        End If
     Next
     For i = 0 To UBound(mEndFds)
-        If mEndFds(i) = Fd Then mEndFds(i) = 0: Exit For
+        If mEndFds(i) = Fd Then
+            mEndFds(i) = 0
+            If ProjectHomes Then mEndFds(i) = NotListed()
+            Exit For
+        End If
     Next
     SysLockLeave mLock
 End Sub
+
+' (Under mLock.) One of mWakers that found no room in mEndFds; 0: there is none.
+Private Function NotListed() As Long
+    Dim i As Long, k As Long
+    If mWakerCount <= UBound(mEndFds) Then Exit Function
+    For i = 0 To mWakerCount - 1
+        For k = 0 To UBound(mEndFds)
+            If mEndFds(k) = mWakers(i) Then Exit For
+        Next
+        If k > UBound(mEndFds) Then NotListed = mWakers(i): Exit Function
+    Next
+End Function
 
 Public Sub PostQuit(ByVal Code As Long)
     mQuit = True: mQuitCode = Code
@@ -505,6 +583,16 @@ Public Function Take(ByVal P As LongLong, ByVal hWnd As LongLong, ByVal First As
             End If
         Else
             If mInput(i).Msg >= 256 And mInput(i).Msg <= 264 Then
+                If ProjectHomes Then
+                    If mFocusMoved And mInput(i).Stamp <> ActiveTop And mInput(i).Stroke > mFocusTurn Then
+                        ' it was typed after the focus moved, and for that window: that comes first
+                        If Not InputBefore() Then
+                            If FocusCheck(now) > 0 Then Exit Do
+                            Take = Take(P, hWnd, First, Last, Removes)
+                            Exit Function
+                        End If
+                    End If
+                End If
                 ' a key goes to the window that has the focus now
                 mInput(i).hWnd = IIf(FocusWnd <> 0, FocusWnd, ActiveTop)
             End If
@@ -729,10 +817,12 @@ Public Sub ReadX()
                     If MemLong(p + 80) = 0 And (MemLong(p + 84) <> 2 Or IntoGuest(w, p)) Then mMouseIn = False: MouseInput p, w, 675, 0      ' LeaveNotify
                 Case 9
                     If w.Input <> 0 Then XLib.XSetICFocus w.Input
+                    If ProjectHomes Then If Not mFocusMoved Then mTurn = mTurn + 1: mFocusTurn = mTurn
                     mFocusMoved = True
                 Case 10
                     SettleComposition
                     If w.Input <> 0 Then XLib.XUnsetICFocus w.Input
+                    If ProjectHomes Then If Not mFocusMoved Then mTurn = mTurn + 1: mFocusTurn = mTurn
                     mFocusMoved = True
                 Case 12                                                    ' Expose
                     SheetAgain w, MemLong(p + 40), MemLong(p + 44), MemLong(p + 48), MemLong(p + 52)
@@ -810,10 +900,21 @@ Private Sub ScreensMoved()
     Loop
 End Sub
 
+' Where a thread can wait while the user goes on: keys and clicks that came before the focus moved are still in the queue. They belong to the window that had it then, and it
+' keeps it until they are taken. (Their number: of a key in Stroke, and Stamp is the top window that it was typed for; of the mouse in Text.)
+Private Function InputBefore() As Boolean
+    Dim i As Long
+    For i = mInFirst To mInEnd - 1
+        If IIf(mInput(i).Raw, mInput(i).Text, mInput(i).Stroke) > mFocusTurn Then Exit Function
+        If mInput(i).Msg <> 512 And mInput(i).Msg <> 675 Then InputBefore = True: Exit Function       ' (WM_MOUSEMOVE, WM_MOUSELEAVE)
+    Next
+End Function
+
 ' X told that the focus moved. What counts is where it is once all is quiet: the window manager's answers to earlier wishes of the program
 ' still come in between. Gives how long to wait until that is known, 0 for done.
 Private Function FocusCheck(ByVal Now As LongLong) As LongLong
     Dim h As LongLong, r As Long, w As WinData
+    If ProjectHomes Then If InputBefore() Then FocusCheck = 1: Exit Function
     If Now < FocusAsked + 200 Then FocusCheck = FocusAsked + 200 - Now: Exit Function
     XLib.XGetInputFocus Dpy, h, r
     Set w = WinOf(h)
@@ -1283,6 +1384,7 @@ Private Sub KeyEvent(ByVal P As LongLong, ByVal w As WinData)
     code = MemLong(P + 84)
     e.State = MemLong(P + 80)
     e.When = Clock()
+    If ProjectHomes Then e.Stamp = TopOf(w).Handle
     e.X = MemLong(P + 72) - OriginX: e.Y = MemLong(P + 76) - OriginY
     If isDown Then
         If w.Input <> 0 Then

@@ -131,8 +131,10 @@ Public Declare Function GetScrollInfo Lib "user32" (ByVal hWnd As LongPtr, ByVal
 Public Declare Function TrackMouseEvent Lib "user32" (ByVal lpEventTrack As LongPtr) As Long
 Public Declare Function GetComboBoxInfo Lib "user32" (ByVal hwndCombo As LongPtr, ByVal pcbi As LongPtr) As Long
 Public Declare Function GetMessageTime Lib "user32" () As Long
+Public Declare Function InSendMessage Lib "user32" () As Long
 Public Declare Sub InitCommonControls Lib "comctl32" ()
 Public Declare Function GetCurrentThreadId Lib "kernel32" () As Long
+Private Declare Function EnumThreadWindows Lib "user32" (ByVal dwThreadId As Long, ByVal lpfn As LongPtr, ByVal lParam As LongPtr) As Long
 
 Public Declare Function GetDeviceCaps Lib "gdi32" (ByVal hDC As LongPtr, ByVal index As Long) As Long
 Public Declare Function CreateSolidBrush Lib "gdi32" (ByVal color As Long) As LongPtr
@@ -288,4 +290,16 @@ Public Function PointerIsTouch(ByVal Id As Long, ByRef IsPen As Boolean, ByRef F
         PointerIsTouch = True
         If GetPointerTouchInfo(Id, VarPtr(i(0))) <> 0 Then If (MemLong(VarPtr(i(0)) + 100) And 4) <> 0 Then Force = MemLong(VarPtr(i(0)) + 140) / 1024
     End If
+End Function
+
+' The program ends. 0: the windows of this thread hear it, as Windows tells them: boxes close.
+Public Sub EndWindows(ByVal What As LongLong)
+    Dim rc As Long
+    If What = 0 Then rc = EnumThreadWindows(GetCurrentThreadId(), AddressOf EndWindow, 0)
+End Sub
+
+Private Function EndWindow(ByVal hWnd As LongPtr, ByVal A As LongPtr) As Long
+    Dim r As LongPtr
+    EndWindow = 1
+    r = SendMessageW(hWnd, 22, 1, 1)                     ' WM_ENDSESSION, ENDSESSION_CLOSEAPP
 End Function

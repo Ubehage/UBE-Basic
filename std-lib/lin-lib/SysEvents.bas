@@ -589,7 +589,11 @@ End Sub
 
 ' The program has to end and nobody said Cancel: its forms are asked, or without forms it ends as with End.
 Public Sub EndIsNear(ByVal Number As Long)
-    If EndNext <> 0 Then CallEnd Number Else If NoForms() Then Runtime.EventEnd 0
+    If ProjectCarried Then
+        If EndNext <> 0 Then CallEnd Number Else If NoneLoaded() Then Runtime.EventEnd 0
+    Else
+        If EndNext <> 0 Then CallEnd Number Else If NoForms() Then Runtime.EventEnd 0
+    End If
 End Sub
 
 Private Sub CallEnd(ByVal Number As Long)

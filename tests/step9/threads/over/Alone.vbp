@@ -1,0 +1,5 @@
+Type=Exe
+Module=MAlone; MAlone.bas
+Form=FAlone.frm
+Startup="Sub Main"
+Name="Alone"

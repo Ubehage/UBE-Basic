@@ -120,7 +120,7 @@ Public Sub Sized(ByVal L As LongLong)
 End Sub
 
 Public Sub Paint()
-    Dim ps(0 To 8) As LongLong, dc As LongLong, r(0 To 3) As Long, i As Long, v As Visual, all As Boolean     ' PAINTSTRUCT
+    Dim ps(0 To 8) As LongLong, dc As LongLong, r(0 To 3) As Long, i As Long, v As Visual, all As Boolean, late As Boolean     ' PAINTSTRUCT
     Set v = VisualAt(mOwner)
     If v.SeesThrough Then PaintUnder v
     dc = Win32.BeginPaint(v.Handle, VarPtr(ps(0)))
@@ -139,9 +139,12 @@ Public Sub Paint()
                 all = True
             End If
             mGrew = False
-            v.Surface.Painting dc
-            v.RaisePaint
-            v.Surface.Painting 0
+            If ProjectCarried Then If PaintLater(v.Handle) Then late = True
+            If Not late Then
+                v.Surface.Painting dc
+                v.RaisePaint
+                v.Surface.Painting 0
+            End If
         End If
         If v.Handle = 0 Then Exit Sub
         v.FaceDone dc

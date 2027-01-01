@@ -54,7 +54,7 @@ Private BoxCount As LongLong
 Public Function MsgBox(Prompt As Variant, Optional ByVal Buttons As VbMsgBoxStyle = vbOKOnly, Optional Title As Variant, _
     Optional HelpFile As Variant, Optional Context As Variant) As VbMsgBoxResult
     Dim text As String, caption As String, help As HelpWanted, p(0 To 9) As LongLong, held As LongLong, over As Boolean
-    over = Runtime.SessionOver
+    If ProjectCarried Then over = Runtime.BoxBegins() Else over = Runtime.SessionOver
     text = Prompt
     Buttons = BoxStyle(Buttons)
     If IsMissing(Title) Then caption = AppTitle() Else caption = Title
@@ -181,7 +181,7 @@ End Type
 Public Function InputBox(Prompt As Variant, Optional Title As Variant, Optional Default As Variant, Optional XPos As Variant, _
     Optional YPos As Variant, Optional HelpFile As Variant, Optional Context As Variant) As String
     Dim st As InputState, t As String, r As LongLong, owner As LongLong, held As LongLong, over As Boolean
-    over = Runtime.SessionOver
+    If ProjectCarried Then over = Runtime.BoxBegins() Else over = Runtime.SessionOver
     st.Prompt = Prompt
     If IsMissing(Title) Then st.Title = AppTitle() Else st.Title = Title
     If Not IsMissing(Default) Then st.Text = Default

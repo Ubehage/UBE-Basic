@@ -64,7 +64,14 @@ Public Function SmallFree(ByVal Address As LongLong) As Boolean
     If ThreadBlock = 0 Then MemLongLong(Address) = 0: StorePut k, Address: Exit Function
     l = ThreadBlock - SMALL_LISTS + (k - 1) * L_SIZE
     If MemLongLong(l + L_COUNT) >= Batch(k) Then
+#If LockCheck Then
+        Dim was As LongLong
+        was = LocksAside()
+#End If
         If MemLongLong(l + L_FULL) <> 0 Then StorePut k, MemLongLong(l + L_FULL)
+#If LockCheck Then
+        LocksBack was
+#End If
         MemLongLong(l + L_FULL) = MemLongLong(l)
         MemLongLong(l) = 0
         MemLongLong(l + L_COUNT) = 0
@@ -100,7 +107,14 @@ End Function
 Private Function Refill(ByVal L As LongLong, ByVal K As LongLong) As LongLong
     Refill = MemLongLong(L + L_FULL)
     MemLongLong(L + L_FULL) = 0
+#If LockCheck Then
+    Dim was As LongLong
+    was = LocksAside()
+#End If
     If Refill = 0 Then Refill = StoreTake(K)
+#If LockCheck Then
+    LocksBack was
+#End If
     MemLongLong(L) = Refill
     MemLongLong(L + L_COUNT) = Batch(K)
 End Function
@@ -133,7 +147,14 @@ Private Function StoreTake(ByVal K As LongLong) As LongLong
         Exit Function
     End If
     If MemLongLong(s + S_AT) + size > MemLongLong(s + S_END) Then
+#If LockCheck Then
+        Dim was As LongLong
+        was = LocksAside()
+#End If
         p = NewPage()
+#If LockCheck Then
+        LocksBack was
+#End If
         If p = 0 Then SysLockLeaveAt s: Exit Function
         MemLong(p) = K
         MemLongLong(s + S_AT) = p + PAGE_HEAD
