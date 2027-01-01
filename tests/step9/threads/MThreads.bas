@@ -290,8 +290,8 @@ Sub Main()
     Open "FormThreads.txt" For Output As #1
     Close #1
     mMain = App.ThreadID
-    If Command$ = "repeat" Then Rounds: Say "rounds done, wrong " & mBad: Exit Sub
-    If Command$ = "hold" Then Hold: Exit Sub
+    If Trim$(Command$) = "repeat" Then Rounds: Say "rounds done, wrong " & mBad: Exit Sub
+    If Trim$(Command$) = "hold" Then Hold: Exit Sub
     mSpend = 0.1
     ' Main computes: the form is another thread's
     Set t = CallNew First
