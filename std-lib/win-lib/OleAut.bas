@@ -190,7 +190,7 @@ Public Sub OleStart()
     ProxiesReady False
     If ProjectCarried Then
         CrossProc = AddressOf CrossObjects
-        hr = CrossObjects(CROSS_BASE, 0, 0, 0)
+        CarryCom
     End If
 End Sub
 

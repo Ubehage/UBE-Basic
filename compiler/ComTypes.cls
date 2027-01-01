@@ -1693,9 +1693,12 @@ Private Sub WriteThunk(ByVal T As Long, ByRef F As TlbFunc, ByRef P() As TlbPara
             End If
         End Select
     End If
+    ' (in a program with threads code of it comes in by Carry.EventComes, whoever starts it)
+    a = "If ProjectCarried Then" & vbLf & "EventGone VarPtr([@u](0))" & vbLf & "End If" & vbLf
     mFace.Append "Public Function " & own & "(ByVal [@this] As LongPtr" & raw & ") As Long" & vbLf & "On Error GoTo [@failed]" & vbLf & "Dim [@o] As " & mFaceName & vbLf & _
-        "ComObject VarPtr([@o]), MemLongLong([@this] + 16)" & vbLf & pre & call_ & back & "Exit Function" & vbLf & "[@failed]:" & vbLf & _
-        IIf(Status, own & " = ComTell(" & IdText & ")", "EventEnd 1") & vbLf & "End Function" & vbLf
+        "If ProjectCarried Then" & vbLf & "Dim [@u](0 To EVENT_TOP) As LongLong" & vbLf & "EventComes VarPtr([@u](0)), 0" & vbLf & "End If" & vbLf & _
+        "ComObject VarPtr([@o]), MemLongLong([@this] + 16)" & vbLf & pre & call_ & back & a & "Exit Function" & vbLf & "[@failed]:" & vbLf & _
+        IIf(Status, own & " = ComTell(" & IdText & ")", "EventEnd 1") & vbLf & a & "End Function" & vbLf
 End Sub
 
 ' The statement that puts the SAFEARRAY S into the array variable V, and the one that hands V out at the place P (SysCom.ComArrayBack).

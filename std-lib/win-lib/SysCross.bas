@@ -40,14 +40,13 @@ Private Const AD_DATA As Long = 48
 
 Private PerFormThread mCalls As LongLong               ' the hidden window where COM's calls for the windows' thread arrive
 Private PerFormThread mCallsOf As Long                 ' that thread
-Private PerFormThread mBase(0 To 1) As LongLong            ' this thread's own chain of COM's calls
 
 ' (Carry.CrossProc) What: CROSS_ a step of a call, for the frame At. Shape: how many arguments may be or hold such objects, then for each its place in the frame,
 ' its kind (CROSS_ too) and the info of its class or Type or 0, 8 bytes each (CodeGen.CrossShape). Records: where the block's address is. The result: 0, or the
 ' error. An object that cannot travel is an error, never handed over as it is.
 ' CROSS_WAIT: the windows' thread waits, and does a call of COM that has come; 1: it did.
 Public Function CrossObjects(ByVal What As Long, ByVal Shape As LongLong, ByVal At As LongLong, ByVal Records As LongLong) As Long
-    Dim k As LongLong, e As LongLong, b As LongLong, p As LongLong, c(0 To 1) As LongLong
+    Dim k As LongLong, e As LongLong, b As LongLong, p As LongLong
     Select Case What
     Case CROSS_WAIT
         CrossObjects = OneCall()
@@ -55,14 +54,8 @@ Public Function CrossObjects(ByVal What As Long, ByVal Shape As LongLong, ByVal 
         CrossObjects = Tells(At)
     Case CROSS_NOW
         TellsNow At
-    Case CROSS_BASE
-        CrossObjects = CoGetCurrentLogicalThreadId(VarPtr(mBase(0)))
     Case CROSS_CHAIN
         CrossObjects = CoGetCurrentLogicalThreadId(At)
-    Case CROSS_LENT
-        If CoGetCurrentLogicalThreadId(VarPtr(c(0))) < 0 Then Exit Function
-        If c(0) = mBase(0) And c(1) = mBase(1) Then Exit Function
-        If c(0) = MemLongLong(At) And c(1) = MemLongLong(At + 8) Then CrossObjects = 1
     Case CROSS_SEND
         MemLongLong(Records) = 0
         CrossObjects = Walk(What, Shape, At, Records)
