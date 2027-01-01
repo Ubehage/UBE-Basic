@@ -6379,6 +6379,8 @@ Private Function LValueOf(ByVal Node As Long, ByRef Slot As String, ByRef Ty As 
         End If
         If c.FindProc(m.Text(Node), mIdx, amb) >= 0 Then
             Err1 Node, m.Text(Node) & " is a procedure and cannot be assigned to"
+        ElseIf c.HasProc(m.Text(Node), mIdx) Then
+            Err1 Node, "the property " & m.Text(Node) & " of this module has no procedure for this (Property Let, with Set: Property Set)"
         Else
             Err1 Node, "unknown name " & m.Text(Node)
         End If
@@ -6990,6 +6992,7 @@ Private Function ResolveProc(ByVal Callee As Long) As Long
         i = c.FindProc(m.Text(Callee), mIdx, amb)
         If amb Then Err1 Callee, "the name " & m.Text(Callee) & " is in more than one module; give the module name": Exit Function
         If i < 0 And m.Text(Callee) = "@Print" Then Err1 Callee, "Print needs an object to print on (Form1.Print ...) or a file (Print #number, ...)": Exit Function
+        If i < 0 Then If c.HasProc(m.Text(Callee), mIdx) Then Err1 Callee, "the property " & m.Text(Callee) & " of this module has no Property Get": Exit Function
         If i < 0 Then
             ' (without its end the word is taken as the name of a procedure: Parser.EndsLater)
             Select Case LCase$(m.Text(Callee))
@@ -12800,7 +12803,7 @@ Private Function EvalName(ByVal Node As Long, ByRef Ty As Long, ByRef TempSlot A
             Ty = TY_LONG: EvalName = "0"
             Exit Function
         End If
-        Err1 Node, "unknown name " & m.Text(Node)
+        If c.HasProc(m.Text(Node), mIdx) Then Err1 Node, "the property " & m.Text(Node) & " of this module has no Property Get" Else Err1 Node, "unknown name " & m.Text(Node)
         Ty = TY_LONG
         EvalName = "0"
         Exit Function

@@ -1107,9 +1107,7 @@ Private Sub NamesBeside()
                             If mm.Kind(a) = ND_NAME Then
                                 If InStr(mAddedNames, "|" & LCase$(mm.Text(a)) & "|") > 0 Then
                                     FindMeant mm, i, p, last, LCase$(mm.Text(a)), where, node
-                                    If node < 0 Then
-                                        mm.Text(a) = PROC_MARK & mm.Text(a)
-                                    ElseIf node > 0 Then
+                                    If node > 0 Then
                                         If a = n Then
                                             If OtherType(mm, a, where, node) Then mm.Text(a) = ProcMark(mm.Text(a), i) & mm.Text(a)
                                         ElseIf IsTheFunction(mm, n, where, node) Then
@@ -1133,8 +1131,7 @@ Private Function ProcMark(ByVal Name As String, ByVal M As Long) As String
     If OwnCallable(LCase$(Name), M) Then ProcMark = PROC_MARK
 End Function
 
-' The variable Name that the procedure at Proc (to node Last) of module M sees: node Node of Where, 0: none; -1: a procedure of M hides the
-' variable of another module.
+' The variable Name that the procedure at Proc (to node Last) of module M sees: node Node of Where, 0: none.
 Private Sub FindMeant(ByVal mm As SourceModule, ByVal M As Long, ByVal Proc As Long, ByVal Last As Long, ByVal Name As String, ByRef Where As SourceModule, ByRef Node As Long)
     Dim n As Long, k As Long, amb As Boolean
     Set Where = mm
@@ -1157,17 +1154,6 @@ Private Sub FindMeant(ByVal mm As SourceModule, ByVal M As Long, ByVal Proc As L
     mOnlyVars = False
     If k < 0 Or amb Then Exit Sub
     If mMod(mVarModule(k)).IsLibrary Then Exit Sub
-    If mVarModule(k) <> M Then
-        If HasProc(Name, M) Then
-            ' (its result inside itself; and ReDim of the name declares a local)
-            If LCase$(mm.Text(Proc)) = Name And (mm.Flags(Proc) And PF_FUNCTION) <> 0 Then Exit Sub
-            For n = Proc + 1 To Last
-                If mm.Kind(n) = ND_REDIM Then If mm.Kind(mm.A(n)) = ND_NAME Then If LCase$(mm.Text(mm.A(n))) = Name Then Exit Sub
-            Next
-            Node = -1
-            Exit Sub
-        End If
-    End If
     Set Where = mMod(mVarModule(k)): Node = mVarNode(k)
 End Sub
 
@@ -1407,6 +1393,7 @@ Public Function EnumMemberRef(ByVal Cm As SourceModule, ByVal Node As Long, ByVa
         End If
         e = FindEnum(nm, fm, amb)
         If e < 0 Then Exit Function
+        If HidesEnum(nm, mEnumModule(e), fm) Then Exit Function
         If FindModule(nm, fm) >= 0 Then
             If Not NameHidesModule(nm, fm) Then Exit Function
         End If
@@ -1432,6 +1419,17 @@ Public Function EnumMemberRef(ByVal Cm As SourceModule, ByVal Node As Long, ByVa
     ' (a variable or function with the Enum's name: its member)
     If EnumMemberRef < 0 And NameUsed(nm, mEnumModule(e)) Then Exit Function
     If EnumMemberRef < 0 Then Problem = "the Enum " & nm & " has no member " & Cm.Text(Node)
+End Function
+
+' A variable, constant or procedure named Name is nearer to code in FromModule than the Enum of that name in module M: the name is that, as in VB6.
+Private Function HidesEnum(ByVal Name As String, ByVal M As Long, ByVal FromModule As Long) As Boolean
+    Dim i As Long, amb As Boolean
+    If M = FromModule Then Exit Function
+    HidesEnum = NameUsed(Name, FromModule)
+    If HidesEnum Or NameLevel(M, FromModule) < 2 Then Exit Function
+    i = FindVar(Name, FromModule, amb)
+    If i >= 0 Then HidesEnum = NameLevel(mVarModule(i), FromModule) = 1
+    If Not HidesEnum And Not mMod(FromModule).IsLibrary Then HidesEnum = OwnCallable(LCase$(Name), FromModule)
 End Function
 
 ' How near module M is to code in FromModule: 0 the module itself, 1 another of the program's, 2 std-lib, 3 a type library.
@@ -1468,7 +1466,7 @@ Private Function NameUsed(ByVal Name As String, ByVal M As Long) As Boolean
 End Function
 
 ' Module M has a procedure or property of any kind named Name.
-Private Function HasProc(ByVal Name As String, ByVal M As Long) As Boolean
+Public Function HasProc(ByVal Name As String, ByVal M As Long) As Boolean
     Dim k As Long
     For k = PK_PLAIN To PK_SET
         If FindProcKind(Name, M, k) >= 0 Then HasProc = True: Exit Function
@@ -1598,6 +1596,8 @@ Private Function FindIn(ByVal Procs As Boolean, ByVal Name As String, ByVal From
     If Procs Then If Left$(Name, 1) = PROC_MARK Then Name = Mid$(Name, 2)
     If Procs Then found = FindProcInModule(Name, FromModule) Else found = FindVarInModule(Name, FromModule)
     If found >= 0 Then FindIn = found: Exit Function
+    ' (the module's own procedure or property of any kind is nearer than all that other modules have, in std-lib as in the program)
+    If HasProc(Name, FromModule) Then FindIn = -1: Exit Function
     ' 1: the program's modules, 2: std-lib. Code in std-lib sees only std-lib, so a program's own
     ' procedure or variable never takes the place of one that std-lib calls.
     Levels Name, FromModule, first, last, tl
@@ -1641,8 +1641,7 @@ Private Function FindIn(ByVal Procs As Boolean, ByVal Name As String, ByVal From
                 If pass > 1 Then
                     If OwnCallable(Name, FromModule) Then found = -1
                 ElseIf OwnCallable(Name, FromModule) Then
-                    ' a public variable of one module and a public procedure of another
-                    If Not HasProc(Name, FromModule) Then Ambiguous = True
+                    Ambiguous = True        ' a public variable of one module and a public procedure of another
                 End If
             End If
             FindIn = found
@@ -1685,6 +1684,7 @@ Public Function FindPropertyKind(ByVal Name As String, ByVal FromModule As Long,
     Ambiguous = False
     FindPropertyKind = FindProcKind(Name, FromModule, Kind)
     If FindPropertyKind >= 0 Then Exit Function
+    If HasProc(Name, FromModule) Then Exit Function         ' (its own one, which has no such kind, as VB6)
     Name = LCase$(Name)
     If Left$(Name, 1) = PROC_MARK Then Name = Mid$(Name, 2)
     Levels Name, FromModule, first, last, tl

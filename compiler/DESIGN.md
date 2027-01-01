@@ -2181,10 +2181,14 @@ std-lib's project is called UBECore (owner, 2026-12-28), and `UBECore.` before a
   decides the same way (`DebugEval.Beside`). Tested in `tests/step7/paramnames` and `tests/step10/debugger/params.txt`.
 - **Variables with the name of a procedure:** `KEPT_NAMES` lists the functions whose names VB6 refuses as well (words of its language); every other name,
   the library's or the program's own, is free. `Compilation.NamesBeside` marks each use where only the procedure can be meant, by the same test as for
-  parameters, and each use in a module whose own procedure hides another module's public variable. The mark before the name is `PROC_MARK` (the lookups
+  parameters. The mark before the name is `PROC_MARK` (the lookups
   of variables find nothing with it, those of procedures take it off), or `STD_MARK` when only the library has such a function. A public variable of one
   module and a public procedure of another are ambiguous where the variable is used without its module (`FindIn`), as in VB6. `Mid(s, 2, 1) =` is the statement beside a variable Mid too
   (`CodeGen.IsMidStatement`). Tested in `tests/step7/addednames` and `tests/step7/ownnames`.
+- **The module's own names first:** the order is in the lookups themselves (`FindIn`, `FindPropertyKind`, `HidesEnum`), for std-lib's modules as for the
+  program's: what a module has itself, a procedure or property of any kind too (`HasProc`), ends the search, also where it cannot be used as the line
+  wants (a property without Get that is read: an error, as VB6). Nothing outside the lookups may be needed for it: a pass over the program's code, as
+  `NamesBeside` was, leaves the library out. Tested in `tests/step7/nearnames`, every kind of name against every other.
 - **Type characters:** `CodeGen.CheckSuffix` compares the character of a name that is read, called or assigned to with the
   type of what it names.
 - **Tested:** `NameErr` and `SuffixErr` (step 7) hold one error per procedure; their `.txt` files are the messages.
