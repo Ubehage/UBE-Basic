@@ -10,3 +10,4 @@ held for long: , error 521 Can't open Clipboard, waited True
 SetText: 521, there is text: True
 after: held 0
 metafiles: 2 4 1632 1632 0
+with an old error: text True

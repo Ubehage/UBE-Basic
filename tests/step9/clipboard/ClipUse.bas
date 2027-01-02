@@ -33,6 +33,25 @@ Private Function Ansi() As String
     CloseClipboard
 End Function
 
+' An error that was passed over stays in Err; reading and writing do not raise it again.
+Private Function WithOldError() As String
+    On Error GoTo Bad
+    PassOver
+    Clipboard.SetText "text"
+    PassOver
+    WithOldError = Clipboard.GetText
+    Clipboard.SetData LoadPicture("rgb24.bmp")
+    PassOver
+    WithOldError = WithOldError & " " & (Clipboard.GetData.Width > 0)
+    Exit Function
+Bad: WithOldError = "error " & Err.Number
+End Function
+
+Private Sub PassOver()
+    On Error Resume Next
+    Err.Raise 343
+End Sub
+
 Sub Main()
     Dim n As Long, i As Long, s As String
     On Error Resume Next
@@ -72,5 +91,6 @@ Sub Main()
     Print #1, "after: " & Clipboard.GetText & " " & Err.Number
     Clipboard.Clear: Clipboard.SetData LoadPicture("shape.wmf"): Clipboard.SetData LoadPicture("shape.emf")
     Print #1, "metafiles: " & Clipboard.GetData(3).Type & " " & Clipboard.GetData(14).Type & " " & Clipboard.GetData(3).Width & " " & Clipboard.GetData(14).Width & " " & Err.Number
+    Print #1, "with an old error: " & WithOldError()
     Close #1
 End Sub

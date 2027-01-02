@@ -84,11 +84,13 @@ Public Function ClipPicture(ByVal Code As Long) As StdPicture
     If Code = 2 Then Code = 8
     name = Ask(GetIt, Code, p, n)
     If p = 0 Then Exit Function
-    On Error GoTo Done
+    On Error GoTo Failed
     Set ClipPicture = Unpacked(p, n, Code, name)
-Done:
     MemFree p
-    If Err.Number <> 0 Then Err.Raise Err.Number, , Err.Description
+    Exit Function
+Failed:
+    MemFree p
+    Err.Raise Err.Number, , Err.Description
 End Function
 
 ' ---------------------------------------------------------------- the program's threads

@@ -100,6 +100,12 @@ Public Sub ClipClose()
     End If
 End Sub
 
+' After reading.
+Private Sub ClipLeave()
+    CloseClipboard
+    If ProjectHomes Then GiveTurn
+End Sub
+
 ' Puts Value (a String or a picture) there; what another program wrote goes away.
 Public Sub ClipSet(ByVal Value As Variant, ByVal Code As Long)
     Dim v(0 To 5) As Variant, k As Long, i As Long, number As Long, text As String
@@ -127,10 +133,12 @@ Public Sub ClipSet(ByVal Value As Variant, ByVal Code As Long)
         Next
     End If
     Give Value, Code
+    ClipClose
+    Exit Sub
 Failed:
     number = Err.Number: text = Err.Description
     ClipClose
-    If number <> 0 Then Err.Raise number, , text
+    Err.Raise number, , text
 End Sub
 
 Private Sub Give(ByVal Value As Variant, ByVal Code As Long)
@@ -155,7 +163,7 @@ End Function
 Public Function ClipText(ByVal Code As Long) As String
     Dim h As LongLong
     ClipOpen
-    On Error GoTo Done
+    On Error GoTo Failed
     If Code = 1 Then
         h = GetClipboardData(13)
         If h <> 0 Then ClipText = TextOf(h)
@@ -163,10 +171,11 @@ Public Function ClipText(ByVal Code As Long) As String
         h = GetClipboardData(Code)
         If h <> 0 Then ClipText = ValueOf(h, Code)
     End If
-Done:
-    CloseClipboard
-    If ProjectHomes Then GiveTurn
-    If Err.Number <> 0 Then Err.Raise Err.Number, , Err.Description
+    ClipLeave
+    Exit Function
+Failed:
+    ClipLeave
+    Err.Raise Err.Number, , Err.Description
 End Function
 
 ' The bitmap, while the clipboard is open: with its opacity when that is there. Nothing when there is none.
@@ -188,7 +197,7 @@ End Function
 Public Function ClipPicture(ByVal Code As Long) As StdPicture
     Dim h As LongLong, k As Long
     ClipOpen
-    On Error GoTo Done
+    On Error GoTo Failed
     k = Code
     If k = 0 Then
         Do
@@ -201,8 +210,9 @@ Public Function ClipPicture(ByVal Code As Long) As StdPicture
         h = GetClipboardData(k)
         If h <> 0 Then Set ClipPicture = ValueOf(h, k)
     End If
-Done:
-    CloseClipboard
-    If ProjectHomes Then GiveTurn
-    If Err.Number <> 0 Then Err.Raise Err.Number, , Err.Description
+    ClipLeave
+    Exit Function
+Failed:
+    ClipLeave
+    Err.Raise Err.Number, , Err.Description
 End Function
