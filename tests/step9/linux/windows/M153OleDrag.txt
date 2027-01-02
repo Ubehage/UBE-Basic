@@ -5,14 +5,14 @@
 ## Lst1 1 1
 ## Pic1 1 0
 ## Pic2 0 2
-## Img1 1 0
-## Img2 0 2
-## Lab1 none 1
 ## Cmd1 none 1
 ## Cmb1 1 1
 ## Fil1 1 0
 ## Txt4 1 2
 ## Txt5 0 0
+## Img1 1 0
+## Img2 0 2
+## Lab1 none 1
 ## FO 1
 TextBox OLEDropMode = 0 -> Integer 0
 TextBox OLEDragMode = 0 -> Integer 0

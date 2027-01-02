@@ -1,22 +1,22 @@
 # VB6 measuring run 2026-12-28 13:15:56, LCID 1030, M151Drag
 ## Cmd1 1 False 0 0
 ## Cmd2 0 False 0 0
-## Lab1 1 False 0 0
-## Img1 1 False 0 0
 ## Txt1 0 False 0 0
 ## Lst1 0 False 0 0
 ## Pic2 1 False 0 0
 ## Txt2 0 False 0 0
-## Lab3 0 False 0 0
 ## Bar1 0 False 0 0
 ## Txt3 1 False 0 0
 ## Lst2 1 False 0 0
 ## Chk1 1 False 0 0
-## Shp1 none
 ## Pic1 0 False 0 0
 ## Lab2 0 False 0 0
 ## Fra1 0 False 0 0
 ## Cmd3 0 False 0 0
+## Lab1 1 False 0 0
+## Img1 1 False 0 0
+## Lab3 0 False 0 0
+## Shp1 none
 DragMode -> Integer 1
 DragMode = 0 -> Integer 0
 DragMode = 1 -> Integer 1
