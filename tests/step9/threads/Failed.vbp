@@ -1,0 +1,6 @@
+Type=Exe
+Module=MFailed; MFailed.bas
+Form=FEnds.frm
+Startup="Sub Main"
+Name="Failed"
+Console=Yes

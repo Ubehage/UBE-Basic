@@ -31,6 +31,8 @@ Public Const CROSS_NEAR As Long = 11      ' the object Shape, which COM lets oth
 Public Const CROSS_GIVE As Long = 12      ' the thread that CallNew starts gets the arguments at At (Runtime.ThreadArgs)
 Public Const CROSS_ARRIVE As Long = 13    ' and has them
 Public Const CROSS_GONE As Long = 14      ' this thread ends
+Public Const CROSS_HOME As Long = 15      ' this thread has windows, and uses COM
+Public Const CROSS_LEFT As Long = 16      ' this thread's variables are gone too
 Public Const CROSS_VALUE As Long = 0      ' (added together)
 Public Const CROSS_VARIANT As Long = 1
 Public Const CROSS_REF As Long = 2
@@ -148,6 +150,7 @@ Public PerFormThread CarryTurn As LongLong              ' the home is in DoEvent
 Private PerFormThread mAwaits As LongLong ' the address that this home waits at (WaitWhile)
 Private mEnlisted As Long                 ' how many homes do
 
+Public PerFormThread CarryWindows As Long ' 1: this thread has or had a form or a document of its own: to COM it is an apartment of its own (SysCross.HomeApart)
 Public PerFormThread HomeNumber As LongLong             ' this thread's, 0: it has no windows. No later thread gets it again
 Private PerFormThread mOpen As Long       ' 1: this thread has its hidden window
 Private PerFormThread mThread As Long     ' the system's number of this home's thread
@@ -297,6 +300,7 @@ Public Sub CarryLeave()
     OverStep
     ' (what comes now begins anew: Class_Terminate of an object that is freed after this may load a form, and a thread of a host may come back)
     HomeNumber = 0
+    CarryWindows = 0
     mOpen = 0
     mChain.A = 0: mChain.B = 0
 End Sub
@@ -364,7 +368,11 @@ Private Function Claim(ByVal Obj As LongLong, ByVal Slot As LongLong, ByVal Door
     End If
     If MemLongLong(Slot) = NOBODY Or BlockOf(MemLongLong(Slot)) = 0 Then MemLongLong(Slot) = n
     SysLockLeave mGate
-    If n = me1 Then Claim = root Else ObjRelease root
+    If n <> me1 Then ObjRelease root: Exit Function
+    Claim = root
+    If CarryWindows <> 0 Then Exit Function
+    CarryWindows = 1
+    If CrossProc <> 0 Then If (MemLong(ThreadBlock + TB_COM) And 1) <> 0 Then k = ComCall(CrossProc, -1, CROSS_HOME, 0, 0, 0)
 End Function
 
 ' The member is done here, on the object that this thread has just got. Root is counted: that is given back.

@@ -6,6 +6,8 @@ Option Explicit
 
 Private Declare Function CoMarshalInterThreadInterfaceInStream Lib "ole32" (ByVal riid As LongPtr, ByVal pUnk As LongPtr, ByVal ppStm As LongPtr) As Long
 Private Declare Function CoGetInterfaceAndReleaseStream Lib "ole32" (ByVal pStm As LongPtr, ByVal riid As LongPtr, ByVal ppv As LongPtr) As Long
+Private Declare Function CoInitializeEx Lib "ole32" (ByVal pvReserved As LongPtr, ByVal dwCoInit As Long) As Long
+Private Declare Sub CoUninitialize Lib "ole32" ()
 Private Declare Function CoGetCurrentLogicalThreadId Lib "ole32" (ByVal pguid As LongPtr) As Long
 Private Declare Function FindWindowExW Lib "user32" (ByVal hWndParent As LongPtr, ByVal hWndChildAfter As LongPtr, ByVal lpszClass As LongPtr, ByVal lpszWindow As LongPtr) As LongPtr
 Private Declare Function GetWindowThreadProcessId Lib "user32" (ByVal hWnd As LongPtr, ByVal lpdwProcessId As LongPtr) As Long
@@ -53,6 +55,7 @@ Private PerFormThread mCallsOf As Long                 ' that thread
 Private mParts() As LongLong
 Private mPartCount As Long
 Private mPartLock As LongLong
+Private PerFormThread mOwn As Long                     ' 1: this thread is an apartment of its own because it has windows (HomeApart)
 Private PerFormThread mBell As LongLong                ' CallDoor: the event that rings for this thread
 
 ' (Carry.CrossProc) What: CROSS_ a step of a call, for the frame At. Shape: how many arguments may be or hold such objects, then for each its place in the frame,
@@ -127,6 +130,10 @@ Public Function CrossObjects(ByVal What As Long, ByVal Shape As LongLong, ByVal 
         GiveArgs At
     Case CROSS_ARRIVE
         TakeArgs At
+    Case CROSS_HOME
+        HomeApart
+    Case CROSS_LEFT
+        If mOwn <> 0 Then mOwn = 0: CoUninitialize
     Case CROSS_GONE
         PartGone
         OleApart
@@ -167,6 +174,20 @@ Public Sub PartHere()
     End If
     SysLockLeave mPartLock
     If have Then ObjRelease c Else ProxiesHere                              ' (COM wants what makes the proxies from each part)
+End Sub
+
+' This thread has windows, and uses COM. While it waits for a call to another program, that one's events and calls come to it, and nobody else can do them when they use its
+' windows: so it must be an apartment of its own, whose calls come through its queue also in that wait. What it got before stays in the free apartment, and is used from here as
+' every other object of another thread is (NearOf); what it gets from now on is its own, as VB6's threads have it. Only threads that CallNew started: others have been told to COM by who made them.
+Public Sub HomeApart()
+    If mOwn <> 0 Then PartHere: Exit Sub
+    If (MemLong(ThreadBlock + TB_COM) And 2) <> 0 Or MemLong(ThreadBlock + TB_FOREIGN) <> 0 Then Exit Sub
+    OleApart
+    ' (Windows may have made it one already, for its first window: it is counted once more then)
+    If CoInitializeEx(0, 2) < 0 Then Exit Sub
+    mOwn = 1
+    If ServeObjects = 0 Then WaitsReady
+    PartHere
 End Sub
 
 Private Sub PartGone()

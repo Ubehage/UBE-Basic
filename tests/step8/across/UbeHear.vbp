@@ -1,0 +1,10 @@
+Type=OleExe
+Class=Caller; Caller.cls
+Module=ShareMain; ShareMain.bas
+Startup="Sub Main"
+Name="UbeHear"
+Description="An object that calls back while it is called, for tests of UBE itself"
+ExeName32="UbeHear.exe"
+MajorVer=1
+MinorVer=0
+ThreadPerObject=-1

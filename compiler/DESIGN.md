@@ -411,13 +411,15 @@ The rules are in `vb6-lang/03-threads.md`. How they are built:
 - **The entry function** (`WriteThunk`, one per CallNew) calls the target with these addresses and the place of the result.
 - **The result** is a Variant in the thread record. `ThreadStart` gives it its type (and the memory of a Type), the target
   writes its value. `Thread.Result` copies it once the thread has ended; an error in the thread empties it.
-- **The thread record:** `Runtime.ThreadStart` makes a 56-byte record and a std-lib `Thread` object that
+- **The thread record:** `Runtime.ThreadStart` makes a 64-byte record and a std-lib `Thread` object that
   points at it, and puts the record's address in the first 8 bytes of CallNew's block. The thread
   writes its id there first (`ThreadEnter`) and, when it ends (`ThreadExit`), the error that ended it
   (Number, Source, Description). A state word counts the two owners: +1 when the thread has ended, +2
   when the Thread object is released; whoever makes it 3 frees the record. If that moment comes with an
   error no Wait has taken, the error is reported and ends the program (03 "Errors in threads"); so the
   statement form, whose Thread object goes at once, behaves as before.
+  A thread with forms ends only when they are closed, and nobody is to wait that long for the message: `ThreadExit` writes the error into the record before that, then sets `TR_FAILED` and looks at `TR_GONE`;
+  who releases the Thread object sets `TR_GONE` and looks at `TR_FAILED`. So one of them sees both, and reports at once. While somebody holds the object nothing is shown: the error is for his `Wait`, which comes back when the forms are closed.
 - **Waiting** is `SysWaitWhile` on the state word, woken by `SysWakeAll`: WaitOnAddress and
   WakeByAddressAll on Windows, a futex on Linux, with a deadline from a clock that only goes forward.
   `Wait(-1)` (or no argument) has no limit; less than -1 is error 5.
@@ -1135,7 +1137,12 @@ win-lib's `SysCom.bas`; lin-lib has a module with the same procedures that gives
 - **For Each** both ways: a `CollectionEnum` holds the IEnumVARIANT of a foreign object; a Collection's enumerator gives COM an
   IEnumVARIANT of its own (`NewEnum`). A class whose enumerator hands on another object's (`Set NewEnum = d.[_NewEnum]`) works too.
 - **CreateObject and GetObject:** first the program's own classes (`Project.Class`, on both systems: `@ube.classes`), then COM.
-- **Threads:** the first thread is a single-threaded apartment, as VB6's and as windows need; all others share the free one.
+- **Threads:** the first thread is a single-threaded apartment, as VB6's and as windows need; so is each thread that `CallNew` started once it has a form (or a document of `Printer`) and uses COM, whichever comes first (`SysCross.HomeApart`). All others share the free one.
+  Why: a thread of the free apartment sleeps in a call to another program without taking messages. The events and calls that come meanwhile arrive on a thread of COM's, which carries them to the form's thread, and that one sleeps: nobody goes on. In an apartment of its own they come to the thread itself, while it waits.
+  While such a thread, or the first one, waits for another program, it serves the calls of other threads to its forms too (`SysWaits.FilterPending`): a class that was connected before the form came still gets its events on a thread of COM's, and what it does with the form is carried.
+  **What follows from it:** an object of another program that such a thread gets while it has a form belongs to the thread, as in VB6, whether it was made there (`New`, `CreateObject`, `GetObject`) or a call gave it back. Another thread's call to it waits while that thread computes without `DoEvents`, and fails
+  once it has ended (CO_E_OBJNOTCONNECTED, &H800401FD). Main is the same. An object that the thread got before it loaded a form stays in the free apartment: others can use it at any time, and after the end of the thread. (Before, when all forms had one thread of their own, every object was so.)
+  To keep the objects of such a thread free was tried and given up (branch `parked-keepfree`): each conversion of an object gives a pointer of the thread's own again, and every call of the thread to its own object took the way over `NearOf`, three to four times as long.
   COM is made ready at the first CreateObject or GetObject, or before Main when the program declares something of a library that may need
   it (`ComAtStart`). COM lets an object of another program be used only in the apartment that got it; the programmer need not know
   (see "Objects of other programs on every thread"). At the end of
@@ -1378,7 +1385,7 @@ messages for other threads (`XEvents.PostAway`: a ring comes under `mGate`); and
     `WM_ENDSESSION` comes to each thread's windows by the thread itself (`EndWindows`).
   - On Linux the timer that ends a program which still runs two seconds after that is started by the last one. A home that does not come to the question within two seconds, or not to unloading within five while no other one does anything, is not waited for.
     On Windows the system decides how long it waits.
-- An ActiveX control, an OLE drag and ADO in a form live in the apartment of the form's thread, which becomes an STA with its first window unless it used COM before.
+- An ActiveX control, an OLE drag and ADO in a form live in the apartment of the form's thread, which is an STA ("Threads" in the chapter on COM). It leaves COM when its variables are gone.
 
 ### Module variables of a thread's own
 

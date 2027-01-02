@@ -25,7 +25,8 @@ Set thread = CallNew procedure[(arguments)]</code></pre>
 <li>Numbers, strings, arrays and user-defined types are copied, even for a <a href="../reference/byval-byref.html">ByRef</a> parameter, so the thread never changes the caller's variable. Objects are not copied: both threads use the same object.</li>
 <li><a href="../reference/optional.html">Optional</a>, <a href="../reference/paramarray.html">ParamArray</a> and <a href="../reference/named-arguments.html">named arguments</a> work as in any other call.</li>
 <li>If the procedure is a method, its object is kept in memory until the thread has ended.</li>
-<li>If <code>CallNew</code> is used as a statement, there is no Thread object. An error that the procedure does not handle is then reported as an <a href="../about/glossary.html#unhandled-error">unhandled error</a> and terminates the program.</li>
+<li>If <code>CallNew</code> is used as a statement, there is no Thread object. An error that the procedure does not handle is then reported as an <a href="../about/glossary.html#unhandled-error">unhandled error</a> and terminates the program. This happens at once, even if the thread still has a form loaded.</li>
+<li>If a Thread object exists, the error is kept for its <a href="../reference/thread.html">Wait</a> method. A thread that has a form loaded ends only when the form is unloaded, and <code>Wait</code> raises the error then. If the last reference to the Thread object is released earlier, the error is reported at that moment and terminates the program.</li>
 <li>The program does not terminate until all its threads have ended. Only <a href="../reference/end.html">End</a> stops running threads.</li>
 <li><code>CallNew</code> can still be used as the name of a variable or procedure, because it is a keyword only before the name of a procedure.</li>
 </ul>

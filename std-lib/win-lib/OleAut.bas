@@ -198,7 +198,11 @@ Public Sub OleStart()
         CrossProc = AddressOf CrossObjects
         ComDoor = AddressOf CallDoor
         ' (the free apartment has every thread without being told, but COM finds what ProxiesHere gives it only for one that did tell)
-        If (w And 2) = 0 Then If ProxiesKnown() Then If CoInitializeEx(0, 0) >= 0 Then MemLong(ThreadBlock + TB_COM) = w Or 5
+        If CarryWindows <> 0 Then
+            HomeApart
+        ElseIf (w And 2) = 0 Then
+            If ProxiesKnown() Then If CoInitializeEx(0, 0) >= 0 Then MemLong(ThreadBlock + TB_COM) = w Or 5
+        End If
         CarryCom
         PartHere
     End If

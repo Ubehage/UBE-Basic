@@ -18,7 +18,7 @@ Private Const TB_HELPFILE As Long = 32
 Private Const TB_HELPCONTEXT As Long = 40
 Private Const TB_ERL As Long = 44          ' written by the compiler's code too (CodeGen.SetErl)
 Private Const TB_ERRBYTES As Long = 48     ' Number to Erl: what Class_Terminate must not change
-Private Const TB_FOREIGN As Long = 48      ' 1: the block of a thread UBE did not start (CallbackBlock made it)
+Public Const TB_FOREIGN As Long = 48      ' 1: the block of a thread UBE did not start (CallbackBlock made it)
 Private Const TB_SEED As Long = 52         ' the seed of Rnd, 24 bits: each thread has its own sequence
 Public Const TB_CALENDAR As Long = 56     ' the thread's Calendar property: 0 Gregorian, 1 Hijri
                                           ' (+60 is ObjectLocks' TB_LOCKER)
@@ -53,7 +53,9 @@ Private Const TR_TAKEN As Long = 12        ' Long: 1 once a Wait has raised that
 Private Const TR_SOURCE As Long = 16       ' String
 Private Const TR_DESCRIPTION As Long = 24  ' String
 Private Const TR_RESULT As Long = 32       ' Variant: what a Function gave (CodeGen.WriteThunk puts it here)
-Private Const TR_SIZE As Long = 56
+Private Const TR_GONE As Long = 56         ' Long: 1 once its Thread object is going
+Private Const TR_FAILED As Long = 60       ' Long: 1 once the error is in the record
+Private Const TR_SIZE As Long = 64
 
 ' CallNew's block: +0 the thread record, +8 how many Variants, +16 the target's address (for a method or a Declare), then the
 ' Variants: the object of a method (else Empty), and the arguments, which the new thread owns.
@@ -1930,20 +1932,30 @@ End Sub
 
 ' The Thread object is gone. When the thread has ended too, the record goes.
 Public Sub ThreadRecRelease(ByVal Rec As LongLong)
+    Dim was As Long
+    If ProjectHomes Then
+        ' (it failed, and only its forms are still there. Either this or ThreadExit sees what the other one wrote)
+        was = AtomicExchange(MemLong(Rec + TR_GONE), 1)
+        If AtomicAdd(MemLong(Rec + TR_FAILED), 0) <> 0 Then ThreadRecReport Rec
+    End If
     If AtomicAdd(MemLong(Rec + TR_STATE), 2) = 3 Then ThreadRecEnd Rec
 End Sub
 
 ' Both sides are done with the record. An error nobody waited for is reported and ends the program
 ' (03-threads.md "Errors in threads").
 Private Sub ThreadRecEnd(ByVal Rec As LongLong)
-    If MemLong(Rec + TR_NUMBER) <> 0 And MemLong(Rec + TR_TAKEN) = 0 Then
-        ErrorShow MemLong(Rec + TR_NUMBER), StrTake(StrCopy(MemLongLong(Rec + TR_DESCRIPTION)))
-        EndProgram 1
-    End If
+    If MemLong(Rec + TR_NUMBER) <> 0 Then ThreadRecReport Rec
     StrFree MemLongLong(Rec + TR_SOURCE)
     StrFree MemLongLong(Rec + TR_DESCRIPTION)
     VarFree Rec + TR_RESULT
     MemFree Rec
+End Sub
+
+' Nobody can wait for the thread whose error that is: unless a Wait had it, it is reported, once, and ends the program.
+Private Sub ThreadRecReport(ByVal Rec As LongLong)
+    If AtomicExchange(MemLong(Rec + TR_TAKEN), 1) <> 0 Then Exit Sub
+    ErrorShow MemLong(Rec + TR_NUMBER), StrTake(StrCopy(MemLongLong(Rec + TR_DESCRIPTION)))
+    EndProgram 1
 End Sub
 
 ' Takes finished threads off the list and gives back what they held (called with the lock held), so a
@@ -1996,6 +2008,11 @@ Public Sub ThreadExit(ByVal Status As Long, ByVal Block As LongLong)
         MemLongLong(rec + TR_DESCRIPTION) = StrCopy(MemLongLong(ThreadBlock + TB_DESCRIPTION))
         If MemLong(rec + TR_NUMBER) = 0 Then MemLong(rec + TR_NUMBER) = 5
         VarFree rec + TR_RESULT
+        If ProjectHomes Then
+            ' (now: its forms may stay open for long. When somebody lets the Thread object go meanwhile, that is where it is reported)
+            k = AtomicExchange(MemLong(rec + TR_FAILED), 1)
+            If AtomicAdd(MemLong(rec + TR_GONE), 0) <> 0 Then ThreadRecReport rec
+        End If
     End If
     If ProjectHomes Then
         ' (its forms are its own: it stays until they are closed, then its variables go, and last the hidden window)
@@ -2011,6 +2028,7 @@ Public Sub ThreadExit(ByVal Status As Long, ByVal Block As LongLong)
     End If
     k = ProjectThreadEnd      ' frees what the PerThread variables hold
     ThreadArgsFree Block      ' before a Wait returns: what the arguments held is gone then
+    If ProjectCarried Then If CrossProc <> 0 Then k = ComCall(CrossProc, -1, CROSS_LEFT, 0, 0, 0)
     ' After the add a waiter may return and let the record go before the wake below runs; the wake
     ' then names freed memory. WaitOnAddress and FUTEX_WAKE use the address only as a key and never
     ' read it, so at worst a later wait on that memory wakes once early, and every wait loop checks

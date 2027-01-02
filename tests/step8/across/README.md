@@ -6,12 +6,15 @@ everywhere: through a variable that the threads share, as an argument of `CallNe
     ubec UbeShare.vbp UbeShare.exe       (the Reference= line wants it here)
     ubec Across.ube Across.exe
     ubec AcrossForms.ube AcrossForms.exe
+    ubec UbeHear.vbp UbeHear.exe
+    ubec Hear.ube Hear.exe
 
-Run them on a test machine with `UbeShare.exe` beside them; nothing is registered. Each writes a line per check, then how many were good and wrong (0 wrong).
+Run them on a test machine with `UbeShare.exe` and `UbeHear.exe` beside them; nothing is registered. Each writes a line per check, then how many were good and wrong (0 wrong).
 
 | Program | What it does |
 |---|---|
 | `Across.exe` | no forms: an object that Main got on a second thread, one of a thread that has ended on Main and on a third, six threads at once, and the time of a call |
 | `AcrossForms.exe` | the same with a form: objects of the form's thread, of a second form's thread and of one without a form. It closes by itself |
+| `Hear.exe [ROUNDS]` | the object calls back while it is called: events in a form, a UserControl and classes, callbacks, a call into the object from the event, a modal form and a box in the event; on threads with a form and on Main, two threads at once; objects that outlive the thread. `HANGS` and exit code 3 when nothing goes on for 15 seconds. `Hear speed`: what a call costs; `Hear back`: an object that a call gave to a thread with a form, used by another one (only written down) |
 
-No `UbeShare.exe` may run afterwards.
+No `UbeShare.exe` or `UbeHear.exe` may run afterwards.

@@ -72,8 +72,15 @@ End Function
 
 ' A message came while the call lasts. 2: Windows goes on waiting, and deals with it as it does by itself.
 Public Function FilterPending(ByVal This As LongLong, ByVal Task As LongLong, ByVal Ticks As Long, ByVal Kind As Long) As Long
-    Dim rc As Long, any As Boolean
+    Dim rc As Long, any As Boolean, opened As Long
     FilterPending = 2
+    If ProjectCarried Then
+        ' (that may be the ring of a call from another thread: this one waits, and so it serves. Who waits for it may be what the other program waits for)
+        opened = CarryOpen
+        CarryOpen = 0
+        CarryServe
+        CarryOpen = opened
+    End If
     If Ticks < AppNumber(APP_PENDINGTIME) Or Shown <> 0 Then Exit Function
     If Thrown(513, 513) Then any = True                                    ' WM_LBUTTONDOWN, WM_RBUTTONDOWN, WM_MBUTTONDOWN
     If Thrown(516, 516) Then any = True

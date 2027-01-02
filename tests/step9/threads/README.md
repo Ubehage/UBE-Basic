@@ -19,6 +19,18 @@ Run it on a test machine with at least three processors. It takes about ten seco
 - `FormThreads hold` with `Cover` (`Cover.vbp`) beside it: Main waits six seconds, a window of another program goes over the form, and a thread minimizes, restores and widens
   it. Look at it: the red and blue diagonals stay whole, in the wider form too.
 
+## An error that ends a thread with a form
+
+    ubec Failed.vbp Failed.exe
+
+`Failed CASE`, a console program. `WRONG` in what it writes, or exit code 9, is a fault.
+
+| Case | What happens | Exit code |
+|---|---|---|
+| `statement`, `main` | `CallNew` as a statement: the message comes at once, though the form is open; with a form of Main too | 1 |
+| `letgo`, `race` | the Thread object goes while the form is open, or at the moment of the error: the message comes then | 1 |
+| `held` | somebody has the Thread object: no message; `Wait` raises error 1234 once the form is closed | 0 |
+
 ## Breaking it
 
     ubec Breaks.vbp Breaks.exe

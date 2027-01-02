@@ -103,7 +103,8 @@ Public Sub ApartRun(ByVal Room As LongLong, ByVal K As Long)
     hr = CoInitializeEx(0, 2)
     MemLong(ThreadBlock + TB_COM) = 1
     WaitsReady
-    If ProjectCarried Then PartHere Else ProxiesHere
+    ' (an apartment of its own already, which it leaves itself)
+    If ProjectCarried Then CarryWindows = 1: PartHere Else ProxiesHere
     ' (the thread has a queue of messages from here on: Leave)
     hr = MsgWaitForMultipleObjects(0, 0, 0, 0, ALL_INPUT)
     Opened Room, K

@@ -1,0 +1,10 @@
+Type=Exe
+Reference=*\G{3A495EF5-996D-3198-8B28-E087EA323CC7}#1.0#0#UbeHear.exe#An object that calls back while it is called, for tests of UBE itself
+Module=HearMain; HearMain.bas
+Form=Listener.frm
+UserControl=Ring.ctl
+Class=Hearer; Hearer.cls
+Startup="Sub Main"
+Name="Hear"
+ExeName32="Hear.exe"
+Console=Yes
