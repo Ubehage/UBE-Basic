@@ -1,6 +1,7 @@
 1 std-lib/Carry.bas: the one wait itself, for a thread without forms
 1 std-lib/ConsoleData.bas: the keyboard of the console, which a program waits for without its forms too
 4 std-lib/DebugTalk.bas: a stopped program; each turn does what the debugger wants from this thread (CarryForDebugger)
+2 std-lib/Feeds.bas: one thread connects with a Recordset of ADO while others read it: only around ADO itself, a second at most
 1 std-lib/Files.bas: a short pause between two tries at a file that is locked
 5 std-lib/FormData.bas: FormDoor and the message loop, which the one wait uses
 2 std-lib/Lives.bas: the IDE's own program for live controls, a message loop

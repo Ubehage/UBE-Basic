@@ -1630,6 +1630,11 @@ exists any more: each document runs in a window of the program, the same on both
 - **Differences from VB6** (measured, m182 and m183): CanPropertyChange is True when nobody listens (VB6: False, but True in a UserControl); the
   listener gets the member's number with OnRequestEdit (VB6: -1); a source gives more interfaces of its Recordset; BindingCollection raises Error when a
   property refuses the value of a record that is moved to (VB6 says nothing), and a value of a wrong type is error 13 (VB6: 42002).
+- **Forms of several threads on one ADO Recordset:** ADO calls its listeners by messages, and may bring those of all threads to one of them. What listens
+  (`Feeds.SinkNew`) knows its thread: an event that arrives on another one only leaves a note and rings (`Carry.CarryLook`), and the home looks itself
+  where the records stand. It does so also before each call of another thread (`Carry.BeforeCall`), so who moves the records and then reads a control gets
+  the new value. What a control had changed is written where the records stood, through a clone; calls wait meanwhile (`Carry.CarryAlone`), as ADO takes
+  messages while it writes. ADO does not bear a thread that connects with a Recordset or leaves it while another one reads it: `JoinBegins`, `ReadBegins`.
 - **Not yet:** OLE DB providers.
 - **Tested** in `tests/step9/data`, and with other programs in `tests/step8/sources`.
 

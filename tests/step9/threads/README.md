@@ -155,7 +155,7 @@ Main and two workers have a form each, and the system asks the program to end: S
 
     ubec Shown.vbp Shown.exe
 
-Windows only, needs ADO. The forms of two threads are bound to one recordset; a third thread moves and changes it. `Shown.txt` must say `wrong 0`; `Shown main`: Main has one of the forms.
+Windows only, needs ADO. The forms of two threads are bound to one recordset; a third thread moves and changes it, also while nobody uses the forms: then they must show the new record by themselves. Faults in this depend on the moment, so run it a hundred times. `Shown.txt` must say `wrong 0`; `Shown main`: Main has one of the forms.
 
 ## Waiting
 

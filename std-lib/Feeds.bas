@@ -13,6 +13,12 @@ Private PerFormThread mMarks() As Variant       ' where each stood when it was s
 Public PerFormThread MovedAway As Boolean       ' Feed.LeavingLate
 Private PerFormThread mMarkRoom As Long
 Private mSinkTable(0 To 6) As LongLong
+Private mJoinLock As LongLong                   ' JoinBegins: held by the thread that connects
+Private mJoiner As Long                         ' that thread, 0: none
+Private mReaders As Long                        ' how many threads read (ReadBegins)
+Private PerFormThread mJoining As Long          ' how deep this thread is in either
+Private PerFormThread mReading As Long
+Private Const JOIN_WAIT As LongLong = 1000
 
 ' ---------------------------------------------------------------- what controls and forms tell
 
@@ -142,7 +148,7 @@ Private Function FarFeed(ByVal Source As Object, ByVal Member As String) As Feed
     Next
     p = SinkPoint(ObjPtr(Source))
     If p <> 0 Then
-        ObjRelease p
+        If ProjectCarried Then SinkLeave p Else ObjRelease p
         Set FarFeed = New Feed
         Keep ObjPtr(FarFeed)
         FarFeed.Follow Source, key
@@ -166,7 +172,9 @@ Public Function IsRecordset(ByVal Of As Object) As Boolean
     Dim p As LongLong
     If Not ObjForeign(ObjPtr(Of)) Then Exit Function
     p = SinkPoint(ObjPtr(Of))
-    If p <> 0 Then ObjRelease p: IsRecordset = True
+    If p = 0 Then Exit Function
+    IsRecordset = True
+    If ProjectCarried Then SinkLeave p Else ObjRelease p
 End Function
 
 ' It can be read as a Recordset: it says whether it stands on a record. (Its Fields may want a name.)
@@ -252,8 +260,10 @@ End Function
 
 Private Function MarkIn(ByVal RS As Object) As Variant
     On Error Resume Next
+    If ProjectCarried Then ReadBegins
     MarkIn = RS.Bookmark
     If Err.Number <> 0 Then MarkIn = Empty
+    If ProjectCarried Then ReadEnds
 End Function
 
 ' The records of the Feed at At are shown where they stand now.
@@ -290,24 +300,96 @@ Public Function StandIn(ByVal At As LongLong, ByVal RS As Object) As Object
     If i = mKeptCount Then Exit Function
     If IsEmpty(mMarks(i)) Then Exit Function
     On Error GoTo None
+    If ProjectCarried Then ReadBegins
     Set StandIn = RS.Clone
     StandIn.Bookmark = mMarks(i)
+    If ProjectCarried Then ReadEnds
     Exit Function
 None:
+    If ProjectCarried Then ReadEnds
     Set StandIn = Nothing
 End Function
 
 ' ---------------------------------------------------------------- what an ADO Recordset tells (its RecordsetEvents)
-' The object that it calls: +0 the table, +8 the count, +16 the Feed (0: over), +24 the connection point, +32 its cookie.
+' The object that it calls: +0 the table, +8 the count, +16 the Feed (0: over), +24 the connection point, +32 its cookie, +36 what its home has not seen yet (1: a change,
+' 2: one that also undoes what controls had changed), +40 the home's thread, +48 its number. ADO tells all of them on one thread, whoever they belong to.
+
+' Forms of several threads can show one Recordset. A thread that connects with it or leaves it while another one does so too, or reads it, ends the program inside ADO.
+' So that is done alone (JoinBegins), and reading waits for it (ReadBegins); any number may read. ADO takes messages when it likes, and their events may want the other
+' thread: nobody waits for longer than JOIN_WAIT.
+Private Sub JoinBegins()
+    Dim n As Long, own As Long, last As LongLong
+    If ProjectCarried Then
+        mJoining = mJoining + 1
+        If mJoining > 1 Then Exit Sub
+        SysLockEnter mJoinLock
+        AtomicExchange mJoiner, SysThreadId()
+        If mReading > 0 Then own = 1
+        last = SysMilliseconds() + JOIN_WAIT
+        Do
+            n = AtomicAdd(mReaders, 0)
+            If n <= own Or SysMilliseconds() >= last Then Exit Do
+            SysWaitWhile VarPtr(mReaders), n, 50
+        Loop
+    End If
+End Sub
+
+Private Sub JoinEnds()
+    If ProjectCarried Then
+        mJoining = mJoining - 1
+        If mJoining > 0 Then Exit Sub
+        AtomicExchange mJoiner, 0
+        SysWakeAll VarPtr(mJoiner)
+        SysLockLeave mJoinLock
+    End If
+End Sub
+
+Public Sub ReadBegins()
+    Dim j As Long, n As Long, last As LongLong
+    If ProjectCarried Then
+        mReading = mReading + 1
+        If mReading > 1 Then Exit Sub
+        last = SysMilliseconds() + JOIN_WAIT
+        Do
+            n = AtomicAdd(mReaders, 1)
+            j = AtomicAdd(mJoiner, 0)
+            If j = 0 Or j = SysThreadId() Or SysMilliseconds() >= last Then Exit Do
+            ReaderGone
+            SysWaitWhile VarPtr(mJoiner), j, 50
+        Loop
+    End If
+End Sub
+
+Public Sub ReadEnds()
+    If ProjectCarried Then
+        mReading = mReading - 1
+        If mReading = 0 Then ReaderGone
+    End If
+End Sub
+
+Private Sub ReaderGone()
+    Dim n As Long
+    n = AtomicAdd(mReaders, -1)
+    SysWakeAll VarPtr(mReaders)
+End Sub
 
 Private Function SinkPoint(ByVal Source As LongLong) As LongLong
     Dim p As LongLong, g As Guid
+    If ProjectCarried Then JoinBegins
     p = Asked(Source, &H101ABAB4B196B284^, CP_TAIL)                                       ' IConnectionPointContainer
-    If p = 0 Then Exit Function
-    g.Lo = &H0010000000000266^: g.Hi = &HA42E6D00AA000080^                                  ' RecordsetEvents
-    If ComCall(p, 4, VarPtr(g), VarPtr(SinkPoint)) < 0 Then SinkPoint = 0
-    ObjRelease p
+    If p <> 0 Then
+        g.Lo = &H0010000000000266^: g.Hi = &HA42E6D00AA000080^                              ' RecordsetEvents
+        If ComCall(p, 4, VarPtr(g), VarPtr(SinkPoint)) < 0 Then SinkPoint = 0
+        ObjRelease p
+    End If
+    If ProjectCarried Then JoinEnds
 End Function
+
+Private Sub SinkLeave(ByVal P As LongLong)
+    If ProjectCarried Then JoinBegins
+    ObjRelease P
+    If ProjectCarried Then JoinEnds
+End Sub
 
 Public Function SinkNew(ByVal Feed1 As LongLong, ByVal Source As LongLong) As LongLong
     Dim p As LongLong
@@ -315,19 +397,31 @@ Public Function SinkNew(ByVal Feed1 As LongLong, ByVal Source As LongLong) As Lo
     If p = 0 Then Exit Function
     mSinkTable(0) = AddressOf FeQuery: mSinkTable(1) = AddressOf EnumAddRef: mSinkTable(2) = AddressOf FeRelease
     mSinkTable(3) = AddressOf ComInfoCount: mSinkTable(4) = AddressOf ComInfo: mSinkTable(5) = AddressOf SinkIds: mSinkTable(6) = AddressOf FeInvoke
-    SinkNew = MemAlloc(40)
+    SinkNew = MemAlloc(56)
     MemLongLong(SinkNew) = VarPtr(mSinkTable(0))
     MemLongLong(SinkNew + 8) = 1
     MemLongLong(SinkNew + 16) = Feed1
     MemLongLong(SinkNew + 24) = p
+    MemLong(SinkNew + 36) = 0
+    MemLongLong(SinkNew + 40) = SysThreadId()
+    If ProjectCarried Then MemLongLong(SinkNew + 48) = HomeNumber
+    If ProjectCarried Then JoinBegins
     If ComCall(p, 5, SinkNew, SinkNew + 32) < 0 Then MemLong(SinkNew + 32) = 0
+    If ProjectCarried Then JoinEnds
+End Function
+
+' What its home has not seen yet.
+Public Function SinkNews(ByVal Sink As LongLong) As Long
+    If Sink <> 0 Then SinkNews = AtomicExchange(MemLong(Sink + 36), 0)
 End Function
 
 Public Sub SinkEnd(ByVal Sink As LongLong)
     Dim k As Long
     MemLongLong(Sink + 16) = 0
+    If ProjectCarried Then JoinBegins
     If MemLong(Sink + 32) <> 0 Then k = ComCall(MemLongLong(Sink + 24), 6, MemLong(Sink + 32))
     ObjRelease MemLongLong(Sink + 24)
+    If ProjectCarried Then JoinEnds
     k = FeRelease(Sink)
 End Sub
 
@@ -350,8 +444,19 @@ Public Function FeInvoke(ByVal This As LongLong, ByVal Id As Long, ByVal Iid As 
     ByVal Params As LongLong, ByVal Result As LongLong, ByVal Trouble1 As LongLong, ByVal WrongAt As LongLong) As Long
     Dim f As Feed, a As LongLong, why As Long
     If MemLongLong(This + 16) = 0 Then Exit Function
-    Set f = FeedAt(MemLongLong(This + 16))
     a = MemLongLong(Params)
+    If ProjectCarried Then
+        ' (the Feed and its controls belong to another thread, which does nothing of this here: it looks itself, and sees what is there then)
+        If MemLongLong(This + 40) <> SysThreadId() Then
+            why = 1
+            If Id = 12 Then If MemLong(a + 4 * 24 + 8) >= 4 And MemLong(a + 4 * 24 + 8) <= 6 Then why = 2
+            If Id = 14 Then If MemLong(a + 3 * 24 + 8) <> 9 Then why = 2
+            If why = 2 Then why = AtomicExchange(MemLong(This + 36), 2) Else why = AtomicCompareExchange(MemLong(This + 36), 1, 0)
+            CarryLook MemLongLong(This + 48)
+            Exit Function
+        End If
+    End If
+    Set f = FeedAt(MemLongLong(This + 16))
     On Error GoTo Failed
     If ProjectCarried Then
         ' (a message of what another thread did: it is seen by where the records stand)

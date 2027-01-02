@@ -42,6 +42,7 @@ Public Const CROSS_ARRAY As Long = 8
 Public Const CROSS_RECORD As Long = 16
 Public Const CROSS_TEXT As Long = 32      ' a String: only freed when the member cannot be called
 Public BeforeCall As LongLong             ' what the home does before each call: Feeds.CatchUpAll, once an ADO Recordset is shown
+Private PerFormThread mLook As Long       ' 1: this home is to do that soon, without a call: another thread has heard of something that is for it (CarryLook)
 Public CrossProc As LongLong              ' SysCross.CrossObjects, once a thread uses COM
 Public ComDoor As LongLong                ' SysCross.CallDoor: that of a thread which has no windows, but objects that COM calls
 
@@ -159,6 +160,7 @@ Private PerFormThread mTop As LongLong    ' what this thread waits for (WA_), 0:
 Private mWaits As LongLong                ' what each thread waits for, the newest first (under mGate)
 Private mHeldCount As Long                ' how many calls are held back because of locks
 Public PerFormThread CarryOpen As Long    ' 1: a loop of the program's own takes the messages (DoEvents, a modal form, after Main): all calls are done in it
+Private PerFormThread mAlone As Long     ' > 0: calls of others wait as with a lock (CarryAlone)
 Public PerFormThread HeldLocks As LongLong              ' the locks that this thread has (ObjectLocks)
 Private PerFormThread mInherits As Long   ' how many of the calls that this thread does are for somebody who has a lock
 Public PerFormThread CarryApart As Long   ' how many of them were let in only to end a circle
@@ -947,12 +949,47 @@ Private Sub HereEnds()
     If OthersUnload(True) <> 2 Then k = ComCall(mOverProc, -1, 1)
 End Sub
 
+' The home Number is to look at its records (BeforeCall) as soon as it takes calls. Nobody waits for that.
+Public Sub CarryLook(ByVal Number As LongLong)
+    Dim b As LongLong, k As Long
+    SysLockEnter mGate
+    b = BlockOf(Number)
+    If b <> 0 Then
+        k = AtomicExchange(MemLong(VarPtr(mLook) + b - ThreadBlock), 1)
+        If k = 0 Then RingOne b
+    End If
+    SysLockLeave mGate
+End Sub
+
+' (It has events of the program, so locks hold it up as they do with a call: MayDo.)
+Private Function MayLook() As Boolean
+    If AtomicAdd(mLook, 0) = 0 Or BeforeCall = 0 Then Exit Function
+    If CarryOpen = 0 Then If mAlone <> 0 Then Exit Function Else If CarryLocked() Then Exit Function
+    MayLook = True
+End Function
+
+Private Sub LookNow()
+    Dim u(0 To EVENT_TOP) As LongLong, kept(0 To 5) As LongLong, top As LongLong, k As Long
+    k = AtomicExchange(mLook, 0)
+    top = mTop
+    If top <> 0 Then k = AtomicExchange(MemLong(top + WA_BUSY), 1)
+    MemCopy VarPtr(kept(0)), ThreadBlock, TB_ERRBYTES
+    NoError
+    Begins VarPtr(u(0)), 0
+    k = ComCall(BeforeCall, -1)
+    EventGone VarPtr(u(0))
+    ErrClear
+    MemCopy ThreadBlock, VarPtr(kept(0)), TB_ERRBYTES
+    If top <> 0 Then k = AtomicExchange(MemLong(top + WA_BUSY), 0)
+End Sub
+
 ' Does what other threads wait for, as far as the locks of this one let it. It may be called in the middle of such a call, by the loop of a modal form for example.
 ' Those that come meanwhile ring again: threads that call without a pause do not keep the home here.
 Public Sub CarryServe()
     Dim p As LongLong, n As Long, was As LongLong, apart As Boolean
     If HomeNumber = 0 Then Exit Sub
     If mOverProc <> 0 And mOver = 0 Then HereEnds
+    If MayLook() Then LookNow
     If AtomicAdd(mCalls, 0) = NONE And mWaiting = 0 Then Exit Sub
     SeeCalls
     p = mWaiting
@@ -1015,6 +1052,7 @@ End Function
 Public Function CarryPending() As Boolean
     Dim p As LongLong
     If HomeNumber = 0 Then Exit Function
+    If MayLook() Then CarryPending = True: Exit Function
     If AtomicAdd(mCalls, 0) <> NONE Or (mOverProc <> 0 And mOver = 0) Then CarryPending = True: Exit Function
     p = mWaiting
     Do While p <> 0
@@ -1029,7 +1067,7 @@ Private Function MayDo(ByVal P As LongLong) As Boolean
         If JobHas(MemLongLong(MemLongLong(P + CR_FRAME))) Then If Not ForMe(P) Then StateOf P, CALL_PAPER: Exit Function
     End If
     MayDo = True
-    If Not CarryLocked() Then Exit Function
+    If mAlone = 0 Then If Not CarryLocked() Then Exit Function
     If CarryOpen <> 0 Then Exit Function
     If MemLongLong(MemLongLong(P + CR_SLOT)) <> HomeNumber Then Exit Function                 ' (it only goes back)
     If MemLongLong(MemLongLong(P + CR_FRAME)) = 0 Then Exit Function                          ' (AskHomes: the program is to end, and no lock holds up that)
@@ -1153,6 +1191,19 @@ Public Function CarryLocked() As Boolean
     If mInherits > 0 Then CarryLocked = True: Exit Function
     If HeldLocks <> 0 Then CarryLocked = LocksHere()
 End Function
+
+' The home does something that takes messages on its way, and calls of others are to find it done: they wait meanwhile, as if it had a lock. Returns what CarryAgain gets.
+Public Function CarryAlone() As Long
+    CarryAlone = CarryOpen
+    CarryOpen = 0
+    mAlone = mAlone + 1
+End Function
+
+Public Sub CarryAgain(ByVal Was As Long)
+    CarryOpen = Was
+    mAlone = mAlone - 1
+    If mAlone = 0 Then CarryUnlocked
+End Sub
 
 ' The last lock was given back.
 Public Sub CarryUnlocked()

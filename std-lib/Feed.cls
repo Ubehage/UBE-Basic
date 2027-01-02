@@ -156,30 +156,37 @@ End Property
 
 ' There is a current one: also a new one that is not saved yet.
 Friend Property Get HasRecord() As Boolean
-    On Error GoTo None
     If mSet Is Nothing Then Exit Property
+    On Error GoTo None
+    If ProjectCarried Then Feeds.ReadBegins
     HasRecord = Not (mSet.BOF Or mSet.EOF)
     If Not HasRecord Then HasRecord = (mSet.EditMode = 2)
 None:
+    If ProjectCarried Then Feeds.ReadEnds
 End Property
 
 ' V is the field Name of the current one. False: the record was deleted. Error 545: there is no such field.
 Friend Function Take(ByVal Name As String, ByRef V As Variant) As Boolean
     Dim f As Object, b As Boolean
+    If ProjectCarried Then Feeds.ReadBegins
     On Error GoTo Unknown
     Set f = mSet.Fields(Name)
     On Error GoTo Gone
     V = f.Value
     Take = True
 Gone:
+    If ProjectCarried Then Set f = Nothing
+    If ProjectCarried Then Feeds.ReadEnds
     Exit Function
 Unknown:
+    If ProjectCarried Then Feeds.ReadEnds
     b = Feeds.NoField(Name)
 End Function
 
 ' The type that values of the field have (vbDouble...), by what ADO or DAO says of it; 0: that is not known, or it is a text or something else.
 Friend Function KindOf(ByVal Name As String) As Long
     Dim t As Long
+    If ProjectCarried Then Feeds.ReadBegins
     On Error GoTo Unknown
     t = mSet.Fields(Name).Type
     If mKey <> 0 Then
@@ -198,6 +205,7 @@ Friend Function KindOf(ByVal Name As String) As Long
         End Select
     End If
 Unknown:
+    If ProjectCarried Then Feeds.ReadEnds
 End Function
 
 Friend Property Let Value(ByVal Name As String, ByVal NewValue As Variant)
@@ -225,9 +233,15 @@ End Function
 
 ' Another thread has moved the records since they were shown.
 Private Function LeavingLate() As Boolean
-    MovedAway = True
-    LeavingLate = Leaving()
-    MovedAway = False
+    Dim was As Long
+    If ProjectCarried Then
+        ' (ADO takes messages while it writes: who reads a control then would get the value of the record that was left)
+        was = CarryAlone()
+        MovedAway = True
+        LeavingLate = Leaving()
+        MovedAway = False
+        CarryAgain was
+    End If
 End Function
 
 ' Another thread has moved the records already: what changed goes where they stood.
@@ -244,10 +258,20 @@ End Function
 
 ' Another thread may have moved the records: what a control had changed goes where they stood, then the controls show where they stand.
 Friend Sub CatchUp()
-    If mBusy Or mSet Is Nothing Then Exit Sub
-    If Not Feeds.HasLeft(ObjPtr(Me), mSet) Then Exit Sub
-    If Not LeavingLate() Then Forget                                        ' (a value that a field refused is lost: the move is done)
-    Arrived True
+    Dim news As Long
+    If ProjectCarried Then
+        If mBusy Or mSet Is Nothing Then Exit Sub
+        news = Feeds.SinkNews(mSink)
+        If Feeds.HasLeft(ObjPtr(Me), mSet) Then
+            If Not LeavingLate() Then Forget                                    ' (a value that a field refused is lost: the move is done)
+            Arrived True
+        ElseIf news = 2 Then
+            Arrived True
+        Else
+            ' (another thread may have changed a field where they stand: who looks costs little, and a control that shows it already is left alone)
+            ShowAll True
+        End If
+    End If
 End Sub
 
 Friend Sub Arrived(ByVal All As Boolean)
