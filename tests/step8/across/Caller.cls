@@ -31,6 +31,10 @@ Public Function Add(ByVal N As Long) As Long
     mTotal = mTotal + N: Add = mTotal
 End Function
 
+Public Function Same(ByVal Who As Object) As Boolean
+    Same = Who Is Me
+End Function
+
 Public Function Fresh() As Caller
     Set Fresh = New Caller
 End Function

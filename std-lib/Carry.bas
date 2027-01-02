@@ -33,6 +33,7 @@ Public Const CROSS_ARRIVE As Long = 13    ' and has them
 Public Const CROSS_GONE As Long = 14      ' this thread ends
 Public Const CROSS_HOME As Long = 15      ' this thread has windows, and uses COM
 Public Const CROSS_LEFT As Long = 16      ' this thread's variables are gone too
+Public Const CROSS_KEEP As Long = 17      ' the object at At, as the interface Shape, is stored where other threads can get at it (SysCross.KeepFree)
 Public Const CROSS_VALUE As Long = 0      ' (added together)
 Public Const CROSS_VARIANT As Long = 1
 Public Const CROSS_REF As Long = 2

@@ -15,6 +15,6 @@ Run them on a test machine with `UbeShare.exe` and `UbeHear.exe` beside them; no
 |---|---|
 | `Across.exe` | no forms: an object that Main got on a second thread, one of a thread that has ended on Main and on a third, six threads at once, and the time of a call |
 | `AcrossForms.exe` | the same with a form: objects of the form's thread, of a second form's thread and of one without a form. It closes by itself |
-| `Hear.exe [ROUNDS]` | the object calls back while it is called: events in a form, a UserControl and classes, callbacks, a call into the object from the event, a modal form and a box in the event; on threads with a form and on Main, two threads at once; objects that outlive the thread. `HANGS` and exit code 3 when nothing goes on for 15 seconds. `Hear speed`: what a call costs; `Hear back`: an object that a call gave to a thread with a form, used by another one (only written down) |
+| `Hear.exe [ROUNDS]` | the object calls back while it is called: events in a form, a UserControl and classes, callbacks, a call into the object from the event, a modal form and a box in the event; on threads with a form and on Main, two threads at once; objects that a thread with a form stores in every kind of variable, used by Main while that thread computes and after its end. `HANGS` and exit code 3 when nothing goes on for 15 seconds. `Hear speed`: what a call costs; `Hear given`: only the stored objects |
 
 No `UbeShare.exe` or `UbeHear.exe` may run afterwards.

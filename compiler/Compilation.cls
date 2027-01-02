@@ -352,6 +352,15 @@ Public Function IsComClass(ByVal M As Long) As Boolean
     IsComClass = (mMod(M).ComKind = 2)
 End Function
 
+' A variable of the type Ty can hold an object of another program, and threads of this one can have forms: then it matters to which thread the object belongs
+' (SysCross.KeepFree).
+Public Function OthersCome(ByVal Ty As Long) As Boolean
+    If TargetLinux Or ComLevel < 2 Or Not Carries Then Exit Function
+    If Ty = TY_VARIANT Then OthersCome = True: Exit Function
+    If Not IsClassType(Ty) Then Exit Function
+    OthersCome = (Ty - TY_CLASS = ObjectClass) Or IsComClass(Ty - TY_CLASS)
+End Function
+
 ' The same, or what the program implements of one.
 Public Function IsOutside(ByVal M As Long) As Boolean
     IsOutside = (mMod(M).ComKind = 2 Or mMod(M).ComKind = 3)

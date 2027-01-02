@@ -840,7 +840,9 @@ Private Sub MapSimple(ByRef M As Mapped)
     Case VT_CY: M.Text = "Currency": M.Kind = MK_CURRENCY
     Case VT_DATE: M.Text = "Date": M.Kind = MK_FLOAT
     Case VT_BSTR: M.Text = "String": M.Kind = MK_TEXT
-    Case 9, 13: M.Text = "Object": M.Kind = MK_OBJECT
+    Case 9, 13
+        M.Text = "Object": M.Kind = MK_OBJECT
+        M.Iid = IIf(M.Vt = 9, "&H20400^", "0^") & ", &H46000000000000C0^"      ' IDispatch, IUnknown: for ComNear
     Case 11: M.Text = "Boolean"
     Case 12: M.Text = "Variant": M.Kind = MK_VARIANT
     Case 14: M.Text = "Decimal": M.Kind = MK_DECIMAL

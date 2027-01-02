@@ -9212,6 +9212,7 @@ Private Sub EnsureNewShared(ByVal Slot As String, ByVal Ty As Long)
     s = NewTmp()
     Emit s & " = call i32 " & NewSymbol(Ty - TY_CLASS) & "(ptr %tb, ptr " & t & ")"
     CheckStatus s
+    If MayBeOthers(Ty) Then UntieObject t, Ty
     nv = NewTmp(): Emit nv & " = load ptr, ptr " & t & ", align 8"
     pair = NewTmp(): Emit pair & " = cmpxchg ptr " & Slot & ", ptr null, ptr " & nv & " acq_rel acquire, align 8"
     won = NewTmp(): Emit won & " = extractvalue { ptr, i1 } " & pair & ", 1"
@@ -9239,6 +9240,14 @@ Private Function NewSymbol(ByVal K As Long, Optional ByVal Raw As Boolean = Fals
         mOut.AppendLine "declare i32 " & SymRef(sym) & "(ptr, ptr)"
     End If
     NewSymbol = SymRef(sym)
+End Function
+
+' The class info of Ty when it is a class of a type library, else 0 (Runtime.ObjFree).
+Public Function ForeignInfo(ByVal Ty As Long) As String
+    ForeignInfo = "0"
+    If Not c.IsComClass(Ty - TY_CLASS) Then Exit Function
+    NeedClassInfo Ty - TY_CLASS
+    ForeignInfo = "ptrtoint (ptr " & SymRef(c.Module(Ty - TY_CLASS).SymbolName & ".$ci") & " to i64)"
 End Function
 
 ' The class info of class K as an i64 operand.
@@ -10074,11 +10083,14 @@ Private Sub GenSet(ByVal Node As Long)
         If vty <> TY_VARIANT And Not IsObj(vty) Then Err1 Node, "Set needs an object (" & AType(vty) & " is given)": Exit Sub
         If MayRef(target) Then
             v = HoldVariant(v, vty, ts, m.B(Node))
+            UntieVariant v, vty
             CheckStatus RuntimeCallRaw("VarRefSet", "i64 " & PtrToInt(slot) & ", i64 " & PtrToInt(v), "")
         ElseIf vty = TY_VARIANT Then
+            If MayBeOthers(vty) And OthersReach(target) Then v = HoldVariant(v, vty, "", m.B(Node)): UntieVariant v, vty
             CheckStatus RuntimeCallRaw("VarSet", "i64 " & PtrToInt(slot) & ", i64 " & PtrToInt(v), "")
         Else
             v = HoldVariant(v, vty, ts, m.B(Node))
+            If OthersReach(target) Then UntieVariant v, vty
             CheckStatus RuntimeCallRaw("VarMove", "i64 " & PtrToInt(slot) & ", i64 " & PtrToInt(v), "")
         End If
         Exit Sub
@@ -10086,11 +10098,37 @@ Private Sub GenSet(ByVal Node As Long)
     If Not c.IsClassType(ty) Then Err1 Node, "Set needs an object variable": Exit Sub
     o = HeldObject(v, vty, ts, ty, m.B(Node), hold)
     If mProcFailed Then Exit Sub
+    If hold <> "" Then If MayBeOthers(ty) And MayBeOthers(vty) Then If OthersReach(target) Then UntieObject hold, IIfL(vty <> TY_VARIANT And Not c.IsComClass(ty - TY_CLASS), vty, ty): o = LoadPtr(hold)
     old = NewTmp()
     Emit old & " = load ptr, ptr " & slot & ", align 8"
     Emit "store ptr " & o & ", ptr " & slot & ", align 8"
     If hold <> "" Then Emit "store ptr null, ptr " & hold & ", align 8"
     ReleaseValue old
+End Sub
+
+' Other threads can get at what is stored in Target: everything but a variable of the procedure itself (a ByRef parameter may be any variable).
+Private Function OthersReach(ByVal Target As Long) As Boolean
+    Dim i As Long
+    OthersReach = True
+    If m.Kind(Target) <> ND_NAME Then Exit Function
+    i = FindLocal(m.Text(Target))
+    If i < 0 Then Exit Function
+    If mLShared(i) Then Exit Function
+    OthersReach = (Left$(mLSlot(i), 2) = "%p" And IsNumeric(Mid$(mLSlot(i), 3)) And Not mLOwned(i))
+End Function
+
+' A variable of the type Ty can hold an object of another program, in a program whose threads have forms of their own (SysCross.KeepFree).
+Private Function MayBeOthers(ByVal Ty As Long) As Boolean
+    MayBeOthers = c.OthersCome(Ty) And Not m.IsLibrary
+End Function
+
+' What Slot holds, counted, and what the Variant at V does, is stored where other threads can get at it (Runtime.ObjFree, VarFreed).
+Private Sub UntieObject(ByVal Slot As String, ByVal Ty As Long)
+    CheckStatus RuntimeCallRaw("ObjFree", "i64 " & PtrToInt(Slot) & ", i64 " & ForeignInfo(Ty), "")
+End Sub
+
+Private Sub UntieVariant(ByVal V As String, ByVal VTy As Long)
+    If MayBeOthers(VTy) Then CheckStatus RuntimeCallRaw("VarFreed", "i64 " & PtrToInt(V), "")
 End Sub
 
 ' Node names a WithEvents variable of this class: its number among the class's fields, else -1.
@@ -11933,6 +11971,7 @@ Private Sub GenVariantStore(ByVal Target As Long, ByVal ValueNode As Long, ByVal
     If IsSet Then
         If vty <> TY_VARIANT And Not IsObj(vty) Then Err1 ValueNode, "Set needs an object (" & AType(vty) & " is given)": Exit Sub
         v = HoldVariant(v, vty, ts, ValueNode)
+        UntieVariant v, vty
     Else
         v = LetVariant(v, vty, ts, ValueNode)
     End If
@@ -12002,6 +12041,7 @@ Private Function GenArrayFn(ByVal Args As Long, ByVal Node As Long, ByRef Ty As 
             Else
                 v = HoldVariant(v, vty, ts, m.A(a))
                 If mProcFailed Then Exit Function
+                UntieVariant v, vty
                 For w = 0 To 16 Step 8
                     q = NewTmp(): Emit q & " = getelementptr inbounds i8, ptr " & v & ", i64 " & w
                     x = NewTmp(): Emit x & " = load i64, ptr " & q & ", align 8"

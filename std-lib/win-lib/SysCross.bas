@@ -132,6 +132,8 @@ Public Function CrossObjects(ByVal What As Long, ByVal Shape As LongLong, ByVal 
         TakeArgs At
     Case CROSS_HOME
         HomeApart
+    Case CROSS_KEEP
+        If mOwn <> 0 Then KeepFree At, Shape
     Case CROSS_LEFT
         If mOwn <> 0 Then mOwn = 0: CoUninitialize
     Case CROSS_GONE
@@ -182,6 +184,7 @@ End Sub
 Public Sub HomeApart()
     If mOwn <> 0 Then PartHere: Exit Sub
     If (MemLong(ThreadBlock + TB_COM) And 2) <> 0 Or MemLong(ThreadBlock + TB_FOREIGN) <> 0 Then Exit Sub
+    FreeReady
     OleApart
     ' (Windows may have made it one already, for its first window: it is counted once more then)
     If CoInitializeEx(0, 2) < 0 Then Exit Sub
@@ -189,6 +192,60 @@ Public Sub HomeApart()
     If ServeObjects = 0 Then WaitsReady
     PartHere
 End Sub
+
+' KeepFree needs the free apartment among the parts. A thread that is none of it cannot enter it any more: another one does, for a moment.
+Private Sub FreeReady()
+    Dim known As Boolean, told As Long
+    On Error GoTo Failed
+    SysLockEnter mPartLock
+    If mPartCount > 0 Then known = (mParts(0) = 0)
+    SysLockLeave mPartLock
+    If known Then Exit Sub
+    CallNew FreeHere(VarPtr(told))
+    SysWaitWhile VarPtr(told), 0, -1
+Failed:
+End Sub
+
+Public Sub FreeHere(ByVal Told As LongLong)
+    OleStart
+    AtomicExchange MemLong(Told), 1
+    SysWakeAll Told
+End Sub
+
+' The object of another program at At, which this thread stores where others can get at it, as the interface Iid: it gets the one of the free apartment for it. That one needs
+' nothing of this thread: others can use it while this one computes, and after its end. (What stays in variables of a procedure is the thread's own: its calls are the short way.)
+Private Sub KeepFree(ByVal At As LongLong, ByVal Iid As LongLong)
+    Dim g As Guid, q As LongLong, c As LongLong, id As Guid, job(0 To 3) As LongLong, data(0 To 1) As LongLong, hr As Long
+    g.Lo = &H13D^: g.Hi = IID_TAIL                                          ' IClientSecurity, as in GiveArgs
+    If ComCall(MemLongLong(At), 0, VarPtr(g), VarPtr(q)) < 0 Then Exit Sub
+    ObjRelease q
+    SysLockEnter mPartLock
+    If mPartCount > 0 Then If mParts(0) = 0 Then c = mParts(1): ObjAddRef c
+    SysLockLeave mPartLock
+    If c = 0 Then Exit Sub
+    job(1) = Iid
+    data(1) = VarPtr(job(0))
+    id.Lo = &HFC423E4E0A299774^: id.Hi = &H57CA05E1CE729D1D^                ' ICallbackWithNoReentrancyToApplicationSTA
+    ' (the second time with what makes the proxies)
+    For job(3) = 1 To 2
+        If job(2) = 0 Then
+            If CoMarshalInterThreadInterfaceInStream(Iid, MemLongLong(At), VarPtr(job(0))) < 0 Then Exit For
+            hr = ComCall(c, 3, AddressOf TakeThere, VarPtr(data(0)), VarPtr(id), 5, 0)
+        End If
+    Next
+    If job(2) <> 0 Then ObjRelease MemLongLong(At): MemLongLong(At) = job(2)
+    ObjRelease c
+End Sub
+
+' Runs in the free apartment. Data: a ComCallData with the address of KeepFree's job: the stream, the interface, the object that comes out, which attempt it is.
+' COM finds what ProxiesHere gave this apartment only while a thread is there that has told COM of itself, and every one of them may have left since.
+Public Function TakeThere(ByVal Data As LongLong) As Long
+    Dim job As LongLong, told As Boolean
+    job = MemLongLong(Data + 8)
+    If MemLongLong(job + 24) = 2 Then told = (CoInitializeEx(0, 0) >= 0): ProxiesHere
+    If CoGetInterfaceAndReleaseStream(MemLongLong(job), MemLongLong(job + 8), job + 16) < 0 Then MemLongLong(job + 16) = 0
+    If told Then CoUninitialize
+End Function
 
 Private Sub PartGone()
     Dim i As Long, c As LongLong

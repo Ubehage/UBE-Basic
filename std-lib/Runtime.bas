@@ -2002,6 +2002,7 @@ Public Sub ThreadExit(ByVal Status As Long, ByVal Block As LongLong)
     Dim rec As LongLong, k As Long, again As LongLong
     rec = MemLongLong(Block)
     If Status = 2 Then EndProgram 0
+    If ProjectCarried Then If Status = 0 Then VarFreed rec + TR_RESULT
     If Status = 1 Then
         MemLong(rec + TR_NUMBER) = MemLong(ThreadBlock + TB_NUMBER)
         MemLongLong(rec + TR_SOURCE) = StrCopy(MemLongLong(ThreadBlock + TB_SOURCE))
@@ -2289,6 +2290,24 @@ Public Function ObjAsk(ByVal P As LongLong, ByVal ClassInfo As LongLong) As Long
     If ObjAsk = 0 Then RaiseNumber 13
     ObjAddRef ObjAsk
 End Function
+
+' The object whose address is at Slot, counted, is stored where other threads can get at it (CodeGen.OthersReach). When it is one of another program and belongs to this
+' thread, the one of no thread comes in its place. ClassInfo: what the pointer is of.
+Public Sub ObjFree(ByVal Slot As LongLong, ByVal ClassInfo As LongLong)
+    Dim k As Long, g(0 To 1) As LongLong, iid As LongLong
+    If CrossProc = 0 Or MemLongLong(Slot) = 0 Then Exit Sub
+    If Not ObjForeign(MemLongLong(Slot)) Then Exit Sub
+    If ClassInfo <> 0 Then If MemLongLong(ClassInfo + 8) = -2 Then iid = ClassInfo + 64
+    If iid = 0 Then g(0) = &H20400: g(1) = &H46000000000000C0^: iid = VarPtr(g(0))      ' IDispatch
+    k = ComCall(CrossProc, -1, CROSS_KEEP, iid, Slot, 0)
+End Sub
+
+' The same for what the Variant at V holds.
+Public Sub VarFreed(ByVal V As LongLong)
+    If CrossProc = 0 Then Exit Sub
+    If MemInteger(V) <> 9 Then Exit Sub
+    If MemInteger(V + 2) = 1 Then ObjFree V + 8, MemLongLong(V + 16) Else ObjFree V + 8, 0
+End Sub
 
 ' New of a class of a type library.
 Public Function ObjMakeOther(ByVal ClassInfo As LongLong) As LongLong

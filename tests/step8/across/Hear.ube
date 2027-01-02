@@ -4,6 +4,7 @@ Module=HearMain; HearMain.bas
 Form=Listener.frm
 UserControl=Ring.ctl
 Class=Hearer; Hearer.cls
+Class=Holder; Holder.cls
 Startup="Sub Main"
 Name="Hear"
 ExeName32="Hear.exe"

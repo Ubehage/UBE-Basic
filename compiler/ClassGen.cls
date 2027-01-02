@@ -795,6 +795,10 @@ Private Sub WriteAccessors()
                 t.AppendLine "nfail:"
                 t.AppendLine "  ret i32 %ns"
                 t.AppendLine "put:"
+                If c.OthersCome(fty) And Not mm.IsLibrary Then
+                    t.AppendLine "  %nsi = ptrtoint ptr %nslot to i64"
+                    t.AppendLine "  %nfr = call i32 " & cg.RuntimeSymbol("ObjFree") & "(ptr %tb, i64 %nsi, i64 " & cg.ForeignInfo(fty) & ")"
+                End If
                 t.AppendLine "  %nv = load ptr, ptr %nslot, align 8"
                 t.AppendLine "  %pair = cmpxchg ptr %fp, ptr null, ptr %nv acq_rel acquire, align 8"
                 t.AppendLine "  %won = extractvalue { ptr, i1 } %pair, 1"
@@ -866,6 +870,7 @@ Private Sub WriteVariantStore(ByVal Kind As String, ByVal off As String, ByVal n
     t.AppendLine "  %fp = " & off
     t.AppendLine "  %fi = ptrtoint ptr %fp to i64"
     t.AppendLine "  %vi = ptrtoint ptr %v to i64"
+    If c.OthersCome(TY_VARIANT) And Not mm.IsLibrary Then t.AppendLine "  %fr = call i32 " & cg.RuntimeSymbol("VarFreed") & "(ptr %tb, i64 %vi)"
     t.AppendLine "  %s = call i32 " & cg.RuntimeSymbol("VarMove") & "(ptr %tb, i64 %fi, i64 %vi)"
     t.AppendLine "  ret i32 %s"
     t.AppendLine "}"
@@ -873,6 +878,7 @@ End Sub
 
 ' The Let (Set for an object) of a Public variable: it takes a value it owns.
 Private Sub WriteLetSet(ByVal fty As Long, ByVal off As String, ByVal nm As String)
+    Dim nv As String
     If IsObj(fty) Then
         t.AppendLine "define i32 " & Sym(mSym & ".set." & nm) & "(ptr %tb, ptr %me, ptr %v) #0 {"
     Else
@@ -902,8 +908,17 @@ Private Sub WriteLetSet(ByVal fty As Long, ByVal off As String, ByVal nm As Stri
         t.AppendLine "  %oi = ptrtoint ptr %old to i64"
         t.AppendLine "  %fs = call i32 " & cg.RuntimeSymbol("StrFree") & "(ptr %tb, i64 %oi)"
     ElseIf IsObj(fty) Then
+        nv = "%v"
+        If c.OthersCome(fty) And Not mm.IsLibrary Then
+            nv = "%nv"
+            t.AppendLine "  %vs = alloca ptr, align 8"
+            t.AppendLine "  store ptr %v, ptr %vs, align 8"
+            t.AppendLine "  %vsi = ptrtoint ptr %vs to i64"
+            t.AppendLine "  %fr = call i32 " & cg.RuntimeSymbol("ObjFree") & "(ptr %tb, i64 %vsi, i64 " & cg.ForeignInfo(fty) & ")"
+            t.AppendLine "  %nv = load ptr, ptr %vs, align 8"
+        End If
         t.AppendLine "  %old = load ptr, ptr %fp, align 8"
-        t.AppendLine "  store ptr %v, ptr %fp, align 8"
+        t.AppendLine "  store ptr " & nv & ", ptr %fp, align 8"
         t.AppendLine "  call void @ube.release(ptr %tb, ptr %old)"
         cg.NeedObjHelpers
     Else

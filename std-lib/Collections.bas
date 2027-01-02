@@ -576,6 +576,7 @@ Public Sub CollAdd(ByVal C As LongLong, ByVal Item As LongLong, ByVal KeyArg As 
     End If
     n = NodeNew(C)
     VarCopy n, Item
+    If ProjectCarried Then VarFreed n
     If hasKey Then HashGrow C
     PlaceNode C, n, place
     ' from here on nothing can fail

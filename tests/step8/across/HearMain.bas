@@ -9,6 +9,12 @@ Private Const TOO_LONG As Long = 15000
 Private mCount As Long, mBad As Long, mAt As String, mSteps As Long
 Private mGate As New Mutex
 Private mShared As UbeHear.Caller, mLate As Object, mForms(1 To 2) As Listener, mReady As Long, mFree As Long
+Private Type Place
+    O As UbeHear.Caller
+    V As Variant
+End Type
+Private mNew As New UbeHear.Caller, mList() As UbeHear.Caller, mAny As Variant, mPlace As Place, mBag As New Collection, mHolder As New Holder, mMade As UbeHear.Caller
+Private mSlots As Variant
 
 Private Sub Check(ByVal What As String, ByVal Got As Variant, ByVal Wanted As Variant)
     SyncLock mGate
@@ -95,6 +101,8 @@ Private Sub Events(ByVal Who As String, ByVal First As String)
     Check name & ": the form as an argument", o.CallBack(f, 10), 55
     Check name & ": the class as an argument", o.CallBack(h, 10), 55
     Check name & ": the UserControl as an argument", o.CallBack(f.Ring1.Object, 10), 55
+    ' (first the object: it is older than the thread's first form)
+    Check name & ": the object as its own argument", o.Same(o) & " " & o.Same(o.Fresh()), "True False"
     Check name & ": nothing lost", f.Heard & " " & h.Heard & " " & f.Ring1.Heard, "38 30 30"
     Set h = Nothing
     Unload f
@@ -145,8 +153,7 @@ Private Sub Hears(ByVal K As Long)
 Bad: Failed "one object, two forms"
 End Sub
 
-' A thread with a form has an object that others use. Free: it made the object before it loaded the form, so that the object is not tied to the thread; else the
-' object belongs to the thread, as in VB6: who calls it waits until the thread takes messages, and after the end of the thread it is gone.
+' A thread with a form stores an object that others use, also while it computes and after its end. Free: it made the object before it loaded the form.
 Private Sub Gives(ByVal Early As Boolean, ByVal Free As Boolean)
     Dim f As Listener, began As Double
     On Error GoTo Bad
@@ -175,20 +182,101 @@ Private Sub Given(ByVal Early As Boolean, ByVal Free As Boolean)
     Set t = CallNew Gives(Early, Free)
     Do While AtomicAdd(mReady, 0) = 0: DoEvents: Loop
     Check name & "used while its thread computes", mShared.Add(1), 3
-    Check name & "the thread still computes", AtomicAdd(mFree, 0) = 0, Free
+    Check name & "the thread still computes", AtomicAdd(mFree, 0) = 0, True
     Check name & "used again", mLate.Add(1), 4
     AtomicExchange mReady, 2
     t.Wait
     On Error Resume Next
     n = mShared.Add(1)
-    Check name & "used after the end of its thread", IIf(Err.Number = 0, n, "an error"), IIf(Free, 5, "an error")
+    Check name & "used after the end of its thread", IIf(Err.Number = 0, n, "an error"), 5
     Err.Clear
     n = 0
     n = mLate.Add(1)
-    Check name & "used after that, late", IIf(Err.Number = 0, n, "an error"), IIf(Free, 6, "an error")
+    Check name & "used after that, late", IIf(Err.Number = 0, n, "an error"), 6
     Set mShared = Nothing: Set mLate = Nothing
     Exit Sub
 Bad: Failed "given": AtomicExchange mReady, 2
+End Sub
+
+' Every place where others can get at an object.
+Private Sub Fills()
+    Dim f As Listener, o As UbeHear.Caller, began As Double
+    On Error GoTo Bad
+    Set f = New Listener: f.Show
+    Set o = New UbeHear.Caller
+    Set f.O = o                                                             ' (the events go on coming to this thread)
+    ReDim mList(1 To 2)
+    Set mList(2) = New UbeHear.Caller
+    Set mAny = New UbeHear.Caller
+    Set mPlace.O = New UbeHear.Caller
+    Set mPlace.V = o.Fresh()
+    mBag.Add New UbeHear.Caller
+    mBag.Add CreateObject("UbeHear.Caller"), "late"
+    Set mHolder.O = New UbeHear.Caller
+    Set mHolder.V = o.Fresh()
+    mSlots = Array(New UbeHear.Caller, o.Fresh())
+    Through mMade
+    mNew.Add 0
+    mHolder.Made.Add 0
+    Check "places: the thread's own, heard", o.Ask(10) & " " & f.Heard & " " & f.Elsewhere, "55 10 0"
+    Set f.O = Nothing
+    AtomicExchange mFree, 0
+    AtomicExchange mReady, 1
+    began = Timer
+    Do While Timer - began < 1.5: Loop
+    AtomicExchange mFree, 1
+    Do While AtomicAdd(mReady, 0) < 2: DoEvents: Loop
+    Unload f
+    Exit Sub
+Bad: Failed "places": AtomicExchange mReady, 1
+End Sub
+
+Private Sub Through(ByRef Where As UbeHear.Caller)
+    Set Where = New UbeHear.Caller
+End Sub
+
+Private Sub Uses(ByVal Name As String, ByVal Wanted As Long)
+    Dim i As Long, got As Variant
+    On Error Resume Next
+    For i = 1 To 12
+        got = Empty
+        Select Case i
+        Case 1: got = mList(2).Add(1)
+        Case 2: got = mAny.Add(1)
+        Case 3: got = mPlace.O.Add(1)
+        Case 4: got = mPlace.V.Add(1)
+        Case 5: got = mBag(1).Add(1)
+        Case 6: got = mBag("late").Add(1)
+        Case 7: got = mHolder.O.Add(1)
+        Case 8: got = mHolder.V.Add(1)
+        Case 9: got = mSlots(0).Add(1)
+        Case 10: got = mSlots(1).Add(1)
+        Case 11: got = mNew.Add(1)
+        Case 12: got = mHolder.Made.Add(1)
+        End Select
+        If Err.Number <> 0 Then got = "error " & Hex$(Err.Number): Err.Clear
+        Check "place " & i & ", " & Name, got, Wanted
+    Next
+    got = mMade.Add(1)
+    If Err.Number <> 0 Then got = "error " & Hex$(Err.Number): Err.Clear
+    Check "place 13, " & Name, got, Wanted
+End Sub
+
+Private Sub Places()
+    Dim t As Thread
+    On Error GoTo Bad
+    mReady = 0
+    Set t = CallNew Fills()
+    Do While AtomicAdd(mReady, 0) = 0: DoEvents: Loop
+    Uses "while the thread computes", 1
+    Check "places: the thread still computes", AtomicAdd(mFree, 0) = 0, True
+    AtomicExchange mReady, 2
+    t.Wait
+    Uses "after the end of the thread", 2
+    Erase mList
+    mAny = Empty: mSlots = Empty: Set mPlace.O = Nothing: mPlace.V = Empty: Set mBag = Nothing: Set mHolder = Nothing: Set mMade = Nothing: Set mNew = Nothing
+    Exit Sub
+Bad: Failed "places": AtomicExchange mReady, 2
 End Sub
 
 ' The result of a thread that had a form.
@@ -221,7 +309,7 @@ Private Sub Speed(ByVal WithForm As Boolean)
     If WithForm Then Unload f
 End Sub
 
-' What a call gives to a thread with a form, used by another one: only written down (compiler/DESIGN.md "Threads").
+' What a call gives to a thread with a form, used by another one while the thread computes and after its end.
 Private Sub GivesBack()
     Dim f As Listener, o As UbeHear.Caller, t As Double
     Set f = New Listener: f.Show
@@ -241,11 +329,11 @@ Private Sub Back()
     began = Timer
     On Error Resume Next
     n = mShared.Add(1)
-    Console.WriteLine "      while its thread computes: " & n & ", error " & Hex$(Err.Number) & ", after " & Format$(Timer - began, "0.0") & " s"
+    Check "given by a call, while its thread computes", n & " " & Hex$(Err.Number) & " " & (Timer - began < 1), "1 0 True"
     Err.Clear
     t.Wait
     n = mShared.Add(1)
-    Console.WriteLine "      after the end of its thread: " & n & ", error " & Hex$(Err.Number)
+    Check "given by a call, after the end of its thread", n & " " & Hex$(Err.Number), "2 0"
     Set mShared = Nothing
 End Sub
 
@@ -263,7 +351,9 @@ Private Sub AllGiven()
         Given i Mod 2 = 0, i >= 2
     Next
     Check "the result of a thread, made before the form", ResultOf(True), "6"
-    Check "the result of a thread, made after the form", ResultOf(False), "an error"
+    Check "the result of a thread, made after the form", ResultOf(False), "6"
+    Places
+    Back
 End Sub
 
 Private Sub OneRound()
@@ -296,7 +386,6 @@ Sub Main()
         For i = 1 To 5: RunIt CallNew Speed(False): RunIt CallNew Speed(True): Next
         End
     End If
-    If Trim$(Command$) = "back" Then Back: End
     If Trim$(Command$) = "given" Then AllGiven: Totals: End
     For i = 1 To n
         mAt = "round " & i
