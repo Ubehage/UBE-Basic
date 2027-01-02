@@ -485,6 +485,42 @@ Private Sub ArgBack(ByVal A As LongLong, ByVal V As LongLong, ByVal Side As Long
     End Select
 End Sub
 
+' The argument V of a call of Obj, made by ArgOut with its Side. A Scripting.Dictionary keeps an object as it gets it, and other threads can get it from there: one of
+' another program goes as the one of no thread (Runtime.ObjFree). Every other component gets the thread's own, which it can call.
+Private Sub ArgKept(ByVal Obj As LongLong, ByVal V As LongLong, ByVal Side As LongLong)
+    Dim at As LongLong, t As Long, g As Guid, q As LongLong
+    If CrossProc = 0 Then Exit Sub
+    t = MemInteger(V) And &H7FFF&
+    Select Case t
+    Case VT_OBJECT: at = V + 8
+    Case VT_BYREF + VT_VARIANT: If MemInteger(Side) = VT_OBJECT Then at = Side + 8
+    Case VT_BYREF + VT_OBJECT: at = MemLongLong(V + 8)
+    End Select
+    If at = 0 Then Exit Sub
+    If MemLongLong(at) = 0 Then Exit Sub
+    If Not ObjForeign(MemLongLong(at)) Then Exit Sub
+    g.Lo = &H11CF97E142C642C1^: g.Hi = &H6FE06324A0008F97^                  ' IDictionary
+    If ComCall(Obj, 0, VarPtr(g), VarPtr(q)) < 0 Then Exit Sub
+    ObjRelease q
+    If t = VT_BYREF + VT_OBJECT And at <> Side Then
+        ' (the variable itself stays as it is)
+        MemLongLong(Side) = MemLongLong(at)
+        at = Side
+        ObjAddRef MemLongLong(at)
+        MemLongLong(V + 8) = at
+    End If
+    ObjFree at, 0
+    If t = VT_BYREF + VT_VARIANT Then MemLongLong(V + 16) = MemLongLong(at)
+End Sub
+
+' The same for the N arguments that ComArg made at F.
+Public Sub ComKept(ByVal Obj As LongLong, ByVal F As LongLong, ByVal N As Long)
+    Dim k As Long
+    For k = 0 To N - 1
+        ArgKept Obj, F + 80 * k + 24, F + 80 * k + 48
+    Next
+End Sub
+
 Private Sub ObjReleaseSome(ByVal P As LongLong)
     If P <> 0 Then ObjRelease P
 End Sub
@@ -698,6 +734,7 @@ Private Sub Invoke(ByVal Disp As LongLong, ByVal Id As Long, ByVal Kind As Long,
     End If
     For k = 0 To n - 1
         ArgOut MemLongLong(Args + 8 * k), room + 24 * (n - 1 - k), side + 24 * (n - 1 - k), k = Count
+        If ProjectCarried Then ArgKept Disp, room + 24 * (n - 1 - k), side + 24 * (n - 1 - k)
     Next
     If NameCount + put > 0 Then
         ' the numbers of the named ones, the last first, as the arguments are; the value has one too

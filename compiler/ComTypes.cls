@@ -2091,6 +2091,8 @@ Private Sub WriteBody(ByVal Tb As TextBuilder, ByVal T As Long, ByRef F As TlbFu
     slot = SlotNumber(T, F)
     If made > 0 Then Tb.Append "Dim [@f](0 To " & (made * CELLS - 1) & ") As LongLong" & vbLf
     Tb.Append "Dim [@h] As Long" & vbLf & pre
+    If made > 0 Then If InStr(1, mType(T).Guid, "42C642C1-97E1-11CF-978F-00A02463E06F", vbTextCompare) > 0 Then _
+        Tb.Append "If ProjectCarried Then ComKept ObjPtr(Me), VarPtr([@f](0)), " & made & vbLf          ' IDictionary: SysCom.ArgKept
     Tb.Append "[@h] = ComCall(ObjPtr(Me), " & slot & args & ")" & vbLf
     If Status Then
         ' The object, or one of the arguments, is what another thread got from COM: with one that this thread may use (SysCom.ComNear). Nothing has been called yet.

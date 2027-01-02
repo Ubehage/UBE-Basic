@@ -14,7 +14,7 @@ Private Type Place
     V As Variant
 End Type
 Private mNew As New UbeHear.Caller, mList() As UbeHear.Caller, mAny As Variant, mPlace As Place, mBag As New Collection, mHolder As New Holder, mMade As UbeHear.Caller
-Private mSlots As Variant
+Private mSlots As Variant, mWords As Object
 
 Private Sub Check(ByVal What As String, ByVal Got As Variant, ByVal Wanted As Variant)
     SyncLock mGate
@@ -215,6 +215,11 @@ Private Sub Fills()
     Set mHolder.O = New UbeHear.Caller
     Set mHolder.V = o.Fresh()
     mSlots = Array(New UbeHear.Caller, o.Fresh())
+    Set mWords = CreateObject("Scripting.Dictionary")
+    Set mWords.Item("set") = o.Fresh()
+    mWords.Add "added", o.Fresh()
+    Set mSlots(0) = o.Fresh(): mWords.Add "variant", mSlots(0)
+    Check "places: a dictionary gives the same", mWords("variant") Is mSlots(0), True
     Through mMade
     mNew.Add 0
     mHolder.Made.Add 0
@@ -238,7 +243,7 @@ End Sub
 Private Sub Uses(ByVal Name As String, ByVal Wanted As Long)
     Dim i As Long, got As Variant
     On Error Resume Next
-    For i = 1 To 12
+    For i = 1 To 14
         got = Empty
         Select Case i
         Case 1: got = mList(2).Add(1)
@@ -253,13 +258,15 @@ Private Sub Uses(ByVal Name As String, ByVal Wanted As Long)
         Case 10: got = mSlots(1).Add(1)
         Case 11: got = mNew.Add(1)
         Case 12: got = mHolder.Made.Add(1)
+        Case 13: got = mWords("set").Add(1)
+        Case 14: got = mWords.Item("added").Add(1)
         End Select
         If Err.Number <> 0 Then got = "error " & Hex$(Err.Number): Err.Clear
         Check "place " & i & ", " & Name, got, Wanted
     Next
     got = mMade.Add(1)
     If Err.Number <> 0 Then got = "error " & Hex$(Err.Number): Err.Clear
-    Check "place 13, " & Name, got, Wanted
+    Check "place 15, " & Name, got, Wanted
 End Sub
 
 Private Sub Places()
@@ -274,7 +281,7 @@ Private Sub Places()
     t.Wait
     Uses "after the end of the thread", 2
     Erase mList
-    mAny = Empty: mSlots = Empty: Set mPlace.O = Nothing: mPlace.V = Empty: Set mBag = Nothing: Set mHolder = Nothing: Set mMade = Nothing: Set mNew = Nothing
+    mAny = Empty: mSlots = Empty: Set mPlace.O = Nothing: mPlace.V = Empty: Set mBag = Nothing: Set mWords = Nothing: Set mHolder = Nothing: Set mMade = Nothing: Set mNew = Nothing
     Exit Sub
 Bad: Failed "places": AtomicExchange mReady, 2
 End Sub
