@@ -31,21 +31,23 @@ Private This1(0 To 0) As LongLong          ' that object
 Private Known() As LongLong                ' per interface its GUID (two halves) and its ITypeInfo
 Private KnownCount As Long
 Private KnownLock As LongLong
-Private Told As Long                       ' 1: the first library is known, 2: the others are, 3: all
+Private ReadyLock As LongLong              ' while a library is learnt: another thread that needs it waits until all of it is known
+Private Told As Long                       ' 1: the first library is known, 2: the others are, 3: all (set when that is done, not before)
 Private MakerId(0 To 1) As LongLong        ' the class of that object: one of this process alone, any GUID will do that nobody else has
 Private Files As String                    ' the EXEs whose descriptions are known, "|path|"
 
 ' The interfaces of the program's own library (Own) or of those it uses can go to another process and come from it.
 Public Sub ProxiesReady(ByVal Own As Boolean)
     Dim k As Long, lib As LongLong, cookie As Long, hr As Long, path As String
-    If (Told And IIf(Own, 1, 2)) <> 0 Then Exit Sub
+    If (AtomicAdd(Told, 0) And IIf(Own, 1, 2)) <> 0 Then Exit Sub
     If FindResourceW(SysInstance(), IIf(Own, 1, 2), StrPtr("TYPELIB")) = 0 Then Exit Sub
+    LearnBegins
+    If (Told And IIf(Own, 1, 2)) <> 0 Then SysLockLeaveAt VarPtr(ReadyLock): Exit Sub
     If Told = 0 Then
         Table(0) = AddressOf MakerQuery: Table(1) = AddressOf MakerCount: Table(2) = AddressOf MakerCount
         Table(3) = AddressOf MakerProxy: Table(4) = AddressOf MakerStub
         This1(0) = VarPtr(Table(0))
     End If
-    Told = Told Or IIf(Own, 1, 2)
     MakerId(0) = VarPtr(Table(0)): MakerId(1) = &H5542455F50524F58^
     hr = CoRegisterClassObject(VarPtr(MakerId(0)), VarPtr(This1(0)), 1, 1, VarPtr(cookie))       ' CLSCTX_INPROC_SERVER, REGCLS_MULTIPLEUSE
     path = SysExePath()
@@ -60,6 +62,15 @@ Public Sub ProxiesReady(ByVal Own As Boolean)
         If Own Then Exit Do
         k = k + 1
     Loop
+    AtomicAdd Told, IIf(Own, 1, 2)
+    SysLockLeaveAt VarPtr(ReadyLock)
+End Sub
+
+Private Sub LearnBegins()
+    SysLockEnterAt VarPtr(ReadyLock)
+#If LockCheck Then
+    LockOuter
+#End If
 End Sub
 
 Public Function ProxiesKnown() As Boolean
@@ -75,15 +86,18 @@ End Sub
 ' The program is about to use the ActiveX EXE Path, which its folder holds.
 Public Sub ProxiesFrom(ByVal Path As String)
     Dim lib As LongLong, known_ As Boolean
-    SysLockEnterAt VarPtr(KnownLock)
+    LearnBegins
     known_ = InStr(Files, "|" & LCase$(Path) & "|") > 0
     If Not known_ Then Files = Files & "|" & LCase$(Path) & "|"
-    SysLockLeaveAt VarPtr(KnownLock)
-    If known_ Or MakerId(1) = 0 Then Exit Sub
-    If LoadTypeLibEx(StrPtr(Path & "\" & WIRE_LIB), 2, VarPtr(lib)) < 0 Then If LoadTypeLibEx(StrPtr(Path), 2, VarPtr(lib)) < 0 Then Exit Sub
-    Learn lib, VarPtr(MakerId(0))
-    LearnRegistered lib                                                   ' (Windows starts a registered one rather than this)
-    ObjRelease lib
+    If Not known_ And MakerId(1) <> 0 Then
+        If LoadTypeLibEx(StrPtr(Path & "\" & WIRE_LIB), 2, VarPtr(lib)) < 0 Then If LoadTypeLibEx(StrPtr(Path), 2, VarPtr(lib)) < 0 Then lib = 0
+        If lib <> 0 Then
+            Learn lib, VarPtr(MakerId(0))
+            LearnRegistered lib                                           ' (Windows starts a registered one rather than this)
+            ObjRelease lib
+        End If
+    End If
+    SysLockLeaveAt VarPtr(ReadyLock)
 End Sub
 
 ' The library that the registry names for the GUID of Lib1, of the same major version: the newest there is.

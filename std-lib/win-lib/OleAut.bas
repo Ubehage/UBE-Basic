@@ -96,7 +96,7 @@ Private Const SELFREG_E_CLASS As Long = &H80040201
 Private Const MOST_OTHERS As Long = 250
 Private Const IID_TAIL As LongLong = &H46000000000000C0^
 
-Private ThreadsUsed As Long        ' 1 once the free apartment is there (two threads at once may both make it: that does no harm)
+Private ThreadsUsed As Long        ' not 0 once the free apartment is there (two threads at once may both make it: that does no harm)
 Private OwnLib As LongLong         ' the description of the component, once it was needed
 
 ' ---------------------------------------------------------------- what an ActiveX control on a form needs
@@ -191,7 +191,8 @@ Public Sub OleStart()
         ComAtEnd = AddressOf ComEnd
         If ServeObjects = 0 Then WaitsReady                               ' (a DLL leaves that to its host)
     End If
-    If ThreadsUsed = 0 Then ThreadsUsed = 1: hr = CoIncrementMTAUsage(VarPtr(cookie))
+    ' (the mark comes last: another thread that sees it goes on at once)
+    If AtomicAdd(ThreadsUsed, 0) = 0 Then hr = CoIncrementMTAUsage(VarPtr(cookie)): AtomicAdd ThreadsUsed, 1
     ProxiesReady False
     If ProjectCarried Then
         CrossProc = AddressOf CrossObjects
