@@ -1,13 +1,14 @@
 Attribute VB_Name = "FirstMain"
 Option Explicit
-' Four threads make their first object of an ActiveX EXE at the same moment: COM and the descriptions of the classes must be ready for
-' each of them. Only the first use in a program can show a fault, so the program starts itself again for every round.
+' Six threads make their first object of an ActiveX EXE at the same moment: COM and the descriptions of the classes must be ready for
+' each of them. The project has no Reference= to UbeFar.exe, which must be registered: with one, each thread tells COM of itself and hides the fault.
+' Only the first use in a program can show a fault, so the program starts itself again for every round.
 
 Private Declare Function WaitForSingleObject Lib "kernel32" (ByVal h As LongPtr, ByVal Milliseconds As Long) As Long
 Private Declare Function OpenProcess Lib "kernel32" (ByVal Access As Long, ByVal Inherit As Long, ByVal Id As Long) As LongPtr
 Private Declare Function CloseHandle Lib "kernel32" (ByVal h As LongPtr) As Long
 Private Const ROUNDS As Long = 40
-Private Const THREADS As Long = 4
+Private Const THREADS As Long = 6
 Private Here As Long, Good As Long
 
 Sub Main()
