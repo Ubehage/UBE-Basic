@@ -12,6 +12,8 @@ Private PerFormThread mKeptCount As Long
 Private PerFormThread mMarks() As Variant       ' where each stood when it was shown last (its Bookmark): only in a program with threads
 Public PerFormThread MovedAway As Boolean       ' Feed.LeavingLate
 Private PerFormThread mMarkRoom As Long
+Private PerFormThread mEars() As LongLong        ' the FarSources of this thread, by address: only in a program with threads
+Private PerFormThread mEarCount As Long
 Private mSinkTable(0 To 6) As LongLong
 Private mJoinLock As LongLong                   ' JoinBegins: held by the thread that connects
 Private mJoiner As Long                         ' that thread, 0: none
@@ -139,10 +141,12 @@ End Function
 ' An object of another program or library: an ADO Recordset, or what ADO can make one of.
 Private Function FarFeed(ByVal Source As Object, ByVal Member As String) As Feed
     Dim key As LongLong, i As Long, p As LongLong, rs As Object, given As Boolean
+    If ProjectCarried Then ReadBegins
     p = Asked(ObjPtr(Source), 0, TAIL)
+    If p <> 0 Then ObjRelease p
+    If ProjectCarried Then ReadEnds
     If p = 0 Then Exit Function
     key = p
-    ObjRelease p
     For i = 0 To mKeptCount - 1
         If FeedAt(mKept(i)).Key = key Then Set FarFeed = FeedAt(mKept(i)): Exit Function
     Next
@@ -246,16 +250,45 @@ End Sub
 
 ' (Carry.BeforeCall) A thread sets or reads controls: those that show records show the ones of now first.
 Public Function CatchUpAll() As Long
-    Dim i As Long, k As Long, f As Feed
+    Dim i As Long, k As Long, f As Feed, e As FarSource
     On Error GoTo Done
     ' (first what ADO's messages say, an update that was cancelled for example: later it would undo what the call sets)
     If ProjectCarried Then
         If CrossProc <> 0 And Not ByMessage Then k = ComCall(CrossProc, -1, CROSS_NOW, 0, VarPtr(ByMessage), 0)
     End If
+    If ProjectCarried Then
+        For i = mEarCount - 1 To 0 Step -1
+            If i < mEarCount Then Set e = EarAt(mEars(i)): e.Late: Set e = Nothing
+        Next
+    End If
     For i = mKeptCount - 1 To 0 Step -1
         If i < mKeptCount Then Set f = FeedAt(mKept(i)): f.CatchUp: Set f = Nothing
     Next
 Done:
+End Function
+
+Public Sub EarsKeep(ByVal At As LongLong)
+    If ProjectCarried Then
+        If mEarCount = 0 Then ReDim mEars(0 To 7) Else If mEarCount > UBound(mEars) Then ReDim Preserve mEars(0 To 2 * mEarCount)
+        BeforeCall = AddressOf CatchUpAll
+        mEars(mEarCount) = At
+        mEarCount = mEarCount + 1
+    End If
+End Sub
+
+Public Sub EarsDrop(ByVal At As LongLong)
+    Dim i As Long, k As Long
+    If ProjectCarried Then
+        For i = 0 To mEarCount - 1
+            If mEars(i) <> At Then mEars(k) = mEars(i): k = k + 1
+        Next
+        mEarCount = k
+    End If
+End Sub
+
+Private Function EarAt(ByVal At As LongLong) As FarSource
+    ObjAddRef At
+    MemLongLong(VarPtr(EarAt)) = At
 End Function
 
 Private Function MarkIn(ByVal RS As Object) As Variant
@@ -317,7 +350,7 @@ End Function
 ' Forms of several threads can show one Recordset. A thread that connects with it or leaves it while another one does so too, or reads it, ends the program inside ADO.
 ' So that is done alone (JoinBegins), and reading waits for it (ReadBegins); any number may read. ADO takes messages when it likes, and their events may want the other
 ' thread: nobody waits for longer than JOIN_WAIT.
-Private Sub JoinBegins()
+Public Sub JoinBegins()
     Dim n As Long, own As Long, last As LongLong
     If ProjectCarried Then
         mJoining = mJoining + 1
@@ -334,7 +367,7 @@ Private Sub JoinBegins()
     End If
 End Sub
 
-Private Sub JoinEnds()
+Public Sub JoinEnds()
     If ProjectCarried Then
         mJoining = mJoining - 1
         If mJoining > 0 Then Exit Sub

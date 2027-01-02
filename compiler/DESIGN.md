@@ -1634,7 +1634,8 @@ exists any more: each document runs in a window of the program, the same on both
   (`Feeds.SinkNew`) knows its thread: an event that arrives on another one only leaves a note and rings (`Carry.CarryLook`), and the home looks itself
   where the records stand. It does so also before each call of another thread (`Carry.BeforeCall`), so who moves the records and then reads a control gets
   the new value. What a control had changed is written where the records stood, through a clone; calls wait meanwhile (`Carry.CarryAlone`), as ADO takes
-  messages while it writes. ADO does not bear a thread that connects with a Recordset or leaves it while another one reads it: `JoinBegins`, `ReadBegins`.
+  messages while it writes. ADO does not bear a thread that connects with a Recordset or leaves it while another one reads it: `JoinBegins`, `ReadBegins`. Each DataBinding listens to its source a second time
+  (`FarSource`), under the same rules.
 - **Not yet:** OLE DB providers.
 - **Tested** in `tests/step9/data`, and with other programs in `tests/step8/sources`.
 

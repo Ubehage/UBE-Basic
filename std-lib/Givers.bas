@@ -167,14 +167,18 @@ Public Function FarGiven(ByVal Face As LongLong, ByVal Member As String, ByRef R
     MemLongLong(VarPtr(Records)) = p
 End Function
 
-' The DataSourceListener of the DataBinding at Binding. +0 its table, +8 its count, +16 the DataBinding, 0: it is over.
+' The DataSourceListener of the DataBinding at Binding. +0 its table, +8 its count, +16 the DataBinding, 0: it is over, +24 its thread, +32 the number
+' of that home, +40 (Long) 1: it was told something on another thread.
 Public Function EarNew(ByVal Binding As LongLong) As LongLong
     EarTable(0) = AddressOf EarQuery: EarTable(1) = AddressOf EnumAddRef: EarTable(2) = AddressOf FeRelease
     EarTable(3) = AddressOf EarChanged: EarTable(4) = AddressOf EarNone: EarTable(5) = AddressOf EarNone
-    EarNew = MemAlloc(24)
+    EarNew = MemAlloc(48)
     MemLongLong(EarNew) = VarPtr(EarTable(0))
     MemLongLong(EarNew + 8) = 1
     MemLongLong(EarNew + 16) = Binding
+    MemLongLong(EarNew + 24) = SysThreadId()
+    MemLongLong(EarNew + 40) = 0
+    If ProjectCarried Then MemLongLong(EarNew + 32) = HomeNumber
 End Function
 
 Public Function EarQuery(ByVal This As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
@@ -188,8 +192,15 @@ Public Function EarQuery(ByVal This As LongLong, ByVal Iid As LongLong, ByVal Ou
 End Function
 
 Public Function EarChanged(ByVal This As LongLong, ByVal Name As LongLong) As Long
-    Dim b As DataBinding
+    Dim b As DataBinding, k As Long
     If MemLongLong(This + 16) = 0 Then Exit Function
+    If ProjectCarried Then
+        If MemLongLong(This + 24) <> SysThreadId() Then
+            k = AtomicExchange(MemLong(This + 40), 1)
+            CarryLook MemLongLong(This + 32)
+            Exit Function
+        End If
+    End If
     Set b = ObjectAt(MemLongLong(This + 16))
     On Error GoTo Failed
     b.GivenAgain ComText(Name)

@@ -53,6 +53,11 @@ Private Sub TakeSource(ByVal NewSource As Object)
     Set mFar = Feeds.HearOf(NewSource, ObjPtr(Me))
 End Sub
 
+' (It told so on another thread, where nothing was done: FarSource.Late.)
+Friend Sub GivenLate()
+    GivenAgain mMember
+End Sub
+
 ' What the source, another program's, gives by the name Member is another thing now.
 Friend Sub GivenAgain(ByVal Member As String)
     Dim f As Feed
