@@ -55,6 +55,7 @@
 <li>On Linux, these forms always use X11. In a Wayland session, they run through XWayland.</li>
 <li>Of the values of <code>DrawMode</code>, <code>GtkShape</code> and <code>GtkLine</code> support 1, 11, 13 and 16. They draw the others as 13.</li>
 <li>Output that a program draws through <code>hDC</code> becomes visible with the next drawing statement or <code>Refresh</code>.</li>
+<li>An ordinary form cannot have a <code>GtkForm</code> as its owner: <code>FDialog.Show vbModal, Me</code> in the code of a <code>GtkForm</code> raises error 5 if <code>FDialog</code> is an ordinary form. Use <code>FDialog.Show vbModal</code>, which also blocks the <code>GtkForm</code>. A <code>GtkForm</code> can have an ordinary form as its owner.</li>
 <li><code>Show</code> returns before <code>Activate</code> and <code>GotFocus</code> occur. They occur when the thread processes events again.</li>
 <li>Each form that was shown leaves 2 to 3 KB of memory in use on Linux and up to 8 KB on Windows after <code>Unload</code>. The cause is in GTK. Hide a form that is shown thousands of times, instead of unloading it.</li>
 </ul>
