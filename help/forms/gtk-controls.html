@@ -26,7 +26,7 @@
 <tr><td>Others</td><td><code>GtkHScrollBar</code>, <code>GtkVScrollBar</code>, <code>GtkTimer</code>, <code>GtkMenu</code></td></tr>
 </table>
 <ul>
-<li>Properties, methods and events have the same names and arguments as those of the <a href="../forms/controls.html">ordinary controls</a>. The event procedures of a control are named after the control, for example <code>Command1_Click</code>. Those of the form start with <code>GtkForm</code>, for example <code>GtkForm_Load</code>.</li>
+<li>Properties, methods and events have the same names and arguments as those of the <a href="../forms/controls.html">ordinary controls</a>, except for those listed under <a href="#limits">Limits</a>. In <code>DragDrop</code> and <code>DragOver</code>, the argument is <code>Source As GtkControl</code>, not <code>Source As Control</code>. The event procedures of a control are named after the control, for example <code>Command1_Click</code>. Those of the form start with <code>GtkForm</code>, for example <code>GtkForm_Load</code>.</li>
 <li>A <code>GtkForm</code> can contain only controls of this set, and an ordinary form can contain none of them. One program can have forms of both sets.</li>
 <li>A variable <code>As Form</code> cannot refer to a <code>GtkForm</code>: the assignment raises error 13. Use <code>As GtkForm</code>, the name of the form, or <code>As Object</code>.</li>
 <li>A control has the font and the colors of the GTK theme until the program or the <code>.frm</code> file sets others.</li>
@@ -50,6 +50,8 @@
 <ul>
 <li>The set has no Data control, no OLE control, no MDI forms and no links (DDE). A <code>DataSource</code> can be an object that the program assigns.</li>
 <li>These properties do not exist: <code>Appearance</code> of all classes, <code>ClipControls</code> of the form, frame and picture box, <code>Negotiate</code> of the picture box, and <code>Moveable</code>, <code>NegotiateMenus</code>, <code>Palette</code>, <code>PaletteMode</code>, <code>WhatsThisButton</code> and <code>WhatsThisHelp</code> of the form.</li>
+<li>These members do not exist either: <code>hWnd</code> and <code>ShowWhatsThis</code> of the controls, and <code>PrintForm</code>, <code>ValidateControls</code> and <code>WhatsThisMode</code> of the form.</li>
+<li>These events do not exist: <code>AppCommand</code>, <code>CompositionBegin</code>, <code>CompositionChange</code>, <code>CompositionEnd</code>, <code>ContextMenu</code>, <code>DataReceived</code>, <code>DpiChanged</code>, <code>Help</code>, <code>Highlight</code>, <code>MenuClose</code>, <code>MenuOpen</code>, <code>MouseCancel</code>, <code>MouseHover</code>, <code>Move</code>, <code>Rotate</code>, <code>SizeMoveBegin</code>, <code>SizeMoveEnd</code>, <code>Sizing</code>, <code>TouchCancel</code>, <code>TouchDown</code>, <code>TouchMove</code>, <code>TouchUp</code>, <code>WindowMessage</code>, <code>Zoom</code>, <code>Copy</code>, <code>Cut</code>, <code>Paste</code> and <code>Undo</code> of the text box and combo box, and <code>Scroll</code> of the text box. The compiler does not report a procedure for one of them: it is an ordinary procedure that nothing calls.</li>
 <li>On Linux, these forms always use X11. In a Wayland session, they run through XWayland.</li>
 <li>Of the values of <code>DrawMode</code>, <code>GtkShape</code> and <code>GtkLine</code> support 1, 11, 13 and 16. They draw the others as 13.</li>
 <li>Output that a program draws through <code>hDC</code> becomes visible with the next drawing statement or <code>Refresh</code>.</li>

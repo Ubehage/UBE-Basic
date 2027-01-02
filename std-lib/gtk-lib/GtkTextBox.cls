@@ -112,10 +112,6 @@ Friend Function BackParts() As String
     BackParts = IIf(mMulti, " textview text", "")
 End Function
 
-Friend Property Get TakesEnter() As Boolean
-    TakesEnter = mMulti
-End Property
-
 Friend Property Get TakesLines() As Boolean
     TakesLines = mMulti
 End Property

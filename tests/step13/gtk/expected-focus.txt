@@ -1,0 +1,141 @@
+-- Combo2: Enter and Esc close the list, the next one presses the button
+  {F4}: Combo2 [] [] 0 0, Combo2 DropDown
+  {DOWN}: Combo2 [] [] 1 0, Combo2 Click
+  {ENTER}: Combo2 [] [] 1 0
+  {ENTER}: Combo2 [] [] 1 0, CmdOk Click
+  {F4}: Combo2 [] [] 1 0, Combo2 DropDown
+  {DOWN}: Combo2 [] [] 2 0, Combo2 Click
+  {ESC}: Combo2 [] [] 2 0
+  {ESC}: Combo2 [] [] 2 0, CmdNo Click
+  {F4}: Combo2 [] [] 2 0, Combo2 DropDown
+  {ENTER}: Combo2 [] [] 2 0
+  {F4}: Combo2 [] [] 2 0, Combo2 DropDown
+  {ESC}: Combo2 [] [] 2 0
+-- Combo2: the list closes when the focus goes
+  {F4}: Combo2 [] [] 0 0, Combo2 DropDown
+  {DOWN}: Combo2 [] [] 1 0, Combo2 Click
+  {TAB}: Combo0 [] [] 1 0, Combo2 Validate, Combo2 lost, Combo0 got
+  Text1.SetFocus: Text1 [] [] 1 0, Combo0 lost, Text1 got
+  x: Text1 [x] [] 1 0
+  Combo2.SetFocus: Combo2 [x] [] 1 0, Text1 lost, Combo2 got
+  {F4}: Combo2 [x] [] 1 0, Combo2 DropDown
+  Text2.SetFocus: Text2 [x] [] 1 0, Combo2 lost, Text2 got
+  y: Text2 [x] [y] 1 0
+  %k: Check1 [x] [y] 1 0, Text2 Validate, Check1 Click, Text2 lost, Check1 got
+  GTK:   %k: Check1 [x] [y] 1 0, Text2 Validate, Text2 lost, Check1 got, Check1 Click
+  {ESC}: Check1 [x] [y] 1 0, CmdNo Click
+  Combo2.SetFocus: Combo2 [x] [y] 1 0, Check1 lost, Combo2 got
+  {F4}: Combo2 [x] [y] 1 0, Combo2 DropDown
+  %k: Check1 [x] [y] 1 0, Combo2 Validate, Check1 Click, Combo2 lost, Check1 got
+  GTK:   %k: Check1 [x] [y] 1 0, Combo2 Validate, Combo2 lost, Check1 got, Check1 Click
+  Text1.SetFocus: Text1 [x] [y] 1 0, Check1 lost, Text1 got
+  x: Text1 [xx] [y] 1 0
+  Combo2.SetFocus: Combo2 [xx] [y] 1 0, Text1 lost, Combo2 got
+  {F4}: Combo2 [xx] [y] 1 0, Combo2 DropDown
+  +{TAB}: Text1 [xx] [y] 1 0, Combo2 Validate, Combo2 lost, Text1 got
+  Text1.SetFocus: Text1 [xx] [y] 1 0
+  x: Text1 [xxx] [y] 1 0
+  Combo2.SetFocus: Combo2 [xxx] [y] 1 0, Text1 lost, Combo2 got
+  {F4}: Combo2 [xxx] [y] 1 0, Combo2 DropDown
+  Enabled: Combo0 [xxx] [y] 1 0, Combo2 Validate, Combo2 lost, Combo0 got
+  Text1.SetFocus: Text1 [xxx] [y] 1 0, Combo0 lost, Text1 got
+  x: Text1 [xxxx] [y] 1 0
+  Combo2.SetFocus: Combo2 [xxxx] [y] 1 0, Text1 lost, Combo2 got
+  {F4}: Combo2 [xxxx] [y] 1 0, Combo2 DropDown
+  x: Text1 [xxxxx] [y] 1 0, Combo2 Validate, Combo2 lost, Combo0 got, Combo0 lost, Text1 got
+-- Combo0: Enter and Esc close the list, the next one presses the button
+  {F4}: Combo0 [] [] 0 0, Combo0 DropDown
+  {DOWN}: Combo0 [] [] 0 1, Combo0 Click
+  {ENTER}: Combo0 [] [] 0 1
+  {ENTER}: Combo0 [] [] 0 1, CmdOk Click
+  {F4}: Combo0 [] [] 0 1, Combo0 DropDown
+  {DOWN}: Combo0 [] [] 0 2, Combo0 Click
+  {ESC}: Combo0 [] [] 0 2
+  {ESC}: Combo0 [] [] 0 2, CmdNo Click
+  {F4}: Combo0 [] [] 0 2, Combo0 DropDown
+  {ENTER}: Combo0 [] [] 0 2
+  {F4}: Combo0 [] [] 0 2, Combo0 DropDown
+  {ESC}: Combo0 [] [] 0 2
+-- Combo0: the list closes when the focus goes
+  {F4}: Combo0 [] [] 0 0, Combo0 DropDown
+  {DOWN}: Combo0 [] [] 0 1, Combo0 Click
+  {TAB}: Drive1 [] [] 0 1, Combo0 Validate, Combo0 lost, Drive1 got
+  Text1.SetFocus: Text1 [] [] 0 1, Drive1 lost, Text1 got
+  x: Text1 [x] [] 0 1
+  Combo0.SetFocus: Combo0 [x] [] 0 1, Text1 lost, Combo0 got
+  {F4}: Combo0 [x] [] 0 1, Combo0 DropDown
+  Text2.SetFocus: Text2 [x] [] 0 1, Combo0 lost, Text2 got
+  y: Text2 [x] [y] 0 1
+  %k: Check1 [x] [y] 0 1, Text2 Validate, Check1 Click, Text2 lost, Check1 got
+  GTK:   %k: Check1 [x] [y] 0 1, Text2 Validate, Text2 lost, Check1 got, Check1 Click
+  {ESC}: Check1 [x] [y] 0 1, CmdNo Click
+  Combo0.SetFocus: Combo0 [x] [y] 0 1, Check1 lost, Combo0 got
+  {F4}: Combo0 [x] [y] 0 1, Combo0 DropDown
+  %k: Check1 [x] [y] 0 1, Combo0 Validate, Check1 Click, Combo0 lost, Check1 got
+  GTK:   %k: Check1 [x] [y] 0 1, Combo0 Validate, Combo0 lost, Check1 got, Check1 Click
+  Text1.SetFocus: Text1 [x] [y] 0 1, Check1 lost, Text1 got
+  x: Text1 [xx] [y] 0 1
+  Combo0.SetFocus: Combo0 [xx] [y] 0 1, Text1 lost, Combo0 got
+  {F4}: Combo0 [xx] [y] 0 1, Combo0 DropDown
+  +{TAB}: Combo2 [xx] [y] 0 1, Combo0 Validate, Combo0 lost, Combo2 got
+  Text1.SetFocus: Text1 [xx] [y] 0 1, Combo2 lost, Text1 got
+  x: Text1 [xxx] [y] 0 1
+  Combo0.SetFocus: Combo0 [xxx] [y] 0 1, Text1 lost, Combo0 got
+  {F4}: Combo0 [xxx] [y] 0 1, Combo0 DropDown
+  Enabled: Drive1 [xxx] [y] 0 1, Combo0 Validate, Combo0 lost, Drive1 got
+  Text1.SetFocus: Text1 [xxx] [y] 0 1, Drive1 lost, Text1 got
+  x: Text1 [xxxx] [y] 0 1
+  Combo0.SetFocus: Combo0 [xxxx] [y] 0 1, Text1 lost, Combo0 got
+  {F4}: Combo0 [xxxx] [y] 0 1, Combo0 DropDown
+  x: Text1 [xxxxx] [y] 0 1, Combo0 Validate, Combo0 lost, Drive1 got, Drive1 lost, Text1 got
+-- the list of drives
+  open: Drive1 [] [] 0 0
+  {ENTER}: Drive1 [] [] 0 0
+  open: Drive1 [] [] 0 0
+  {ESC}: Drive1 [] [] 0 0
+  open: Drive1 [] [] 0 0
+  Text1.SetFocus: Text1 [] [] 0 0, Drive1 lost, Text1 got
+  x: Text1 [x] [] 0 0
+-- a picture box with controls in it
+  +{TAB}: Text3 [] [] 0 0, Text2 Validate, Text2 lost, Text3 got
+  +{TAB}: Command3 [] [] 0 0, Text3 Validate, Text3 lost, Command3 got
+  +{TAB}: Picture1 [] [] 0 0, Command3 lost, Picture1 got
+  +{TAB}: Check1 [] [] 0 0, Picture1 lost, Check1 got
+  {TAB}: Picture1 [] [] 0 0, Check1 lost, Picture1 got
+  {TAB}: Command3 [] [] 0 0, Picture1 lost, Command3 got
+  {TAB}: Text3 [] [] 0 0, Command3 lost, Text3 got
+  {TAB}: Text2 [] [] 0 0, Text3 Validate, Text3 lost, Text2 got
+  Command3.SetFocus: Command3 [] [] 0 0, Text2 lost, Command3 got
+  Picture1.SetFocus: Picture1 [] [] 0 0, Command3 lost, Picture1 got
+  Text3.SetFocus: Text3 [] [] 0 0, Picture1 lost, Text3 got
+  %i: Command3 [] [] 0 0, Text3 Validate, Command3 Click, Text3 lost, Command3 got
+  GTK:   %i: Command3 [] [] 0 0, Text3 Validate, Text3 lost, Command3 got, Command3 Click
+  Picture1.SetFocus: Picture1 [] [] 0 0, Command3 lost, Picture1 got
+  Text1.SetFocus: Text1 [] [] 0 0, Picture1 lost, Text1 got
+-- Validate that says yes
+  {ENTER}: Text1 [] [] 0 0, CmdOk Click
+  {ESC}: Text1 [] [] 0 0, CmdNo Click
+  Text2.SetFocus: Text2 [] [] 0 0, Text1 lost, Text2 got
+  Text1.SetFocus: Text1 [] [] 0 0, Text2 lost, Text1 got
+  {TAB}: Combo2 [] [] 0 0, Text1 Validate, Text1 lost, Combo2 got
+  Text1.SetFocus: Text1 [] [] 0 0, Combo2 lost, Text1 got
+  %k: Check1 [] [] 0 0, Text1 Validate, Check1 Click, Text1 lost, Check1 got
+  GTK:   %k: Check1 [] [] 0 0, Text1 Validate, Text1 lost, Check1 got, Check1 Click
+-- Validate that says no
+  {ENTER}: Text1 [] [] 0 0, CmdOk Click
+  {ESC}: Text1 [] [] 0 0, CmdNo Click
+  {TAB}: Text1 [] [] 0 0, Text1 Validate
+  %k: Text1 [] [] 0 0, Text1 Validate
+  Text2.SetFocus: Text2 [] [] 0 0, Text1 lost, Text2 got
+  +{TAB}: Text2 [] [] 0 0, Text2 Validate
+  Combo2.SetFocus: Combo2 [] [] 0 0, Text2 lost, Combo2 got
+  {F4}: Combo2 [] [] 0 0, Combo2 DropDown
+  {TAB}: Combo2 [] [] 0 0, Combo2 Validate
+  {DOWN}: Combo2 [] [] 1 0, Combo2 Click
+  {ENTER}: Combo2 [] [] 1 0
+  {ENTER}: Combo2 [] [] 1 0, CmdOk Click
+-- Enter in a text box with lines
+  a: Text2 [] [a] 0 0
+  {ENTER}: Text2 [] [a] 0 0, CmdOk Click
+  b: Text2 [] [ab] 0 0
+-- the end

@@ -518,8 +518,13 @@ Friend Sub ListenTo(ByVal Target As LongLong, ByVal Keys As Boolean)
     gtk_widget_add_controller Target, c
     If Not Keys Then Exit Sub
     c = gtk_event_controller_focus_new()
-    Listen c, "enter", own, sgFocus
-    Listen c, "leave", own, sgBlur
+    ' (GTK's "enter" comes for what stands on it too, and not when the keys go from there to itself)
+    If IsContainer Then
+        Listen c, "notify::is-focus", own, sgFocus, 9
+    Else
+        Listen c, "enter", own, sgFocus
+        Listen c, "leave", own, sgBlur
+    End If
     gtk_widget_add_controller Target, c
 End Sub
 

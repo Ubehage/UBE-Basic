@@ -40,6 +40,7 @@ Private mWasOn As Boolean         ' the mouse went down on the item that was cho
 Private mAtPress As Boolean       ' and that was chosen at once, as in VB6: Click comes when it goes up
 Private mOnItem As Boolean        ' it went down on an item, once
 Private mHigh As Long             ' the height of a row, in GTK's units; 0: to be asked for
+Private mPop As LongLong          ' the popover that its list opens in, 0: it has none
 Private mUp As Long               ' the turn in which its MouseUp comes, and what that has
 Private mUpState As LongLong
 Private mUpX As Double
@@ -91,7 +92,7 @@ Friend Sub EndList()
     mFlush = 0
     If mUp <> 0 Then TimeEnds mUp
     mUp = 0
-    mModel = 0: mChoice = 0: mView = 0: mBar = 0: mRows = 0
+    mModel = 0: mChoice = 0: mView = 0: mBar = 0: mRows = 0: mPop = 0
 End Sub
 
 ' ---------------------------------------------------------------- GTK's side
@@ -208,8 +209,32 @@ Friend Sub Reveal(ByVal At As Long)
     g_variant_unref v
 End Sub
 
+' ---- a list that opens
+
+Friend Property Let OpensIn(ByVal Popover As LongLong)
+    mPop = Popover
+End Property
+
+Friend Property Get HasOpenList() As Boolean
+    If mPop <> 0 Then HasOpenList = gtk_widget_get_visible(mPop) <> 0
+End Property
+
+Friend Sub CloseList()
+    If mPop <> 0 Then gtk_popover_popdown mPop
+End Sub
+
+' The first widget of this kind in W.
+Friend Function PartIn(ByVal W As LongLong, ByVal Kind As LongLong) As LongLong
+    W = gtk_widget_get_first_child(W)
+    Do While W <> 0 And PartIn = 0
+        If g_type_check_instance_is_a(W, Kind) <> 0 Then PartIn = W Else PartIn = PartIn(W, Kind)
+        W = gtk_widget_get_next_sibling(W)
+    Loop
+End Function
+
 Friend Sub TakeFocus()
     Dim k As Long
+    GtkFormAt(FormAddress).CloseLists Me
     k = gtk_widget_grab_focus(FocusWidget)
     If mView <> 0 And FocusWidget = mView And Current() >= 0 Then FocusRow Current()
 End Sub

@@ -85,6 +85,7 @@ Public Declare Function gdk_toplevel_get_state Lib "~gtk" (ByVal toplevel As Lon
 Public Declare Function gtk_event_controller_motion_new Lib "~gtk" () As LongPtr
 Public Declare Function gtk_event_controller_key_new Lib "~gtk" () As LongPtr
 Public Declare Function gtk_event_controller_focus_new Lib "~gtk" () As LongPtr
+Public Declare Function gtk_event_controller_focus_is_focus Lib "~gtk" (ByVal controller As LongPtr) As Long
 Public Declare Sub gtk_event_controller_set_propagation_phase Lib "~gtk>" (ByVal controller As LongPtr, ByVal phase As Long)
 Public Declare Function gtk_event_controller_get_current_event_state Lib "~gtk" (ByVal controller As LongPtr) As Long
 Public Declare Function gtk_im_context_simple_new Lib "~gtk" () As LongPtr

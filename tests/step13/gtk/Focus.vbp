@@ -1,0 +1,7 @@
+Type=Exe
+Form=FFocus.frm
+Form=GFocus.frm
+Module=Focus; Focus.bas
+Startup="Sub Main"
+Name="GtkFocus"
+GtkControls=1

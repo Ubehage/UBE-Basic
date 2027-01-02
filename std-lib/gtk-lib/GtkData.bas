@@ -75,6 +75,7 @@ Private mHoldWas As LongLong             ' Runtime.OthersAtModal before GTK
 Private mJoined As Long
 
 ' Of GTK's thread
+Private mTurns As LongLong               ' counts how often a control got the focus
 Private mCell As LongLong                ' the key under which a widget knows its object,
 Private mPlace As LongLong               ' and the one under which it has its place (PlaceAt)
 Private mSettings As Boolean             ' a setting of the desktop is another one now: OnSettings is on its way
@@ -291,7 +292,7 @@ Public Sub Listen(ByVal Widget As LongLong, ByRef Signal As String, ByVal Owner 
     MemLongLong(p + 32) = From
     Select Case Kind
     Case 0, 2, 6, 7: h = AddressOf OnPlain
-    Case 1, 4, 8: h = AddressOf OnOther
+    Case 1, 4, 8, 9: h = AddressOf OnOther
     Case 3: h = AddressOf OnPlace
     Case 5: h = AddressOf OnRange
     End Select
@@ -310,6 +311,7 @@ Private Sub Tell(ByVal Data As LongLong, ByVal A As LongLong, ByVal B As LongLon
     If r = 0 Then Exit Sub
     MemLongLong(r + RQ_A) = A: MemLongLong(r + RQ_B) = B: MemLongLong(r + RQ_C) = C
     DoubleAt(r + RQ_X) = X: DoubleAt(r + RQ_Y) = Y
+    If what = sgFocus Then mTurns = mTurns + 1: MemLongLong(r + RQ_C) = mTurns
     Select Case MemLongLong(Data + 24)
     Case 2, 7: MemLongLong(r + RQ_HELD) = g_object_ref(A)
     Case 4: TextOfRecord r, B
@@ -339,6 +341,7 @@ Private Function OnPlain(ByVal Widget As LongPtr, ByVal Data As LongPtr) As Long
 End Function
 
 Private Function OnOther(ByVal Widget As LongPtr, ByVal A As LongPtr, ByVal Data As LongPtr) As Long
+    If MemLongLong(Data + 24) = 9 Then If gtk_event_controller_focus_is_focus(Widget) = 0 Then Exit Function
     Tell Data, Widget, A, 0, 0, 0
     If MemLongLong(Data + 24) = 8 Then OnOther = 1
 End Function

@@ -65,10 +65,13 @@ End Sub
 
 Friend Sub Build()
     Dim w As LongLong, p As LongLong
+    If TwipsHeight = 0 Then PutHigh 420                             ' (the .frm has no Height)
     If mStyle = 2 Then
         w = gtk_drop_down_new(MakeModel(), 0)
         PutWidget w, True
-        Listen PartIn(w, gtk_popover_get_type()), "show", ObjPtr(Me), sgOpened, 7
+        p = PartIn(w, gtk_popover_get_type())
+        OpensIn = p
+        Listen p, "show", ObjPtr(Me), sgOpened, 7
         p = PartIn(w, gtk_label_get_type())
         If p <> 0 Then gtk_label_set_text p, U("")                  ' (GTK says "(None)" there as long as nothing is chosen)
         TakeFirst
@@ -91,6 +94,7 @@ Friend Sub Build()
         gtk_box_append w, mEntry
         mButton = gtk_menu_button_new()
         p = gtk_popover_new()
+        OpensIn = p
         gtk_popover_set_has_arrow p, 0
         gtk_widget_set_halign p, 2                                  ' GTK_ALIGN_END: it ends where the button does
         gtk_popover_set_child p, mList
@@ -271,7 +275,10 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
             If mButton <> 0 Or mStyle = 2 Then Signal = 1
             Exit Function
         End If
-        If mStyle = 2 Then
+        If k = 13 And mStyle = 0 Then
+            ' (Current is what the keys chose in the list: GTK is silent about it then)
+            If HasOpenList Then CloseList: Signal = 1
+        ElseIf mStyle = 2 Then
             If ListKey(k, ShiftIn(C), gdk_keyval_to_unicode(A)) Then Signal = 1
         ElseIf k = 38 Or k = 40 Or k = 33 Or k = 34 Then
             If StepBy(Choose(k - 32, -8, 8, 0, 0, 0, -1, 0, 1)) Then Signal = 1
@@ -281,15 +288,6 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
         If What <> sgPress Or A <> 1 Or (B And 1) = 0 Or Signal <> 0 Or Widget = 0 Or ShiftIn(C) <> 0 Then Exit Function
         If OnSelection(X, Y) Then OleClicked X, Y                    ' (as in a TextBox)
     End Select
-End Function
-
-' The first widget of this kind in W.
-Private Function PartIn(ByVal W As LongLong, ByVal Kind As LongLong) As LongLong
-    W = gtk_widget_get_first_child(W)
-    Do While W <> 0 And PartIn = 0
-        If g_type_check_instance_is_a(W, Kind) <> 0 Then PartIn = W Else PartIn = PartIn(W, Kind)
-        W = gtk_widget_get_next_sibling(W)
-    Loop
 End Function
 
 Private Function StepBy(ByVal Count As Long) As Boolean

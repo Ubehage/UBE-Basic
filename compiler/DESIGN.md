@@ -2214,6 +2214,15 @@ picture is half as solid when the button is off. **Pointers of the program's own
 **The mouse on a list:** GTK chooses the item only after the control has heard that the button is up, so MouseUp waits for the next turn of the loop (`sgReleased`): Click, then MouseUp, as in VB6.
 An item that is chosen again gives Click too; the second press of a double click gives DblClick and MouseUp, without MouseDown and Click (m147).
 
+**The focus** is moved by the library only (`TakeFocus`), and it tells the form who has it. Validate is asked only for what the user does (Tab, a letter with Alt, a click) and when the control is disabled or
+hidden; not for SetFocus, nor for Enter and Esc, which press a button and leave the focus where it is.
+- *An open list* of a combo or drive box is a popover of GTK's with a grab: it gets all keys, also when another widget has the focus. So it is closed before the focus goes elsewhere or to another form (`CloseLists`).
+  While it is open Enter and Esc are its own, not the Default and Cancel button's (`HasOpenList`); Alt with a letter closes it, and the event then goes to the window instead (`GtkToWindow`), as GTK looks for
+  underlined letters only in what has the grab.
+- *A container* (picture box) hears `notify::is-focus` of GTK's focus controller: `enter` also comes when a control on it gets the focus, and does not come when the focus goes from there to itself.
+- *Who was the last?* What GTK does to the focus in a call that nobody waits for is told through the queue, later than what a newer call did. Each word about it has a number, and an older one is passed over
+  (`IsOldFocus`).
+
 **Alt with an underlined letter** is VB6's: Validate is asked, the control gets the focus, and a button is clicked at once (`GtkButtonBase.ByLetter`; GTK would click it 250 ms later and leave the focus). Two
 with the same letter get the focus in turns. The letter of a label or frame is for the next control.
 **Keys.** KeyDown and KeyUp come from the key. For a text box that can be written in, KeyPress comes from what GTK's input method gives: the signal `commit` of the widget's GtkIMContext, found among the

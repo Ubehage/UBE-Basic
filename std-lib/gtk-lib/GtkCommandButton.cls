@@ -10,7 +10,7 @@ Attribute VB_Exposed = False
 ' CommandButton.
 Option Explicit
 Inherits GtkButtonBase
-Hides DblClick
+Hides DblClick Validate
 
 Private mPressed As Boolean       ' Value: only while Click runs
 Private mDefault As Boolean

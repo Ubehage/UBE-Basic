@@ -80,7 +80,11 @@ Private Const STD_ERROR_HANDLE As Long = -12
 Private Const CP_UTF8 As Long = 65001
 Private Const THREAD_STACK As LongLong = 16777216
 Private Const STACK_SIZE_PARAM_IS_A_RESERVATION As Long = &H10000
-Private Const MB_ICONEXCLAMATION As Long = &H30
+#If GtkControls Then
+Private Const ERROR_BOX As Long = &H10030       ' MB_ICONEXCLAMATION, and MB_SETFOREGROUND: the active window is one of GTK's thread, and a box of this one would come up behind it
+#Else
+Private Const ERROR_BOX As Long = &H30          ' MB_ICONEXCLAMATION
+#End If
 
 Private mHeap As LongLong     ' where memory comes from, 0 before the first of it
 Private TlsIndex As Long     ' the thread's slot, set by SysTlsStart (read only afterwards)
@@ -199,7 +203,7 @@ Public Sub SysShowError(ByVal LineText As String, ByVal BoxText As String)
     If ProjectConsole <> 0 Or SysHasStdErr() Then
         SysWriteErr LineText & vbCrLf
     Else
-        MessageBoxW 0, StrPtr(BoxText), StrPtr(AppTitle()), MB_ICONEXCLAMATION
+        MessageBoxW 0, StrPtr(BoxText), StrPtr(AppTitle()), ERROR_BOX
     End If
 End Sub
 
@@ -253,7 +257,7 @@ Public Sub SysShowFault(ByVal Bytes As LongLong, ByVal Length As Long, ByVal Uni
         MemInteger(Bytes + Length) = 2573                      ' CR LF
         WriteFile GetStdHandle(STD_ERROR_HANDLE), Bytes, Length + 2, VarPtr(written), 0
     ElseIf ProjectUnattended = 0 Then
-        MessageBoxW 0, Units, StrPtr(ProjectTitleText), MB_ICONEXCLAMATION
+        MessageBoxW 0, Units, StrPtr(ProjectTitleText), ERROR_BOX
     End If
 End Sub
 

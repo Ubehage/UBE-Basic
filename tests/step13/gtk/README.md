@@ -1,6 +1,6 @@
 # Controls drawn by GTK (`compiler/DESIGN.md`, "Controls drawn by GTK")
 
-Twenty-two projects with `GtkControls=1`. Each needs GTK 4 at run time (on Windows its DLLs beside the program), and the keyboard and the mouse of the screen it is on: **run them
+Twenty-three projects with `GtkControls=1`. Each needs GTK 4 at run time (on Windows its DLLs beside the program), and the keyboard and the mouse of the screen it is on: **run them
 in a virtual machine only**, and start them so that their window comes to the front; else they write that the form is not the active window, and send no keys.
 Each writes a text file in the folder it is started in, the same on both systems. With an argument they stay open for a picture, which has to be looked at.
 
@@ -12,6 +12,7 @@ Each writes a text file in the folder it is started in, the same on both systems
 | `Draws.vbp` | Picture box, image and drawing: places and scales, `Line`, `Circle`, `PSet`, `Point`, `Print`, `PaintPicture`, `AutoRedraw`, `Paint`, `Align`, `AutoSize`, `Stretch`, sizes in other scale modes, errors | `draws.txt` = `expected-draws.txt`; `drawstime.txt`: how long 20000 lines and 100 pictures took | `show` |
 | `Menus.vbp` | Menus by keys, shortcuts, control arrays, a menu bar that comes and goes, `PopupMenu`, errors | `menus.txt` = `expected-menus.txt` | `show`, `open`, `sub` (a menu in a menu), `popup` |
 | `Letters.vbp` | Alt with an underlined letter: the focus, Validate, the click of a button, a letter that two controls have | `letters.txt` = `expected-letters.txt` | `show` |
+| `Focus.vbp` | The same keys for a form of UBE's own controls and for one of GTK: Enter and Esc in an open list of a combo or drive box with a Default and a Cancel button, the list closes when the focus goes, Tab and Shift+Tab through a picture box with controls in it, what asks Validate. A line that begins with `GTK:` is where the two differ: only the order of Click and GotFocus after Alt with a letter does | `focus.txt` = `expected-focus.txt` (1 minute) | `show`: an open list, which closes after 4 s, in each set |
 | `Typing.vbp` | Keys on a form without a control for them, `Screen.ActiveForm` and `ActiveControl` also with a form of the other set, characters that KeyPress changes, `Screen.MousePointer` | `typing.txt` = `expected-typing.txt` | `show`; `wait` writes the keys that are typed by hand, for dead keys |
 | `Files.vbp` | Drive, folder and file lists, shape and line | `files.txt` = `expected-files.txt` | `show` |
 | `Bound.vbp` | Data binding, and dragging with `DragMode` 1 and with `Drag` | `bound.txt` = `expected-bound.txt` | `show` |

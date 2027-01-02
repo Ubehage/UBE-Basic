@@ -347,7 +347,15 @@ End Function
 
 Friend Sub TakeFocus()
     Dim k As Long
+    GtkFormAt(mForm).CloseLists Me
     k = gtk_widget_grab_focus(FocusWidget)
+End Sub
+
+' A list of it is open (GtkComboBox, GtkDriveListBox).
+Friend Property Get HasOpenList() As Boolean
+End Property
+
+Friend Sub CloseList()
 End Sub
 
 Friend Property Get FocusWidget() As LongLong
@@ -539,6 +547,7 @@ Friend Function ControlSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByV
     Case sgState
         ShowFace
     Case sgFocus
+        If C <> 0 Then If GtkFormAt(mForm).IsOldFocus(C) Then Exit Function
         GtkFormAt(mForm).FocusedAt = ObjPtr(Me)
         If GtkFocus = ObjPtr(Me) Or GtkActive <> mForm Then Exit Function            ' (the form tells it when it becomes the active one)
         Set old = GtkControlAt(GtkFocus)
@@ -751,7 +760,7 @@ Public Sub SetFocus()
     Set f = GtkFormAt(mForm)
     If Not CanFocus() Or Not f.Visible Then RaiseNumber 5
     If GtkActive <> mForm Then f.ComeForward
-    If f.MayLeave(Me) Then TakeFocus
+    TakeFocus                                       ' (no Validate: as in VB6 that is asked only for what the user does)
 End Sub
 
 Public Sub ZOrder(Optional Position As Variant)

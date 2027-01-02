@@ -24,7 +24,8 @@ Private Const EV_KEYS As Long = 120       ' the object that has the keys
 Private Const EV_AREA As Long = 128
 Private Const EV_TAKEN As Long = 136      ' GiveEvent: GTK used it
 Private Const EV_KEPT As Long = 144       ' mPressKept when it came
-Private Const EV_WORDS As Long = 18
+Private Const EV_WINDOWS As Long = 152    ' 1: a key that the window gets, though it came to a list (GtkToWindow)
+Private Const EV_WORDS As Long = 19
 
 ' What GTK's thread knows
 Private mGiven As LongLong                ' the event that GTK gets at this moment
@@ -50,6 +51,7 @@ Public PerFormThread GtkInputs As LongLong       ' how many presses and keys wer
 Public PerFormThread GtkAtePress As Boolean      ' the press that is answered now became a drag
 Public PerFormThread GtkOwnMoves As Boolean      ' GTK gets a move of the mouse that the library has told already
 Public PerFormThread GtkKeyEvent As LongLong     ' the event of the key that is answered now
+Public PerFormThread GtkToWindow As Boolean      ' the key that is answered now closed the list that it was typed in: it is the window's now
 Public PerFormThread GtkWithAlt As Boolean       ' GTK gets a key with Alt (not AltGr, which is Ctrl and Alt on Windows): it is no character, though GTK on Windows types it
 
 ' ---------------------------------------------------------------- GTK's thread
@@ -207,6 +209,7 @@ Private Function GivesEvent(ByVal B As LongPtr) As Long
     e = MemLongLong(B + EV_EVENT)
     s = gdk_event_get_surface(e)
     k = gdk_event_get_event_type(e)
+    If MemLongLong(B + EV_WINDOWS) <> 0 Then s = gtk_native_get_surface(MemLongLong(B + EV_WINDOW))
     If gdk_surface_get_mapped(s) = 0 And k <> 7 And k <> 16 Then Exit Function              ' GDK_LEAVE_NOTIFY, GDK_GRAB_BROKEN
     was = mGiven: mGiven = e
     mPressKept = MemLongLong(B + EV_KEPT) <> 0                                 ' (others came since)
@@ -414,11 +417,13 @@ Private Sub DoKey(ByVal F As GtkForm, ByVal B As LongLong, ByVal Down As Boolean
     End If
     GtkInputs = GtkInputs + 1
     was = GtkKeyEvent
+    GtkToWindow = False
     GtkKeyEvent = MemLongLong(B + EV_EVENT)
     goes = F.Signal(sgFormKey, MemLongLong(B + EV_SYMBOL), MemLongLong(B + EV_CODE), MemLongLong(B + EV_STATE), 0, 0)
     If goes = 0 And Not v Is Nothing Then If v.Widget <> 0 Then goes = v.Signal(sgKeyDown, MemLongLong(B + EV_SYMBOL), MemLongLong(B + EV_CODE), MemLongLong(B + EV_STATE), 0, 0)
     GtkKeyEvent = was
     If goes <> 0 Then Exit Sub
+    If GtkToWindow Then MemLongLong(B + EV_WINDOWS) = 1
     GtkWithAlt = (MemLongLong(B + EV_STATE) And 12) = 8                         ' GDK_CONTROL_MASK, GDK_ALT_MASK
     Gives B
     GtkWithAlt = False

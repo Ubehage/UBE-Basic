@@ -60,6 +60,7 @@ Private mIcon As StdPicture
 Private mIcons(0 To 1) As LongLong ' what GtkSys made of it
 Private mMenus As GtkMenuBar      ' or Nothing
 Private mTakes As Boolean         ' something of it has an OLEDropMode
+Private mTurn As LongLong         ' the newest word of GTK about who has the focus (IsOldFocus)
 Private mDocks As Long            ' how many controls have been aligned
 Private mDocking As Boolean
 
@@ -407,6 +408,7 @@ End Sub
 
 ' It is the active form now, or the next one to be it.
 Private Sub ComesLast()
+    If GtkLast <> 0 And GtkLast <> ObjPtr(Me) Then GtkFormAt(GtkLast).CloseLists Nothing
     GtkLast = ObjPtr(Me)
     If ProjectCarried Then GtkInFront GtkLast
 End Sub
@@ -737,7 +739,17 @@ Friend Property Let FocusedAt(ByVal NewAddress As LongLong)
     mFocused = NewAddress
 End Property
 
-' The focus may go to NewOne: Validate of the control that has it agrees.
+' GTK tells at once what a call that is waited for does to the focus; what comes of others waits in the queue, and then a newer one may have been told already.
+Friend Function IsOldFocus(ByVal Turn As LongLong) As Boolean
+    If Turn < mTurn Then IsOldFocus = True Else mTurn = Turn
+End Function
+
+' The focus goes to NewOne, or to another form: an open list of the control that has it closes before that, as GTK would leave it open and give it all keys.
+Friend Sub CloseLists(ByVal NewOne As GtkControl)
+    If mFocused <> 0 And mFocused <> ObjPtr(NewOne) And Widget <> 0 Then GtkControlAt(mFocused).CloseList
+End Sub
+
+' The user wants the focus to go to NewOne: Validate of the control that has it agrees.
 Friend Function MayLeave(ByVal NewOne As GtkControl) As Boolean
     Dim c As GtkControl
     MayLeave = True
@@ -799,6 +811,8 @@ Private Function FormKey(ByVal Symbol As Long, ByVal Code As Long, ByVal State A
     If Not mMenus Is Nothing Then If mMenus.IsOpen Then Exit Function
     Set was = GtkControlAt(mFocused)
     If Not was Is Nothing Then If was.Composing Then Exit Function
+    ' (Alt and a letter: GTK looks for it only in the list, as long as that is open)
+    If (s And 4) <> 0 And Symbol < &HFE00& And Not was Is Nothing Then If was.HasOpenList Then was.CloseList: was.TakeFocus: GtkToWindow = True
     Select Case Symbol
     Case &HFF09&, &HFE20&                                         ' Tab
         If (s And 6) <> 0 Then
@@ -816,17 +830,18 @@ Private Function FormKey(ByVal Symbol As Long, ByVal Code As Long, ByVal State A
         If MayLeave(c) Then gtk_window_set_focus_visible Widget, 1: c.TakeFocus
     Case &HFF0D&, &HFF8D&                                         ' Enter
         If s <> 0 Then Exit Function
-        If Not was Is Nothing Then If was.TakesEnter Then Exit Function
+        If Not was Is Nothing Then If was.TakesEnter Or was.HasOpenList Then Exit Function
         Set c = DefaultButton()
         If c Is Nothing Then Exit Function
         FormKey = True
-        If c.CanFocus() Then If MayLeave(c) Then c.Press
+        If c.CanFocus() Then c.Press                              ' (no Validate: the focus stays where it is)
     Case &HFF1B&
         If s <> 0 Then Exit Function
+        If Not was Is Nothing Then If was.HasOpenList Then Exit Function
         Set c = CancelButton()
         If c Is Nothing Then Exit Function
         FormKey = True
-        If c.CanFocus() Then If MayLeave(c) Then c.Press
+        If c.CanFocus() Then c.Press
     Case Else
         If Not mMenus Is Nothing Then FormKey = PressMenu(KeyCodeOf(Symbol, Code), s)
     End Select
@@ -861,6 +876,7 @@ Friend Function FormSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal 
     Case sgLeft
         LeftFree
         If GtkLast <> 0 Or GtkActive <> ObjPtr(Me) Then Exit Function
+        CloseLists Nothing
         GtkActive = 0
         Set v = GtkAt(GtkFocus)
         GtkFocus = 0

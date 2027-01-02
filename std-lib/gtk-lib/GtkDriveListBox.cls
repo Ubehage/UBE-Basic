@@ -28,11 +28,13 @@ End Sub
 
 Friend Sub Build()
     Dim w As LongLong, f As LongLong
+    If TwipsHeight = 0 Then PutHigh 420
     w = gtk_drop_down_new(MakeModel(), 0)
     f = MakeRows()
     gtk_drop_down_set_factory w, f
     g_object_unref f
     PutWidget w, True
+    OpensIn = PartIn(w, gtk_popover_get_type())
     ReadDrives SysFullPath(".")
     Listen w, "notify::selected", ObjPtr(Me), sgSelected, 1
 End Sub
