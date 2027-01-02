@@ -3,7 +3,7 @@
 # For that they are built with a copy of std-lib that opens the inner modules LinApi.bas speaks to (their Internal= lines are left out).
 U=${1:-builds/ubec.com}; O=${2:-temp/linux-tests}; L=${3:-std-lib}; H=tests/step9/linux; M=vb6-lang/measure
 mkdir -p "$O/lib" "$O/pack"; cp "$U" "$O/lib/ubec.com"; cp -r "$L" "$O/lib/"
-for p in $(find "$O/lib/std-lib" -name '*.ube'); do perl -ne 'BEGIN { binmode STDIN; binmode STDOUT } print unless /^Internal=(MenuBars|Win32|XScreens|XServer|WinData|XWindows|GdiFonts|GdiText|WinPos|Carry)\b/' "$p" > "$O/p.tmp"; cp "$O/p.tmp" "$p"; done
+for p in $(find "$O/lib/std-lib" -name '*.ube'); do perl -ne 'BEGIN { binmode STDIN; binmode STDOUT } print unless /^Internal=(MenuBars|Win32|XScreens|XServer|WinData|XWindows|GdiFonts|GdiText|WinPos)\b/' "$p" > "$O/p.tmp"; cp "$O/p.tmp" "$p"; done
 one() { n=$(basename "$1"); e=${n##*.}; n=${n%.*}; perl $H/port.pl "$1" "$O/src_$n"; mkdir -p "$O/pack/$n"
   "$O/lib/ubec.com" "$O/src_$n/$n.$e" "$O/pack/$n/$n" -target linux -set VisualStyles=0 2>&1 | grep -v ': made'; [ -f "$O/pack/$n/$n" ] || echo "$n: not built"; }
 i=0
