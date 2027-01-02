@@ -72,7 +72,7 @@ Loop</code></pre>
 <h3 id="drag">Drag and drop</h3>
 <p>The manual and automatic dragging of controls (<code>Drag</code>, <code>DragDrop</code>) works between the forms of one thread. OLE drag and drop (<code>OLEDrag</code>, <code>OLEDragDrop</code>) works between all forms and other programs.</p>
 <h3 id="records">Controls that show the same records</h3>
-<p>Controls on forms of several threads can have the same ADO recordset as their <code>DataSource</code>. If another thread moves the recordset, the controls show the new record when their thread processes events or when one of them is used. A value that was changed in a control is then written to the record that has been left.</p>
+<p>Controls on forms of several threads can have the same ADO recordset as their <code>DataSource</code>. If another thread moves the recordset, the controls show the new record when their thread processes events or when one of them is used. A value that was changed in a control is then written to the record that has been left. If the recordset is moved away and back before the thread of the control processes events, the changed value remains in the control and is written at the next move at the latest. Until then, the record and the controls on other forms can show the old value.</p>
 </section>
 <section id="together"><h2>Statements that belong together</h2>
 <p>Each single property or method call is executed as a whole. Between two calls, another thread can use the same form. If several statements depend on each other, protect them with <code>SyncLock</code> in every thread that executes them:</p>
